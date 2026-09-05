@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+@layer base {
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #F0F9FF;
+  --surface-card: #FFFFFF;
+  --text-primary: #0C2D48;
+  --text-muted: #64748B;
+  --border: #BAE6FD;
+  --primary: #0369A1;
+  --success: #059669;
+  --warning: #F59E0B;
+  --danger: #E11D48;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --surface: #0C1A27;
+  --surface-card: #112233;
+  --text-primary: #E0F2FE;
+  --text-muted: #7FAECC;
+  --border: #1E3A4F;
+  --primary: #38BDF8;
+  --success: #059669;
+  --warning: #F59E0B;
+  --danger: #E11D48;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+.lk-custom-chat-layout {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: none;
+  background: transparent;
+}
+
+.lk-custom-chat-layout .lk-chat-messages {
+  flex: 1 1 0%;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0.75rem;
+}
+
+.lk-custom-chat-layout .lk-chat-form {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+  background: transparent;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.dark .lk-custom-chat-layout .lk-chat-form {
+  border-top: 1px solid #1e293b;
+}
+
+.lk-custom-chat-layout .lk-form-control.lk-chat-form-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.lk-custom-chat-layout .lk-button {
+  flex-shrink: 0;
+}
+
+:root {
+  --chat-bubble-local: #4f46e5;
+  --chat-bubble-remote: #e2e8f0;
+  --chat-text-remote: #0f172a;
+  --chat-border: #e2e8f0;
+  --chat-input-bg: #f8fafc;
+}
+
+.dark {
+  --chat-bubble-local: #6366f1;
+  --chat-bubble-remote: #1e293b;
+  --chat-text-remote: #e2e8f0;
+  --chat-border: #1e293b;
+  --chat-input-bg: #0f172a;
+}
+
+
+[data-lk-theme="light"] .lk-participant-metadata-item {
+  background: rgba(0, 0, 0, 0.55) !important;
+}
+
+[data-lk-theme="light"] .lk-participant-name {
+  color: #ffffff !important;
+}
+
+[data-lk-theme="light"] .lk-participant-metadata-item .lk-button,
+[data-lk-theme="light"] .lk-participant-metadata svg {
+  color: #ffffff !important;
+}
+
+/* Recording Excalidraw View-Only Tools */
+.recording-excalidraw .ToolIcon {
+  display: none !important;
+}
+
+.recording-excalidraw .ToolIcon:has(input[value="hand"]),
+.recording-excalidraw .ToolIcon:has(input[value="laser"]),
+.recording-excalidraw .ToolIcon:has(input[value="selection"]) {
+  display: flex !important;
+}
+
+/* Hide library button and extra tools in toolbar */
+.recording-excalidraw .ToolIcon_type_button {
+  display: none !important;
+}
+
+/* Hide background, save, export actions */
+.recording-excalidraw .layer-ui__wrapper__top-right,
+.recording-excalidraw .layer-ui__wrapper__footer-left,
+.recording-excalidraw .layer-ui__wrapper__footer-right {
+  display: none !important;
+}
+/* Notification deep-link target flash (see useHighlightFromQuery) */
+@keyframes notif-highlight-flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(3, 105, 161, 0); }
+  15%, 60% { box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.45); }
+}
+.notif-highlight {
+  animation: notif-highlight-flash 2.5s ease-in-out;
+  border-radius: 12px;
+}

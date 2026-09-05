@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+}
+
+/* Reserve the scrollbar gutter on the real scrolling element (html/body) up
+   front. Without this, the fixed navbar (position: fixed, width 100vw) and
+   the page's own scrollbar compete for the same edge pixels as content
+   height changes — reading as "the scrollbar renders through the navbar"
+   instead of a single clean body scrollbar. */
+html {
+  /* Scroll-snap was removed here (v11) — it fights continuous scroll-linked
+     parallax (useScroll/useTransform need to read free-flowing scroll
+     position, not have the browser reassert a snap boundary mid-gesture),
+     and it isn't free itself (the browser evaluates snap targets every
+     scroll frame). See src/hooks/useScrollReveal.ts for the replacement
+     scroll-driven choreography. */
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The real scrolling element for every landing page (see LandingShell.tsx /
+   ScrollContainerContext.tsx) — html/body deliberately don't scroll above,
+   so this element's own scrollbar starts below the fixed header instead of
+   a document-level scrollbar drawing across it (which native OS overlay
+   scrollbars do, since they render on top of whatever box scrolls). */
+.landing-scroll-root {
+  /* margin-top (not padding) so the box itself — and therefore its own
+     scrollbar's track — starts below the fixed 4rem header, instead of
+     spanning the full viewport with the header merely floating on top of
+     the top 4rem of it. */
+  margin-top: 4rem;
+  height: calc(100dvh - 4rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

@@ -1,0 +1,28 @@
+# Use the official lightweight Bun image
+FROM oven/bun:1.1-alpine
+
+# Install Nginx to route request traffic within the container
+RUN apk add --no-cache nginx
+
+WORKDIR /app
+
+# Copy dependency definition and lock files
+COPY package.json bun.lock ./
+
+# Install project dependencies
+RUN bun install
+
+# Copy all codebases and configurations
+COPY . .
+
+# Copy our custom Nginx config to the Nginx installation directory
+COPY nginx.render.conf /etc/nginx/nginx.conf
+
+# Set executable permission on the launch script
+RUN chmod +x start.sh
+
+# Expose port 3001 where Nginx routes public traffic
+EXPOSE 3001
+
+# Execute the startup script
+CMD ["./start.sh"]

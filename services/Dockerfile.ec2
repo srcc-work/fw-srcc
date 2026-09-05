@@ -1,0 +1,22 @@
+# EC2 deploy target (behind Cloudflare, TLS terminated at this Nginx via the
+# Cloudflare Origin CA cert). Identical to Dockerfile.render except which
+# nginx.conf gets installed and the exposed ports — see nginx.ec2.conf /
+# nginx-locations.conf (shared routing rules, kept in sync with Render's).
+FROM oven/bun:1.1-alpine
+
+RUN apk add --no-cache nginx
+
+WORKDIR /app
+
+COPY package.json bun.lock ./
+RUN bun install
+
+COPY . .
+
+COPY nginx.ec2.conf /etc/nginx/nginx.conf
+
+RUN chmod +x start.sh
+
+EXPOSE 80 443
+
+CMD ["./start.sh"]
