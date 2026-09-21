@@ -15,12 +15,22 @@ export interface MonitorTarget {
   checkUrl?: string;
 }
 
+// Each backend is its own Render web service since the 2026-09-21
+// multi-service restructure (was one shared container reachable via
+// 127.0.0.1) - defaults point at the real deployed SRCC services, override
+// per-service via env if that ever changes (e.g. moving off Render).
+const authServiceUrl = process.env.AUTH_SERVICE_URL || 'http://127.0.0.1:3111';
+const schedulingServiceUrl = process.env.SCHEDULING_SERVICE_URL || 'http://127.0.0.1:3112';
+const chatServiceUrl = process.env.CHAT_SERVICE_URL || 'http://127.0.0.1:3113';
+const examServiceUrl = process.env.EXAM_SERVICE_URL || 'http://127.0.0.1:3114';
+const recordingServiceUrl = process.env.RECORDING_SERVICE_URL || 'http://127.0.0.1:3115';
+
 export const MONITOR_TARGETS: MonitorTarget[] = [
-  { name: 'auth-service', type: 'backend', description: 'Auth & Identity microservice - Bun/Elysia, EC2 (Docker)', checkUrl: 'http://127.0.0.1:3111/health' },
-  { name: 'scheduling-service', type: 'backend', description: 'Scheduling & Session Host microservice - Bun/Elysia, EC2 (Docker)', checkUrl: 'http://127.0.0.1:3112/health' },
-  { name: 'chat-webhook-service', type: 'backend', description: 'Chat/Whiteboard relay + Webhooks microservice - Bun/Elysia, EC2 (Docker)', checkUrl: 'http://127.0.0.1:3113/health' },
-  { name: 'exam-service', type: 'backend', description: 'Exams microservice - Bun/Elysia, EC2 (Docker)', checkUrl: 'http://127.0.0.1:3114/health' },
-  { name: 'recording-service', type: 'backend', description: 'Recording orchestration microservice - Bun/Elysia, EC2 (Docker)', checkUrl: 'http://127.0.0.1:3115/health' },
+  { name: 'auth-service', type: 'backend', description: 'Auth & Identity microservice - Bun/Elysia, Render', checkUrl: `${authServiceUrl}/health` },
+  { name: 'scheduling-service', type: 'backend', description: 'Scheduling & Session Host microservice - Bun/Elysia, Render', checkUrl: `${schedulingServiceUrl}/health` },
+  { name: 'chat-webhook-service', type: 'backend', description: 'Chat/Whiteboard relay + Webhooks microservice - Bun/Elysia, Render', checkUrl: `${chatServiceUrl}/health` },
+  { name: 'exam-service', type: 'backend', description: 'Exams microservice - Bun/Elysia, Render', checkUrl: `${examServiceUrl}/health` },
+  { name: 'recording-service', type: 'backend', description: 'Recording orchestration microservice - Bun/Elysia, Render', checkUrl: `${recordingServiceUrl}/health` },
   { name: 'host.flextudy.in', type: 'frontend', description: 'Teacher portal - Next.js, Vercel', checkUrl: 'https://host.flextudy.in/' },
   { name: 'learn.flextudy.in', type: 'frontend', description: 'Student portal - Next.js, Vercel', checkUrl: 'https://learn.flextudy.in/' },
   { name: 'admin.flextudy.in', type: 'frontend', description: 'Admin portal - Next.js, Vercel', checkUrl: 'https://admin.flextudy.in/' },
