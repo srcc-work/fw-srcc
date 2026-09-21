@@ -425,7 +425,7 @@ export default function AuthForm() {
                         <Turnstile
                             ref={turnstileRef}
                             siteKey={turnstileSiteKey}
-                            className="w-full rounded-xl overflow-hidden"
+                            className="w-full rounded-xl overflow-hidden border border-slate-200 dark:border-white/10"
                             options={{ theme: colorScheme === "dark" ? "dark" : "light", size: "flexible" }}
                             onSuccess={(token) => setCaptchaToken(token)}
                             onExpire={() => setCaptchaToken(null)}

@@ -25,7 +25,7 @@ export const CaptchaField = forwardRef<CaptchaFieldHandle, { onToken: (token: st
             <Turnstile
                 ref={widgetRef}
                 siteKey={siteKey}
-                className="w-full rounded-xl overflow-hidden"
+                className="w-full rounded-xl overflow-hidden border border-slate-200"
                 options={{ theme: "light", size: "flexible" }}
                 onSuccess={(token) => onToken(token)}
                 onExpire={() => onToken(null)}
