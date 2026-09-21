@@ -381,23 +381,38 @@ export default function AuthForm() {
 
                     {mode === "login" && (
                         <div className="flex flex-col gap-2.5">
-                            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                            {/* Checkbox and its label are siblings (id/htmlFor), never
+                                nested - Checkbox's own hit-box already fires a
+                                programmatic click on the hidden input (see
+                                checkbox.tsx), so wrapping it in a <label> made the
+                                browser's native label-forwarding fire a *second*
+                                click on the same input and the two toggles cancelled
+                                each other out. */}
+                            <div className="flex items-center gap-2.5">
                                 <Checkbox
+                                    id="remember-me"
                                     checked={rememberMe}
                                     onChange={(e) => setRememberMeChecked(e.target.checked)}
                                 />
-                                <span className="text-sm text-neutral-600 dark:text-slate-300">
+                                <label
+                                    htmlFor="remember-me"
+                                    className="text-sm text-neutral-600 dark:text-slate-300 cursor-pointer select-none"
+                                >
                                     Remember me on this device
-                                </span>
-                            </label>
-                            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                                </label>
+                            </div>
+                            <div className="flex items-start gap-2.5">
                                 <Checkbox
+                                    id="agree-policy"
                                     className="mt-0.5"
                                     checked={agreedToPolicy}
                                     onChange={(e) => setAgreedToPolicy(e.target.checked)}
                                     required
                                 />
-                                <span className="text-sm text-neutral-600 dark:text-slate-300">
+                                <label
+                                    htmlFor="agree-policy"
+                                    className="text-sm text-neutral-600 dark:text-slate-300 cursor-pointer select-none"
+                                >
                                     I agree to the{" "}
                                     <a
                                         href={`${landingUrl}/privacy`}
@@ -416,8 +431,8 @@ export default function AuthForm() {
                                     >
                                         Terms of Service
                                     </a>
-                                </span>
-                            </label>
+                                </label>
+                            </div>
                         </div>
                     )}
 
