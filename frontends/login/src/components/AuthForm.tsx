@@ -19,6 +19,7 @@ const MailCheck = (p: any) => <TgMailCheck {...p} />;
 
 import { GoTrueClient } from "@supabase/gotrue-js";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { cookieAuthStorage, clearLegacyLocalStorageAuth, setRememberMe } from "@/lib/cookieAuthStorage";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { Button as TgButton } from "@/components/tailgrids/core/button";
@@ -55,6 +56,7 @@ import { useRouter } from "next/navigation";
 
 export default function AuthForm() {
     const router = useRouter();
+    const { colorScheme } = useColorScheme();
     const [mode, setMode] = useState<"login" | "forgot-password">("login");
     const [role, setRole] = useState<
         "STUDENT" | "TEACHER" | "ADMIN"
@@ -423,6 +425,8 @@ export default function AuthForm() {
                         <Turnstile
                             ref={turnstileRef}
                             siteKey={turnstileSiteKey}
+                            className="w-full rounded-xl overflow-hidden"
+                            options={{ theme: colorScheme === "dark" ? "dark" : "light", size: "flexible" }}
                             onSuccess={(token) => setCaptchaToken(token)}
                             onExpire={() => setCaptchaToken(null)}
                             onError={() => setCaptchaToken(null)}
