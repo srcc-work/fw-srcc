@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Modal, TextInput, Loader, Avatar } from "@mantine/core";
-import { IconSearch, IconUser } from "@tabler/icons-react";
-import { useDebouncedValue } from "@mantine/hooks";
+import { Search1 } from "@tailgrids/icons";
+import { Modal } from "@/components/ui/Modal";
+import { TextInput } from "@/components/ui/FormFields";
+import { Avatar } from "@/components/ui/Avatar";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface Props {
     opened: boolean;
@@ -19,7 +21,7 @@ export function NewConversationModal({
     onStartConversation,
 }: Props) {
     const [query, setQuery] = useState("");
-    const [debouncedQuery] = useDebouncedValue(query, 300);
+    const debouncedQuery = useDebounce(query, 300);
     const [results, setResults] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [startingId, setStartingId] = useState<string | null>(null);
@@ -45,39 +47,17 @@ export function NewConversationModal({
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={
-                <span className="font-semibold text-[var(--text-primary)]">
-                    New Message
-                </span>
-            }
-            size="sm"
-            radius="xl"
-            classNames={{
-                content: "border",
-                header: "border-b border-[var(--border)]/80",
-                close: "transition-colors",
-            }}
-        >
+        <Modal opened={opened} onClose={onClose} title="New Message" size="420px">
             <div className="flex flex-col gap-4">
                 <TextInput
                     placeholder="Search by name or email..."
                     value={query}
-                    onChange={(e) => setQuery(e.currentTarget.value)}
-                    leftSection={
-                        <IconSearch
-                            size={16}
-                            className="text-[var(--text-muted)]"
-                        />
-                    }
-                    rightSection={loading ? <Loader size={16} /> : null}
-                    radius="md"
-                    classNames={{
-                        input: "bg-[var(--surface)] border-[var(--border)] focus:border-sky-500",
-                    }}
+                    onChange={setQuery}
+                    leftSection={<Search1 size={16} className="text-[var(--text-muted)]" />}
                 />
+                {loading && (
+                    <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin -mt-3 self-end mr-2" />
+                )}
 
                 <div className="flex flex-col gap-1 max-h-64 overflow-y-auto min-h-[100px]">
                     {query.length > 0 && query.length < 2 && (
@@ -97,14 +77,7 @@ export function NewConversationModal({
                             disabled={startingId !== null}
                             className="flex items-center gap-3 p-3 rounded-xl hover:bg-[var(--surface)] transition-colors text-left"
                         >
-                            <Avatar
-                                src={user.avatarUrl}
-                                radius="xl"
-                                size="md"
-                                color="blue"
-                            >
-                                <IconUser size={20} />
-                            </Avatar>
+                            <Avatar name={user.fullName} avatarUrl={user.avatarUrl} />
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-[var(--text-primary)] truncate">
                                     {user.fullName}
@@ -114,7 +87,7 @@ export function NewConversationModal({
                                 </p>
                             </div>
                             {startingId === user.id && (
-                                <Loader size="sm" color="blue" />
+                                <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin shrink-0" />
                             )}
                         </button>
                     ))}

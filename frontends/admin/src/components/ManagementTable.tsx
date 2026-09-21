@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { Table, TextInput, Pagination, Group, Stack, Paper, Text, Checkbox, useMantineColorScheme } from "@mantine/core";
-import { IconSearch, IconInbox } from "@tabler/icons-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Search1, Folder1, ChevronLeft, ChevronRight } from "@tailgrids/icons";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Checkbox } from "@/components/ui/FormFields";
 import { colors } from "@/theme/tokens";
 
 export interface ManagementTableColumn<T> {
@@ -14,10 +15,10 @@ export interface ManagementTableColumn<T> {
 
 /**
  * Generic search + paginated table for admin management pages (students,
- * teachers, parents, bundles) — columns and row actions are fully
+ * teachers, cohorts) - columns and row actions are fully
  * caller-supplied so this stays reusable across different data shapes.
  * Restyled from a bare Mantine table into a bordered card with a tinted
- * header row and row-count context — one change here reaches every admin
+ * header row and row-count context - one change here reaches every admin
  * list page that consumes it.
  */
 export function ManagementTable<T>({
@@ -33,6 +34,7 @@ export function ManagementTable<T>({
     selectable = false,
     selectedIds,
     onSelectionChange,
+    highlightId,
 }: {
     rows: T[];
     columns: ManagementTableColumn<T>[];
@@ -43,11 +45,13 @@ export function ManagementTable<T>({
     searchPlaceholder?: string;
     emptyMessage?: string;
     pageSize?: number;
-    // Opt-in row-selection mode (checkboxes) — used by the Broadcasts recipient
+    // Opt-in row-selection mode (checkboxes) - used by the Broadcasts recipient
     // picker. Omitted by every other caller, which renders exactly as before.
     selectable?: boolean;
     selectedIds?: Set<string>;
     onSelectionChange?: (ids: Set<string>) => void;
+    // Row id to jump-to-page and flash, e.g. from a notification's `?highlight=` param.
+    highlightId?: string;
 }) {
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -63,128 +67,156 @@ export function ManagementTable<T>({
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
     const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
+    useEffect(() => {
+        if (!highlightId) return;
+        const idx = filtered.findIndex((r) => getId(r) === highlightId);
+        if (idx === -1) return;
+        setPage(Math.floor(idx / pageSize) + 1);
+        const el = document.getElementById(`row-${highlightId}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [highlightId, filtered.length]);
+
+    const allSelected = filtered.length > 0 && filtered.every((r) => selectedIds?.has(getId(r)));
+    const someSelected = !allSelected && filtered.some((r) => selectedIds?.has(getId(r)));
+
     return (
-        <Stack gap="md">
-            <Group justify="space-between" wrap="wrap">
-                <TextInput
-                    placeholder={searchPlaceholder}
-                    leftSection={<IconSearch size={16} />}
-                    value={search}
-                    onChange={(e) => {
-                        setSearch(e.currentTarget.value);
-                        setPage(1);
-                    }}
-                    maw={320}
-                    style={{ flex: 1 }}
-                />
-                <Text size="sm" c="dimmed" fw={500}>
+        <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="relative flex-1" style={{ maxWidth: 320 }}>
+                    <Search1 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: c.textMuted }} />
+                    <input
+                        value={search}
+                        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                        placeholder={searchPlaceholder}
+                        className="w-full rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2"
+                        style={{ backgroundColor: c.surface, border: `1px solid ${c.border}`, color: c.textPrimary }}
+                    />
+                </div>
+                <p className="text-sm font-medium" style={{ color: c.textMuted }}>
                     {filtered.length} {filtered.length === 1 ? "result" : "results"}
-                </Text>
-            </Group>
+                </p>
+            </div>
 
             {filtered.length === 0 ? (
-                <EmptyState icon={<IconInbox size={32} />} title={emptyMessage} />
+                <EmptyState icon={<Folder1 size={32} />} title={emptyMessage} />
             ) : (
                 <>
-                    <Paper
-                        radius="lg"
-                        style={{ border: `1px solid ${c.border}`, overflow: "hidden" }}
-                    >
-                        <Table.ScrollContainer minWidth={600}>
-                            <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
-                                <Table.Thead
-                                    style={{
-                                        backgroundColor: c.surface,
-                                        borderBottom: `1px solid ${c.border}`,
-                                    }}
-                                >
-                                    <Table.Tr>
+                    <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${c.border}` }}>
+                        <div className="overflow-x-auto" style={{ minWidth: 600 }}>
+                            <table className="w-full text-left border-collapse">
+                                <thead style={{ backgroundColor: c.surface, borderBottom: `1px solid ${c.border}` }}>
+                                    <tr>
                                         {selectable && (
-                                            <Table.Th style={{ width: 40 }}>
+                                            <th className="w-10 px-4 py-3">
                                                 <Checkbox
-                                                    aria-label="Select all filtered rows"
-                                                    checked={filtered.length > 0 && filtered.every((r) => selectedIds?.has(getId(r)))}
-                                                    indeterminate={filtered.some((r) => selectedIds?.has(getId(r))) && !filtered.every((r) => selectedIds?.has(getId(r)))}
-                                                    onChange={(e) => {
+                                                    checked={allSelected}
+                                                    onChange={(checked) => {
                                                         if (!onSelectionChange) return;
                                                         const next = new Set(selectedIds);
-                                                        if (e.currentTarget.checked) {
-                                                            filtered.forEach((r) => next.add(getId(r)));
-                                                        } else {
-                                                            filtered.forEach((r) => next.delete(getId(r)));
-                                                        }
+                                                        filtered.forEach((r) => {
+                                                            if (checked) next.add(getId(r));
+                                                            else next.delete(getId(r));
+                                                        });
                                                         onSelectionChange(next);
                                                     }}
                                                 />
-                                            </Table.Th>
+                                            </th>
                                         )}
                                         {columns.map((col) => (
-                                            <Table.Th
+                                            <th
                                                 key={col.key}
-                                                style={{
-                                                    color: c.textMuted,
-                                                    fontSize: 12,
-                                                    fontWeight: 700,
-                                                    textTransform: "uppercase",
-                                                    letterSpacing: "0.04em",
-                                                }}
+                                                className="px-4 py-3 text-xs font-bold uppercase tracking-wide"
+                                                style={{ color: c.textMuted }}
                                             >
                                                 {col.label}
-                                            </Table.Th>
+                                            </th>
                                         ))}
-                                        {renderActions && <Table.Th />}
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
+                                        {renderActions && <th className="px-4 py-3" />}
+                                    </tr>
+                                </thead>
+                                <tbody>
                                     {pageRows.map((row) => {
                                         const id = getId(row);
+                                        const isHighlighted = id === highlightId;
                                         return (
-                                        <Table.Tr
-                                            key={id}
-                                            onClick={onRowClick ? () => onRowClick(row) : undefined}
-                                            style={onRowClick ? { cursor: "pointer" } : undefined}
-                                        >
-                                            {selectable && (
-                                                <Table.Td onClick={(e) => e.stopPropagation()}>
-                                                    <Checkbox
-                                                        aria-label={`Select row ${id}`}
-                                                        checked={selectedIds?.has(id) ?? false}
-                                                        onChange={(e) => {
-                                                            if (!onSelectionChange) return;
-                                                            const next = new Set(selectedIds);
-                                                            if (e.currentTarget.checked) next.add(id);
-                                                            else next.delete(id);
-                                                            onSelectionChange(next);
-                                                        }}
-                                                    />
-                                                </Table.Td>
-                                            )}
-                                            {columns.map((col) => (
-                                                <Table.Td key={col.key}>{col.render(row)}</Table.Td>
-                                            ))}
-                                            {renderActions && (
-                                                <Table.Td onClick={(e) => e.stopPropagation()}>{renderActions(row)}</Table.Td>
-                                            )}
-                                        </Table.Tr>
+                                            <tr
+                                                key={id}
+                                                id={`row-${id}`}
+                                                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                                                className={onRowClick ? "cursor-pointer" : ""}
+                                                style={{ borderTop: `1px solid ${c.border}`, backgroundColor: isHighlighted ? colors.primary + "14" : "transparent", transition: "background-color 0.3s" }}
+                                                onMouseEnter={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = c.surface; }}
+                                                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isHighlighted ? colors.primary + "14" : "transparent"; }}
+                                            >
+                                                {selectable && (
+                                                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                                                        <Checkbox
+                                                            checked={selectedIds?.has(id) ?? false}
+                                                            onChange={(checked) => {
+                                                                if (!onSelectionChange) return;
+                                                                const next = new Set(selectedIds);
+                                                                if (checked) next.add(id);
+                                                                else next.delete(id);
+                                                                onSelectionChange(next);
+                                                            }}
+                                                        />
+                                                    </td>
+                                                )}
+                                                {columns.map((col) => (
+                                                    <td key={col.key} className="px-4 py-3 align-middle">{col.render(row)}</td>
+                                                ))}
+                                                {renderActions && (
+                                                    <td className="px-4 py-3 align-middle" onClick={(e) => e.stopPropagation()}>{renderActions(row)}</td>
+                                                )}
+                                            </tr>
                                         );
                                     })}
-                                </Table.Tbody>
-                            </Table>
-                        </Table.ScrollContainer>
-                    </Paper>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
                     {totalPages > 1 && (
-                        <Group justify="center">
-                            <Pagination
-                                total={totalPages}
-                                value={page}
-                                onChange={setPage}
-                                color="ocean"
-                            />
-                        </Group>
+                        <div className="flex items-center justify-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={page === 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                className="rounded-lg p-2 disabled:opacity-40"
+                                style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
+                                aria-label="Previous page"
+                            >
+                                <ChevronLeft size={14} />
+                            </button>
+                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                                <button
+                                    key={p}
+                                    type="button"
+                                    onClick={() => setPage(p)}
+                                    className="text-sm font-medium rounded-lg w-8 h-8"
+                                    style={{
+                                        backgroundColor: p === page ? colors.primary : "transparent",
+                                        color: p === page ? "#FFFFFF" : c.textMuted,
+                                    }}
+                                >
+                                    {p}
+                                </button>
+                            ))}
+                            <button
+                                type="button"
+                                disabled={page === totalPages}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                className="rounded-lg p-2 disabled:opacity-40"
+                                style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
+                                aria-label="Next page"
+                            >
+                                <ChevronRight size={14} />
+                            </button>
+                        </div>
                     )}
                 </>
             )}
-        </Stack>
+        </div>
     );
 }

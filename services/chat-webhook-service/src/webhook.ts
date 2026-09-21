@@ -1,6 +1,6 @@
 import { WebhookReceiver } from 'livekit-server-sdk';
 import { db } from '../../shared/db';
-import { classes, messages, users, parentStudentLink, classEnrollments, classRecordings, timetables } from '../../shared/schema';
+import { classes, messages, users, classEnrollments, classRecordings, timetables } from '../../shared/schema';
 import { eq, and, sql, isNull } from 'drizzle-orm';
 import { invalidateCachePattern } from '../../shared/redis';
 import { verifyToken } from '../../shared/authMiddleware';
@@ -62,12 +62,12 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       console.error('[LiveKit Webhook] SIGNATURE VERIFICATION FAILED!', sigErr.message);
       // This dev environment's system clock runs ~1 year ahead of real-world time
       // (matches the whole sandbox's fixed "today"), while LiveKit Cloud signs
-      // webhook JWTs with real-world timestamps — so every token's time-based
+      // webhook JWTs with real-world timestamps - so every token's time-based
       // claims are permanently stale here. Depending on exactly which internal
       // check the JWT library hits first, that surfaces as either an explicit
       // "claim"/"timestamp check failed" message (already handled below) or the
       // generic "signature verification failed" jose throws for an expired token
-      // — both are the SAME underlying clock-skew condition, not a real signature
+      // - both are the SAME underlying clock-skew condition, not a real signature
       // mismatch (confirmed: LIVEKIT_API_KEY/SECRET are identical across
       // services/.env.local and both frontends' .env.local). Route both through
       // the same forced-parse fallback rather than silently dropping ~90% of
@@ -105,7 +105,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       if (room && identity && trackSid) {
         if (['camera', 'screen', 'microphone', 'screen_audio'].includes(normalizedSource)) {
           // `room` is always the classId (see the identity/room-minting convention
-          // throughout this service) — the class's own recordingEnabled column is
+          // throughout this service) - the class's own recordingEnabled column is
           // the actual enforcement point, set once at schedule-generation time from
           // the batch/bundle policy, so this can't be bypassed by a client that
           // somehow still gets a track published (recording is opt-out per class,
@@ -113,7 +113,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
           const classRow = await db.select({ recordingEnabled: classes.recordingEnabled, recordingMode: classes.recordingMode })
             .from(classes).where(eq(classes.id, room)).limit(1);
           if (classRow[0]?.recordingEnabled === false) {
-            console.log(`[Webhook] Recording disabled for class ${room} — skipping ${normalizedSource} track recording.`);
+            console.log(`[Webhook] Recording disabled for class ${room} - skipping ${normalizedSource} track recording.`);
           } else if (classRow[0]?.recordingMode === 'client') {
             // Client-mode classes are captured entirely by the teacher's own
             // browser (clientRecorder.ts) -- this webhook predates that feature
@@ -122,7 +122,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
             // egress-minute quota and creating a duplicate class_recordings row
             // (source=null) alongside the correct client-captured one
             // (source='client') for the same identity/trackType.
-            console.log(`[Webhook] Class ${room} is recordingMode='client' — skipping server-side egress for ${normalizedSource} track.`);
+            console.log(`[Webhook] Class ${room} is recordingMode='client' - skipping server-side egress for ${normalizedSource} track.`);
           } else {
             fetchRecordingService('/api/start-track-recording', {
               method: 'POST',
@@ -139,7 +139,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       const eventType = event.event === 'participant_joined' ? 'joined' : 'left';
       // disconnectReason is only present on participant_left and is the only signal
       // that distinguishes a deliberate leave (CLIENT_INITIATED) from something we
-      // did to them (DUPLICATE_IDENTITY/ROOM_DELETED/SERVER_SHUTDOWN etc.) — logged
+      // did to them (DUPLICATE_IDENTITY/ROOM_DELETED/SERVER_SHUTDOWN etc.) - logged
       // explicitly since a prior unexplained mid-class disconnect had to be root-caused
       // blind, without this, from indirect timing correlation with egress events.
       const disconnectReason = event.participant?.disconnectReason;
@@ -147,7 +147,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       console.log(`[LiveKit Webhook] Participant ${eventType}: ${identity} in ${classId}${disconnectReason !== undefined ? ` (disconnectReason=${disconnectReason})` : ''}`);
 
       // LiveKit's egress workers join/leave the room as their own participants
-      // (identity like "EG_xz95YiAij9Fi") to capture output — not a real user, so
+      // (identity like "EG_xz95YiAij9Fi") to capture output - not a real user, so
       // there's no "-teacher"/"-student" suffix to strip and no matching users row.
       // Per-track egress means up to 4 of these bot join/leave events per class
       // (one per active track) instead of composite egress's 1, so skipping them
@@ -155,17 +155,15 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       // check) matters a lot more now than it used to.
       if (classId && identity && !identity.startsWith('EG_')) {
         // identity is now `${user.id}-role`. We extract the full UUID user.id.
-        // Admin/parent observers never publish tracks and don't need attendance
+        // Admin observers never publish tracks and don't need attendance
         // rows the same way teacher/student do, but stripping the suffix (rather
         // than leaving it glued to the id) still matters for anything downstream
-        // keyed on the raw user id — this previously only handled
-        // -teacher/-student and silently left -admin (and now -parent) identities
-        // un-stripped.
-        const userId = identity.replace(/-(teacher|student|admin|parent)$/i, '');
+        // keyed on the raw user id - this previously only handled
+        // -teacher/-student and silently left -admin identities un-stripped.
+        const userId = identity.replace(/-(teacher|student|admin)$/i, '');
         const role = /-teacher$/i.test(identity) ? 'teacher'
           : /-student$/i.test(identity) ? 'student'
           : /-admin$/i.test(identity) ? 'admin'
-          : /-parent$/i.test(identity) ? 'parent'
           : null;
 
         // Use the same handleSystemEvent function to log to DB accurately
@@ -173,7 +171,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
 
         // The teacher rejoining (a refresh, a brief network drop, backgrounding
         // the app and coming straight back) defuses the delayed room-deletion
-        // armed by their own `participant_left` below — without this, that timer
+        // armed by their own `participant_left` below - without this, that timer
         // still fires on its original schedule and force-ends an actively-running
         // class out from under everyone, even though the teacher looks completely
         // fine to themselves and never got any error. See recording-service's
@@ -186,7 +184,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
           }).catch(err => console.warn('[Webhook] Failed to cancel scheduled room deletion on teacher rejoin:', err.message));
         }
 
-        // If they left while their own tracks were still queued (not yet started —
+        // If they left while their own tracks were still queued (not yet started -
         // common once EGRESS_LIMIT is smaller than the tracks a class needs), cancel
         // those queued jobs instead of letting the queue waste a slot later trying to
         // record a track that's already gone.
@@ -197,12 +195,12 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
             body: JSON.stringify({ room: classId, identity })
           }).catch(err => console.warn('[Webhook] Failed to cancel participant queue:', err.message));
 
-          // A teacher disconnect here is ambiguous — a refresh, a brief network
+          // A teacher disconnect here is ambiguous - a refresh, a brief network
           // drop, or backgrounding the app all look identical to a deliberate
           // "Leave" at this exact moment. The explicit "End Class"/admin-terminate
           // paths already broadcast class_ending immediately themselves (scheduling
           // -service controllers.ts), so this path must NOT also tell students the
-          // class is ending right away — that force-exited students the instant a
+          // class is ending right away - that force-exited students the instant a
           // teacher's tab merely dropped. Instead only arm the delayed room
           // deletion; class_ending is broadcast from inside that timer (recording
           // -service) only if the teacher hasn't reconnected by the time it fires,
@@ -224,13 +222,13 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       if (classId) {
         // LiveKit's own empty-room detection frequently fires this within
         // SECONDS of a lone participant (e.g. a teacher with no students yet)
-        // disconnecting — well before recording-service's reconnect-grace
+        // disconnecting - well before recording-service's reconnect-grace
         // timer (armed on that same disconnect, see schedule-room-deletion)
         // ever gets a chance to see whether they come back. Completing the
         // class here unconditionally used to defeat that entire grace
         // period: a teacher's page refresh with no students in the room
         // could mark the class COMPLETED in under a minute. If a grace timer
-        // is currently running for this room, back off — that timer is now
+        // is currently running for this room, back off - that timer is now
         // the sole place this class gets completed (see its own comment).
         try {
           const pendingRes = await fetchRecordingService('/api/room-deletion-pending', {
@@ -240,7 +238,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
           });
           const pendingData = await pendingRes.json().catch(() => null);
           if (pendingData?.pending) {
-            console.log(`[LiveKit Webhook] Room ${classId} finished early (LiveKit's own empty-room timeout) while a reconnect grace period is still running — deferring completion to that timer.`);
+            console.log(`[LiveKit Webhook] Room ${classId} finished early (LiveKit's own empty-room timeout) while a reconnect grace period is still running - deferring completion to that timer.`);
             return { success: true };
           }
         } catch (err: any) {
@@ -249,7 +247,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
 
         // Mirror what the teacher's explicit End-Class endpoint does. This webhook is
         // the only completion path when the teacher just leaves/closes the tab, and it
-        // used to set only classes.status — leaving timetables stuck ONGOING (schedule
+        // used to set only classes.status - leaving timetables stuck ONGOING (schedule
         // views showed the demo as still running) and endedAt null. Don't overwrite an
         // endedAt the End-Class endpoint already computed.
         await db.update(classes)
@@ -261,7 +259,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
         await db.update(timetables)
           .set({ status: 'COMPLETED' })
           .where(eq(timetables.classId, classId));
-        // This is the fast, normal completion path for almost every real class —
+        // This is the fast, normal completion path for almost every real class -
         // it beats recording-service's own 5-minute dead-class watchdog to
         // COMPLETED in the overwhelming majority of cases, which means the
         // watchdog's status='ACTIVE'-gated sweep for orphaned client-mode
@@ -274,7 +272,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ classId }),
         }).catch(err => console.warn('[Webhook] Failed to sweep unfinished client recordings on room_finished:', err.message));
-        // Student/teacher schedule payloads are cached for 5 minutes — drop them so
+        // Student/teacher schedule payloads are cached for 5 minutes - drop them so
         // the completed demo (and the trial lock derived from it) shows up promptly.
         try { await invalidateCachePattern('schedule:*'); } catch (err) {
           console.warn('[Webhook] Failed to invalidate schedule cache:', err);
@@ -291,7 +289,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
       const legacyFile = getField<any>(egress, 'file', 'file');
 
       // Prefer `.filename` (the relative object key) over `.location` and always
-      // reconstruct the public URL ourselves — LiveKit's own `.location` has been
+      // reconstruct the public URL ourselves - LiveKit's own `.location` has been
       // observed to mis-encode the URL for at least the Supabase S3-compatible
       // endpoint (nested path segments in S3_ENDPOINT getting treated as part of a
       // virtual-hosted-style bucket name, producing an unusable %2F-mangled host),
@@ -315,7 +313,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
         let finalUrl = url;
         if (!url.startsWith('http')) {
           // Same fallback order + S3_FORCE_PATH_STYLE convention recording-service
-          // uses for the public-facing URL — see recording-service/src/index.ts's
+          // uses for the public-facing URL - see recording-service/src/index.ts's
           // buildS3PublicUrl. Must match, since these are two independent writers
           // racing to fill in the same class_recordings row's url.
           const endpoint = process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT || '';
@@ -347,22 +345,22 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
         let trackType: string | null = null;
 
         // Try the URL/filename pattern FIRST, regardless of whether this event's
-        // egressInfo happens to carry .track/.participant — LiveKit's egress_updated
+        // egressInfo happens to carry .track/.participant - LiveKit's egress_updated
         // events don't consistently populate those sub-objects on every delivery
         // (observed: intermediate updates during STARTING often omit both), but the
         // filename itself is always present once fileResults/legacyFile resolves a
         // url, and it deterministically encodes the true type/identity/trackType.
         // This also closes a race with recording-service's own INSERT: that insert
         // uses .onConflictDoNothing(), so if THIS handler's write reaches the row
-        // first (plausible — webhook delivery vs. our own outbound API call are two
+        // first (plausible - webhook delivery vs. our own outbound API call are two
         // independent network paths), whatever type/identity get written here become
         // permanent. Previously that meant "type"/"identity" silently fell back to
         // 'COMPOSITE'/null whenever this event lacked .track, corrupting genuine
         // per-track recordings forever. Filename format:
         // flexstudy-{classId}-{safeIdentity}-{trackType}-{timestamp}.{webm|ogg}
-        // safeIdentity uses replace(/[^a-z0-9-]/gi, '_') — no URL encoding.
+        // safeIdentity uses replace(/[^a-z0-9-]/gi, '_') - no URL encoding.
         // {classId} is a UUID and {safeIdentity} is itself `${userId}-${role}`
-        // (also UUID-prefixed) — both consist purely of hex digits and dashes, so an
+        // (also UUID-prefixed) - both consist purely of hex digits and dashes, so an
         // open-ended `[a-f0-9-]+` for the classId segment greedily swallows the
         // identity's UUID too, leaving only the role suffix ("teacher"/"student") as
         // the captured identity. Anchor to the exact 8-4-4-4-12 UUID shape instead so
@@ -409,9 +407,9 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
           set: {
             url: finalUrl,
             // Deliberately NOT updating startedAt here. recording-service's own
-            // insert (startTrackEgressFromJob) sets it from job.enqueuedAt — the
+            // insert (startTrackEgressFromJob) sets it from job.enqueuedAt - the
             // real track-publish time, captured the instant the track_published
-            // webhook arrived — which is what the row should already have by the
+            // webhook arrived - which is what the row should already have by the
             // time any egress_updated/egress_ended event reaches this handler.
             // LiveKit's own reported startedAt on egressInfo reflects when the
             // egress actually began capturing, which can be tens of seconds later
@@ -421,7 +419,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
             ...(endedAtMs !== null ? { endedAt: endedAtMs } : {}),
             ...(identity ? { identity } : {}),
             // Only overwrite `type` when THIS event actually determined it
-            // (egress.participant/.track was present) — earlier/later
+            // (egress.participant/.track was present) - earlier/later
             // egress_updated events without either sub-object default `type`
             // to 'COMPOSITE' locally just to satisfy the NOT NULL insert
             // column, but that fallback must never clobber an already-correct
@@ -463,44 +461,3 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
   }
 }
 
-export async function getParentChatHistory({ params, headers, set }: any) {
-  const { classId } = params;
-  const authHeader = headers['authorization'];
-
-  try {
-    const parent = await verifyToken(authHeader);
-    if (!parent.roles.includes('PARENT')) {
-      set.status = 403;
-      return { success: false, error: 'Forbidden: Only parents can request historical classroom chat transcripts.' };
-    }
-
-    const linkRecord = await db.select()
-      .from(parentStudentLink)
-      .innerJoin(classEnrollments, eq(parentStudentLink.studentId, classEnrollments.studentId))
-      .where(and(
-        eq(parentStudentLink.parentId, parent.id),
-        eq(classEnrollments.classId, classId)
-      ))
-      .limit(1);
-
-    if (linkRecord.length === 0) {
-      return { status: 403, error: 'Forbidden: You do not have permission to view this chat history.' };
-    }
-
-    const chatHistory = await db.select({
-      id: messages.id,
-      content: messages.content,
-      createdAt: messages.createdAt,
-      senderName: users.fullName,
-      /* senderRole removed */
-    })
-    .from(messages)
-    .innerJoin(users, eq(messages.senderId, users.id))
-    .where(eq(messages.classId, classId))
-    .orderBy(messages.createdAt);
-
-    return { success: true, classId, messages: chatHistory };
-  } catch (err: any) {
-    return { status: 500, error: `Internal Server Error: ${err.message}` };
-  }
-}

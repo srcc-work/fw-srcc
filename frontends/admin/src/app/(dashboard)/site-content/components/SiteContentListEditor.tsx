@@ -2,32 +2,19 @@
 
 import { useRef, useState } from "react";
 import useSWR from "swr";
-import {
-    Stack,
-    Group,
-    Text,
-    Button,
-    ActionIcon,
-    Paper,
-    Badge,
-    Modal,
-    TextInput,
-    Textarea,
-    NumberInput,
-    Select,
-    Loader,
-    Avatar,
-} from "@mantine/core";
-import { IconPlus, IconPencil, IconTrash, IconPhotoPlus, IconX } from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { Plus, Pencil1, Trash1, Gallery, Close, Eye, EyeDisabled } from "@tailgrids/icons";
+import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
-import { radii } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { TextInput, Textarea, NumberInput, Select } from "@/components/ui/FormFields";
 
 export interface FieldConfig {
     key: string;
     label: string;
-    kind: "text" | "textarea" | "number" | "select" | "image";
+    kind: "text" | "textarea" | "number" | "select" | "image" | "boolean" | "json";
     options?: { value: string; label: string }[];
     required?: boolean;
     placeholder?: string;
@@ -54,6 +41,7 @@ export function SiteContentListEditor({
     renderSubtitle,
     addLabel,
 }: SiteContentListEditorProps) {
+    const notifications = useNotifications();
     const { data, isLoading, mutate } = useSWR(token ? ["/site-content", token] : null, swrFetcher);
     const items: any[] = data?.[type] || [];
 
@@ -66,9 +54,16 @@ export function SiteContentListEditor({
     const [deleting, setDeleting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const defaultFor = (f: FieldConfig) => {
+        if (f.kind === "number") return 0;
+        if (f.kind === "boolean") return true;
+        if (f.kind === "json") return "{}";
+        return "";
+    };
+
     const openCreate = () => {
         const initial: Record<string, any> = {};
-        fields.forEach((f) => { initial[f.key] = f.kind === "number" ? 0 : ""; });
+        fields.forEach((f) => { initial[f.key] = defaultFor(f); });
         setForm(initial);
         setEditingId(null);
         setFormOpen(true);
@@ -76,7 +71,10 @@ export function SiteContentListEditor({
 
     const openEdit = (item: any) => {
         const initial: Record<string, any> = {};
-        fields.forEach((f) => { initial[f.key] = item[f.key] ?? (f.kind === "number" ? 0 : ""); });
+        fields.forEach((f) => {
+            const raw = item[f.key];
+            initial[f.key] = f.kind === "json" ? JSON.stringify(raw ?? {}, null, 2) : raw ?? defaultFor(f);
+        });
         setForm(initial);
         setEditingId(item.id);
         setFormOpen(true);
@@ -84,9 +82,20 @@ export function SiteContentListEditor({
 
     const handleSave = async () => {
         for (const f of fields) {
-            if (f.required && !String(form[f.key] ?? "").trim()) {
+            if (f.required && f.kind !== "boolean" && !String(form[f.key] ?? "").trim()) {
                 notifications.show({ title: "Validation", message: `${f.label} is required.`, color: "yellow" });
                 return;
+            }
+        }
+        const payload: Record<string, any> = { ...form };
+        for (const f of fields) {
+            if (f.kind === "json") {
+                try {
+                    payload[f.key] = JSON.parse(form[f.key] || "{}");
+                } catch {
+                    notifications.show({ title: "Validation", message: `${f.label} must be valid JSON.`, color: "yellow" });
+                    return;
+                }
             }
         }
         setSaving(true);
@@ -94,12 +103,12 @@ export function SiteContentListEditor({
             if (editingId) {
                 await apiFetch(`/admin/site-content/${type}/${editingId}`, token, {
                     method: "PATCH",
-                    body: JSON.stringify(form),
+                    body: JSON.stringify(payload),
                 });
             } else {
                 await apiFetch(`/admin/site-content/${type}`, token, {
                     method: "POST",
-                    body: JSON.stringify(form),
+                    body: JSON.stringify(payload),
                 });
             }
             setFormOpen(false);
@@ -144,52 +153,80 @@ export function SiteContentListEditor({
     };
 
     return (
-        <Paper withBorder p="md" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-            <Group justify="space-between" mb="md">
-                <Badge variant="light" color="gray" size="sm">{items.length} item{items.length === 1 ? "" : "s"}</Badge>
-                <Button leftSection={<IconPlus size={16} />} size="xs" onClick={openCreate} color="var(--primary)">
+        <div className="rounded-xl border p-4" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+                <span
+                    className="text-xs font-medium rounded-full px-2.5 py-1"
+                    style={{ backgroundColor: "var(--surface)", color: "var(--text-muted)" }}
+                >
+                    {items.length} item{items.length === 1 ? "" : "s"}
+                </span>
+                <Button size="sm" onClick={openCreate} color={colors.primary}>
+                    <Plus size={16} className="mr-1" />
                     {addLabel}
                 </Button>
-            </Group>
+            </div>
 
-            {isLoading && <div className="flex justify-center py-8"><Loader size="sm" color="blue" /></div>}
+            {isLoading && (
+                <div className="flex justify-center py-8">
+                    <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                </div>
+            )}
 
             {!isLoading && items.length === 0 && (
-                <Text size="sm" c="dimmed" ta="center" py="lg">{emptyLabel}</Text>
+                <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>{emptyLabel}</p>
             )}
 
             {!isLoading && items.length > 0 && (
-                <Stack gap={6}>
+                <div className="flex flex-col gap-1.5">
                     {items.map((item) => (
-                        <Group key={item.id} justify="space-between" wrap="nowrap" p="xs" className="rounded-lg" style={{ backgroundColor: "var(--surface)" }}>
-                            <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                        <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 rounded-lg px-3 py-2"
+                            style={{ backgroundColor: "var(--surface)" }}
+                        >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                                 {item.imageUrl && (
-                                    <Avatar src={item.imageUrl} size={32} radius="xl" style={{ border: "2px solid var(--border)" }} />
+                                    <img
+                                        src={item.imageUrl}
+                                        alt=""
+                                        className="w-8 h-8 rounded-full object-cover shrink-0"
+                                        style={{ border: "2px solid var(--border)" }}
+                                    />
                                 )}
-                                <div style={{ minWidth: 0 }}>
-                                    <Text size="sm" fw={600} className="text-[var(--text-primary)]" truncate>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold truncate" style={{ color: "var(--text-primary)" }}>
                                         {renderTitle(item)}
-                                    </Text>
+                                    </p>
                                     {renderSubtitle && (
-                                        <Text size="xs" c="dimmed" truncate>{renderSubtitle(item)}</Text>
+                                        <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>{renderSubtitle(item)}</p>
                                     )}
                                 </div>
-                            </Group>
-                            <Group gap={4} wrap="nowrap">
-                                <ActionIcon size="sm" color="ocean" variant="light" onClick={() => openEdit(item)}>
-                                    <IconPencil size={14} />
-                                </ActionIcon>
-                                <ActionIcon size="sm" color="red" variant="light" onClick={() => setDeleteTarget({ id: item.id, label: renderTitle(item) })}>
-                                    <IconTrash size={14} />
-                                </ActionIcon>
-                            </Group>
-                        </Group>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => openEdit(item)}
+                                    className="flex items-center justify-center w-7 h-7 rounded-md text-white"
+                                    style={{ backgroundColor: colors.primary }}
+                                >
+                                    <Pencil1 size={14} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget({ id: item.id, label: renderTitle(item) })}
+                                    className="flex items-center justify-center w-7 h-7 rounded-md text-white bg-red-600"
+                                >
+                                    <Trash1 size={14} />
+                                </button>
+                            </div>
+                        </div>
                     ))}
-                </Stack>
+                </div>
             )}
 
-            <Modal opened={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit item" : addLabel} centered radius="lg">
-                <Stack gap="sm">
+            <Modal opened={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit item" : addLabel}>
+                <div className="flex flex-col gap-3">
                     {fields.map((f) => {
                         if (f.kind === "textarea") {
                             return (
@@ -197,13 +234,9 @@ export function SiteContentListEditor({
                                     key={f.key}
                                     label={f.label}
                                     placeholder={f.placeholder}
-                                    autosize
                                     minRows={2}
                                     value={form[f.key] ?? ""}
-                                    onChange={(e) => {
-                                        const v = e.currentTarget.value;
-                                        setForm((prev) => ({ ...prev, [f.key]: v }));
-                                    }}
+                                    onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
                                 />
                             );
                         }
@@ -222,8 +255,34 @@ export function SiteContentListEditor({
                                 <Select
                                     key={f.key}
                                     label={f.label}
-                                    data={f.options}
+                                    data={f.options ?? []}
                                     value={form[f.key] ?? null}
+                                    onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
+                                />
+                            );
+                        }
+                        if (f.kind === "boolean") {
+                            return (
+                                <label key={f.key} className="flex items-center gap-2 text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={!!form[f.key]}
+                                        onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.checked }))}
+                                        className="w-4 h-4 rounded"
+                                    />
+                                    {form[f.key] ? <Eye size={14} /> : <EyeDisabled size={14} />}
+                                    {f.label}
+                                </label>
+                            );
+                        }
+                        if (f.kind === "json") {
+                            return (
+                                <Textarea
+                                    key={f.key}
+                                    label={f.label}
+                                    placeholder={f.placeholder}
+                                    minRows={6}
+                                    value={form[f.key] ?? "{}"}
                                     onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
                                 />
                             );
@@ -231,46 +290,51 @@ export function SiteContentListEditor({
                         if (f.kind === "image") {
                             return (
                                 <div key={f.key}>
-                                    <Text size="sm" fw={500} mb={4}>{f.label}</Text>
-                                    <Group gap="sm">
+                                    <p className="text-sm font-medium mb-1" style={{ color: "var(--text-primary)" }}>{f.label}</p>
+                                    <div className="flex items-center gap-3">
                                         {form[f.key] ? (
                                             <div className="relative">
-                                                <Avatar src={form[f.key]} size={56} radius="xl" style={{ border: "2px solid var(--border)" }} />
-                                                <ActionIcon
-                                                    size="xs"
-                                                    color="red"
-                                                    variant="filled"
-                                                    radius="xl"
-                                                    style={{ position: "absolute", top: -4, right: -4 }}
+                                                <img
+                                                    src={form[f.key]}
+                                                    alt=""
+                                                    className="w-14 h-14 rounded-full object-cover"
+                                                    style={{ border: "2px solid var(--border)" }}
+                                                />
+                                                <button
+                                                    type="button"
                                                     onClick={() => setForm((prev) => ({ ...prev, [f.key]: "" }))}
+                                                    className="absolute -top-1 -right-1 flex items-center justify-center w-4 h-4 rounded-full bg-red-600 text-white"
                                                 >
-                                                    <IconX size={10} />
-                                                </ActionIcon>
+                                                    <Close size={10} />
+                                                </button>
                                             </div>
                                         ) : (
-                                            <Avatar size={56} radius="xl" style={{ border: "2px solid var(--border)", backgroundColor: "var(--surface)" }} />
+                                            <div
+                                                className="w-14 h-14 rounded-full"
+                                                style={{ border: "2px solid var(--border)", backgroundColor: "var(--surface)" }}
+                                            />
                                         )}
                                         <Button
-                                            size="xs"
-                                            variant="light"
+                                            size="sm"
+                                            variant="outline"
                                             loading={uploading}
-                                            leftSection={<IconPhotoPlus size={14} />}
                                             onClick={() => fileInputRef.current?.click()}
                                         >
+                                            <Gallery size={14} className="mr-1" />
                                             {form[f.key] ? "Replace photo" : "Upload photo"}
                                         </Button>
                                         <input
                                             ref={fileInputRef}
                                             type="file"
                                             accept="image/*"
-                                            style={{ display: "none" }}
+                                            className="hidden"
                                             onChange={(e) => {
                                                 const file = e.target.files?.[0];
                                                 if (file) handleImageSelect(file);
                                                 e.target.value = "";
                                             }}
                                         />
-                                    </Group>
+                                    </div>
                                 </div>
                             );
                         }
@@ -280,18 +344,15 @@ export function SiteContentListEditor({
                                 label={f.label}
                                 placeholder={f.placeholder}
                                 value={form[f.key] ?? ""}
-                                onChange={(e) => {
-                                    const v = e.currentTarget.value;
-                                    setForm((prev) => ({ ...prev, [f.key]: v }));
-                                }}
+                                onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
                             />
                         );
                     })}
-                    <Group justify="flex-end" mt="sm">
-                        <Button variant="light" color="gray" onClick={() => setFormOpen(false)}>Cancel</Button>
-                        <Button loading={saving} onClick={handleSave} color="var(--primary)">Save</Button>
-                    </Group>
-                </Stack>
+                    <div className="flex items-center justify-end gap-2 mt-2">
+                        <Button variant="outline" color="gray" onClick={() => setFormOpen(false)}>Cancel</Button>
+                        <Button loading={saving} onClick={handleSave} color={colors.primary}>Save</Button>
+                    </div>
+                </div>
             </Modal>
 
             <ConfirmModal
@@ -304,6 +365,6 @@ export function SiteContentListEditor({
                 loading={deleting}
                 onConfirm={handleDelete}
             />
-        </Paper>
+        </div>
     );
 }

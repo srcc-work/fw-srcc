@@ -7,7 +7,7 @@ import { computePollLeaderboard } from './poll-grading';
 import { verifyToken } from '../../shared/authMiddleware';
 
 // On-demand results for a single poll, for the "Show results" button on the
-// chat log entry a poll leaves behind — separate from getRecordingReplay's
+// chat log entry a poll leaves behind - separate from getRecordingReplay's
 // bulk pollsOut (that one's for the recording player and bakes in every
 // poll for a whole class at once; this is a live-chat lookup for exactly
 // one, keyed by pollId since the chat log entry doesn't know the classId
@@ -88,7 +88,7 @@ export const getClassroomChatHistory = async ({ params, query, headers, set }: a
 };
 
 // Allowlist enforced both here (mint time) and again in ws-handler.ts's
-// validateAttachment (send time) — a client could skip straight to a
+// validateAttachment (send time) - a client could skip straight to a
 // hand-crafted WS payload, so send time can't just trust that mint happened.
 const ATTACHMENT_EXTENSIONS: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -128,7 +128,7 @@ export const generateChatAttachmentUploadUrl = async ({ params, body, headers, s
   }
 
   // Strip anything but a safe basename before it becomes part of the storage
-  // path — fileName otherwise rides client input straight into object storage.
+  // path - fileName otherwise rides client input straight into object storage.
   const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-150);
   const result = await generateUploadUrl(safeName, 'chat-attachments');
   if (!result) {
@@ -169,7 +169,7 @@ export const getWhiteboardHistory = async ({ params, query, headers, set }: any)
   let eventsDesc = await fetchEvents(!!sessionId);
   // A teacher's LiveKit room sid can change across a disconnect/reconnect
   // (e.g. the room briefly emptied and LiveKit recreated it) even though the
-  // class itself never ended — the current sessionId then has zero events
+  // class itself never ended - the current sessionId then has zero events
   // even though the class's whiteboard clearly has content. Fall back to the
   // class's full history (still true-latest-first via the same desc+reverse)
   // rather than showing a blank board the teacher never actually cleared.
@@ -245,7 +245,7 @@ export const getWhiteboardSessions = async ({ params, headers, set }: any) => {
     .where(eq(messages.classId, params.classId));
 
   // Track each session's most recent activity so we can surface the latest session
-  // first — a class can have more than one session (rejoins, retries), and the
+  // first - a class can have more than one session (rejoins, retries), and the
   // frontend replayer defaults to sessions[0], so an arbitrary/unordered pick could
   // easily land on a stale or near-empty earlier session instead of the real one.
   const lastActivity = new Map<string, number>();
@@ -290,7 +290,7 @@ function normalizeTrackType(trackType?: string | null, identity?: string | null,
 }
 
 // For late-joiners/reconnects: the currently-OPEN poll (if any), sans
-// correctAnswer, plus whether the caller (if a student) already submitted —
+// correctAnswer, plus whether the caller (if a student) already submitted -
 // so a reconnecting student sees "already answered" instead of the attempt
 // form. A fresh join otherwise only sees polls via the live POLL_CREATED
 // broadcast, which a late-joiner would have missed.
@@ -335,7 +335,7 @@ export const getCurrentPoll = async ({ params, headers, set }: any) => {
 // participants, video tracks, whiteboard events across ALL sessions, chat messages
 // across all sessions, and the computed session-start/total-duration) assembled and
 // merged server-side, so the frontend does a single fetch and no client-side
-// cross-session merge math — replaces what used to be 4-5 separate round trips
+// cross-session merge math - replaces what used to be 4-5 separate round trips
 // (student/classes, classes/:id/participants, recordings/session/:id,
 // whiteboard/history, chat/history) plus a client-side min/max timestamp computation.
 export const getRecordingReplay = async ({ params, headers, set }: any) => {
@@ -359,7 +359,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
 
   // Students end up on a class two different ways depending on how it was created:
   // directly enrolled (classEnrollments) or as part of the class's batch
-  // (batchStudents, linked via timetables.classId -> timetables.batchId) — the same
+  // (batchStudents, linked via timetables.classId -> timetables.batchId) - the same
   // resolution studentJoinRoom uses to decide who's allowed to join. Most real
   // classes are batch-linked, so missing this meant enrolled students almost never
   // showed up as participants (or had their recordings matched) in the replayer.
@@ -384,7 +384,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
 
   // A client-mode row with endedAt still null means /api/client-recording/complete
   // never ran (teacher's tab crashed mid-upload, or the recorder never
-  // finished) — the S3 object doesn't exist at all yet (CompleteMultipartUpload
+  // finished) - the S3 object doesn't exist at all yet (CompleteMultipartUpload
   // was never called), so this is NOT a playable track. Left in, the replay's
   // pickActive treats a null-endedAt row as open-ended (no known duration) and
   // happily "activates" it for the rest of the timeline, rendering a broken/404
@@ -400,7 +400,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     type: normalizeTrackType(r.trackType, r.identity, r.type, r.url),
     url: r.url,
     // actualStartedAt (the real egress-start instant, frame 0's true timestamp) is
-    // what playback sync must use — startedAt (track_published/queue time) can be
+    // what playback sync must use - startedAt (track_published/queue time) can be
     // well earlier if the track sat queued for a free egress slot, which is exactly
     // what made replayed tracks appear to start at seemingly random offsets. Fall
     // back to startedAt for rows recorded before this column existed.
@@ -416,7 +416,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     })(),
   }));
 
-  // Whiteboard content itself is NOT fetched here anymore — a single heavily-
+  // Whiteboard content itself is NOT fetched here anymore - a single heavily-
   // drawn class's checkpoint history could reach into the GB range (each
   // EXCALIDRAW_SYNC carries the teacher's full scene, not a diff), and
   // loading that whole in one request OOM-crashed the entire EC2 box, not
@@ -425,7 +425,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
   // via getWhiteboardReplayWindow below, buffered like video rather than
   // pulled in one shot. Only the min/max timestamps survive here, as a cheap
   // fallback signal for sessionStart/totalDuration below when a class has no
-  // classes.recordingStartedAt or recorded tracks at all — a plain aggregate,
+  // classes.recordingStartedAt or recorded tracks at all - a plain aggregate,
   // never touches payload_jsonb.
   const [wbRange] = await db
     .select({ minTs: sql<number>`min(${whiteboardEvents.timestamp})`, maxTs: sql<number>`max(${whiteboardEvents.timestamp})` })
@@ -449,7 +449,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     .where(eq(messages.classId, classId))
     .orderBy(asc(messages.createdAt))
     .limit(1000);
-  // Attachment content stores just the object `path` (private bucket) — sign
+  // Attachment content stores just the object `path` (private bucket) - sign
   // a fresh URL into it for this viewing session, same as recording URLs
   // below (signRecordingUrls) and the live classroom chat (ws-controllers.ts).
   const chatMessages = await Promise.all(msgRows.map(async (m) => {
@@ -470,7 +470,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
 
   // Join/leave system events are stored as regular `messages` rows (see
   // handleSystemEvent in ws-handler.ts) so they already ride along in chatMessages
-  // above — pull them out separately here too so the replayer can show a
+  // above - pull them out separately here too so the replayer can show a
   // participant's placeholder tile for exactly the window they were actually in the
   // room, even when Build-plan egress-slot exhaustion meant none of their tracks
   // ever got recorded (see qa-findings.md). Without this, a participant with zero
@@ -488,7 +488,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
   }
   presenceEvents.sort((a, b) => a.timestamp - b.timestamp);
 
-  // All polls for this class, each with its full leaderboard baked in — the
+  // All polls for this class, each with its full leaderboard baked in - the
   // replayer needs no separate leaderboard-computation path, it just shows
   // whichever poll's [startedAt, closedAt] window contains the current
   // scrub position, frozen exactly as it happened.
@@ -511,13 +511,13 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     };
   }));
 
-  // Admin/parent observers never publish a track and aren't "enrolled" in any
-  // sense the queries above cover — the only record of them ever being here is
+  // Admin observers never publish a track and aren't "enrolled" in any
+  // sense the queries above cover - the only record of them ever being here is
   // this same presence log. Surface each distinct one as a participant (with no
   // recordings) purely so the replay's existing isPresentAt placeholder-tile
   // mechanism picks them up too, matching the live classroom's observer view.
   for (const e of presenceEvents) {
-    if ((e.role === 'ADMIN' || e.role === 'PARENT') && !participantMap.has(e.userId) && !participants.some((p) => p.id === e.userId)) {
+    if (e.role === 'ADMIN' && !participantMap.has(e.userId) && !participants.some((p) => p.id === e.userId)) {
       participants.push({ id: e.userId, fullName: e.name, role: e.role } as any);
     }
   }
@@ -526,7 +526,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
   // client-side after fetching everything separately).
   let sessionStart: number | null = targetClass.recordingStartedAt ? Number(targetClass.recordingStartedAt) : null;
   // Only the min/max whiteboard timestamps ever mattered here (Math.min/
-  // Math.max below), never the full set — whiteboardTimestampRange's
+  // Math.max below), never the full set - whiteboardTimestampRange's
   // aggregate query covers that without fetching every row's payload.
   const eventTimestamps = [
     ...(whiteboardTimestampRange ? [whiteboardTimestampRange.min, whiteboardTimestampRange.max] : []),
@@ -538,7 +538,7 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
   }
 
   // The actual recorded video/audio tracks are the real content being played
-  // back — a chat message sent well after the last stroke (or a late system
+  // back - a chat message sent well after the last stroke (or a late system
   // "left" event, e.g. a delayed disconnect webhook) can carry a timestamp
   // well past when the recording actually stopped, which previously inflated
   // totalDuration far beyond the real class length purely from trailing
@@ -572,14 +572,14 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     totalDuration = maxTime > sessionStart ? (maxTime - sessionStart) / 1000 : 0;
   }
 
-  // A participant present in the room whose track never actually got saved —
+  // A participant present in the room whose track never actually got saved -
   // client-mode (teacher's tab crashed mid-upload / a track never claimed a
   // slot before class ended, CLIENT_RECORDING_LOST) OR livekit-mode (egress
-  // failed to ever start for that track — quota exceeded, a fatal LiveKit
-  // error — RECORDING_FAILED/EGRESS_TIMEOUT, logged by startTrackEgressFromJob's
+  // failed to ever start for that track - quota exceeded, a fatal LiveKit
+  // error - RECORDING_FAILED/EGRESS_TIMEOUT, logged by startTrackEgressFromJob's
   // catch block in recording-service/src/index.ts). Both leave a
   // recordingIncidents row but no playable classRecordings file. Unresolved
-  // only — stays visible until a real fix, never auto-clears. `identity` here
+  // only - stays visible until a real fix, never auto-clears. `identity` here
   // is the bare participantIdentity (`${userId}-teacher`/`-student`), not the
   // composite `${identity}_[${trackType}]` form videoRecordings uses.
   const LOST_RECORDING_INCIDENT_TYPES = ['CLIENT_RECORDING_LOST', 'RECORDING_FAILED', 'EGRESS_TIMEOUT'];
@@ -625,24 +625,24 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
   };
 };
 
-// Windowed whiteboard fetch for the recording REPLAY player — distinct from
+// Windowed whiteboard fetch for the recording REPLAY player - distinct from
 // getWhiteboardHistory above (that one's the live-classroom late-joiner
 // catch-up fetch: capped at 2000 rows, no time range, keyed by sessionId).
 // This serves one [fromMs, toMs] slice of a class's history so the replay
 // player can buffer whiteboard data the way it already buffers video,
 // instead of getRecordingReplay pulling a class's ENTIRE whiteboard history
-// in one response — confirmed to have OOM-crashed the whole EC2 box on a
+// in one response - confirmed to have OOM-crashed the whole EC2 box on a
 // single heavily-drawn class (each EXCALIDRAW_SYNC used to be a full-scene
 // snapshot with no diffing at all, so a long actively-drawn class's history
 // could reach into the GB range).
 //
 // TeacherClassroom.tsx's persistence channel now writes a full-scene
 // EXCALIDRAW_SYNC keyframe periodically (RELAY_KEYFRAME_INTERVAL_MS, 90s) and
-// an EXCALIDRAW_DIFF (changed elements only) otherwise — reconstructing any
+// an EXCALIDRAW_DIFF (changed elements only) otherwise - reconstructing any
 // point in time means "nearest keyframe at or before that point, then every
 // diff since," not just "the last full sync." So this always walks back to
 // find that anchor keyframe first, then fetches everything from there through
-// toMs — bounded to at most ~90s+windowSize worth of (small, diffed) rows
+// toMs - bounded to at most ~90s+windowSize worth of (small, diffed) rows
 // regardless of how far into a long class the window sits.
 export const getWhiteboardReplayWindow = async ({ params, query, headers, set }: any) => {
   try {
@@ -719,9 +719,9 @@ export const getWhiteboardReplayWindow = async ({ params, query, headers, set }:
   return { success: true, events, fromMs, toMs, anchorMs };
 };
 
-// Batched client-side diagnostic report — video/audio track loss, LiveKit
+// Batched client-side diagnostic report - video/audio track loss, LiveKit
 // room reconnects, the classroom WS relay dropping, uncaught JS errors, etc.
-// Any authenticated user can report (teacher/student/parent/admin observer
+// Any authenticated user can report (teacher/student/admin observer
 // all have real classroom sessions worth diagnosing); a batch, not one row
 // per event, since a single reconnect storm can generate several events at
 // once and this shouldn't be N round trips during exactly the network
@@ -738,7 +738,7 @@ export const reportClientDiagnostics = async ({ body, headers, set }: any) => {
   const events = Array.isArray(body?.events) ? body.events : [];
   if (events.length === 0) return { success: true, inserted: 0 };
 
-  // Defensive cap — a client stuck in an error loop shouldn't be able to
+  // Defensive cap - a client stuck in an error loop shouldn't be able to
   // write unbounded rows in a single request.
   const rows = events
     .slice(0, 50)

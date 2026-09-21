@@ -2,11 +2,11 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 // Gmail (and several other clients) strip `data:` URIs out of an <img src>
-// in HTML mail entirely — it renders as a broken image, and the base64
+// in HTML mail entirely - it renders as a broken image, and the base64
 // blob that was inline in the body shows up as a stray attachment instead.
 // The only reliable cross-client way to embed an image in an email is a
 // real inline attachment referenced by Content-ID (`cid:`), built as a
-// multipart/related part in gmailClient.ts — this just exposes the raw
+// multipart/related part in gmailClient.ts - this just exposes the raw
 // bytes for that, and the HTML below points at the fixed `cid:` name both
 // sides agree on rather than embedding the image data itself.
 export const LOGO_CID = 'flextudy-logo';
@@ -40,7 +40,7 @@ export interface BrandedEmailParams {
   body: string;
 }
 
-/** Wraps a plain-text notification body in a branded HTML shell — logo,
+/** Wraps a plain-text notification body in a branded HTML shell - logo,
  * "Flextudy" wordmark, and the sender label (varies per notification
  * category, e.g. "Flextudy Classes" vs "Flextudy Announcements") so a
  * recipient can tell at a glance what kind of update this is, matching how
@@ -104,7 +104,7 @@ export function renderBrandedEmailHtml({ senderLabel, subject, body }: BrandedEm
 }
 
 export function bodyToPlainText(body: string, senderLabel: string): string {
-  return `${body}\n\n—\nSent by ${senderLabel} on behalf of Flextudy.`;
+  return `${body}\n\n-\nSent by ${senderLabel} on behalf of Flextudy.`;
 }
 
 export { BRAND_NAVY, BRAND_ACCENT };

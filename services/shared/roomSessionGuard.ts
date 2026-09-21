@@ -2,7 +2,7 @@
 // a *duplicate identity joining the same room* on its own (default SFU
 // behavior) -- the gap this closes is a second device/tab joining a
 // DIFFERENT room while classParticipantSessions still shows an open session
-// elsewhere. Called from every join controller (teacher/student/parent/admin)
+// elsewhere. Called from every join controller (teacher/student/admin)
 // right before minting a token.
 import { db } from './db';
 import { classParticipantSessions } from './schema';

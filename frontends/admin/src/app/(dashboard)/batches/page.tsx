@@ -1,28 +1,56 @@
 "use client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { PageShell } from "@/components/PageShell";
-import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
-import { IconUsers, IconUserQuestion, IconPlus, IconClockHour4, IconUsersGroup, IconChartBar, IconArrowsExchange, IconTrash, IconRestore, IconRefresh, IconSchool, IconSearch } from "@tabler/icons-react";
-import { Tabs, SegmentedControl, Stack, Paper, Text, Loader, Badge, Group, Button, SimpleGrid, Select, Checkbox, TextInput } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
+import { UserMultiple1, Plus, UserMultiple4, BarChart2, Trash1, Reload, Hat1, Search1, DoubleArrow, Check, Close, FileText } from "@tailgrids/icons";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { TextInput, Select, Checkbox, Tabs, Textarea } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { useNotifications } from "@/lib/toast";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { radii } from "@/theme/tokens";
+import { Modal } from "@/components/ui/Modal";
+import { Chip, type ChipTone } from "@/components/ui/Chip";
+import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import useSWR from "swr";
 import useSWRInfinite from "swr/infinite";
-import { Batch, DemoRequest } from "./types";
+import { Batch, Cohort } from "./types";
 import { BatchCard } from "./components/BatchCard";
-import { DemoRequestCard } from "./components/DemoRequestCard";
 import { CreateBatchModal } from "./components/CreateBatchModal";
-import { ApproveBatchModal } from "./components/ApproveBatchModal";
 import { EditBatchModal } from "./components/EditBatchModal";
 import { StatCard } from "@/components/ui/StatCard";
+import { ScheduleDrawer } from "./components/ScheduleDrawer";
+import { colors } from "@/theme/tokens";
+
+const CHANGE_REQUEST_STATUS_TONE: Record<string, ChipTone> = {
+    PENDING: "warning",
+    APPROVED: "success",
+    REJECTED: "danger",
+};
+
+interface BatchChangeRequest {
+    id: string;
+    studentId: string;
+    studentName: string;
+    currentBatchId: string;
+    currentBatchName: string;
+    targetBatchId: string;
+    targetBatchName: string;
+    reason: string;
+    attachmentUrl: string | null;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    reviewNote: string | null;
+    createdAt: string;
+}
 
 const BATCH_PAGE_SIZE = 20;
 
 const swrFetcher = async ([url, token]: [string, string, number?]) => apiFetch(url, token);
+
+function useThemeColors() {
+    const { colorScheme } = useMantineColorScheme();
+    return colorScheme === "dark" ? colors.dark : colors;
+}
 
 function batchSearchText(b: Batch): string {
     return `${b.name} ${b.subject} ${b.grade} ${b.teacherName || ""} ${(b.students || []).map((s) => `${s.name} ${s.email}`).join(" ")}`;
@@ -32,25 +60,28 @@ function BatchSearchInput({ value, onChange, placeholder = "Search by batch name
     return (
         <TextInput
             placeholder={placeholder}
-            leftSection={<IconSearch size={16} />}
+            leftSection={<Search1 size={16} />}
             value={value}
-            onChange={(e) => onChange(e.currentTarget.value)}
-            w={380}
+            onChange={onChange}
+            style={{ width: 380 }}
         />
     );
 }
 
-function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh }: { token: string; refreshKey: number; onCreateBatch: () => void; onEditBatch: (batch: Batch) => void; bumpRefresh: () => void }) {
+function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch, bumpRefresh }: { token: string; cohortsById: Map<string, Cohort>; refreshKey: number; onCreateBatch: () => void; onEditBatch: (batch: Batch) => void; bumpRefresh: () => void }) {
+    const c = useThemeColors();
+    const notifications = useNotifications();
     const getKey = (pageIndex: number, previousPageData: any) => {
         if (!token) return null;
         if (previousPageData && !previousPageData.hasMore) return null; // reached the end
-        return [`/admin/batches?approved=true&limit=${BATCH_PAGE_SIZE}&offset=${pageIndex * BATCH_PAGE_SIZE}`, token, refreshKey];
+        return [`/admin/batches?limit=${BATCH_PAGE_SIZE}&offset=${pageIndex * BATCH_PAGE_SIZE}`, token, refreshKey];
     };
 
     const { data, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite(getKey, swrFetcher);
+    const [selectedBatch, setSelectedBatch] = useState<Batch | null>(null);
 
     // useSWRInfinite keeps its `size` across a key-shape change (refreshKey
-    // bump on batch creation) — without resetting it explicitly, creating a
+    // bump on batch creation) - without resetting it explicitly, creating a
     // batch would re-fetch N pages at once instead of restarting from page 1.
     useEffect(() => {
         setSize(1);
@@ -59,13 +90,10 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
     const allBatches: Batch[] = data ? data.flatMap((page) => page?.batches || []) : [];
     const hasMore = data && data.length > 0 ? data[data.length - 1]?.hasMore : false;
 
-    const [typeFilter, setTypeFilter] = useState<string>("all");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
     const batches = allBatches.filter((b) => {
         if (b.isEvaluation) return false;
-        if (typeFilter === "demo" && !b.isDemo) return false;
-        if (typeFilter === "batch" && b.isDemo) return false;
         if (statusFilter === "complete" && !b.isCompleted) return false;
         if (statusFilter === "ongoing" && b.isCompleted) return false;
         if (search.trim() && !batchSearchText(b).toLowerCase().includes(search.trim().toLowerCase())) return false;
@@ -107,8 +135,8 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
             if (!data.success) throw new Error(data.error || "Failed to delete batches");
             notifications.show({
                 title: "Deleted",
-                message: `${selectedIds.size} batch${selectedIds.size === 1 ? "" : "es"} moved to Deleted. Schedules, recordings and payment history are kept — undo it from the Deleted tab any time.`,
-                color: "green",
+                message: `${selectedIds.size} batch${selectedIds.size === 1 ? "" : "es"} moved to Deleted. Schedules, recordings and payment history are kept - undo it from the Deleted tab any time.`,
+                color: "teal",
             });
             setSelectedIds(new Set());
             setConfirmDeleteOpen(false);
@@ -138,22 +166,11 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
 
     return (
         <div>
-            <Group justify="space-between" mb="md" wrap="wrap">
-                <Group gap="sm">
-                    <Badge color="blue" size="lg" radius="xl" variant="light">{batches.length} shown</Badge>
-                    <Select
-                        placeholder="Type"
-                        value={typeFilter}
-                        onChange={(v) => setTypeFilter(v || "all")}
-                        data={[
-                            { value: "all", label: "All types" },
-                            { value: "demo", label: "Demo" },
-                            { value: "batch", label: "Paid batch" },
-                        ]}
-                        size="sm"
-                        w={140}
-                        allowDeselect={false}
-                    />
+            <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+                <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold rounded-full px-3 py-1" style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}>
+                        {batches.length} shown
+                    </span>
                     <Select
                         placeholder="Status"
                         value={statusFilter}
@@ -163,49 +180,48 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
                             { value: "ongoing", label: "Ongoing" },
                             { value: "complete", label: "Complete" },
                         ]}
-                        size="sm"
-                        w={140}
-                        allowDeselect={false}
+                        style={{ width: 140 }}
                     />
-                </Group>
-                <Group gap="sm" wrap="wrap">
+                </div>
+                <div className="flex items-center gap-3 flex-wrap">
                     <BatchSearchInput value={search} onChange={setSearch} />
-                    <Button leftSection={<IconPlus size={16} />} color="var(--primary)" onClick={onCreateBatch}>
+                    <Button leftSection={<Plus size={16} />} color="primary" onClick={onCreateBatch}>
                         Create Batch
                     </Button>
-                </Group>
-            </Group>
+                </div>
+            </div>
 
             {!isLoading && batches.length > 0 && (
-                <Group justify="space-between" mb="md" p="xs" className="bg-[var(--surface-card)] border border-[var(--border)] rounded-lg">
+                <div className="flex items-center justify-between gap-3 mb-4 p-2.5 rounded-lg" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
                     <Checkbox
                         label={`Select all ${batches.length} shown`}
                         checked={allVisibleSelected}
                         onChange={toggleSelectAll}
-                        size="sm"
                     />
                     {selectedIds.size > 0 && (
                         <Button
                             size="xs"
                             color="red"
-                            variant="light"
-                            leftSection={<IconTrash size={14} />}
+                            variant="outline"
+                            leftSection={<Trash1 size={14} />}
                             onClick={() => setConfirmDeleteOpen(true)}
                         >
                             Delete {selectedIds.size} selected
                         </Button>
                     )}
-                </Group>
+                </div>
             )}
 
             {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
+                <div className="flex justify-center items-center min-h-[300px]">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
 
             {!isLoading && batches.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-12 text-center">
-                    <IconUsers size={40} className="text-[var(--text-muted)] opacity-30 mx-auto mb-3" />
-                    <p className="text-[var(--text-muted)] text-sm">
+                <div className="border-2 border-dashed rounded-xl p-12 text-center" style={{ borderColor: c.border }}>
+                    <UserMultiple1 size={40} className="opacity-30 mx-auto mb-3" style={{ color: c.textMuted }} />
+                    <p className="text-sm" style={{ color: c.textMuted }}>
                         {allBatches.length === 0
                             ? "No batches yet. Create one to allocate a teacher and students to a schedule."
                             : "No batches match these filters."}
@@ -214,23 +230,37 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
             )}
 
             {!isLoading && batches.length > 0 && (
-                <div className="space-y-4">
-                    {batches.map((b) => (
-                        <BatchCard
-                            key={b.id}
-                            batch={b}
-                            onEdit={onEditBatch}
-                            selectable
-                            selected={selectedIds.has(b.id)}
-                            onToggleSelect={toggleSelect}
-                        />
-                    ))}
-                </div>
-            )}
-
-            {hasMore && (
-                <div ref={sentinelRef} className="flex justify-center py-6">
-                    <Loader size="sm" color="blue" />
+                <div className={selectedBatch ? "grid grid-cols-1 xl:grid-cols-12 gap-5 items-start" : ""}>
+                    <div className={selectedBatch ? "xl:col-span-7 space-y-4" : "space-y-4"}>
+                        {batches.map((b) => (
+                            <BatchCard
+                                key={b.id}
+                                batch={b}
+                                cohortName={cohortsById.get(b.cohortId)?.name}
+                                onEdit={onEditBatch}
+                                onViewSchedule={(batch) => setSelectedBatch((prev) => (prev?.id === batch.id ? null : batch))}
+                                isSelected={selectedBatch?.id === b.id}
+                                selectable
+                                selected={selectedIds.has(b.id)}
+                                onToggleSelect={toggleSelect}
+                            />
+                        ))}
+                        {hasMore && (
+                            <div ref={sentinelRef} className="flex justify-center py-6">
+                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            </div>
+                        )}
+                    </div>
+                    {selectedBatch && (
+                        <div className="xl:col-span-5">
+                            <ScheduleDrawer
+                                batch={selectedBatch}
+                                cohortName={cohortsById.get(selectedBatch.cohortId)?.name}
+                                onClose={() => setSelectedBatch(null)}
+                                onEdit={onEditBatch}
+                            />
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -241,7 +271,7 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
                 loading={deleting}
                 danger
                 title={`Delete ${selectedIds.size} batch${selectedIds.size === 1 ? "" : "es"}?`}
-                message="This hides the selected batches from schedules and listings. Nothing is actually erased — classes, recordings and payment history stay intact, and you can restore them from the Deleted tab at any time."
+                message="This hides the selected batches from schedules and listings. Nothing is actually erased - classes, recordings and payment history stay intact, and you can restore them from the Deleted tab at any time."
                 confirmLabel="Delete"
             />
         </div>
@@ -249,13 +279,13 @@ function BatchesTab({ token, refreshKey, onCreateBatch, onEditBatch, bumpRefresh
 }
 
 // Admin-scheduled teacher-applicant evaluation classes (batches.isEvaluation)
-// used to show up mixed into the main Batches tab — confusing since they're
+// used to show up mixed into the main Batches tab - confusing since they're
 // not real student batches, just a shadow "batch" the eval-class feature
-// reuses for scheduling. Own tab, read-only (no edit/delete — eval batches
-// are managed from the Teacher Applications flow, not here).
-function EvaluationBatchesTab({ token, refreshKey }: { token: string; refreshKey: number }) {
+// reuses for scheduling. Own tab, read-only.
+function EvaluationBatchesTab({ token, cohortsById, refreshKey }: { token: string; cohortsById: Map<string, Cohort>; refreshKey: number }) {
+    const c = useThemeColors();
     const { data, isLoading } = useSWR(
-        token ? [`/admin/batches?approved=true&limit=100`, token, refreshKey] : null,
+        token ? [`/admin/batches?limit=100`, token, refreshKey] : null,
         swrFetcher,
     );
     const allEvalBatches: Batch[] = (data?.batches || []).filter((b: Batch) => b.isEvaluation);
@@ -267,17 +297,19 @@ function EvaluationBatchesTab({ token, refreshKey }: { token: string; refreshKey
     return (
         <div>
             {allEvalBatches.length > 0 && (
-                <Group mb="md">
+                <div className="mb-4">
                     <BatchSearchInput value={search} onChange={setSearch} placeholder="Search evaluation classes by name or teacher..." />
-                </Group>
+                </div>
             )}
             {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
+                <div className="flex justify-center items-center min-h-[300px]">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
             {!isLoading && batches.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-12 text-center">
-                    <IconUsers size={40} className="text-[var(--text-muted)] opacity-30 mx-auto mb-3" />
-                    <p className="text-[var(--text-muted)] text-sm">
+                <div className="border-2 border-dashed rounded-xl p-12 text-center" style={{ borderColor: c.border }}>
+                    <UserMultiple1 size={40} className="opacity-30 mx-auto mb-3" style={{ color: c.textMuted }} />
+                    <p className="text-sm" style={{ color: c.textMuted }}>
                         {search.trim() ? "No evaluation classes match your search." : "No evaluation classes scheduled right now."}
                     </p>
                 </div>
@@ -285,7 +317,7 @@ function EvaluationBatchesTab({ token, refreshKey }: { token: string; refreshKey
             {!isLoading && batches.length > 0 && (
                 <div className="space-y-4">
                     {batches.map((b) => (
-                        <BatchCard key={b.id} batch={b} />
+                        <BatchCard key={b.id} batch={b} cohortName={cohortsById.get(b.cohortId)?.name} />
                     ))}
                 </div>
             )}
@@ -293,7 +325,9 @@ function EvaluationBatchesTab({ token, refreshKey }: { token: string; refreshKey
     );
 }
 
-function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; refreshKey: number; bumpRefresh: () => void }) {
+function DeletedBatchesTab({ token, cohortsById, refreshKey, bumpRefresh }: { token: string; cohortsById: Map<string, Cohort>; refreshKey: number; bumpRefresh: () => void }) {
+    const c = useThemeColors();
+    const notifications = useNotifications();
     const { data, isLoading, mutate } = useSWR(
         token ? [`/admin/batches?status=deleted&limit=100`, token, refreshKey] : null,
         swrFetcher,
@@ -313,7 +347,7 @@ function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; 
                 body: JSON.stringify({ batchIds: [batch.id] }),
             });
             if (!res.success) throw new Error(res.error || "Failed to restore batch");
-            notifications.show({ title: "Restored", message: `"${batch.name}" is back in Batches.`, color: "green" });
+            notifications.show({ title: "Restored", message: `"${batch.name}" is back in Batches.`, color: "teal" });
             mutate();
             bumpRefresh();
         } catch (err: any) {
@@ -359,7 +393,7 @@ function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; 
             notifications.show({
                 title: "Permanently deleted",
                 message: `${selectedIds.size} batch${selectedIds.size === 1 ? "" : "es"} and all their classes, recordings and payment history are gone for good.`,
-                color: "green",
+                color: "teal",
             });
             setSelectedIds(new Set());
             setConfirmPermanentOpen(false);
@@ -374,40 +408,41 @@ function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; 
     return (
         <div>
             {allBatches.length > 0 && (
-                <Group mb="md">
+                <div className="mb-4">
                     <BatchSearchInput value={search} onChange={setSearch} placeholder="Search deleted batches by name, subject, or teacher..." />
-                </Group>
+                </div>
             )}
 
             {!isLoading && batches.length > 0 && (
-                <Group justify="space-between" mb="md" p="xs" className="bg-[var(--surface-card)] border border-[var(--border)] rounded-lg">
+                <div className="flex items-center justify-between gap-3 mb-4 p-2.5 rounded-lg" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
                     <Checkbox
                         label={`Select all ${batches.length} shown`}
                         checked={allVisibleSelected}
                         onChange={toggleSelectAll}
-                        size="sm"
                     />
                     {selectedIds.size > 0 && (
                         <Button
                             size="xs"
                             color="red"
-                            leftSection={<IconTrash size={14} />}
+                            leftSection={<Trash1 size={14} />}
                             onClick={() => setConfirmPermanentOpen(true)}
                         >
                             Delete {selectedIds.size} selected permanently
                         </Button>
                     )}
-                </Group>
+                </div>
             )}
 
             {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
+                <div className="flex justify-center items-center min-h-[300px]">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
 
             {!isLoading && batches.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-12 text-center">
-                    <IconTrash size={40} className="text-[var(--text-muted)] opacity-30 mx-auto mb-3" />
-                    <p className="text-[var(--text-muted)] text-sm">
+                <div className="border-2 border-dashed rounded-xl p-12 text-center" style={{ borderColor: c.border }}>
+                    <Trash1 size={40} className="opacity-30 mx-auto mb-3" style={{ color: c.textMuted }} />
+                    <p className="text-sm" style={{ color: c.textMuted }}>
                         {search.trim()
                             ? "No deleted batches match your search."
                             : "No deleted batches. Batches you delete show up here, hidden from schedules everywhere else, until you restore them."}
@@ -421,6 +456,7 @@ function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; 
                         <BatchCard
                             key={b.id}
                             batch={b}
+                            cohortName={cohortsById.get(b.cohortId)?.name}
                             onRestore={handleRestore}
                             restoring={restoringId === b.id}
                             selectable
@@ -445,450 +481,150 @@ function DeletedBatchesTab({ token, refreshKey, bumpRefresh }: { token: string; 
     );
 }
 
-function PendingApprovalTab({ token, refreshKey, onApprove, bumpRefresh }: { token: string; refreshKey: number; onApprove: (batch: Batch) => void; bumpRefresh: () => void }) {
-    const [reviewStatus, setReviewStatus] = useState("pending");
-    const { data, isLoading, mutate } = useSWR(
-        token ? [`/admin/batches?reviewStatus=${reviewStatus}&limit=100`, token, refreshKey] : null,
-        swrFetcher,
-    );
-    const allFetchedBatches: Batch[] = data?.batches || [];
-    const [search, setSearch] = useState("");
-    const batches = search.trim()
-        ? allFetchedBatches.filter((b) => batchSearchText(b).toLowerCase().includes(search.trim().toLowerCase()))
-        : allFetchedBatches;
+function ChangeRequestDetailModal({ request, token, onClose, onUpdated }: { request: BatchChangeRequest | null; token: string; onClose: () => void; onUpdated: () => void }) {
+    const notifications = useNotifications();
+    const [reviewNote, setReviewNote] = useState(request?.reviewNote || "");
+    const [busy, setBusy] = useState<"APPROVED" | "REJECTED" | null>(null);
 
-    const [rejectingBatch, setRejectingBatch] = useState<Batch | null>(null);
-    const [rejecting, setRejecting] = useState(false);
-    const handleReject = async () => {
-        if (!rejectingBatch) return;
-        setRejecting(true);
+    if (!request) return null;
+
+    const handleDecide = async (decision: "APPROVED" | "REJECTED") => {
+        setBusy(decision);
         try {
-            const res = await apiFetch(`/admin/batches/${rejectingBatch.id}/reject`, token, { method: "PATCH" });
-            if (!res.success) throw new Error(res.error || "Failed to reject batch");
-            notifications.show({ title: "Rejected", message: `"${rejectingBatch.name}" was declined.`, color: "red" });
-            setRejectingBatch(null);
-            mutate();
-            bumpRefresh();
+            const res = await apiFetch(`/admin/batch-change-requests/${request.id}/decide`, token, {
+                method: "PATCH",
+                body: JSON.stringify({ decision, reviewNote: reviewNote.trim() || null }),
+            });
+            if (!res.success) throw new Error(res.error || "Failed to update request");
+            notifications.show({
+                title: decision === "APPROVED" ? "Batch changed" : "Rejected",
+                message: decision === "APPROVED"
+                    ? `${request.studentName} moved from ${request.currentBatchName} to ${request.targetBatchName}.`
+                    : `Request from ${request.studentName} marked rejected.`,
+                color: decision === "REJECTED" ? "red" : "teal",
+            });
+            onUpdated();
+            onClose();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
         } finally {
-            setRejecting(false);
+            setBusy(null);
         }
     };
 
     return (
-        <div>
-            <Group mb="lg" gap="md" wrap="wrap">
-                <SegmentedControl
-                    value={reviewStatus}
-                    onChange={setReviewStatus}
-                    data={[
-                        { label: "Pending", value: "pending" },
-                        { label: "Approved", value: "approved" },
-                        { label: "Rejected", value: "rejected" },
-                        { label: "All", value: "all" },
-                    ]}
-                    color="var(--primary)"
-                    radius={radii.md}
-                />
-                <BatchSearchInput value={search} onChange={setSearch} placeholder="Search pending-approval batches by name, subject, or teacher..." />
-            </Group>
-
-            {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
-            )}
-
-            {!isLoading && batches.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-12 text-center">
-                    <IconClockHour4 size={40} className="text-[var(--text-muted)] opacity-30 mx-auto mb-3" />
-                    <p className="text-[var(--text-muted)] text-sm">
-                        {search.trim()
-                            ? "No batches match your search."
-                            : reviewStatus === "pending"
-                            ? "No batches pending approval - auto-pooled bundle purchases from course-selection show up here."
-                            : `No ${reviewStatus === "all" ? "" : reviewStatus + " "}batches found.`}
-                    </p>
+        <Modal opened={!!request} onClose={onClose} title={request.studentName} size="lg">
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <Chip tone={CHANGE_REQUEST_STATUS_TONE[request.status]}>{request.status}</Chip>
+                    <span className="text-xs text-slate-500">
+                        Requested {new Date(request.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </span>
                 </div>
-            )}
 
-            {!isLoading && batches.length > 0 && (
-                <Stack gap="md">
-                    {batches.map((b) => (
-                        <div key={b.id} className="relative">
-                            <BatchCard batch={b} />
-                            {!b.approved && !b.isRejected && (
-                                <Group justify="flex-end" gap="xs" mt="xs">
-                                    <Button size="xs" color="red" variant="light" onClick={() => setRejectingBatch(b)}>
-                                        Reject
-                                    </Button>
-                                    <Button size="xs" color="ocean" onClick={() => onApprove(b)}>
-                                        Approve
-                                    </Button>
-                                </Group>
-                            )}
-                        </div>
-                    ))}
-                </Stack>
-            )}
-
-            <ConfirmModal
-                opened={!!rejectingBatch}
-                onClose={() => setRejectingBatch(null)}
-                onConfirm={handleReject}
-                loading={rejecting}
-                danger
-                title={`Reject "${rejectingBatch?.name}"?`}
-                message="This declines the pending purchase batch. It stays visible under the Rejected filter as a record, and any purchasers are notified. This cannot be undone from here — an admin would need to manually follow up."
-                confirmLabel="Reject"
-            />
-        </div>
-    );
-}
-
-// Renewal-in-flight batches are a normal draft batch under the hood (see
-// renewalControllers.ts — same approved=false shape as an auto-pooled
-// purchase), so "same process as batch approval" is literal: this tab reuses
-// the exact same onApprove/reject wiring and ApproveBatchModal as
-// PendingApprovalTab above, just scoped to renewedFromBatchId != null.
-function RenewalRequestsTab({ token, refreshKey, onApprove, bumpRefresh }: { token: string; refreshKey: number; onApprove: (batch: Batch) => void; bumpRefresh: () => void }) {
-    const [reviewStatus, setReviewStatus] = useState("renewal");
-    // 'renewal' is the backend's own filter (approved=false, not rejected,
-    // renewedFromBatchId set) for the pending sub-view. 'approved'/'rejected'
-    // have no renewal-specific backend filter — those come back mixed with
-    // every other batch, so this tab narrows them client-side.
-    const fetchStatus = reviewStatus === "renewal" ? "renewal" : reviewStatus;
-    const { data, isLoading, mutate } = useSWR(
-        token ? [`/admin/batches?reviewStatus=${fetchStatus}&limit=100`, token, refreshKey] : null,
-        swrFetcher,
-    );
-    const allBatches: Batch[] = data?.batches || [];
-    const scopedBatches = reviewStatus === "renewal" ? allBatches : allBatches.filter((b) => !!b.renewedFromBatchId);
-    const [search, setSearch] = useState("");
-    const batches = search.trim()
-        ? scopedBatches.filter((b) => batchSearchText(b).toLowerCase().includes(search.trim().toLowerCase()))
-        : scopedBatches;
-
-    const [rejectingBatch, setRejectingBatch] = useState<Batch | null>(null);
-    const [rejecting, setRejecting] = useState(false);
-    const handleReject = async () => {
-        if (!rejectingBatch) return;
-        setRejecting(true);
-        try {
-            const res = await apiFetch(`/admin/batches/${rejectingBatch.id}/reject`, token, { method: "PATCH" });
-            if (!res.success) throw new Error(res.error || "Failed to reject renewal");
-            notifications.show({ title: "Rejected", message: `Renewal of "${rejectingBatch.renewedFromBatchName || rejectingBatch.name}" was declined — the student can renew again.`, color: "red" });
-            setRejectingBatch(null);
-            mutate();
-            bumpRefresh();
-        } catch (err: any) {
-            notifications.show({ title: "Error", message: err.message, color: "red" });
-        } finally {
-            setRejecting(false);
-        }
-    };
-
-    return (
-        <div>
-            <Group mb="lg" gap="md" wrap="wrap">
-                <SegmentedControl
-                    value={reviewStatus}
-                    onChange={setReviewStatus}
-                    data={[
-                        { label: "Pending", value: "renewal" },
-                        { label: "Approved", value: "approved" },
-                        { label: "Rejected", value: "rejected" },
-                    ]}
-                    color="var(--primary)"
-                    radius={radii.md}
-                />
-                <BatchSearchInput value={search} onChange={setSearch} placeholder="Search renewals by batch name, subject, or teacher..." />
-            </Group>
-
-            {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
-            )}
-
-            {!isLoading && batches.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-12 text-center">
-                    <IconRefresh size={40} className="text-[var(--text-muted)] opacity-30 mx-auto mb-3" />
-                    <p className="text-[var(--text-muted)] text-sm">
-                        {search.trim()
-                            ? "No renewal requests match your search."
-                            : reviewStatus === "renewal"
-                            ? "No renewal requests pending — a student renewing a completed batch shows up here."
-                            : `No ${reviewStatus} renewals found.`}
-                    </p>
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-white/5 text-sm">
+                    <span className="font-semibold text-[#11224E] dark:text-white">{request.currentBatchName}</span>
+                    <DoubleArrow size={14} className="text-slate-400 shrink-0" />
+                    <span className="font-semibold text-[#F87B1B]">{request.targetBatchName}</span>
                 </div>
-            )}
 
-            {!isLoading && batches.length > 0 && (
-                <Stack gap="md">
-                    {batches.map((b) => (
-                        <div key={b.id} className="relative">
-                            <BatchCard batch={b} />
-                            {!b.approved && !b.isRejected && (
-                                <Group justify="flex-end" gap="xs" mt="xs">
-                                    <Button size="xs" color="red" variant="light" onClick={() => setRejectingBatch(b)}>
-                                        Reject
-                                    </Button>
-                                    <Button size="xs" color="ocean" onClick={() => onApprove(b)}>
-                                        Approve
-                                    </Button>
-                                </Group>
-                            )}
-                        </div>
-                    ))}
-                </Stack>
-            )}
+                <div>
+                    <p className="text-xs text-slate-500 mb-1">Student's reason</p>
+                    <p className="text-sm">{request.reason}</p>
+                </div>
 
-            <ConfirmModal
-                opened={!!rejectingBatch}
-                onClose={() => setRejectingBatch(null)}
-                onConfirm={handleReject}
-                loading={rejecting}
-                danger
-                title={`Reject this renewal?`}
-                message="This declines the renewal request. The student is notified and can simply renew again — this cannot be undone from here."
-                confirmLabel="Reject"
-            />
-        </div>
+                {request.attachmentUrl && (
+                    <a href={request.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: colors.primary }}>
+                        <FileText size={16} /> View attachment
+                    </a>
+                )}
+
+                <Textarea
+                    label="Review note (optional)"
+                    placeholder="Internal note about this decision..."
+                    minRows={3}
+                    value={reviewNote}
+                    onChange={setReviewNote}
+                />
+
+                {request.status === "PENDING" ? (
+                    <div className="flex items-center justify-end gap-2 flex-wrap">
+                        <Button variant="outline" color={colors.danger} loading={busy === "REJECTED"} leftSection={<Close size={15} />} onClick={() => handleDecide("REJECTED")}>
+                            Reject
+                        </Button>
+                        <Button color="primary" loading={busy === "APPROVED"} leftSection={<Check size={15} />} onClick={() => handleDecide("APPROVED")}>
+                            Approve
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 rounded-lg p-3 text-white text-sm" style={{ backgroundColor: request.status === "APPROVED" ? colors.success : colors.danger }}>
+                        <DoubleArrow size={16} /> Already {request.status.toLowerCase()}.
+                    </div>
+                )}
+            </div>
+        </Modal>
     );
-}
-
-function DemoRequestsTab({
-    token,
-    refreshKey,
-    onCreateBatch,
-}: {
-    token: string;
-    refreshKey: number;
-    onCreateBatch: (prefill: { studentId: string; requestId?: string; subjects?: string[]; grade?: string; board?: string; isDemo: boolean; studentName?: string; demoTimeSlot?: string | null }) => void;
-}) {
-    const [statusFilter, setStatusFilter] = useState("pending");
-    // Full-batch requests are superseded by the course-selection purchase flow
-    // (see "Pending Approval" tab) — this tab is demo-approval only now, so the
-    // type filter is fixed rather than exposed as a toggle.
-    const { data, isLoading, mutate } = useSWR(
-        token ? [`/admin/student-requests?status=${statusFilter}&type=demo`, token, refreshKey] : null,
-        swrFetcher,
-    );
-    const allRequests: DemoRequest[] = data?.requests || [];
-    const pendingCount = allRequests.filter((r) => r.status === "pending").length;
-    const [search, setSearch] = useState("");
-    const requests = search.trim()
-        ? allRequests.filter((r) =>
-              `${r.studentName} ${r.studentEmail} ${r.officialName || ""} ${r.officialPhone || ""} ${r.city || ""} ${r.subjects?.join(" ") || ""} ${r.parentName || ""} ${r.parentPhone || ""}`
-                  .toLowerCase()
-                  .includes(search.trim().toLowerCase()),
-          )
-        : allRequests;
-
-    const [rejectingRequest, setRejectingRequest] = useState<DemoRequest | null>(null);
-    const [rejecting, setRejecting] = useState(false);
-    const handleReject = async () => {
-        if (!rejectingRequest) return;
-        setRejecting(true);
-        try {
-            const res = await apiFetch(`/admin/student-requests/${rejectingRequest.id}/reject`, token, { method: "PATCH" });
-            if (!res.success) throw new Error(res.error || "Failed to reject request");
-            notifications.show({ title: "Rejected", message: `Demo request for ${rejectingRequest.officialName || rejectingRequest.studentName} was declined.`, color: "red" });
-            setRejectingRequest(null);
-            mutate();
-        } catch (err: any) {
-            notifications.show({ title: "Error", message: err.message, color: "red" });
-        } finally {
-            setRejecting(false);
-        }
-    };
-
-    return (
-        <div>
-            <Group justify="space-between" mb="lg" gap="md" wrap="wrap">
-                <Group gap="md" wrap="wrap">
-                    <SegmentedControl
-                        value={statusFilter}
-                        onChange={setStatusFilter}
-                        data={[
-                            { label: "Pending", value: "pending" },
-                            { label: "Approved", value: "assigned" },
-                            { label: "Rejected", value: "no_match" },
-                            { label: "All", value: "all" },
-                        ]}
-                        color="var(--primary)"
-                        radius={radii.md}
-                    />
-                    <TextInput
-                        placeholder="Search by student, parent, city, or subject..."
-                        leftSection={<IconSearch size={16} />}
-                        value={search}
-                        onChange={(e) => setSearch(e.currentTarget.value)}
-                        w={380}
-                    />
-                </Group>
-                {pendingCount > 0 && <Badge color="var(--warning)" size="lg" radius="xl">{pendingCount} pending</Badge>}
-            </Group>
-            {isLoading && <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>}
-            {!isLoading && requests.length === 0 && (
-                <Paper
-                    withBorder
-                    p="xl"
-                    radius={radii.lg}
-                    style={{ borderColor: "var(--border)", textAlign: "center", backgroundColor: "var(--surface-card)" }}
-                >
-                    <Text size="sm" style={{ color: "var(--text-muted)" }}>
-                        {search.trim() ? "No demo requests match your search." : "No demo requests found."}
-                    </Text>
-                </Paper>
-            )}
-            {!isLoading && requests.length > 0 && (
-                <Stack gap="lg">
-                    {requests.map((r) => (
-                        <div id={`request-${r.id}`} key={r.id}>
-                            <DemoRequestCard request={r} onCreateBatch={onCreateBatch} onReject={setRejectingRequest} />
-                        </div>
-                    ))}
-                </Stack>
-            )}
-
-            <ConfirmModal
-                opened={!!rejectingRequest}
-                onClose={() => setRejectingRequest(null)}
-                onConfirm={handleReject}
-                loading={rejecting}
-                danger
-                title={`Reject demo request?`}
-                message={`This declines the demo request for ${rejectingRequest?.officialName || rejectingRequest?.studentName}. They'll be notified. This cannot be undone from here.`}
-                confirmLabel="Reject"
-            />
-        </div>
-    );
-}
-
-interface ChangeRequestRow {
-    id: string;
-    studentName: string;
-    studentEmail: string;
-    fromSubject: string | null;
-    fromGrade: string | null;
-    fromBatchName: string | null;
-    toBundleName: string | null;
-    subject: string;
-    preferredSize: "solo" | "duo" | "squad";
-    reason: string;
-    status: "pending" | "approved" | "rejected";
-    createdAt: string;
 }
 
 function ChangeRequestsTab({ token, refreshKey }: { token: string; refreshKey: number }) {
-    const [statusFilter, setStatusFilter] = useState("pending");
     const { data, isLoading, mutate } = useSWR(
-        token ? ["/admin/batch-change-requests", token, refreshKey] : null,
+        token ? [`/admin/batch-change-requests`, token, refreshKey] : null,
         swrFetcher,
     );
-    const allRequests: ChangeRequestRow[] = data?.requests || [];
-    const statusScoped = statusFilter === "all" ? allRequests : allRequests.filter((r) => r.status === statusFilter);
-    const pendingCount = allRequests.filter((r) => r.status === "pending").length;
-    const [search, setSearch] = useState("");
-    const requests = search.trim()
-        ? statusScoped.filter((r) =>
-              `${r.studentName} ${r.studentEmail} ${r.fromSubject || ""} ${r.fromBatchName || ""} ${r.toBundleName || ""} ${r.subject}`
-                  .toLowerCase()
-                  .includes(search.trim().toLowerCase()),
-          )
-        : statusScoped;
-    const [actingId, setActingId] = useState<string | null>(null);
+    const requests: BatchChangeRequest[] = data?.requests || [];
+    const [selected, setSelected] = useState<BatchChangeRequest | null>(null);
 
-    const handleReview = async (id: string, status: "approved" | "rejected") => {
-        setActingId(id);
-        try {
-            await apiFetch(`/admin/batch-change-requests/${id}`, token, {
-                method: "PATCH",
-                body: JSON.stringify({ status }),
-            });
-            mutate();
-        } catch (err) {
-            console.error("Failed to review batch change request:", err);
-        } finally {
-            setActingId(null);
-        }
-    };
+    const columns: ManagementTableColumn<BatchChangeRequest>[] = [
+        { key: "student", label: "Student", render: (r) => <span className="font-medium">{r.studentName}</span> },
+        {
+            key: "move",
+            label: "Batch change",
+            render: (r) => (
+                <span className="inline-flex items-center gap-1.5 text-sm">
+                    {r.currentBatchName} <DoubleArrow size={12} className="text-slate-400" /> {r.targetBatchName}
+                </span>
+            ),
+        },
+        { key: "reason", label: "Reason", render: (r) => <span className="text-sm text-slate-500 line-clamp-1 max-w-[220px]">{r.reason}</span> },
+        { key: "status", label: "Status", render: (r) => <Chip tone={CHANGE_REQUEST_STATUS_TONE[r.status]}>{r.status}</Chip> },
+        {
+            key: "createdAt",
+            label: "Requested",
+            render: (r) => new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        },
+    ];
 
     return (
         <div>
-            <Group justify="space-between" mb="lg" gap="md" wrap="wrap">
-                <Group gap="md" wrap="wrap">
-                    <SegmentedControl
-                        value={statusFilter}
-                        onChange={setStatusFilter}
-                        data={[
-                            { label: "Pending", value: "pending" },
-                            { label: "Approved", value: "approved" },
-                            { label: "Rejected", value: "rejected" },
-                            { label: "All", value: "all" },
-                        ]}
-                        color="var(--primary)"
-                        radius={radii.md}
-                    />
-                    <TextInput
-                        placeholder="Search by student, subject, or batch..."
-                        leftSection={<IconSearch size={16} />}
-                        value={search}
-                        onChange={(e) => setSearch(e.currentTarget.value)}
-                        w={380}
-                    />
-                </Group>
-                {pendingCount > 0 && <Badge color="var(--warning)" size="lg" radius="xl">{pendingCount} pending</Badge>}
-            </Group>
-            {isLoading && <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>}
+            {isLoading && (
+                <div className="flex justify-center items-center min-h-[300px]">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
+            )}
+
             {!isLoading && requests.length === 0 && (
-                <Paper
-                    withBorder
-                    p="xl"
-                    radius={radii.lg}
-                    style={{ borderColor: "var(--border)", textAlign: "center", backgroundColor: "var(--surface-card)" }}
-                >
-                    <Text size="sm" style={{ color: "var(--text-muted)" }}>
-                        {search.trim() ? "No change requests match your search." : "No batch change requests found."}
-                    </Text>
-                </Paper>
+                <div className="border-2 border-dashed rounded-xl p-12 text-center border-slate-200 dark:border-slate-800">
+                    <DoubleArrow size={40} className="opacity-30 mx-auto mb-3 text-slate-400" />
+                    <p className="text-sm text-slate-500">No batch change requests yet. Students can request a move from My Batches.</p>
+                </div>
             )}
+
             {!isLoading && requests.length > 0 && (
-                <Stack gap="md">
-                    {requests.map((r) => (
-                        <Paper key={r.id} withBorder p="md" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-                            <Group justify="space-between" align="flex-start" wrap="wrap">
-                                <div>
-                                    <Text fw={700} size="sm">{r.studentName} <Text span c="dimmed" size="xs">({r.studentEmail})</Text></Text>
-                                    <Group gap={6} mt={6}>
-                                        <Badge variant="light" color="gray" size="sm">
-                                            {r.fromSubject ? `${r.fromSubject} - ${r.fromGrade}` : "No current batch"}
-                                        </Badge>
-                                        <Text size="xs" c="dimmed">→</Text>
-                                        <Badge variant="light" color="ocean" size="sm">{r.toBundleName || r.subject}</Badge>
-                                        <Badge variant="outline" color="gray" size="sm" tt="capitalize">{r.preferredSize}</Badge>
-                                    </Group>
-                                    <Text size="xs" c="dimmed" mt={6} fs="italic">&quot;{r.reason}&quot;</Text>
-                                    <Text size="xs" c="dimmed" mt={4}>Submitted {new Date(r.createdAt).toLocaleDateString()}</Text>
-                                </div>
-                                {r.status === "pending" ? (
-                                    <Group gap={6}>
-                                        <Button size="xs" color="red" variant="light" loading={actingId === r.id} onClick={() => handleReview(r.id, "rejected")}>
-                                            Reject
-                                        </Button>
-                                        <Button size="xs" color="teal" loading={actingId === r.id} onClick={() => handleReview(r.id, "approved")}>
-                                            Approve
-                                        </Button>
-                                    </Group>
-                                ) : (
-                                    <Badge size="sm" color={r.status === "approved" ? "teal" : "red"} variant="light" tt="capitalize">
-                                        {r.status}
-                                    </Badge>
-                                )}
-                            </Group>
-                        </Paper>
-                    ))}
-                </Stack>
+                <ManagementTable
+                    columns={columns}
+                    rows={requests}
+                    getId={(r) => r.id}
+                    getSearchText={(r) => `${r.studentName} ${r.currentBatchName} ${r.targetBatchName} ${r.reason}`}
+                    onRowClick={(r) => setSelected(r)}
+                />
             )}
+
+            <ChangeRequestDetailModal
+                request={selected}
+                token={token}
+                onClose={() => setSelected(null)}
+                onUpdated={() => mutate()}
+            />
         </div>
     );
 }
@@ -896,45 +632,18 @@ function ChangeRequestsTab({ token, refreshKey }: { token: string; refreshKey: n
 export default function AdminBatchesPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
+    const searchParams = useSearchParams();
     const [modalOpened, setModalOpened] = useState(false);
-    const [prefill, setPrefill] = useState<{ studentId?: string; requestId?: string; subjects?: string[]; grade?: string; board?: string; isDemo?: boolean; studentName?: string; demoTimeSlot?: string | null } | undefined>();
-    const [activeTab, setActiveTab] = useState<string | null>("batches");
+    const [activeTab, setActiveTab] = useState(() => {
+        const t = searchParams.get("tab");
+        return t === "change-requests" ? "change-requests" : "batches";
+    });
     const [refreshKey, setRefreshKey] = useState(0);
-    const [approvingBatch, setApprovingBatch] = useState<Batch | null>(null);
     const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
 
-    // Notification deep-links land here as ?highlight=<requestId>&tab=<tab> —
-    // an explicit ?tab= (set by GlobalNavbar's handleNotificationClick, which
-    // knows which tab a given request type actually lives on) always wins;
-    // ?highlight= alone without a tab falls back to demo-requests, the
-    // historical default before change-requests/pending-approval existed.
-    const highlightSearchParams = useSearchParams();
-    useEffect(() => {
-        const tab = highlightSearchParams.get("tab");
-        if (tab) {
-            setActiveTab(tab);
-        } else if (highlightSearchParams.get("highlight")) {
-            setActiveTab("demo-requests");
-        }
-    }, [highlightSearchParams]);
-    useHighlightFromQuery("request");
-
-    const openCreateModal = (p?: { studentId: string; requestId?: string; subjects?: string[]; grade?: string; board?: string; isDemo?: boolean; studentName?: string; demoTimeSlot?: string | null }) => {
-        setPrefill(p);
-        setModalOpened(true);
-    };
-
-    const { data: pendingCountData } = useSWR(
-        token ? [`/admin/batches?reviewStatus=pending&limit=100`, token, refreshKey] : null,
-        swrFetcher,
-    );
-    const pendingApprovalCount = pendingCountData?.batches?.length ?? 0;
-
-    const { data: renewalCountData } = useSWR(
-        token ? [`/admin/batches?reviewStatus=renewal&limit=100`, token, refreshKey] : null,
-        swrFetcher,
-    );
-    const renewalRequestCount = renewalCountData?.batches?.length ?? 0;
+    const { data: cohortsData } = useSWR(token ? ["/admin/cohorts", token] : null, swrFetcher);
+    const cohortList: Cohort[] = cohortsData?.cohorts || [];
+    const cohortsById = useMemo(() => new Map(cohortList.map((c) => [c.id, c])), [cohortList]);
 
     const { data: batchesStatsData } = useSWR(
         token ? ["/admin/batches/stats", token, refreshKey] : null,
@@ -942,87 +651,60 @@ export default function AdminBatchesPage() {
     );
     const batchesStats = batchesStatsData?.stats;
 
-    return (
-        <PageShell title="Batches" icon={<IconUsers size={20} />}>
-            <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto">
-                {batchesStats && (
-                    <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md" mb="lg">
-                        <StatCard label="Active Batches" value={batchesStats.activeBatches} hint="Approved & running" icon={<IconUsersGroup size={20} />} delay={0.05} />
-                        <StatCard label="Demo Requests" value={batchesStats.pendingDemoRequests} hint="Pending" icon={<IconUserQuestion size={20} />} delay={0.1} />
-                        <StatCard label="Avg Batch Size" value={batchesStats.avgBatchSize} hint="Students per batch" icon={<IconChartBar size={20} />} delay={0.15} />
-                        <StatCard label="Full Batches" value={batchesStats.fullBatches} hint="At max capacity" icon={<IconUsers size={20} />} delay={0.2} />
-                    </SimpleGrid>
-                )}
-                <Tabs value={activeTab} onChange={setActiveTab} color="var(--primary)">
-                    <Tabs.List mb="lg">
-                        <Tabs.Tab value="batches" leftSection={<IconUsers size={16} />}>Batches</Tabs.Tab>
-                        <Tabs.Tab value="pending-approval" leftSection={<IconClockHour4 size={16} />}>
-                            <Group gap={6} wrap="nowrap">
-                                <span>Pending Approval</span>
-                                {pendingApprovalCount > 0 && (
-                                    <Badge size="sm" circle color="var(--warning)">{pendingApprovalCount}</Badge>
-                                )}
-                            </Group>
-                        </Tabs.Tab>
-                        <Tabs.Tab value="renewal-requests" leftSection={<IconRefresh size={16} />}>
-                            <Group gap={6} wrap="nowrap">
-                                <span>Renewal Requests</span>
-                                {renewalRequestCount > 0 && (
-                                    <Badge size="sm" circle color="teal">{renewalRequestCount}</Badge>
-                                )}
-                            </Group>
-                        </Tabs.Tab>
-                        <Tabs.Tab value="demo-requests" leftSection={<IconUserQuestion size={16} />}>Demo Requests</Tabs.Tab>
-                        <Tabs.Tab value="change-requests" leftSection={<IconArrowsExchange size={16} />}>Change Requests</Tabs.Tab>
-                        <Tabs.Tab value="evaluation" leftSection={<IconSchool size={16} />}>Evaluation</Tabs.Tab>
-                        <Tabs.Tab value="deleted" leftSection={<IconRestore size={16} />}>Deleted</Tabs.Tab>
-                    </Tabs.List>
+    const occupancyPct = batchesStats && batchesStats.totalCapacity > 0
+        ? Math.round((batchesStats.totalEnrolled / batchesStats.totalCapacity) * 1000) / 10
+        : 0;
 
-                    <Tabs.Panel value="batches">
-                        <BatchesTab token={token} refreshKey={refreshKey} onCreateBatch={() => openCreateModal()} onEditBatch={setEditingBatch} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="pending-approval">
-                        <PendingApprovalTab token={token} refreshKey={refreshKey} onApprove={setApprovingBatch} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="renewal-requests">
-                        <RenewalRequestsTab token={token} refreshKey={refreshKey} onApprove={setApprovingBatch} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="demo-requests">
-                        <DemoRequestsTab token={token} refreshKey={refreshKey} onCreateBatch={openCreateModal} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="change-requests">
-                        <ChangeRequestsTab token={token} refreshKey={refreshKey} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="evaluation">
-                        <EvaluationBatchesTab token={token} refreshKey={refreshKey} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="deleted">
-                        <DeletedBatchesTab token={token} refreshKey={refreshKey} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
-                    </Tabs.Panel>
-                </Tabs>
+    return (
+        <div className="w-full">
+            <div className="flex-1 p-6 w-full max-w-[1600px] mx-auto">
+                {batchesStats && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                        <StatCard label="Active Batches" value={batchesStats.activeBatches} hint="Currently running" icon={<UserMultiple4 size={20} />} delay={0.05} />
+                        <StatCard
+                            label="Total Enrolled"
+                            value={`${batchesStats.totalEnrolled} / ${batchesStats.totalCapacity}`}
+                            hint={`${occupancyPct}% occupancy`}
+                            icon={<UserMultiple1 size={20} />}
+                            delay={0.1}
+                        />
+                        <StatCard label="Avg Batch Size" value={batchesStats.avgBatchSize} hint="Students per batch" icon={<BarChart2 size={20} />} delay={0.15} />
+                        <StatCard label="Full Batches" value={batchesStats.fullBatches} hint="At max capacity" icon={<UserMultiple1 size={20} />} delay={0.2} />
+                    </div>
+                )}
+
+                <Tabs
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    className="mb-5"
+                    items={[
+                        { value: "batches", label: "Batches", icon: <UserMultiple1 size={16} /> },
+                        { value: "evaluation", label: "Evaluation", icon: <Hat1 size={16} /> },
+                        { value: "change-requests", label: "Change Requests", icon: <DoubleArrow size={16} /> },
+                        { value: "deleted", label: "Deleted", icon: <Reload size={16} /> },
+                    ]}
+                />
+
+                {activeTab === "batches" && (
+                    <BatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} onCreateBatch={() => setModalOpened(true)} onEditBatch={setEditingBatch} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
+                )}
+                {activeTab === "evaluation" && (
+                    <EvaluationBatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} />
+                )}
+                {activeTab === "change-requests" && (
+                    <ChangeRequestsTab token={token} refreshKey={refreshKey} />
+                )}
+                {activeTab === "deleted" && (
+                    <DeletedBatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
+                )}
             </div>
 
             <CreateBatchModal
-                key={prefill?.studentId || "blank"}
                 opened={modalOpened}
                 onClose={() => setModalOpened(false)}
                 token={token}
-                prefill={prefill}
                 onCreated={() => {
                     setModalOpened(false);
-                    setRefreshKey((k) => k + 1);
-                    setActiveTab("batches");
-                }}
-            />
-
-            <ApproveBatchModal
-                key={approvingBatch?.id || "none"}
-                opened={!!approvingBatch}
-                onClose={() => setApprovingBatch(null)}
-                token={token}
-                batch={approvingBatch}
-                onApproved={() => {
-                    setApprovingBatch(null);
                     setRefreshKey((k) => k + 1);
                     setActiveTab("batches");
                 }}
@@ -1039,6 +721,6 @@ export default function AdminBatchesPage() {
                     setRefreshKey((k) => k + 1);
                 }}
             />
-        </PageShell>
+        </div>
     );
 }

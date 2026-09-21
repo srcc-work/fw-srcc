@@ -5,7 +5,6 @@ import {
   createExam,
   startExam,
   submitExam,
-  getParentProgress,
   listStudentExams,
   listTeacherExams,
   getExam,
@@ -18,7 +17,7 @@ import {
   logCheatAttempt,
   saveExamProgress
 } from './controllers';
-import { getParentPollInsights, getStudentPollInsights } from './poll-insights-controllers';
+import { getStudentPollInsights } from './poll-insights-controllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
 import { exams } from '../../shared/schema';
@@ -125,8 +124,6 @@ const app = new Elysia()
   .get('/exams/:id', getExam)
   .get('/teacher/exams/:id/details', getExamWithSubmissions)
   .get('/submissions/:id', getSubmission)
-  .get('/parent/progress/:studentId', getParentProgress)
-  .get('/parent/poll-insights/:studentId', getParentPollInsights)
   .get('/student/poll-insights', getStudentPollInsights)
   .get('/', () => ({ status: 'ok', service: 'exam-service' }))
   .get('/health', () => ({ status: 'ok', service: 'exam-service' }));

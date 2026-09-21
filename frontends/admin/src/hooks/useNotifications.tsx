@@ -7,8 +7,7 @@ import React, {
     useCallback,
 } from "react";
 import { supabase, getApiBaseUrl } from "@/lib/portal";
-import { notifications as showNotification } from "@mantine/notifications";
-import { IconBell } from "@tabler/icons-react";
+import { useNotifications as useToastNotifications } from "@/lib/toast";
 import { mutate as globalMutate } from "swr";
 
 export interface Notification {
@@ -39,6 +38,7 @@ export function NotificationProvider({
 }: {
     children: React.ReactNode;
 }) {
+    const toastNotifications = useToastNotifications();
     const [session, setSession] = useState<any>(null);
     const [token, setToken] = useState<string | null>(null);
 
@@ -164,9 +164,9 @@ export function NotificationProvider({
                             return;
                         }
 
-                        // Dedup via a ref (not the state updater) — calling
-                        // showNotification.show() from inside a setState
-                        // updater triggers Mantine's own state update while
+                        // Dedup via a ref (not the state updater) - calling
+                        // toastNotifications.show() from inside a setState
+                        // updater triggers the toast's own state update while
                         // React is still processing this one, which React
                         // reports as "Cannot update a component while
                         // rendering a different component".
@@ -175,18 +175,15 @@ export function NotificationProvider({
                         }
                         seenNotificationIds.current.add(payload.notification.id);
 
-                        showNotification.show({
+                        toastNotifications.show({
                             title: payload.notification.title,
                             message: payload.notification.message,
-                            icon: <IconBell size={16} />,
-                            color: "ocean",
-                            autoClose: 6000,
                         });
 
                         setNotifications((prev) => [payload.notification, ...prev]);
 
                         // A notification arriving doesn't mean the data it
-                        // refers to is in the page's SWR cache yet — force-
+                        // refers to is in the page's SWR cache yet - force-
                         // revalidate everything so whatever page the user
                         // lands on next has fresh data. See host/learn's
                         // useNotifications.tsx for the full rationale.

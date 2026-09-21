@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
-import { handleLiveKitWebhook, getParentChatHistory } from './webhook';
+import { handleLiveKitWebhook } from './webhook';
 import { getConversations, createConversation, getMessages, sendMessage, markConversationRead, searchUsers, generateInboxAttachmentUploadUrl } from './chat-controllers';
 import { getNotifications, getUnreadCount, markNotificationRead, markAllRead, registerPushToken, unregisterPushToken } from './notification-controllers';
 import { getClassroomChatHistory, getWhiteboardHistory, getWhiteboardSessions, getRecordingReplay, getWhiteboardReplayWindow, getCurrentPoll, getPollResult, generateChatAttachmentUploadUrl, reportClientDiagnostics, getClassDiagnostics, getWhiteboardImageUploadUrl, signWhiteboardImagePaths } from './classroom-controllers';
@@ -47,7 +47,6 @@ const app = new Elysia()
   .post('/inbox/conversations/:id/attachments/upload-url', generateInboxAttachmentUploadUrl, { body: t.Object({ fileName: t.String(), fileType: t.Optional(t.String()) }) })
   .put('/inbox/conversations/:id/read', markConversationRead)
   .get('/inbox/users/search', searchUsers)
-  .get('/parent/chat/history/:classId', getParentChatHistory)
   .get('/chat/history/:classId', getClassroomChatHistory)
   .get('/whiteboard/history/:classId', getWhiteboardHistory)
   .get('/whiteboard/sessions/:classId', getWhiteboardSessions)
@@ -55,10 +54,10 @@ const app = new Elysia()
   .post('/whiteboard/:classId/image-sign', signWhiteboardImagePaths)
   // One-shot consolidated payload for the recording replayer (classInfo, participants,
   // video tracks, all whiteboard events, all chat messages, and computed
-  // sessionStart/totalDuration) — under /whiteboard/* so it's already covered by the
+  // sessionStart/totalDuration) - under /whiteboard/* so it's already covered by the
   // existing Nginx routing to this service, no gateway config change needed.
   .get('/whiteboard/replay/:classId', getRecordingReplay)
-  // Windowed whiteboard fetch for the replay player — see getWhiteboardReplayWindow's
+  // Windowed whiteboard fetch for the replay player - see getWhiteboardReplayWindow's
   // own comment for why this exists separately from the one-shot endpoint above.
   .get('/whiteboard/replay/:classId/window', getWhiteboardReplayWindow)
   .get('/polls/current/:classId', getCurrentPoll)
@@ -86,5 +85,5 @@ app.listen({
 });
 
 // Re-arms in-memory poll timers lost on a mid-poll restart and finalizes any
-// poll that's already past its deadline — see poll-handler.ts's own comment.
+// poll that's already past its deadline - see poll-handler.ts's own comment.
 startPollReconciliation();

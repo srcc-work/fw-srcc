@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC STUDENT ACADEMIC SUITE - My Courses</title>
+<!-- Google Fonts: Public Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: "#11224E",
+              navyDark: "#0B1633",
+              orange: "#F87B1B",
+              orangeHover: "#E0680A",
+              orangeLight: "#FFF4ED",
+              surface: "#F8FAFC",
+              card: "#FFFFFF",
+              border: "#E2E8F0"
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-[#F6F8FB] text-slate-800 font-body antialiased min-h-screen flex flex-col selection:bg-brand-orange/20 selection:text-brand-navy">
+<!-- TOP APP BAR (Shared Component Anchor) -->
+<header class="flex justify-between items-center w-full px-6 lg:px-8 max-w-full h-16 sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+<!-- Brand & Left Search Cluster -->
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-brand-navy flex items-center justify-center text-white shadow-md shadow-brand-navy/20">
+<span class="material-symbols-outlined text-brand-orange text-2xl font-bold">school</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline text-base font-black tracking-wider uppercase text-brand-navy leading-tight">SRCC STUDENT ACADEMIC SUITE</span>
+<span class="text-[10px] tracking-widest text-slate-400 font-bold uppercase">Shri Ram Coaching Centre • Kota &amp; Delhi</span>
+</div>
+</div>
+<!-- Quick Search Bar -->
+<div class="relative hidden xl:block w-80">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+<input class="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-all" placeholder="Search lectures, modules, topics... [Cmd+K]" type="text"/>
+</div>
+</div>
+<!-- Navigation Links Cluster -->
+<nav class="hidden md:flex items-center gap-7">
+<a class="text-slate-500 font-medium hover:text-brand-navy transition-colors text-sm" href="#">Dashboard</a>
+<!-- Active Tab: My Courses -->
+<a class="text-brand-navy font-bold border-b-2 border-brand-orange pb-1 text-sm flex items-center gap-1" href="#">
+        My Courses
+        <span class="w-1.5 h-1.5 rounded-full bg-brand-orange"></span>
+</a>
+<a class="text-slate-500 font-medium hover:text-brand-navy transition-colors text-sm" href="#">Live Classes</a>
+<a class="text-slate-500 font-medium hover:text-brand-navy transition-colors text-sm" href="#">Recordings</a>
+<a class="text-slate-500 font-medium hover:text-brand-navy transition-colors text-sm" href="#">Performance</a>
+<a class="text-slate-500 font-medium hover:text-brand-navy transition-colors text-sm" href="#">Assignments</a>
+</nav>
+<!-- Trailing Actions & Student Profile Profile -->
+<div class="flex items-center gap-3">
+<!-- Doubt Queue (3) Pill Button -->
+<button class="flex items-center gap-1.5 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm shadow-brand-orange/30 transition-transform active:scale-[0.98]">
+<span class="material-symbols-outlined text-base">psychology_alt</span>
+<span>Doubt Queue (3)</span>
+</button>
+<!-- Notification Bell -->
+<div class="relative">
+<button class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+</div>
+<!-- Help Icon -->
+<button class="w-9 h-9 hidden sm:flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-xl">help</span>
+</button>
+<!-- Divider -->
+<div class="h-6 w-px bg-slate-200 mx-1"></div>
+<!-- User Profile Badge -->
+<div class="flex items-center gap-2.5 pl-1 cursor-pointer group">
+<div class="w-9 h-9 rounded-full ring-2 ring-brand-orange/30 overflow-hidden bg-brand-navy flex items-center justify-center text-white font-bold text-xs">
+          RS
+        </div>
+<div class="hidden lg:flex flex-col text-left">
+<div class="flex items-center gap-1">
+<span class="text-xs font-bold text-brand-navy group-hover:text-brand-orange transition-colors">Rohan Sharma</span>
+<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded font-bold border border-emerald-200">AIR #12</span>
+</div>
+<span class="text-[10px] text-slate-400 font-medium">STU-2024-0891 • Achiever XI-A</span>
+</div>
+</div>
+</div>
+</header>
+<!-- CONTEXTUAL SUB-TAB STRIP & BATCH STATUS -->
+<section class="bg-white border-b border-slate-200 px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-4 sticky top-16 z-30 shadow-xs">
+<!-- Category Pills -->
+<div class="flex items-center gap-2 overflow-x-auto custom-scrollbar py-0.5">
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-navy text-white shadow-xs flex items-center gap-1.5 shrink-0">
+<span>All Enrolled (6)</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-500"></span>
+<span>Physics (JEE Adv)</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+<span>Mathematics (Calculus)</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span>
+<span>Chemistry (Organic &amp; Physical)</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-sky-400"></span>
+<span>Auto-Recorded Archives (2)</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 flex items-center gap-1.5">
+<span>Completed / Revision (1)</span>
+</button>
+</div>
+<!-- Right-aligned Meta Controls -->
+<div class="flex items-center gap-3 text-xs">
+<div class="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md text-slate-600">
+<span class="material-symbols-outlined text-slate-400 text-sm">groups</span>
+<span class="font-medium text-slate-700">Batch: <strong class="font-semibold text-brand-navy">Achiever XI-A Rankers 2026</strong></span>
+</div>
+<div class="hidden xl:flex items-center gap-1.5 text-slate-500 text-[11px]">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span>Synced with North Campus Timetable 4m ago</span>
+</div>
+<button class="flex items-center gap-1 border border-slate-200 hover:bg-slate-50 px-2.5 py-1 rounded-md text-slate-700 font-semibold transition-colors">
+<span class="material-symbols-outlined text-sm text-brand-orange">download</span>
+<span>Download Syllabus PDF</span>
+</button>
+</div>
+</section>
+<!-- MAIN CANVAS -->
+<main class="flex-1 px-6 lg:px-8 py-6 max-w-[1780px] w-full mx-auto flex flex-col gap-6">
+<!-- BATCH PACING OVERVIEW STRIP (Linear-grade Dashboard telemetry) -->
+<div class="bg-white border border-slate-200/90 rounded-xl p-5 shadow-sm">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+<div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider bg-brand-navy text-white">Tier 1 Target</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-bold text-brand-orange bg-brand-orangeLight border border-brand-orange/20">Kota Synchronized Batch</span>
+</div>
+<h1 class="text-xl font-extrabold text-brand-navy mt-1">Achiever XI-A — JEE Advanced &amp; Olympiads 2026</h1>
+<p class="text-xs text-slate-500 mt-0.5">Faculty pace synchronized with Classroom Hall B-101 • Next offline cumulative test in 6 calendar days</p>
+</div>
+<!-- Metric Stat Clusters (Different shapes/accents to avoid monotony) -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:gap-4">
+<!-- Stat 1 -->
+<div class="bg-slate-50 border border-slate-100 rounded-lg p-3">
+<div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+<span>Active Modules</span>
+<span class="material-symbols-outlined text-sm text-brand-navy">folder_open</span>
+</div>
+<div class="text-lg font-extrabold text-brand-navy leading-none">18 <span class="text-xs font-normal text-slate-400">/ 4 Subjects</span></div>
+<span class="text-[10px] text-slate-500 font-medium mt-1 inline-block">100% curriculum mapped</span>
+</div>
+<!-- Stat 2 -->
+<div class="bg-emerald-50/60 border border-emerald-100 rounded-lg p-3">
+<div class="flex items-center justify-between text-emerald-700 text-xs mb-1">
+<span>Pacing Sync</span>
+<span class="material-symbols-outlined text-sm text-emerald-600">speed</span>
+</div>
+<div class="text-lg font-extrabold text-emerald-800 leading-none">94.2% <span class="text-xs font-bold text-emerald-600">On Track</span></div>
+<span class="text-[10px] text-emerald-700 font-semibold mt-1 inline-block">+3 days buffer vs Kota avg</span>
+</div>
+<!-- Stat 3 -->
+<div class="bg-slate-50 border border-slate-100 rounded-lg p-3">
+<div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+<span>Lectures Logged</span>
+<span class="material-symbols-outlined text-sm text-indigo-600">timer</span>
+</div>
+<div class="text-lg font-extrabold text-brand-navy leading-none">64.5 <span class="text-xs font-normal text-slate-400">/ 92 hrs</span></div>
+<div class="w-full bg-slate-200 h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-indigo-600 h-full rounded-full" style="width: 70%;"></div>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3">
+<div class="flex items-center justify-between text-amber-800 text-xs mb-1">
+<span>Pending DPPs</span>
+<span class="material-symbols-outlined text-sm text-amber-600">assignment_late</span>
+</div>
+<div class="text-lg font-extrabold text-amber-900 leading-none">2 <span class="text-xs font-bold text-amber-700">Urgent</span></div>
+<span class="text-[10px] text-amber-800 font-bold mt-1 inline-block">Due before 11:59 PM today</span>
+</div>
+</div>
+</div>
+</div>
+<!-- MAIN WORKSPACE: COURSE GRID + DETAIL DRILLDOWN DRAWER -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+<!-- LEFT / CENTER AREA: COURSE CARDS (Cols: 7 on XL) -->
+<div class="xl:col-span-7 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<h2 class="text-base font-bold text-brand-navy">Active Course Curricula</h2>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 text-slate-700">5 in progress</span>
+</div>
+<div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+<span>Sort by:</span>
+<select class="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 font-semibold focus:outline-none focus:border-brand-orange">
+<option>Faculty Schedule (Next Test First)</option>
+<option>Highest Completion %</option>
+<option>Recently Watched</option>
+</select>
+</div>
+</div>
+<!-- COURSE CARDS LIST -->
+<div class="flex flex-col gap-4">
+<!-- CARD 1: ACTIVE / SELECTED (Teacher Authored) -->
+<div class="bg-white border-2 border-brand-orange rounded-xl p-4 shadow-md transition-all hover:shadow-lg relative overflow-hidden ring-4 ring-brand-orange/5">
+<div class="absolute top-0 right-0 bg-brand-orange text-white text-[10px] font-black uppercase px-3 py-0.8 rounded-bl-lg tracking-wider">
+              Active Selection
+            </div>
+<div class="flex flex-col sm:flex-row gap-4">
+<!-- Thumbnail preview with rich aesthetic and 4K badge -->
+<div class="sm:w-56 h-36 rounded-lg overflow-hidden relative shrink-0 border border-slate-200 bg-slate-900 group cursor-pointer">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vivid academic blackboard diagram showcasing rotational dynamics physics with vector notation, moment of inertia cones, and gyroscopic angular momentum formulas drawn in crisp white and orange chalk under cinematic classroom lighting in deep navy tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAbXdIuDoivQjzLIxYDO1R0xaFJCsS73Lc9KV6mnL8PIJkg08XN34W_6SdwlDqWpTexrckTDp_SLPSo6eUxtUnc_LBVoQ2KqmxrYK4wrmeSItqWkQ3MLLnLLpQxDkRnXdPkYgmPfLT7OA9PMdes2xX69mFtRzvcwgU7gpnv_pXHHKC2nbXjq7CS2D8Xt5qCBMqNPSh36bS55yhPudo6bMfZqLDf0PvXBMsc5iK_5oJzdlwKnstYDH9GHdfMG9CyYoQu4R16y7J6mH_b"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-2">
+<div class="flex items-center justify-between">
+<span class="bg-black/60 backdrop-blur-xs text-white text-[9px] font-black px-1.5 py-0.5 rounded border border-white/20">4K UHD</span>
+<span class="bg-brand-navy/90 text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">verified</span>
+                      JEE Adv
+                    </span>
+</div>
+<div class="flex items-center gap-1.5 text-white text-[11px] font-medium">
+<span class="material-symbols-outlined text-brand-orange text-sm">play_circle</span>
+<span>Resume Ep 14 (18:40)</span>
+</div>
+</div>
+</div>
+<!-- Content details -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200">PHYSICS 101</span>
+<span class="text-xs text-slate-400">•</span>
+<span class="text-xs text-slate-600 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-slate-400">person</span>
+                      Dr. A. Kapoor (Senior Physics Chair)
+                    </span>
+</div>
+<h3 class="text-base font-extrabold text-brand-navy leading-snug hover:text-brand-orange transition-colors cursor-pointer">
+                    Rotational Dynamics &amp; Advanced Rigid Body Mechanics
+                  </h3>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+<span>14 Modules</span>
+<span>•</span>
+<span>28 Live Lectures</span>
+<span>•</span>
+<span>12 Linked DPPs</span>
+<span>•</span>
+<span class="text-rose-600 font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">event</span>
+                      Minor Test #04 in 6 days
+                    </span>
+</div>
+</div>
+<!-- Progress bar and action -->
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+<div class="flex-1">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+<span>Curriculum Completion: <strong class="text-brand-navy">68%</strong></span>
+<span class="text-slate-400">Ep 14 of 28</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-brand-orange h-full rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+<button class="bg-brand-navy hover:bg-brand-navyDark text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shrink-0">
+<span>Viewing Tree</span>
+<span class="material-symbols-outlined text-sm text-brand-orange">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 2: Mathematics (Calculus III) -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 hover:shadow transition-all">
+<div class="flex flex-col sm:flex-row gap-4">
+<!-- Thumbnail preview -->
+<div class="sm:w-56 h-36 rounded-lg overflow-hidden relative shrink-0 border border-slate-200 bg-slate-900 group cursor-pointer">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="An elegant high-contrast mathematical diagram visualizing multivariable calculus coordinate fields, 3D surface integrals, and Riemann curvature graphs drawn in glowing cyan and gold on a matte black drafting board." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrukDR7SVVllS7_p0BBR8CMzcRX1iwZtld29aKZPv6Zwu01K0nLs-8-bcFKMaVfaFhbLoVjJNeROTiNq44c1wdaEabBGDVpmbwQ4MLsUdpT__HKoQjJ6mv9p5zFOh6HR8uKFH-Ubr6EDqdVPjOBaYhi2YRq6KTHtg4ME9DgUjkbWb8Xoa8cp7c6Ya5AtUwbOWk6sL9wEJvA-HpLzBBsK1fqt7y8iS5hJrxfT_tT-UI8OGFdVQNaL-8MpIKnU0Y1sE3D2lAIO4fgQa1"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-2">
+<div class="flex items-center justify-between">
+<span class="bg-black/60 backdrop-blur-xs text-white text-[9px] font-black px-1.5 py-0.5 rounded border border-white/20">FHD 1080p</span>
+<span class="bg-indigo-950/90 text-indigo-300 text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
+                      Mathematics
+                    </span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-300 text-[11px] font-medium">
+<span class="material-symbols-outlined text-amber-400 text-sm">schedule</span>
+<span>Next: Ep 08 Discontinuities</span>
+</div>
+</div>
+</div>
+<!-- Content details -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200">MATH 202</span>
+<span class="text-xs text-slate-400">•</span>
+<span class="text-xs text-slate-600 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-slate-400">person</span>
+                      Dr. S. Rao (HOD Mathematics)
+                    </span>
+</div>
+<h3 class="text-base font-extrabold text-brand-navy leading-snug hover:text-brand-orange transition-colors cursor-pointer">
+                    Calculus III: Definite Integrals, Series &amp; Multivariable Foundations
+                  </h3>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+<span>10 Modules</span>
+<span>•</span>
+<span>20 Lectures</span>
+<span>•</span>
+<span>10 DPPs</span>
+<span>•</span>
+<span class="text-slate-600 font-medium">Synced with Lecture Hall C</span>
+</div>
+</div>
+<!-- Progress bar and action -->
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+<div class="flex-1">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+<span>Curriculum Completion: <strong class="text-brand-navy">42%</strong></span>
+<span class="text-slate-400">Ep 08 of 20</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-indigo-600 h-full rounded-full" style="width: 42%;"></div>
+</div>
+</div>
+<button class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shrink-0">
+<span>Select</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 3: Chemistry (Coordination Chemistry) -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 hover:shadow transition-all">
+<div class="flex flex-col sm:flex-row gap-4">
+<!-- Thumbnail preview -->
+<div class="sm:w-56 h-36 rounded-lg overflow-hidden relative shrink-0 border border-slate-200 bg-slate-900 group cursor-pointer">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A detailed scientific illustration of coordination chemistry octahedral d-orbital electron splitting diagrams and 3D molecular isomer models rendered with vivid emerald and ruby lighting against a deep navy academic laboratory background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTUEWbmKa3D5kCBBLJjG-vHa5RPpjKlb7nEFMTeTYUOlnde3-HjGUYMKlfSfRKCOFSclyjekVb05MJZZbksu_dXv7m-ZkJMCXC3QfTB_Ry6oDxegrtF6i0CMS-XAV9PvxtcWskaKwCUMJrHUv0saIn4y0l_YkwDYrLMRnSmJNc0pWy_k1ZHzENY9MitGe0S_m5Wvdm48-nmIjHQzQ7Y-QOnVM8ZtLPbVbQIE-553x5G_XgXTUGvw0l-rf-WJAJWUqMemsb_BdIlkOi"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-2">
+<div class="flex items-center justify-between">
+<span class="bg-black/60 backdrop-blur-xs text-white text-[9px] font-black px-1.5 py-0.5 rounded border border-white/20">UHD Master</span>
+<span class="bg-emerald-950/90 text-emerald-300 text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
+                      Inorganic Chem
+                    </span>
+</div>
+<div class="flex items-center gap-1.5 text-emerald-300 text-[11px] font-medium">
+<span class="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+<span>85% Completed</span>
+</div>
+</div>
+</div>
+<!-- Content details -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">CHEM 301</span>
+<span class="text-xs text-slate-400">•</span>
+<span class="text-xs text-slate-600 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-slate-400">person</span>
+                      Prof. Amitava K. Roy (Dean of Chemistry)
+                    </span>
+</div>
+<h3 class="text-base font-extrabold text-brand-navy leading-snug hover:text-brand-orange transition-colors cursor-pointer">
+                    Coordination Chemistry, Crystal Field Theory &amp; Isomerism
+                  </h3>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+<span>8 Modules</span>
+<span>•</span>
+<span>16 Lectures</span>
+<span>•</span>
+<span>8 DPPs</span>
+<span>•</span>
+<span class="text-emerald-700 font-bold">Module 6 of 8 Finished</span>
+</div>
+</div>
+<!-- Progress bar and action -->
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+<div class="flex-1">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+<span>Curriculum Completion: <strong class="text-brand-navy">85%</strong></span>
+<span class="text-slate-400">Ep 14 of 16</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-600 h-full rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+<button class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 shrink-0">
+<span>Select</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 4: Auto-Recorded Live Stream Archive -->
+<div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 transition-all">
+<div class="flex flex-col sm:flex-row gap-4">
+<!-- Thumbnail preview -->
+<div class="sm:w-56 h-36 rounded-lg overflow-hidden relative shrink-0 border border-slate-200 bg-slate-800 group cursor-pointer">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A modern coaching center lecture hall camera feed showing an instructor lecturing at an interactive digital smartboard with students seated attentively, styled in warm studio light with academic coaching institute aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZewEBCo4TNLR8ViX-AlOl3HfivNWOZqNxbkTgQalvpYACgpnVo6bz4RIERy6-SN5V-c9BbhsZcna4PiMZbQdQITig-fWOyH-1vw-9oKyYepxKWa3X2knngHRnN1Z-ZbrpvVfZ7x-nIY_lZEAtyHqisz8jtxKQ_lyOvVkgAitaY6pv76gnOSCxMjn9jn4W_4MWvC3EE2kBfzlRSkPCFlXlwgzlvES546eZkmVRyV7OiqbDL0Sap8Pn56gqEh8NaCzqH0NjdB0uokFY"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-2">
+<div class="flex items-center justify-between">
+<span class="bg-sky-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider">AUTO-RECORDED</span>
+<span class="bg-black/60 text-slate-200 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
+                      60 FPS
+                    </span>
+</div>
+<div class="flex items-center gap-1 text-sky-200 text-[11px] font-medium">
+<span class="material-symbols-outlined text-xs">smart_display</span>
+<span>20 of 24 Watched</span>
+</div>
+</div>
+</div>
+<!-- Content details -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">BROADCAST ARCHIVE</span>
+<span class="text-xs text-slate-400">•</span>
+<span class="text-xs text-slate-500 font-medium">Hall B-101 Automated Stream</span>
+</div>
+<h3 class="text-base font-bold text-brand-navy leading-snug">
+                    Hall B-101 Automated Morning Lecture Stream (Oct-Nov 2024)
+                  </h3>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+<span>24 Full-Length Broadcasts</span>
+<span>•</span>
+<span>1080p 60fps</span>
+<span>•</span>
+<span class="text-emerald-700 font-medium">AI Transcripts Synced</span>
+</div>
+</div>
+<!-- Progress bar and action -->
+<div class="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between gap-4">
+<div class="flex-1">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+<span>Stream Archive Sync: <strong class="text-brand-navy">83%</strong></span>
+<span class="text-slate-400">20 / 24 Rec</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-sky-600 h-full rounded-full" style="width: 83%;"></div>
+</div>
+</div>
+<button class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1 shrink-0">
+<span>Browse Raw Feeds</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 5: Virtual Lab Simulation Archive -->
+<div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 transition-all">
+<div class="flex flex-col sm:flex-row gap-4">
+<!-- Thumbnail preview -->
+<div class="sm:w-56 h-36 rounded-lg overflow-hidden relative shrink-0 border border-slate-200 bg-slate-800 group cursor-pointer">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A high precision thermodynamics laboratory simulation interface displaying Carnot cycle PV diagrams, entropy curves, and thermal heat engine chamber schematics in vibrant amber and electric blue colors on an educational digital display." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfmRe2J4dt0714nttoepvU8GfhBrBkkhqKLqrjJB1Am6SgOGnhNE4sv273k4FSJNkXRJjfanoBiS31JWLnt8r_z4IkwuSAuF6hTvdbuFmxtgm6VKhm27htaiLJhIs8ibmM4dn07wBR_weey6CGgmSb5zA6cwtNcW6ytA6XKpWv0BlB1bIQYBUXbB7TuamGfRXS-nXcN0z1tzDgI6SCe4ALc8Sq-r7xj6fN5wUW0tiN5Ml4bvlHGItjDkVSD3u6KkrfhMI5NlBp2S7R"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-2">
+<div class="flex items-center justify-between">
+<span class="bg-amber-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider">LAB SIMULATION</span>
+<span class="bg-black/60 text-slate-200 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
+                      Interactive
+                    </span>
+</div>
+<div class="flex items-center gap-1 text-amber-200 text-[11px] font-medium">
+<span class="material-symbols-outlined text-xs">science</span>
+<span>12 of 16 Completed</span>
+</div>
+</div>
+</div>
+<!-- Content details -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">PHYSICS LAB II</span>
+<span class="text-xs text-slate-400">•</span>
+<span class="text-xs text-slate-500 font-medium">Dr. R. Verma &amp; Lab Associates</span>
+</div>
+<h3 class="text-base font-bold text-brand-navy leading-snug">
+                    Virtual Lab 2: Thermodynamics &amp; Statistical Mechanics Archive
+                  </h3>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+<span>16 Broadcasts</span>
+<span>•</span>
+<span>Carnot Cycle Telemetry Attached</span>
+<span>•</span>
+<span class="text-slate-700 font-medium">75% Watched</span>
+</div>
+</div>
+<!-- Progress bar and action -->
+<div class="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between gap-4">
+<div class="flex-1">
+<div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+<span>Practical Telemetry: <strong class="text-brand-navy">75%</strong></span>
+<span class="text-slate-400">12 / 16 Labs</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-amber-500 h-full rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+<button class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1 shrink-0">
+<span>Launch Simulator</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT SIDE DRAWER: COURSE DRILLDOWN PANEL (Cols: 5 on XL) -->
+<div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl shadow-md p-5 sticky top-32 flex flex-col gap-5">
+<!-- Header: Selected Course Identity & Primary Action -->
+<div>
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-brand-navy text-white">Course Drilldown</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Batch Sync
+              </span>
+</div>
+<button class="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+<h2 class="text-lg font-black text-brand-navy mt-2 leading-snug">
+            Rotational Dynamics &amp; Advanced Rigid Body Mechanics
+          </h2>
+<div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-brand-navy/10 text-brand-navy font-bold flex items-center justify-center text-xs">
+                AK
+              </div>
+<div class="text-xs">
+<p class="font-bold text-slate-800 leading-tight">Dr. A. Kapoor</p>
+<p class="text-[10px] text-slate-400">Senior Physics Chair • Kota Lead</p>
+</div>
+</div>
+<!-- Resume button -->
+<button class="bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm shadow-brand-orange/30 transition-transform active:scale-95">
+<span class="material-symbols-outlined text-base">play_arrow</span>
+<span>Resume Ep 14 (18:40 / 58:00)</span>
+</button>
+</div>
+</div>
+<!-- Faculty Pacing Sync Strip (Benchmark vs Kota) -->
+<div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="font-bold text-brand-navy flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-brand-orange">sync</span>
+              Faculty Pacing Tracker Sync
+            </span>
+<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.5 rounded">
+              +2 Lectures Ahead
+            </span>
+</div>
+<p class="text-[11px] text-slate-500 mb-2 leading-relaxed">
+            Faculty Dr. A. Kapoor is at <span class="font-semibold text-slate-700">Module 02, Week 10</span>. Student pace is aligned with the Kota National Benchmark.
+          </p>
+<!-- Milestone Progress Bar -->
+<div class="relative pt-3 pb-1">
+<div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+<div class="bg-brand-navy h-full rounded-full" style="width: 68%;"></div>
+</div>
+<!-- Milestone marker flag -->
+<div class="absolute right-12 top-0 flex flex-col items-center">
+<span class="material-symbols-outlined text-xs text-rose-600">flag</span>
+<span class="text-[9px] font-bold text-rose-700 whitespace-nowrap">Minor Test #04 (Nov 03)</span>
+</div>
+</div>
+</div>
+<!-- Expandable Module Accordion Tree -->
+<div class="flex flex-col gap-2.5 overflow-y-auto max-h-[580px] custom-scrollbar pr-1">
+<!-- MODULE 01: COMPLETED (Accordion collapsed) -->
+<div class="border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50">
+<div class="flex items-center justify-between p-3 cursor-pointer hover:bg-slate-100/80 transition-colors">
+<div class="flex items-center gap-2">
+<span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xs font-bold">check</span>
+</span>
+<div>
+<h4 class="text-xs font-bold text-slate-800">Module 01: Moment of Inertia &amp; Parallel Axis Theorem</h4>
+<p class="text-[10px] text-slate-400">6 Episodes • 8.5 Hours total • All 3 DPPs 100% evaluated</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-base">expand_more</span>
+</div>
+</div>
+<!-- MODULE 02: ACTIVE & IN PROGRESS (Expanded) -->
+<div class="border-2 border-brand-navy/30 rounded-lg bg-white shadow-xs">
+<div class="flex items-center justify-between p-3 border-b border-slate-100 bg-slate-50/80">
+<div class="flex items-center gap-2">
+<span class="w-5 h-5 rounded-full bg-brand-navy text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                  02
+                </span>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="text-xs font-extrabold text-brand-navy">Torque, Angular Momentum &amp; Fixed Axis Rotation</h4>
+<span class="text-[9px] bg-brand-orangeLight text-brand-orange border border-brand-orange/30 font-bold px-1.5 rounded">Current Topic</span>
+</div>
+<p class="text-[10px] text-slate-500">4 of 6 Finished • Minor Test syllabus boundary</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-brand-navy text-base">expand_less</span>
+</div>
+<!-- Module 2 Episodes Tree -->
+<div class="p-2.5 flex flex-col gap-2">
+<!-- Episode 12 (Watched) -->
+<div class="p-2.5 rounded-lg border border-slate-100 hover:border-slate-200 bg-slate-50/40 flex items-center justify-between gap-3 text-xs">
+<div class="flex items-start gap-2 min-w-0">
+<span class="material-symbols-outlined text-emerald-600 text-sm mt-0.5 shrink-0">check_circle</span>
+<div class="min-w-0">
+<p class="font-bold text-slate-800 truncate">Ep 12: Rigid Body Kinematics &amp; Instantaneous Axis of Rotation (IAR)</p>
+<div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+<span>1h 24m</span>
+<span>•</span>
+<span class="text-emerald-700 font-semibold">Watched 100%</span>
+<span>•</span>
+<span class="text-slate-600 bg-slate-100 px-1 rounded">DPP #06 Graded: 84%</span>
+</div>
+</div>
+</div>
+<button class="text-slate-400 hover:text-brand-navy p-1">
+<span class="material-symbols-outlined text-sm">replay</span>
+</button>
+</div>
+<!-- Episode 13 (Watched) -->
+<div class="p-2.5 rounded-lg border border-slate-100 hover:border-slate-200 bg-slate-50/40 flex items-center justify-between gap-3 text-xs">
+<div class="flex items-start gap-2 min-w-0">
+<span class="material-symbols-outlined text-emerald-600 text-sm mt-0.5 shrink-0">check_circle</span>
+<div class="min-w-0">
+<p class="font-bold text-slate-800 truncate">Ep 13: Moment of Inertia Tensor &amp; Perpendicular Axes Theorem</p>
+<div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+<span>1h 48m</span>
+<span>•</span>
+<span class="text-emerald-700 font-semibold">Watched 100%</span>
+<span>•</span>
+<span class="text-emerald-700 bg-emerald-50 px-1 rounded font-medium border border-emerald-200">DPP #07 Submitted</span>
+</div>
+</div>
+</div>
+<button class="text-slate-400 hover:text-brand-navy p-1">
+<span class="material-symbols-outlined text-sm">replay</span>
+</button>
+</div>
+<!-- Episode 14 (IN PROGRESS / RESUME) -->
+<div class="p-2.5 rounded-lg border-2 border-brand-orange/40 bg-brand-orangeLight/40 flex items-center justify-between gap-3 text-xs">
+<div class="flex items-start gap-2 min-w-0">
+<span class="material-symbols-outlined text-brand-orange text-base mt-0.5 shrink-0">play_circle</span>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<p class="font-black text-brand-navy truncate">Ep 14: Pure Rolling vs Slipping Dynamics on Inclines</p>
+</div>
+<div class="flex items-center gap-2 text-[10px] text-slate-600 mt-0.5">
+<span class="font-bold text-brand-navy">18:40 / 58:00</span>
+<span>•</span>
+<span class="text-amber-800 font-bold bg-amber-100/90 px-1 rounded">DPP #08 Due Tonight</span>
+</div>
+<!-- Micro progress bar -->
+<div class="w-48 bg-slate-200 h-1 rounded-full mt-1.5 overflow-hidden">
+<div class="bg-brand-orange h-full rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+</div>
+<button class="bg-brand-orange hover:bg-brand-orangeHover text-white px-2.5 py-1 rounded text-[11px] font-bold shrink-0 shadow-xs">
+                  Continue
+                </button>
+</div>
+<!-- Episode 15 (Unwatched / Next Up) -->
+<div class="p-2.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs">
+<div class="flex items-start gap-2 min-w-0">
+<span class="material-symbols-outlined text-slate-400 text-sm mt-0.5 shrink-0">schedule</span>
+<div class="min-w-0">
+<p class="font-bold text-slate-600 truncate">Ep 15: Gyroscopic Motion &amp; Angular Precession (Olympiad Rigor)</p>
+<div class="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+<span>1h 15m</span>
+<span>•</span>
+<span class="bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">Releases Tomorrow 08:30 AM</span>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-sm">lock</span>
+</div>
+</div>
+</div>
+<!-- MODULE 03: UPCOMING (Locked) -->
+<div class="border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50">
+<div class="flex items-center justify-between p-3">
+<div class="flex items-center gap-2">
+<span class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold shrink-0">
+                  03
+                </span>
+<div>
+<h4 class="text-xs font-bold text-slate-500">Module 03: Conservation of Angular Momentum &amp; Collisions</h4>
+<p class="text-[10px] text-slate-400">Starts Oct 28 • 5 Lectures Scheduled</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-sm">lock</span>
+</div>
+</div>
+</div>
+<!-- Sticky Quick Actions in Drawer Footer -->
+<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+<button class="flex-1 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-sm">notes</span>
+<span>Download Lecture Notes (PDF)</span>
+</button>
+<button class="py-2 px-3 rounded-lg border border-brand-orange/30 bg-brand-orangeLight hover:bg-brand-orangeLight/80 text-brand-orange text-xs font-bold flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-sm">help_center</span>
+<span>Ask Doubt</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- BOTTOM STATUS / SYNC FOOTER -->
+<footer class="mt-auto bg-white border-t border-slate-200 px-6 lg:px-8 py-3 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+<div class="flex items-center gap-3">
+<span class="font-bold text-brand-navy">SRCC Academic Portal v3.4.1</span>
+<span>•</span>
+<span class="flex items-center gap-1 text-emerald-700 font-medium">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Hall B-101 Telemetry Active
+      </span>
+<span>•</span>
+<span>Student ID: STU-2024-0891</span>
+</div>
+<div class="flex items-center gap-4 text-[11px]">
+<a class="hover:text-brand-orange transition-colors" href="#">Curriculum SLA Guidelines</a>
+<a class="hover:text-brand-orange transition-colors" href="#">Doubt Clearing Desk</a>
+<a class="hover:text-brand-orange transition-colors" href="#">Academic Council Support</a>
+<span class="text-slate-400">© 2024 Shri Ram Coaching Centre (SRCC). All Rights Reserved.</span>
+</div>
+</footer>
+</body></html>

@@ -6,7 +6,7 @@ import { eq, asc } from 'drizzle-orm';
 import { handleChatMessage, validateChatConnection, flushWhiteboardBatch, clearSyncCoalesce } from './ws-handler';
 import { signRecordingUrl } from '../../shared/storageUrl';
 
-// Attachment content is stored as raw object `path` (private bucket) — sign
+// Attachment content is stored as raw object `path` (private bucket) - sign
 // a fresh short-lived URL into it whenever it's actually sent to a client.
 // Anything that isn't a valid __attachment JSON payload passes through as-is.
 async function signAttachmentContent(content: string): Promise<string> {
@@ -21,19 +21,33 @@ async function signAttachmentContent(content: string): Promise<string> {
 
 export const notificationsStream = {
   async open(ws: any) {
-    try {
-      const token = ws.data.query?.token;
-      if (!token) {
-        ws.close();
-        return;
-      }
+    const token = ws.data.query?.token;
+    if (!token) {
+      ws.close();
+      return;
+    }
 
-      const user = await verifyToken(`Bearer ${token}`);
+    let user;
+    try {
+      user = await verifyToken(`Bearer ${token}`);
+    } catch (err) {
+      console.error('notifSock auth error:', err);
+      ws.close();
+      return;
+    }
+
+    // Redis pub/sub is how a new notification actually reaches this socket in
+    // real time - but a Redis outage shouldn't take down an already-authed
+    // connection (every other Redis call site in this codebase is
+    // best-effort, see shared/redis.ts). Without this, a Redis hiccup closed
+    // the socket, the client's reconnect timer fired again a second later,
+    // subscribe failed again instantly (connection refused, not a slow
+    // timeout) - an infinite open/close loop instead of a degraded (no
+    // live-push, but stable) connection.
+    try {
       const channel = `notifications:${user.id}`;
-      
       const subClient = redis.duplicate({ enableOfflineQueue: true });
       ws.data.subClient = subClient;
-      
       await subClient.subscribe(channel);
       subClient.on('message', (chan: string, message: string) => {
         if (chan === channel) {
@@ -41,8 +55,7 @@ export const notificationsStream = {
         }
       });
     } catch (err) {
-      console.error('notifSock connection error:', err);
-      ws.close();
+      console.warn('notifSock: Redis subscribe unavailable, continuing without live push:', (err as any)?.message);
     }
   },
   message(ws: any, message: string) {
@@ -57,19 +70,25 @@ export const notificationsStream = {
 
 export const inboxStream = {
   async open(ws: any) {
-    try {
-      const token = ws.data.query?.token;
-      if (!token) {
-        ws.close();
-        return;
-      }
+    const token = ws.data.query?.token;
+    if (!token) {
+      ws.close();
+      return;
+    }
 
-      const user = await verifyToken(`Bearer ${token}`);
+    let user;
+    try {
+      user = await verifyToken(`Bearer ${token}`);
+    } catch (err) {
+      console.error('inboxSock auth error:', err);
+      ws.close();
+      return;
+    }
+
+    try {
       const channel = `chat:user:${user.id}`;
-      
       const subClient = redis.duplicate({ enableOfflineQueue: true });
       ws.data.subClient = subClient;
-      
       await subClient.subscribe(channel);
       subClient.on('message', (chan: string, message: string) => {
         if (chan === channel) {
@@ -77,8 +96,7 @@ export const inboxStream = {
         }
       });
     } catch (err) {
-      console.error('inboxSock connection error:', err);
-      ws.close();
+      console.warn('inboxSock: Redis subscribe unavailable, continuing without live push:', (err as any)?.message);
     }
   },
   message(ws: any, message: string) {
@@ -147,34 +165,39 @@ export const classroomStream = {
       }
 
       // Subscribe to Redis for broadcasts, plus this user's own private poll-
-      // result channel (see poll-handler.ts's finalizePoll) — same private-
+      // result channel (see poll-handler.ts's finalizePoll) - same private-
       // channel idiom notificationsStream/inboxStream already use above, just
       // a second channel on the one duplicated connection rather than a
-      // second socket.
-      const channel = `classroom:chat:${classId}`;
-      const pollChannel = `classroom:poll:${classId}:${user.id}`;
-      const subClient = redis.duplicate({ enableOfflineQueue: true });
-      ws.data.subClient = subClient;
+      // second socket. A Redis outage here degrades to no cross-instance
+      // chat/poll relay, not a closed connection (see notificationsStream).
+      try {
+        const channel = `classroom:chat:${classId}`;
+        const pollChannel = `classroom:poll:${classId}:${user.id}`;
+        const subClient = redis.duplicate({ enableOfflineQueue: true });
+        ws.data.subClient = subClient;
 
-      await subClient.subscribe(channel, pollChannel);
-      subClient.on('message', (chan: string, message: string) => {
-        if (chan !== channel && chan !== pollChannel) return;
-        // Cross-instance kill for enforceSingleActiveClass (roomSessionGuard.ts):
-        // this user just joined a DIFFERENT class elsewhere, so this stale
-        // connection's tab needs to actually disconnect, not just lose its
-        // LiveKit room (that's handled separately, via kickParticipant).
-        // Internal control message -- never forwarded to the client as a
-        // chat/whiteboard event, and every OTHER connection in this room
-        // ignores it since the userId won't match theirs.
-        try {
-          const parsed = JSON.parse(message);
-          if (parsed.event === 'force_disconnect') {
-            if (parsed.userId === user.id) ws.close();
-            return;
-          }
-        } catch {}
-        ws.send(message);
-      });
+        await subClient.subscribe(channel, pollChannel);
+        subClient.on('message', (chan: string, message: string) => {
+          if (chan !== channel && chan !== pollChannel) return;
+          // Cross-instance kill for enforceSingleActiveClass (roomSessionGuard.ts):
+          // this user just joined a DIFFERENT class elsewhere, so this stale
+          // connection's tab needs to actually disconnect, not just lose its
+          // LiveKit room (that's handled separately, via kickParticipant).
+          // Internal control message -- never forwarded to the client as a
+          // chat/whiteboard event, and every OTHER connection in this room
+          // ignores it since the userId won't match theirs.
+          try {
+            const parsed = JSON.parse(message);
+            if (parsed.event === 'force_disconnect') {
+              if (parsed.userId === user.id) ws.close();
+              return;
+            }
+          } catch {}
+          ws.send(message);
+        });
+      } catch (err) {
+        console.warn('classroomSock: Redis subscribe unavailable, continuing without cross-instance relay:', (err as any)?.message);
+      }
     } catch (err: any) {
       console.error(`[WS Join Rejected]:`, err.message);
       ws.send(JSON.stringify({ event: 'error', message: err.message }));
@@ -191,7 +214,7 @@ export const classroomStream = {
     if (ws.data.classId) {
       const batchKey = `${ws.data.classId}:${ws.data.sessionId || 'default'}`;
       flushWhiteboardBatch(batchKey).catch((err) => console.error('Failed to flush batch on disconnect:', err));
-      // Drop the coalesced-sync row pointer for this session — otherwise a
+      // Drop the coalesced-sync row pointer for this session - otherwise a
       // teacher rejoining later (new WS connection, same classId+sessionId
       // is unlikely but not impossible on a rejoin) would keep overwriting a
       // stale row instead of starting a fresh one after the gap.

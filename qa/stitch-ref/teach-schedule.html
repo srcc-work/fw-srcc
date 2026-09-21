@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRCC Faculty - Teaching Schedule</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Roboto -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&display=swap" rel="stylesheet">
+  <!-- Material Symbols Outlined -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#11224E',
+              'navy-hover': '#0c1a3d',
+              'navy-light': '#1b326d',
+              orange: '#F87B1B',
+              'orange-hover': '#e06b12',
+              'orange-light': '#fff3eb',
+            },
+            surface: {
+              DEFAULT: '#FFFFFF',
+              subtle: '#F8FAFC',
+              muted: '#F1F5F9',
+              border: '#E2E8F0',
+              'border-subtle': '#CBD5E1',
+            }
+          },
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(248, 123, 27, 0.7);
+      }
+      70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 8px rgba(248, 123, 27, 0);
+      }
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(248, 123, 27, 0);
+      }
+    }
+    .pulsing-live-btn {
+      animation: pulse-ring 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50">
+
+  <!-- TOP PRIMARY NAV (Sticky Navy #11224E) -->
+  <header class="sticky top-0 z-50 bg-[#11224E] border-b border-[#1b326d] text-white">
+    <div class="w-full px-6 h-16 flex items-center justify-between">
+      <!-- Left: Logo & Nav items -->
+      <div class="flex items-center space-x-8">
+        <!-- Logo without colored box -->
+        <a href="#" class="flex items-center space-x-3 text-white tracking-tight">
+          <span class="text-2xl font-black tracking-wider text-white">SRCC</span>
+          <span class="text-xs uppercase tracking-widest text-[#F87B1B] font-semibold border-l border-white/20 pl-3">Faculty Portal</span>
+        </a>
+
+        <!-- Primary nav links -->
+        <nav class="hidden lg:flex items-center space-x-1 text-sm font-medium">
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Dashboard</a>
+          <a href="#" class="px-3.5 py-2 rounded-lg bg-white/15 text-white font-semibold flex items-center space-x-1.5 border-b-2 border-[#F87B1B] rounded-b-none pb-1.5">
+            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+            <span>Teaching Schedule</span>
+          </a>
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Classroom</a>
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Course Plans</a>
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Assessments</a>
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Recordings</a>
+          <a href="#" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Finance</a>
+        </nav>
+      </div>
+
+      <!-- Right: Global search & Action icons & Profile -->
+      <div class="flex items-center space-x-4">
+        <!-- Fast Doubt Queue CTA -->
+        <button class="flex items-center space-x-2 bg-[#F87B1B] hover:bg-[#e06b12] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all">
+          <span class="material-symbols-outlined text-base">support_agent</span>
+          <span>Doubt Queue (12)</span>
+        </button>
+
+        <!-- Notification Bell -->
+        <button class="relative p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Notifications">
+          <span class="material-symbols-outlined text-xl">notifications</span>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#F87B1B] rounded-full"></span>
+        </button>
+
+        <!-- Help / Docs -->
+        <button class="p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Help & Support">
+          <span class="material-symbols-outlined text-xl">help_outline</span>
+        </button>
+
+        <!-- Faculty Profile Badge -->
+        <div class="flex items-center space-x-3 pl-3 border-l border-white/20">
+          <div class="text-right hidden sm:block leading-tight">
+            <div class="text-sm font-bold text-white">Dr. Arvind Kapoor</div>
+            <div class="text-xs text-slate-300">Senior Physics Chair • HOD</div>
+          </div>
+          <div class="w-9 h-9 rounded-full bg-[#F87B1B] text-white font-bold flex items-center justify-center text-sm ring-2 ring-white/30">
+            AK
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECONDARY CONTEXTUAL SUB-TAB STRIP (White Bar with Crisp Bottom Border) -->
+  <div class="sticky top-16 z-40 bg-white border-b border-slate-200 shadow-none">
+    <div class="w-full px-6 h-12 flex items-center justify-between">
+      <!-- Sub tabs -->
+      <div class="flex items-center space-x-6 text-sm font-medium">
+        <a href="#" class="text-[#11224E] border-b-2 border-[#11224E] font-bold h-12 flex items-center px-1">
+          Weekly Timetable & Agenda
+        </a>
+        <a href="#" class="text-slate-500 hover:text-[#11224E] h-12 flex items-center px-1 transition-colors">
+          Month Calendar View
+        </a>
+        <a href="#" class="text-slate-500 hover:text-[#11224E] h-12 flex items-center px-1 transition-colors">
+          Special Problem Clinics
+        </a>
+        <a href="#" class="text-slate-500 hover:text-[#11224E] h-12 flex items-center px-1 transition-colors">
+          Faculty Office Hours (Walk-ins)
+        </a>
+        <a href="#" class="text-slate-500 hover:text-[#11224E] h-12 flex items-center px-1 transition-colors">
+          Substitute & Exchange Roster
+        </a>
+      </div>
+
+      <!-- Quick Subnav Actions -->
+      <div class="flex items-center space-x-3 text-xs">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
+          Room B-101 Hardware Synced
+        </span>
+        <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-medium text-slate-700 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">file_download</span>
+          <span>Export iCal / PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PAGE WRAPPER (Dense Real SaaS Layout) -->
+  <main class="flex-1 w-full px-6 py-6 max-w-[1720px] mx-auto">
+    
+    <!-- PAGE HEADER & CONTROLS -->
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-none">
+      <div>
+        <div class="flex items-center space-x-3">
+          <h1 class="text-2xl font-bold text-[#11224E] tracking-tight">Teaching Schedule</h1>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#11224E] text-white">
+            AY 2024-25 • Term 2
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F87B1B] text-white">
+            1 Live Now
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">
+          Assigned across <strong class="text-slate-800 font-semibold">4 Flagship Batches</strong> • <strong class="text-slate-800 font-semibold">3 Lectures Scheduled Today</strong> (Thursday, 24 Oct 2024) • Next break at 10:00 AM
+        </p>
+      </div>
+
+      <!-- Segmented View Modes & Filters -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- View Mode Segmented Control -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+          <button class="px-3.5 py-1.5 rounded-lg bg-white text-[#11224E] font-bold border border-slate-200 shadow-none flex items-center space-x-1.5">
+            <span class="material-symbols-outlined text-[16px]">format_list_bulleted</span>
+            <span>Timeline List</span>
+          </button>
+          <button class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-colors flex items-center space-x-1.5">
+            <span class="material-symbols-outlined text-[16px]">calendar_view_week</span>
+            <span>Week Grid</span>
+          </button>
+          <button class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-colors flex items-center space-x-1.5">
+            <span class="material-symbols-outlined text-[16px]">today</span>
+            <span>Today Only</span>
+          </button>
+        </div>
+
+        <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+        <!-- Batch Filter Dropdown -->
+        <div class="relative">
+          <select class="appearance-none bg-white border border-slate-200 rounded-xl px-3.5 py-2 pr-9 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#11224E] cursor-pointer">
+            <option value="all">All Assigned Batches (4)</option>
+            <option value="achiever-xi">Achiever XI-A (Rankers JEE Adv 2026)</option>
+            <option value="achiever-xii">Achiever XII (Super 30 Adv)</option>
+            <option value="pace-xi">Pace XI (CBSE + JEE Foundation)</option>
+            <option value="foundation-x">Special Advanced Problem Marathon</option>
+          </select>
+          <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-slate-400 pointer-events-none text-base">expand_more</span>
+        </div>
+
+        <!-- Status Filter Tabs -->
+        <div class="flex items-center space-x-1 border border-slate-200 rounded-xl bg-white p-1 text-xs">
+          <button class="px-2.5 py-1.5 rounded-lg font-bold bg-[#11224E] text-white">All (18)</button>
+          <button class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-50">Upcoming (14)</button>
+          <button class="px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-50">Done (4)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN TWO-COLUMN WORKSPACE (3/4 List View + 1/4 Dense Sidebar) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN: VERTICAL TIMELINE AGENDA (8 of 12 cols / ~75%) -->
+      <div class="xl:col-span-8 space-y-6">
+
+        <!-- TIMELINE GROUP: TODAY -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <!-- Date Group Header -->
+          <div class="bg-slate-100/70 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <span class="w-3 h-3 rounded-full bg-[#F87B1B]"></span>
+              <h2 class="text-sm font-bold text-[#11224E] uppercase tracking-wide">
+                Today • Thursday, 24 October 2024
+              </h2>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
+                3 Lectures (4.5 Teaching Hours)
+              </span>
+            </div>
+            <span class="text-xs font-medium text-slate-500">All times in Indian Standard Time (IST)</span>
+          </div>
+
+          <!-- Timeline Class Items Container -->
+          <div class="p-5 space-y-5">
+
+            <!-- CLASS CARD 1: LIVE NOW (Rotational Dynamics) -->
+            <div class="relative pl-6 border-l-2 border-[#F87B1B] transition-all">
+              <!-- Timeline node indicator -->
+              <div class="absolute -left-[9px] top-4 w-4 h-4 rounded-full bg-[#F87B1B] border-2 border-white ring-2 ring-[#F87B1B]/40"></div>
+
+              <div class="rounded-xl border border-slate-200 p-5 bg-white hover:border-slate-300 transition-all">
+                <!-- Top Status & Subject Header -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                  <div class="flex items-start space-x-3.5">
+                    <!-- Date Badge Tile: Solid Orange with White Text -->
+                    <div class="w-12 h-14 rounded-xl bg-[#F87B1B] text-white flex flex-col items-center justify-center font-bold shrink-0">
+                      <span class="text-[10px] uppercase tracking-wider opacity-90">OCT</span>
+                      <span class="text-lg leading-none">24</span>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center flex-wrap gap-2 mb-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#F87B1B] text-white tracking-wide">
+                          <span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-ping"></span>
+                          IN PROGRESS (38m remaining)
+                        </span>
+                        <span class="text-xs font-bold text-[#11224E]">Batch Achiever XI-A</span>
+                        <span class="text-xs text-slate-400">•</span>
+                        <span class="text-xs text-slate-600 font-medium">Rankers JEE Advanced 2026</span>
+                      </div>
+                      <h3 class="text-base font-bold text-[#11224E] leading-snug">
+                        Physics: Rotational Dynamics — Moment of Inertia Tensor & Parallel Axis Theorem
+                      </h3>
+                    </div>
+                  </div>
+
+                  <!-- Live Action: Pulsing Orange Button -->
+                  <div class="shrink-0 flex items-center space-x-2">
+                    <button class="pulsing-live-btn bg-[#F87B1B] hover:bg-[#e06b12] text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center space-x-2 transition-all">
+                      <span class="material-symbols-outlined text-[18px]">videocam</span>
+                      <span>Resume Live Session</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Meta Row: Time, Room, Capacity, Turnstile -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2.5 px-3 bg-slate-50 rounded-lg text-xs border border-slate-200 mb-3">
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">schedule</span>
+                    <span><strong>08:30 – 10:00 AM</strong> (90m)</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">meeting_room</span>
+                    <span>Hall B-101 (Tiered Theatre)</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">groups</span>
+                    <span><strong>58 / 65</strong> Present (89.2%)</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-emerald-600 text-base">sensors</span>
+                    <span class="text-emerald-700 font-medium">SmartBoard 4K Synced</span>
+                  </div>
+                </div>
+
+                <!-- Lesson Plan Sub-Panel -->
+                <div class="rounded-lg border border-slate-200 p-3 bg-white text-xs mb-3.5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-bold text-[#11224E] uppercase tracking-wider text-[11px] flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-sm text-[#F87B1B]">menu_book</span>
+                      <span>Lesson Plan & Coverage Milestones (Episode #14)</span>
+                    </span>
+                    <span class="text-slate-500 font-medium">Curriculum: Week 10 Pacing (On Track)</span>
+                  </div>
+                  <p class="text-slate-600 leading-relaxed">
+                    Detailed mathematical derivation of Moment of Inertia for hollow cone and composite cylinder-cone about apical axis. Proof of parallel axis theorem with 3 Irodov high-yield problem formulations.
+                  </p>
+                </div>
+
+                <!-- Action Button Cluster -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                  <div class="flex items-center space-x-2">
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">how_to_reg</span>
+                      <span>Roll Call (58/65 Logged)</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">alt_route</span>
+                      <span>Course Plan</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">upload_file</span>
+                      <span>Upload Notes / DPP #08</span>
+                    </button>
+                  </div>
+                  <span class="text-[11px] text-slate-400 font-medium">Turnstile Auto-Locks at 10:05 AM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CLASS CARD 2: UPCOMING TODAY (Integral Calculus & Spring Collision) -->
+            <div class="relative pl-6 border-l-2 border-slate-200 transition-all">
+              <!-- Timeline node indicator -->
+              <div class="absolute -left-[9px] top-4 w-4 h-4 rounded-full bg-[#11224E] border-2 border-white ring-2 ring-slate-300"></div>
+
+              <div class="rounded-xl border border-slate-200 p-5 bg-white hover:border-slate-300 transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                  <div class="flex items-start space-x-3.5">
+                    <!-- Date Badge Tile: Solid Navy with White Text -->
+                    <div class="w-12 h-14 rounded-xl bg-[#11224E] text-white flex flex-col items-center justify-center font-bold shrink-0">
+                      <span class="text-[10px] uppercase tracking-wider opacity-80">OCT</span>
+                      <span class="text-lg leading-none">24</span>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center flex-wrap gap-2 mb-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 tracking-wide border border-slate-200">
+                          STARTS IN 1H 30M
+                        </span>
+                        <span class="text-xs font-bold text-[#11224E]">Batch Achiever XII</span>
+                        <span class="text-xs text-slate-400">•</span>
+                        <span class="text-xs text-slate-600 font-medium">Super 30 Ranker Batch</span>
+                      </div>
+                      <h3 class="text-base font-bold text-[#11224E] leading-snug">
+                        Physics: Work, Power & Energy — Conservation Laws & Spring Collision Mechanics
+                      </h3>
+                    </div>
+                  </div>
+
+                  <!-- Standby CTA -->
+                  <div class="shrink-0">
+                    <button class="bg-[#11224E] hover:bg-[#0c1a3d] text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center space-x-2 transition-all">
+                      <span class="material-symbols-outlined text-[18px]">co_present</span>
+                      <span>Launch Classroom</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Meta Row -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2.5 px-3 bg-slate-50 rounded-lg text-xs border border-slate-200 mb-3">
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">schedule</span>
+                    <span><strong>11:30 AM – 01:00 PM</strong> (90m)</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">meeting_room</span>
+                    <span>Lecture Room 204</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">groups</span>
+                    <span><strong>54</strong> Enrolled Aspirants</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">assignment</span>
+                    <span>DPP #08 Pre-uploaded</span>
+                  </div>
+                </div>
+
+                <!-- Lesson Plan -->
+                <div class="rounded-lg border border-slate-200 p-3 bg-white text-xs mb-3.5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-bold text-[#11224E] uppercase tracking-wider text-[11px] flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-sm text-[#11224E]">menu_book</span>
+                      <span>Lesson Plan & Coverage Milestones (Episode #22)</span>
+                    </span>
+                    <span class="text-slate-500 font-medium">Prep Ready: Formula sheets attached</span>
+                  </div>
+                  <p class="text-slate-600 leading-relaxed">
+                    Rigorous analysis of spring mass potential curves, non-conservative work integrals, and asymmetric 2-body restitution in center of mass frame.
+                  </p>
+                </div>
+
+                <!-- Action buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                  <div class="flex items-center space-x-2">
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">fact_check</span>
+                      <span>Open Pre-Roll Call</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">alt_route</span>
+                      <span>View Course Plan</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">attach_file</span>
+                      <span>Attach Blackboard Slides</span>
+                    </button>
+                  </div>
+                  <button class="text-xs text-[#F87B1B] hover:underline font-bold">Request TA Assistance</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- CLASS CARD 3: EVENING CLINIC (Fluid Mechanics & Viscous Drag) -->
+            <div class="relative pl-6 border-l-2 border-slate-200 transition-all">
+              <div class="absolute -left-[9px] top-4 w-4 h-4 rounded-full bg-slate-300 border-2 border-white"></div>
+
+              <div class="rounded-xl border border-slate-200 p-5 bg-white hover:border-slate-300 transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                  <div class="flex items-start space-x-3.5">
+                    <div class="w-12 h-14 rounded-xl bg-[#11224E] text-white flex flex-col items-center justify-center font-bold shrink-0">
+                      <span class="text-[10px] uppercase tracking-wider opacity-80">OCT</span>
+                      <span class="text-lg leading-none">24</span>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center flex-wrap gap-2 mb-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 tracking-wide border border-slate-200">
+                          TODAY • 02:30 PM
+                        </span>
+                        <span class="text-xs font-bold text-[#11224E]">Batch Pace XI</span>
+                        <span class="text-xs text-slate-400">•</span>
+                        <span class="text-xs text-slate-600 font-medium">CBSE + JEE Foundation</span>
+                      </div>
+                      <h3 class="text-base font-bold text-[#11224E] leading-snug">
+                        Fluid Mechanics: Bernoulli’s Equation & Viscous Drag Formulations
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div class="shrink-0">
+                    <button class="bg-white border border-slate-300 hover:bg-slate-50 text-[#11224E] text-xs font-bold px-4 py-2 rounded-xl flex items-center space-x-2 transition-all">
+                      <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+                      <span>Review Prep Deck</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Meta Row -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2.5 px-3 bg-slate-50 rounded-lg text-xs border border-slate-200 mb-3">
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">schedule</span>
+                    <span><strong>02:30 – 04:00 PM</strong> (90m)</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">science</span>
+                    <span>Physics Lab Suite 3</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">groups</span>
+                    <span><strong>48</strong> Enrolled Aspirants</span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-slate-700">
+                    <span class="material-symbols-outlined text-slate-400 text-base">hub</span>
+                    <span>Lab Demo Experiment</span>
+                  </div>
+                </div>
+
+                <!-- Lesson Plan -->
+                <div class="rounded-lg border border-slate-200 p-3 bg-white text-xs mb-3.5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-bold text-[#11224E] uppercase tracking-wider text-[11px] flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-sm text-[#11224E]">menu_book</span>
+                      <span>Lesson Plan & Coverage Milestones (Episode #09)</span>
+                    </span>
+                    <span class="text-slate-500 font-medium">Physical bench demonstration planned</span>
+                  </div>
+                  <p class="text-slate-600 leading-relaxed">
+                    Continuity equation derivation, venture meter pressure drops, and Poiseuille's law of laminar capillary flow with practical demonstration apparatus.
+                  </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                  <div class="flex items-center space-x-2">
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">how_to_reg</span>
+                      <span>Attendance Desk</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">alt_route</span>
+                      <span>Course Plan</span>
+                    </button>
+                    <button class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#11224E] transition-colors">
+                      <span class="material-symbols-outlined text-base">upload_file</span>
+                      <span>Upload Notes</span>
+                    </button>
+                  </div>
+                  <span class="text-[11px] text-slate-500">Lab Assistant: S. Pandey Assigned</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TIMELINE GROUP: TOMORROW -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-100/70 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <span class="w-3 h-3 rounded-full bg-[#11224E]"></span>
+              <h2 class="text-sm font-bold text-[#11224E] uppercase tracking-wide">
+                Tomorrow • Friday, 25 October 2024
+              </h2>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
+                2 Scheduled Lectures
+              </span>
+            </div>
+            <span class="text-xs text-slate-500">Includes National Test Series Review</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Class Card: Tomorrow 08:30 AM -->
+            <div class="rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-start space-x-3.5">
+                <div class="w-12 h-14 rounded-xl bg-[#11224E] text-white flex flex-col items-center justify-center font-bold shrink-0">
+                  <span class="text-[10px] uppercase tracking-wider opacity-80">OCT</span>
+                  <span class="text-lg leading-none">25</span>
+                </div>
+                <div>
+                  <div class="flex items-center space-x-2 text-xs text-slate-500 mb-0.5">
+                    <span class="font-bold text-[#11224E]">08:30 AM – 10:00 AM</span>
+                    <span>•</span>
+                    <span>Hall B-101</span>
+                    <span>•</span>
+                    <span class="font-semibold text-slate-700">Achiever XI-A</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-[#11224E]">
+                    Wave Optics: Polarisation, Brewster’s Law & Thin Film Interference
+                  </h4>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Lesson Plan: Phase shift on reflection, path difference in soap films, and polarimeter demonstration.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 shrink-0">
+                <button class="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-[#11224E] rounded-lg text-xs font-semibold">
+                  Course Plan
+                </button>
+                <button class="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-[#11224E] rounded-lg text-xs font-semibold">
+                  Upload Notes
+                </button>
+              </div>
+            </div>
+
+            <!-- Class Card: Tomorrow 11:30 AM -->
+            <div class="rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-start space-x-3.5">
+                <div class="w-12 h-14 rounded-xl bg-[#11224E] text-white flex flex-col items-center justify-center font-bold shrink-0">
+                  <span class="text-[10px] uppercase tracking-wider opacity-80">OCT</span>
+                  <span class="text-lg leading-none">25</span>
+                </div>
+                <div>
+                  <div class="flex items-center space-x-2 text-xs text-slate-500 mb-0.5">
+                    <span class="font-bold text-[#11224E]">11:30 AM – 01:00 PM</span>
+                    <span>•</span>
+                    <span>Room 204</span>
+                    <span>•</span>
+                    <span class="font-semibold text-slate-700">Achiever XII</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-[#11224E]">
+                    Special Problem Marathon: Irodov Dynamics Selected Set (AIR Top 50 Target)
+                  </h4>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Lesson Plan: 8 non-standard multi-concept questions covering non-inertial reference frames and centrifugal potential.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 shrink-0">
+                <button class="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-[#11224E] rounded-lg text-xs font-semibold">
+                  Course Plan
+                </button>
+                <button class="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-[#11224E] rounded-lg text-xs font-semibold">
+                  Upload Notes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DENSE "PAST CLASSES & ARCHIVE" SECTION -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-100/70">
+            <div class="flex items-center space-x-2">
+              <span class="material-symbols-outlined text-slate-600 text-lg">history</span>
+              <h2 class="text-sm font-bold text-[#11224E] uppercase tracking-wide">
+                Past Completed Classes & Attendance Audit (Last 7 Days)
+              </h2>
+            </div>
+            <span class="text-xs text-slate-500">4 Completed Lectures Recorded</span>
+          </div>
+
+          <!-- Dense Bordered Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-700">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
+                <tr>
+                  <th class="py-2.5 px-4">Date & Time</th>
+                  <th class="py-2.5 px-4">Batch & Cohort</th>
+                  <th class="py-2.5 px-4">Lecture Topic</th>
+                  <th class="py-2.5 px-4">Hall / Venue</th>
+                  <th class="py-2.5 px-4">Attendance</th>
+                  <th class="py-2.5 px-4 text-right">Deliverables & Recording</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <!-- Row 1 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-4 font-semibold text-[#11224E] whitespace-nowrap">
+                    Wed, 23 Oct • 08:30 AM
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="font-bold text-[#11224E]">Achiever XI-A</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="font-medium text-slate-900">Rotational Kinematics Part I</span>
+                    <div class="text-[11px] text-slate-500">Angular Acceleration Vectors, Pure Rolling Constraint</div>
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap text-slate-600">Hall B-101</td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1"></span>
+                      62/65 (95.3%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    <button class="px-2 py-1 rounded border border-slate-200 hover:bg-white text-slate-700 font-medium text-[11px]">
+                      PDF Notes
+                    </button>
+                    <button class="px-2 py-1 rounded bg-[#11224E] hover:bg-[#0c1a3d] text-white font-medium text-[11px] inline-flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-[14px]">play_circle</span>
+                      <span>4K Replay</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-4 font-semibold text-[#11224E] whitespace-nowrap">
+                    Tue, 22 Oct • 11:30 AM
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="font-bold text-[#11224E]">Achiever XII</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="font-medium text-slate-900">Thermodynamics: Entropy Changes & Free Energy</span>
+                    <div class="text-[11px] text-slate-500">Carnot cycle derivations, Reversible P-V Loops</div>
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap text-slate-600">Room 204</td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1"></span>
+                      52/54 (96.2%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    <button class="px-2 py-1 rounded border border-slate-200 hover:bg-white text-slate-700 font-medium text-[11px]">
+                      DPP #07 Key
+                    </button>
+                    <button class="px-2 py-1 rounded bg-[#11224E] hover:bg-[#0c1a3d] text-white font-medium text-[11px] inline-flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-[14px]">play_circle</span>
+                      <span>Replay</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-4 font-semibold text-[#11224E] whitespace-nowrap">
+                    Mon, 21 Oct • 02:30 PM
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="font-bold text-[#11224E]">Pace XI</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="font-medium text-slate-900">Work Energy Theorem & Conservative Forces</span>
+                    <div class="text-[11px] text-slate-500">Line integrals of force fields, equilibrium stability</div>
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap text-slate-600">Lab Suite 3</td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1"></span>
+                      46/48 (95.8%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    <button class="px-2 py-1 rounded border border-slate-200 hover:bg-white text-slate-700 font-medium text-[11px]">
+                      Lab Handout
+                    </button>
+                    <button class="px-2 py-1 rounded bg-[#11224E] hover:bg-[#0c1a3d] text-white font-medium text-[11px] inline-flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-[14px]">play_circle</span>
+                      <span>Replay</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-4 font-semibold text-[#11224E] whitespace-nowrap">
+                    Mon, 21 Oct • 08:30 AM
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="font-bold text-[#11224E]">Achiever XI-A</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="font-medium text-slate-900">Center of Mass of Truncated Symmetrical Bodies</span>
+                    <div class="text-[11px] text-slate-500">Negative mass approach, lamina integration techniques</div>
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap text-slate-600">Hall B-101</td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1"></span>
+                      63/65 (96.9%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                    <button class="px-2 py-1 rounded border border-slate-200 hover:bg-white text-slate-700 font-medium text-[11px]">
+                      PDF Notes
+                    </button>
+                    <button class="px-2 py-1 rounded bg-[#11224E] hover:bg-[#0c1a3d] text-white font-medium text-[11px] inline-flex items-center space-x-1">
+                      <span class="material-symbols-outlined text-[14px]">play_circle</span>
+                      <span>4K Replay</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT SIDEBAR: LOAD ANALYTICS, NEXT UP & PENDING ACTIONS (~25% / 4 cols) -->
+      <div class="xl:col-span-4 space-y-6">
+
+        <!-- WIDGET 1: THIS WEEK TEACHING LOAD -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center space-x-2">
+              <!-- Solid Navy Icon Tile with White Icon -->
+              <div class="w-8 h-8 rounded-lg bg-[#11224E] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-lg">assessment</span>
+              </div>
+              <h3 class="text-sm font-bold text-[#11224E] uppercase tracking-wider">
+                This Week Teaching Load
+              </h3>
+            </div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">Oct 21 – 27</span>
+          </div>
+
+          <!-- KPI metrics -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <span class="text-[11px] text-slate-500 uppercase font-semibold">Hours Scheduled</span>
+              <div class="text-2xl font-black text-[#11224E] mt-0.5">18.5 <span class="text-xs font-normal text-slate-500">/ 22 hrs</span></div>
+              <span class="text-[11px] text-emerald-600 font-medium flex items-center mt-1">
+                <span class="material-symbols-outlined text-[14px] mr-0.5">check_circle</span>
+                84% SLA Compliant
+              </span>
+            </div>
+
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <span class="text-[11px] text-slate-500 uppercase font-semibold">Batches Assigned</span>
+              <div class="text-2xl font-black text-[#11224E] mt-0.5">4 <span class="text-xs font-normal text-slate-500">Cohorts</span></div>
+              <span class="text-[11px] text-slate-600 font-medium flex items-center mt-1">
+                184 Enrolled Minds
+              </span>
+            </div>
+          </div>
+
+          <!-- Mini Day-Strip Widget (Mon to Sun) -->
+          <div class="border border-slate-200 rounded-xl p-3 bg-white mb-4">
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5 flex justify-between">
+              <span>Weekly Cadence Strip</span>
+              <span class="text-[#11224E]">Today: Thu 24</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center">
+              <!-- Mon -->
+              <div class="p-1.5 rounded-lg bg-slate-100 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">M</div>
+                <div class="text-xs font-bold text-slate-800">21</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 mx-auto mt-1"></div>
+              </div>
+              <!-- Tue -->
+              <div class="p-1.5 rounded-lg bg-slate-100 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">T</div>
+                <div class="text-xs font-bold text-slate-800">22</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 mx-auto mt-1"></div>
+              </div>
+              <!-- Wed -->
+              <div class="p-1.5 rounded-lg bg-slate-100 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">W</div>
+                <div class="text-xs font-bold text-slate-800">23</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 mx-auto mt-1"></div>
+              </div>
+              <!-- Thu (Today) -->
+              <div class="p-1.5 rounded-lg bg-[#F87B1B] text-white font-bold border border-[#e06b12] shadow-none">
+                <div class="text-[10px] text-white/90">TH</div>
+                <div class="text-xs">24</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-white mx-auto mt-1"></div>
+              </div>
+              <!-- Fri -->
+              <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">F</div>
+                <div class="text-xs font-bold text-slate-800">25</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-[#11224E] mx-auto mt-1"></div>
+              </div>
+              <!-- Sat -->
+              <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">S</div>
+                <div class="text-xs font-bold text-slate-800">26</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-[#11224E] mx-auto mt-1"></div>
+              </div>
+              <!-- Sun -->
+              <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[10px] text-slate-500 font-medium">SU</div>
+                <div class="text-xs font-bold text-slate-800">27</div>
+                <div class="w-1.5 h-1.5 rounded-full bg-slate-300 mx-auto mt-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Honorarium Estimate Row -->
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-slate-500 font-medium">Accumulated Honorarium:</span>
+              <div class="text-sm font-bold text-[#11224E]">₹55,500 <span class="text-[11px] font-normal text-slate-500">(18.5 hrs @ ₹3,000)</span></div>
+            </div>
+            <a href="#" class="text-xs font-bold text-[#F87B1B] hover:underline">View Payroll Ledger →</a>
+          </div>
+        </div>
+
+        <!-- WIDGET 2: NEXT UP (SEQUENTIAL CLASS COUNTDOWN) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center space-x-2">
+              <!-- Solid Orange Icon Tile with White Icon -->
+              <div class="w-8 h-8 rounded-lg bg-[#F87B1B] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-lg">alarm</span>
+              </div>
+              <h3 class="text-sm font-bold text-[#11224E] uppercase tracking-wider">
+                Next Up • Queue
+              </h3>
+            </div>
+            <span class="text-xs font-bold text-[#F87B1B] flex items-center">
+              <span class="material-symbols-outlined text-[14px] mr-1">timelapse</span>
+              Sequential Next 3
+            </span>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Next Class 1 -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#11224E] text-white">
+                  IN 1H 30M
+                </span>
+                <span class="text-xs font-bold text-slate-800">11:30 AM – 01:00 PM</span>
+              </div>
+              <div class="text-xs font-bold text-[#11224E]">
+                Achiever XII: Spring Collision Mechanics
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+                <span>Room 204 • 54 Aspirants</span>
+                <span class="font-medium text-[#11224E]">Hall Check: Verified</span>
+              </div>
+            </div>
+
+            <!-- Next Class 2 -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  IN 4H 30M
+                </span>
+                <span class="text-xs font-bold text-slate-800">02:30 PM – 04:00 PM</span>
+              </div>
+              <div class="text-xs font-bold text-[#11224E]">
+                Pace XI: Fluid Dynamics & Bernoulli
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+                <span>Physics Lab 3 • 48 Aspirants</span>
+                <span class="font-medium text-slate-600">Lab Assistant Synced</span>
+              </div>
+            </div>
+
+            <!-- Next Class 3 -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all">
+              <div class="flex items-center justify-between mb-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                  TOMORROW
+                </span>
+                <span class="text-xs font-bold text-slate-800">Fri, 08:30 AM</span>
+              </div>
+              <div class="text-xs font-bold text-[#11224E]">
+                Achiever XI-A: Wave Optics & Polarisation
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+                <span>Hall B-101 • 65 Aspirants</span>
+                <span class="font-medium text-slate-600">SmartBoard Cam Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WIDGET 3: PENDING ACTIONS CARD (Action items required before day close) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="flex items-center space-x-2">
+              <div class="w-8 h-8 rounded-lg bg-[#11224E] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-lg">pending_actions</span>
+              </div>
+              <h3 class="text-sm font-bold text-[#11224E] uppercase tracking-wider">
+                Pending Actions Desk
+              </h3>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#F87B1B]"></span>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <!-- Action 1: Attendance not yet closed -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div>
+                <div class="font-bold text-[#11224E]">Attendance Sign-off Required</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  Achiever XI-A (Current Session): 7 unverified absences flagged by turnstile.
+                </div>
+              </div>
+              <button class="shrink-0 px-2.5 py-1 bg-[#11224E] hover:bg-[#0c1a3d] text-white rounded-lg font-bold text-[11px]">
+                Sign Roll
+              </button>
+            </div>
+
+            <!-- Action 2: Ungraded Submissions -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div>
+                <div class="font-bold text-[#11224E]">18 Ungraded Subjective DPPs</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  Weekly Test #04 Rotational Dynamics • SLA deadline 05:00 PM today.
+                </div>
+              </div>
+              <button class="shrink-0 px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 text-[#11224E] rounded-lg font-bold text-[11px]">
+                Grade (18)
+              </button>
+            </div>
+
+            <!-- Action 3: Doubt Escalation -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div>
+                <div class="font-bold text-[#11224E]">3 Urgent Doubts Escalated</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  Super 30 Rankers waiting for apical cone LaTeX derivation clarification.
+                </div>
+              </div>
+              <button class="shrink-0 px-2.5 py-1 bg-[#F87B1B] hover:bg-[#e06b12] text-white rounded-lg font-bold text-[11px]">
+                Reply
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Footer Note -->
+          <div class="mt-3.5 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Dean SLA Guard: Active</span>
+            <a href="#" class="text-[#11224E] font-semibold hover:underline">Notification Settings</a>
+          </div>
+        </div>
+
+        <!-- WIDGET 4: HARDWARE & PHYSICAL CLASSROOM CONSOLE -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-[#11224E] uppercase tracking-wide text-[11px] flex items-center space-x-1.5">
+              <span class="material-symbols-outlined text-[#11224E] text-base">desktop_windows</span>
+              <span>Classroom Hardware Status</span>
+            </span>
+            <span class="text-emerald-700 font-bold text-[10px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">ONLINE</span>
+          </div>
+          <p class="text-slate-600 text-[11px] leading-relaxed mb-3">
+            Hall B-101 4K Multi-Cam system is streaming with 14ms latency. Turnstile biometrics auto-committing to central Dean Registrar at 10:05 AM.
+          </p>
+          <div class="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 text-slate-500">
+            <span>Stylus: Wacom Cintiq 24</span>
+            <span class="font-semibold text-slate-800">Firmware v4.8.2</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- FOOTER STATUS BAR -->
+  <footer class="w-full bg-white border-t border-slate-200 py-3.5 px-6 text-xs text-slate-500 mt-auto">
+    <div class="max-w-[1720px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center space-x-4">
+        <span class="font-bold text-[#11224E]">SRCC Faculty Academic Suite v4.8</span>
+        <span>•</span>
+        <span>Connected to North Campus Hub</span>
+        <span>•</span>
+        <span class="inline-flex items-center text-emerald-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
+          Turnstile Biometrics Live Sync
+        </span>
+      </div>
+      <div class="flex items-center space-x-6">
+        <span>Logged in as: <strong>Dr. Arvind Kapoor</strong> (Senior Physics Chair)</span>
+        <span>Faculty ID: <strong>FAC-PHY-042</strong></span>
+        <a href="#" class="text-slate-700 hover:text-[#11224E] font-medium">Faculty IT Helpdesk</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

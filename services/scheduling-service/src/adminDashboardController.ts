@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { users, students, teachers, parents, batches, classes, payments, studentRequests } from '../../shared/schema';
-import { eq, gte } from 'drizzle-orm';
+import { users, students, teachers, batches, classes, payments } from '../../shared/schema';
+import { gte, desc, eq } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { filterRealPayments } from './paymentControllers';
 
@@ -19,7 +19,7 @@ function monthKey(d: Date) {
 }
 
 /**
- * Single aggregation endpoint for the admin dashboard — computed on read
+ * Single aggregation endpoint for the admin dashboard - computed on read
  * from existing tables (no separate stats/snapshot table), same approach
  * as getClassAttendance. Kept as one round trip rather than N small
  * endpoints since every number here is cheap (counts/sums over indexed
@@ -40,17 +40,13 @@ export async function getAdminDashboardStats({ headers, set }: any) {
     const [
       studentRows,
       teacherRows,
-      parentRows,
       batchRows,
-      pendingRequestRows,
       recentClasses,
       recentPayments,
     ] = await Promise.all([
       db.select({ id: students.id }).from(students),
       db.select({ id: teachers.id }).from(teachers),
-      db.select({ id: parents.id }).from(parents),
-      db.select({ id: batches.id, subject: batches.subject, approved: batches.approved }).from(batches),
-      db.select({ id: studentRequests.id }).from(studentRequests).where(eq(studentRequests.status, 'pending')),
+      db.select({ id: batches.id, subject: batches.subject, isDeleted: batches.isDeleted }).from(batches),
       db.select({ id: classes.id, scheduledFor: classes.scheduledFor, status: classes.status })
         .from(classes)
         .where(gte(classes.scheduledFor, fourteenDaysAgo)),
@@ -59,14 +55,14 @@ export async function getAdminDashboardStats({ headers, set }: any) {
         .where(gte(payments.createdAt, sixMonthsAgo)),
     ]);
 
-    const activeBatches = batchRows.filter((b) => b.approved).length;
+    const activeBatches = batchRows.filter((b) => !b.isDeleted).length;
 
     const upcomingClasses = recentClasses.filter(
       (c) => c.scheduledFor >= now && c.scheduledFor <= weekFromNow && (c.status as string) !== 'CANCELLED',
     ).length;
     const completedRecently = recentClasses.filter((c) => c.status === 'COMPLETED').length;
 
-    // Only Razorpay-verified rows count toward revenue — see
+    // Only Razorpay-verified rows count toward revenue - see
     // paymentControllers.ts's isRealPayment for why the local `status`
     // column alone isn't trustworthy here.
     const realRecentPayments = await filterRealPayments(recentPayments);
@@ -95,7 +91,7 @@ export async function getAdminDashboardStats({ headers, set }: any) {
     // Distribution: active batches by subject (for DistributionChart).
     const subjectCounts = new Map<string, number>();
     for (const b of batchRows) {
-      if (!b.approved) continue;
+      if (b.isDeleted) continue;
       subjectCounts.set(b.subject, (subjectCounts.get(b.subject) || 0) + 1);
     }
     const batchesBySubject = Array.from(subjectCounts.entries())
@@ -116,14 +112,28 @@ export async function getAdminDashboardStats({ headers, set }: any) {
     }
     const revenueTrend = Array.from(revenueByMonth.entries()).map(([month, Revenue]) => ({ month, Revenue }));
 
+    // Recent fee collections table - real joined rows, most recent first,
+    // capped at 8 since this is a dashboard glance, not a full ledger page.
+    const recentPaymentRows = await db
+      .select({ id: payments.id, studentId: payments.studentId, amount: payments.amount, status: payments.status, createdAt: payments.createdAt, studentName: users.fullName })
+      .from(payments)
+      .innerJoin(users, eq(payments.studentId, users.id))
+      .orderBy(desc(payments.createdAt))
+      .limit(8);
+    const recentFeeCollections = recentPaymentRows.map((p) => ({
+      id: p.id,
+      studentName: p.studentName,
+      amount: p.amount,
+      status: p.status,
+      date: p.createdAt,
+    }));
+
     return {
       success: true,
       stats: {
         totalStudents: studentRows.length,
         totalTeachers: teacherRows.length,
-        totalParents: parentRows.length,
         activeBatches,
-        pendingRequests: pendingRequestRows.length,
         upcomingClasses,
         completedRecently,
         totalRevenue,
@@ -132,6 +142,7 @@ export async function getAdminDashboardStats({ headers, set }: any) {
       classesTrend,
       batchesBySubject,
       revenueTrend,
+      recentFeeCollections,
     };
   } catch (err: any) {
     console.error('getAdminDashboardStats Error:', err);

@@ -1,7 +1,7 @@
 "use client";
 
-import { Box, Text, useMantineColorScheme, type MantineColor } from "@mantine/core";
 import { type ReactNode } from "react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { colors } from "@/theme/tokens";
 
 export interface TimelineItemDef {
@@ -9,9 +9,9 @@ export interface TimelineItemDef {
     /** Small label above the content, e.g. a time or date ("9:00 AM"). */
     time?: ReactNode;
     content: ReactNode;
-    /** Dot color — a Mantine color name (e.g. "ocean", "coral", "gray"). Defaults to primary. */
-    dotColor?: MantineColor;
-    /** Marks this item as the current moment — solid ring instead of a filled dot, no animation. */
+    /** Dot color as a literal hex value (e.g. "#11224E"). Defaults to primary. */
+    dotColor?: string;
+    /** Marks this item as the current moment - solid ring instead of a filled dot, no animation. */
     isNow?: boolean;
 }
 
@@ -21,34 +21,29 @@ export interface TimelineProps {
 }
 
 /**
- * Vertical event timeline — a dot-and-connector track with a content slot per
+ * Vertical event timeline - a dot-and-connector track with a content slot per
  * item. Built bespoke (no Mantine equivalent) for schedule/agenda and
  * chronological-log views (class schedules, audit logs). Static only: no
- * looping/pulsing "now" indicator, per design.md's motion rules — the current
+ * looping/pulsing "now" indicator, per design.md's motion rules - the current
  * item is distinguished by a ring, not animation.
  */
 export function Timeline({ items, emptyMessage = "Nothing scheduled." }: TimelineProps) {
     const { colorScheme } = useMantineColorScheme();
-    const isDark = colorScheme === "dark";
-    const c = isDark ? colors.dark : colors;
+    const c = colorScheme === "dark" ? colors.dark : colors;
 
     if (items.length === 0) {
         return (
-            <Text size="sm" c="dimmed" ta="center" py="xl">
+            <p className="text-sm text-center py-8" style={{ color: c.textMuted }}>
                 {emptyMessage}
-            </Text>
+            </p>
         );
     }
 
     return (
-        <Box style={{ position: "relative" }}>
+        <div style={{ position: "relative" }}>
             {items.map((item, i) => {
                 const isLast = i === items.length - 1;
-                const dotColorValue = item.isNow
-                    ? c.primary
-                    : item.dotColor
-                      ? `var(--mantine-color-${item.dotColor}-6)`
-                      : c.primary;
+                const dotColorValue = item.isNow ? c.primary : item.dotColor || c.primary;
 
                 return (
                     <div key={item.id} style={{ display: "flex", gap: 16 }}>
@@ -89,15 +84,15 @@ export function Timeline({ items, emptyMessage = "Nothing scheduled." }: Timelin
                         {/* Content column */}
                         <div style={{ flex: 1, minWidth: 0, paddingBottom: isLast ? 0 : 20 }}>
                             {item.time && (
-                                <Text size="xs" fw={600} c="dimmed" mb={4}>
+                                <p className="text-xs font-semibold mb-1" style={{ color: c.textMuted }}>
                                     {item.time}
-                                </Text>
+                                </p>
                             )}
                             {item.content}
                         </div>
                     </div>
                 );
             })}
-        </Box>
+        </div>
     );
 }

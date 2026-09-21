@@ -1,4 +1,4 @@
-// Every user id is the Supabase auth UUID — not something anyone can read out
+// Every user id is the Supabase auth UUID - not something anyone can read out
 // loud or search by as-is. This derives a short, human-referenceable code
 // (last 5 hex chars, capitalized) purely for display/search convenience; it is
 // NOT guaranteed unique on its own (collisions are possible across a large

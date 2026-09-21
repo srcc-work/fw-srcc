@@ -11,40 +11,15 @@ import { rewriteAssetUrl, supabase, getApiBaseUrl, getLoginUrl } from "@/lib/por
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 
-import {
-    IconArrowLeft as ArrowLeft,
-    IconPlayerPlay as MonitorPlay,
-    IconMessageCircle as MessageSquare,
-    IconPresentation as Presentation,
-    IconLoader2 as Loader2,
-    IconMaximize as Maximize2,
-    IconMinimize as Minimize2,
-    IconUsers as Users,
-    IconDeviceDesktop as Monitor,
-    IconPin as Pin,
-    IconShare,
-    IconChalkboard,
-    IconClipboardList,
-    IconFileExport,
-    IconTrash,
-    IconCalendarEvent,
-    IconClock,
-    IconUser,
-    IconChartBar,
-    IconTrophy,
-    IconPaperclip,
-    IconAlertTriangle,
-    IconVideoOff,
-    IconVolumeOff,
-    IconMicrophoneOff,
-    IconLayoutSidebarRightCollapse,
-    IconLayoutSidebarRightExpand,
-} from "@tabler/icons-react";
+import { Share1, FileTextMultiple, Download1, Trash1, CalendarTime, ClockThree, User2, BarChart2, CertificateBadge1, Paperclip2, InfoTriangle, ArrowLeft, Play as MonitorPlay, Comment1 as MessageSquare, UserMultiple1 as Users, Pin } from "@tailgrids/icons";
+import { IconPresentation as Presentation, IconLoader2 as Loader2, IconMaximize as Maximize2, IconMinimize as Minimize2, IconDeviceDesktop as Monitor, IconChalkboard, IconVideoOff, IconVolumeOff, IconMicrophoneOff, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand } from "@tabler/icons-react";
 import Navbar from "@/components/Navbar";
-import { useMantineColorScheme, Button, Badge, Tooltip } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Button } from "@/components/ui/Button";
+import { useNotifications } from "@/lib/toast";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { shortId } from "@/lib/shortId";
+import { colors } from "@/theme/tokens";
 
 const Excalidraw = dynamic(
     async () => (await import("@excalidraw/excalidraw")).Excalidraw,
@@ -82,14 +57,14 @@ type SyncedVideoRef = {
     trackStartedAt: number;
 };
 
-// Ported from frontends/host/src/app/recordings/[classId]/page.tsx — same
+// Ported from frontends/host/src/app/recordings/[classId]/page.tsx - same
 // backend endpoint (/whiteboard/replay/:classId, chat-webhook-service) and the
 // same track-sync/whiteboard-replay wiring. `validateChatConnection` already
 // grants ADMIN unconditional access to this endpoint, so no backend change is
 // needed to view any class's recording from here. This admin variant swaps
 // host's Navbar/session-handling for admin's own conventions (matching
 // src/app/classroom/[classId]/page.tsx, admin's other top-level non-dashboard
-// route) and adds a "Details" tab with real attendance/session data — the
+// route) and adds a "Details" tab with real attendance/session data - the
 // core sync/replay logic below is intentionally left as a bounded port, not a
 // rewrite. Replaces an older admin-only draft of this page that predated the
 // consolidated /whiteboard/replay/:classId endpoint (no presence/attendance
@@ -97,16 +72,16 @@ type SyncedVideoRef = {
 
 // A hard seek on a long recording (dragging the progress bar around) can
 // leave the browser needing to fetch + decode a real chunk of the file
-// before it has a frame to paint — the <video> just goes black for however
+// before it has a frame to paint - the <video> just goes black for however
 // long that takes, with zero feedback that anything is happening.
 //
 // Fix is a real buffering lock, not just a spinner: every synced media
 // element (video AND audio, pinned AND every grid tile) reports its
-// loading state up via `onLoadingChange`, keyed by its own src. The parent
+// loading state up via `onLoadingChange`, keyed by its own src. The caller
 // derives one `isBuffering = loadingKeys.size > 0` flag from that set and
-// uses it to freeze the whole replay — the virtual clock stops advancing,
+// uses it to freeze the whole replay - the virtual clock stops advancing,
 // every element's play() call is withheld, the seek bar and play button
-// disable — so nothing can drift out of sync with whatever's still
+// disable - so nothing can drift out of sync with whatever's still
 // loading, and there's never a black frame with no explanation. Each
 // component is remounted (via `key={src}` at the call site) whenever the
 // active track changes, so `loading` always starts true again for a fresh
@@ -124,7 +99,7 @@ function VideoWithLoader({
     className?: string;
     muted?: boolean;
     onLoadingChange: (key: string, loading: boolean) => void;
-    // Forwarded to the underlying element's native 'durationchange' — the
+    // Forwarded to the underlying element's native 'durationchange' - the
     // ACTIVE (currently playing) element never otherwise reports its real
     // duration anywhere: the hidden preloader's own onLoadedMetadata fires
     // once with duration=Infinity for client-mode (MediaRecorder) files and
@@ -135,7 +110,7 @@ function VideoWithLoader({
 }) {
     const [loading, setLoading] = useState(true);
     // A row can have a real signed URL and a real endedAt (upload genuinely
-    // "succeeded") while the file itself is undecodable — confirmed in prod
+    // "succeeded") while the file itself is undecodable - confirmed in prod
     // on segments recorded before the MIN_SEGMENT_MS guard existed. Those
     // never get skipped by isRecordingLost (that only fires for endedAt=null
     // rows), so this is the last line of defense: catch the decode failure
@@ -145,7 +120,7 @@ function VideoWithLoader({
     const videoElRef = useRef<HTMLVideoElement | null>(null);
     // A transient stall (CloudFront cache miss on this exact signed URL's
     // first byte-range fetch, brief network blip) used to trip the same
-    // permanent hasError as a genuinely corrupt file — one bad moment on a
+    // permanent hasError as a genuinely corrupt file - one bad moment on a
     // perfectly good recording meant a black tile for the rest of playback,
     // with no way to recover short of a full page reload. Retry the same
     // signed URL (still valid for its full TTL) a few times with backoff
@@ -166,7 +141,7 @@ function VideoWithLoader({
         onLoadingChange(src, v);
     };
     // Same self-heal as the parent-level reconciliation poll, but scoped to
-    // this element's own local spinner overlay — confirmed via screenshot
+    // this element's own local spinner overlay - confirmed via screenshot
     // that the global lock clearing (parent poll) does NOT also clear this
     // component's own `loading` state, since that's only ever set false by
     // markReady()'s discrete event chain. Poll this element's own readyState
@@ -180,16 +155,16 @@ function VideoWithLoader({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     // canPlay/playing/loadedData only guarantee the browser has enough
-    // BUFFERED data to start — confirmed on real S3 files after a big seek
+    // BUFFERED data to start - confirmed on real S3 files after a big seek
     // that the decoder can still take a visible extra beat to actually
     // paint a frame, showing a plain black rectangle with the spinner
     // already gone (worse than the spinner, since there's no "still
     // working" signal at all). requestVideoFrameCallback fires exactly
-    // when a frame is truly ready to be presented, not just bufferable —
+    // when a frame is truly ready to be presented, not just bufferable -
     // wait for that instead of clearing immediately. Falls back to the
     // old immediate-clear behavior on browsers without it (e.g. Firefox).
     const markReady = () => {
-        // A real frame actually rendering means the stall/error is over —
+        // A real frame actually rendering means the stall/error is over -
         // give a later transient blip its own full retry budget instead of
         // staying permanently exhausted from an earlier, already-recovered one.
         retryCountRef.current = 0;
@@ -218,7 +193,7 @@ function VideoWithLoader({
                 onLoadedData={markReady}
                 onDurationChange={onDurationChange}
                 // A genuine playback error (bad/interrupted byte-range read,
-                // corrupt segment, etc — confirmed reproducible under rapid
+                // corrupt segment, etc - confirmed reproducible under rapid
                 // scrubbing) previously left `loading` stuck true forever:
                 // none of onCanPlay/onPlaying/onLoadedData ever fire again
                 // for a permanently-errored element, so the whole replay's
@@ -246,7 +221,7 @@ function VideoWithLoader({
             )}
             {hasError && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/80 text-amber-400 z-10 px-2 text-center">
-                    <IconAlertTriangle size={20} />
+                    <InfoTriangle size={20} />
                     <span className="text-[11px] font-semibold">
                         Recording unavailable
                     </span>
@@ -256,7 +231,7 @@ function VideoWithLoader({
     );
 }
 
-// No visual overlay (nothing to show for audio) — exists purely to report
+// No visual overlay (nothing to show for audio) - exists purely to report
 // buffering state into the same shared lock VideoWithLoader feeds.
 // One AudioContext for the whole page -- browsers cap how many can exist
 // concurrently, and every AudioWithLoader instance that wants real amplitude
@@ -436,6 +411,7 @@ export default function AdminRecordingPlayer() {
     const router = useRouter();
     const { classId } = useParams() as { classId: string };
     const { colorScheme } = useMantineColorScheme();
+    const notifications = useNotifications();
 
     const [session, setSession] = useState<any>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -466,7 +442,7 @@ export default function AdminRecordingPlayer() {
     const [classInfo, setClassInfo] = useState<any>(null);
     const [recordings, setRecordings] = useState<any[]>([]);
     // Client-mode-only: {identity, trackType} pairs the backend confirms have
-    // an unresolved CLIENT_RECORDING_LOST incident — see loadReplayData below.
+    // an unresolved CLIENT_RECORDING_LOST incident - see loadReplayData below.
     const [lostRecordings, setLostRecordings] = useState<
         { identity: string; trackType: string | null }[]
     >([]);
@@ -481,7 +457,7 @@ export default function AdminRecordingPlayer() {
     >([]);
 
     // Whiteboard history is fetched windowed (like video buffering) instead of
-    // all-at-once — a single heavily-drawn class's full history can reach into
+    // all-at-once - a single heavily-drawn class's full history can reach into
     // the GB range (each EXCALIDRAW_SYNC is a full-scene snapshot, not a diff)
     // and pulling that in one response OOM-crashed the whole EC2 box, not just
     // this app (2026-08-22 incident). loadedWhiteboardEvents accumulates every
@@ -501,11 +477,11 @@ export default function AdminRecordingPlayer() {
 
     const [sessionStart, setSessionStart] = useState<number | null>(null);
     const [currentTime, setCurrentTime] = useState<number>(0);
-    // Read by the stuck-buffering watchdog below — that effect must NOT
+    // Read by the stuck-buffering watchdog below - that effect must NOT
     // depend on `currentTime` directly (it changes every ~100ms during
     // playback via the play-loop tick, which would tear down and recreate
     // the watchdog's setInterval before its 500ms ever elapses, so the
-    // interval callback — and the pre-existing 8s force-clear inside it —
+    // interval callback - and the pre-existing 8s force-clear inside it -
     // would never fire at all). Confirmed live: adding currentTime to that
     // effect's deps silently killed the watchdog entirely, not just the
     // new nudge logic.
@@ -525,7 +501,7 @@ export default function AdminRecordingPlayer() {
     const [activeTab, setActiveTab] = useState<"people" | "chat" | "details" | "polls">(
         "details",
     );
-    // Hides the sidebar entirely, giving the player pane the full width —
+    // Hides the sidebar entirely, giving the player pane the full width -
     // see TeacherClassroom.tsx's identical toggle.
     const [isMaximized, setIsMaximized] = useState(false);
     // Draggable width for the same sidebar, independent of the hide toggle above.
@@ -582,11 +558,11 @@ export default function AdminRecordingPlayer() {
     const participantVideoRefs = useRef<Map<string, SyncedVideoRef>>(new Map());
     const chatBottomRef = useRef<HTMLDivElement | null>(null);
     // null sentinel forces a full resync on the very first run after each session
-    // load (see the whiteboard-sync effect below) — without it, the initial tick's
+    // load (see the whiteboard-sync effect below) - without it, the initial tick's
     // interval math (currentTime=0, lastTime=0) collapses to an impossible ">0 && <=0"
     // window and silently skips loading whatever whiteboard state exists at t=0.
     const lastTimeRef = useRef<number | null>(null);
-    // Reconstructed scene state, keyed by element id — an EXCALIDRAW_SYNC event
+    // Reconstructed scene state, keyed by element id - an EXCALIDRAW_SYNC event
     // replaces this wholesale (it's a full-scene keyframe), an EXCALIDRAW_DIFF
     // event merges its (changed-only) elements into it. Persists across ticks
     // so continuous playback only ever merges the handful of new events since
@@ -600,17 +576,18 @@ export default function AdminRecordingPlayer() {
     const [isPlaying, setIsPlaying] = useState(false);
     const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
     const [hoverTime, setHoverTime] = useState<number | null>(null);
+    const [hoverFrac, setHoverFrac] = useState(0);
     const [totalDuration, setTotalDuration] = useState<number>(0);
 
-    // Global buffering lock — every currently-mounted synced media element
+    // Global buffering lock - every currently-mounted synced media element
     // (video AND audio, pinned AND every grid tile) reports into this set via
     // VideoWithLoader/AudioWithLoader's onLoadingChange, keyed by its own src.
     // `isBuffering` is true whenever ANY of them is stalled, and gates the
-    // virtual clock + play() calls + seek bar + play button below — the whole
+    // virtual clock + play() calls + seek bar + play button below - the whole
     // replay freezes together rather than letting some tracks race ahead of
     // whichever one is still loading.
     const [loadingKeys, setLoadingKeys] = useState<Set<string>>(new Set());
-    // When each currently-loading key first went true — lets the stuck-key
+    // When each currently-loading key first went true - lets the stuck-key
     // watchdog below force-clear a key that's been "loading" for way too
     // long (confirmed in prod: a track whose S3 object exists but is
     // undecodable can leave the browser's own error event never firing in
@@ -680,10 +657,10 @@ export default function AdminRecordingPlayer() {
             // Widened from a flat 0.3s and gated to only fire when NOT
             // currently mid-playback-at-speed: forcing a hard `currentTime`
             // seek is a real decode-from-keyframe operation, and correcting
-            // on every ~100ms tick's tiny sub-threshold drift — which got
+            // on every ~100ms tick's tiny sub-threshold drift - which got
             // more frequent at 1.5x/2x, since the interval clock and the
             // video's own playbackRate-driven clock never advance in
-            // perfect lockstep — is exactly what showed up as "bad quality"
+            // perfect lockstep - is exactly what showed up as "bad quality"
             // (constant micro-stutter/re-decode) at higher speeds. While
             // actively playing (and not buffering), let native playbackRate
             // do the work and only step in for a real desync; scrubbing
@@ -691,13 +668,13 @@ export default function AdminRecordingPlayer() {
             const driftThreshold = isPlaying ? 1 : 0.3;
             // Confirmed via isolated testing against the real S3 files: setting
             // `currentTime` to a large offset on a completely fresh element
-            // (readyState HAVE_NOTHING, no metadata loaded yet) — which happens
+            // (readyState HAVE_NOTHING, no metadata loaded yet) - which happens
             // on every mount, since this effect fires immediately with whatever
-            // the virtual clock already is — reliably wedges Chrome's demuxer
+            // the virtual clock already is - reliably wedges Chrome's demuxer
             // into a permanent MEDIA_ELEMENT_ERROR for these multi-hundred-MB
             // remote files. The identical element loaded plainly (src set, no
             // premature seek) works perfectly. Wait for at least HAVE_METADATA
-            // (readyState > 0) before issuing any seek — the element loads from
+            // (readyState > 0) before issuing any seek - the element loads from
             // 0 in the meantime, and this effect re-fires on the next tick once
             // metadata is available to correct the position then.
             if (video.readyState > 0 && Math.abs(video.currentTime - targetTime) > driftThreshold)
@@ -726,15 +703,15 @@ export default function AdminRecordingPlayer() {
     // Safety net for the buffering lock: VideoWithLoader/AudioWithLoader only
     // clear their `loadingKeys` entry from discrete onWaiting/onSeeking →
     // onCanPlay/onPlaying/onLoadedData event pairs. Confirmed via screenshot
-    // that this can strand a key permanently `true` — the element's own
+    // that this can strand a key permanently `true` - the element's own
     // readyState genuinely reaches HAVE_FUTURE_DATA (real frame rendered,
     // playback works), but no matching resolve event ever fires for it
     // (e.g. a `waiting` fired while paused, and nothing later calls .play()
-    // to trigger `playing`) — leaving the whole replay's "Buffering…" lock
+    // to trigger `playing`) - leaving the whole replay's "Buffering…" lock
     // stuck forever even though the track is actually ready. Poll every
     // 500ms and CLEAR any stuck-true key once readyState confirms the data
-    // is really there. Deliberately one-directional — only ever clears,
-    // never sets — because setting loading=true from here fed back into
+    // is really there. Deliberately one-directional - only ever clears,
+    // never sets - because setting loading=true from here fed back into
     // `isBuffering` blocking `video.play()` in syncVideoToTimeline, and
     // Chrome throttles further buffering on a paused element: a real
     // self-inflicted deadlock, confirmed by an element getting stuck at
@@ -744,9 +721,9 @@ export default function AdminRecordingPlayer() {
         const STUCK_NUDGE_MS = 12000;
         const NUDGE_SECONDS = 3;
         // A brief gap this long or shorter doesn't count as "buffering
-        // genuinely over" — see bufferingSince's doc comment below for why.
+        // genuinely over" - see bufferingSince's doc comment below for why.
         const BUFFERING_GRACE_MS = 1000;
-        // Plain closure variables, not refs — this effect's interval
+        // Plain closure variables, not refs - this effect's interval
         // callback is created once (on mount) and reused every 500ms tick
         // for the effect's whole lifetime, so a normal closure already
         // persists correctly across ticks with no re-render involved.
@@ -764,7 +741,7 @@ export default function AdminRecordingPlayer() {
             // Ultimate backstop: readyState-independent. A key that's been
             // "loading" this long isn't coming back on its own (dead
             // network, a source the browser silently never resolves,
-            // whatever) — force it clear so this one track can't hold every
+            // whatever) - force it clear so this one track can't hold every
             // other tile's playback hostage forever. One-directional same as
             // above, same self-inflicted-deadlock reasoning.
             const now = Date.now();
@@ -778,26 +755,26 @@ export default function AdminRecordingPlayer() {
             // Product-level workaround, independent of whatever's actually
             // causing the stall (undecodable segment, a genuinely cold
             // CloudFront cache on a rarely-viewed recording, a boundary edge
-            // case in pickActive's active-window math — all three produce
+            // case in pickActive's active-window math - all three produce
             // the identical symptom: stuck "Buffering…" at the same
             // position, not progressing even after the lock above clears).
             // Clearing the lock alone doesn't help if whatever's jammed at
-            // THIS exact position immediately re-requests and re-stalls —
+            // THIS exact position immediately re-requests and re-stalls -
             // jump the playhead itself past the bad spot so the player has
             // to re-evaluate pickActive against a materially different
             // position instead of retrying the same one forever.
             //
             // Gated on how long loadingSinceRef.current (read live here,
-            // not via React state — sidesteps any stale-closure risk) has
+            // not via React state - sidesteps any stale-closure risk) has
             // been continuously non-empty, NOT any single key's own
             // timestamp. Confirmed live this distinction matters: a "stuck"
-            // recording doesn't hold one key loading=true continuously — it
+            // recording doesn't hold one key loading=true continuously - it
             // can rapidly churn (an element unmounts/remounts, briefly
             // reporting false then true again with a fresh per-key
             // timestamp) while the user-visible spinner never actually goes
             // away. An EARLIER version of this fix tried tracking the
             // aggregate duration via a ref updated inside the
-            // loadingKeys state setter — same bug in a different shape:
+            // loadingKeys state setter - same bug in a different shape:
             // the instant the churn produced a genuine (even if
             // sub-500ms) empty gap, that ref reset to null right along
             // with it. BUFFERING_GRACE_MS tolerates a brief empty gap
@@ -819,17 +796,17 @@ export default function AdminRecordingPlayer() {
                 setLoadingKeys(new Set());
                 // Nudging into the last few seconds would just land back
                 // at (or past) totalDuration and immediately re-stall
-                // with nowhere left to skip to — same trap, infinite
+                // with nowhere left to skip to - same trap, infinite
                 // loop, just at the very end instead of mid-recording.
                 // Treat that case as having genuinely reached the end
                 // (same as the normal playback-complete path below)
                 // instead of nudging into nothing.
                 if (currentTimeRef.current + NUDGE_SECONDS >= totalDuration) {
-                    console.warn('[Recordings] Playback stuck past', STUCK_NUDGE_MS, 'ms near the end — stopping instead of nudging into nothing');
+                    console.warn('[Recordings] Playback stuck past', STUCK_NUDGE_MS, 'ms near the end - stopping instead of nudging into nothing');
                     setIsPlaying(false);
                     setCurrentTime(totalDuration);
                 } else {
-                    console.warn('[Recordings] Playback stuck past', STUCK_NUDGE_MS, 'ms — auto-advancing', NUDGE_SECONDS, 's to skip past it');
+                    console.warn('[Recordings] Playback stuck past', STUCK_NUDGE_MS, 'ms - auto-advancing', NUDGE_SECONDS, 's to skip past it');
                     setCurrentTime(currentTimeRef.current + NUDGE_SECONDS);
                 }
             }
@@ -846,7 +823,7 @@ export default function AdminRecordingPlayer() {
 
         const findRecs = (participantId: string, role: string) => {
             // LiveKit participant identities (and therefore class_recordings.identity)
-            // are always `${user.id}-${role}[_[trackType]]` — matching by a derived
+            // are always `${user.id}-${role}[_[trackType]]` - matching by a derived
             // display-name prefix here never lined up with that and meant recordings
             // silently never matched any participant. Match by the real user ID instead.
             const roleStr = role.toLowerCase();
@@ -865,7 +842,7 @@ export default function AdminRecordingPlayer() {
             }) => {
                 // The backend's /whiteboard/replay/:classId already resolves this and
                 // sends it as `type` (camera/microphone/screen/screen_audio, or the
-                // legacy PARTICIPANT/COMPOSITE) — `trackType` isn't actually a field on
+                // legacy PARTICIPANT/COMPOSITE) - `trackType` isn't actually a field on
                 // this payload, accept either name defensively.
                 const tt = (r.trackType || r.type || "").toLowerCase();
                 if (tt === "camera" || tt === "cam") return "camera";
@@ -1007,7 +984,7 @@ export default function AdminRecordingPlayer() {
                 }
             }
             // No matching "left" (still connected, or the leave event was lost to a
-            // crash/tab-close) — stay present through the end of the replay rather
+            // crash/tab-close) - stay present through the end of the replay rather
             // than vanishing.
             if (openStart !== null) intervals.push({ start: openStart, end: Infinity });
             map.set(userId, intervals);
@@ -1017,7 +994,7 @@ export default function AdminRecordingPlayer() {
 
     // `lostRecordings[].identity` is the bare LiveKit identity
     // (`${userId}-teacher`/`-student`); `participants[].id` is just the raw
-    // user id — strip the role suffix to match.
+    // user id - strip the role suffix to match.
     const lostRecordingKeys = useMemo(() => {
         const set = new Set<string>();
         for (const l of lostRecordings) {
@@ -1062,7 +1039,7 @@ export default function AdminRecordingPlayer() {
 
     // Admin-only addition: real total connected duration per participant, capped
     // to the replay window, computed from the same presenceIntervals the replay
-    // player already derives from actual join/leave events — no invented numbers.
+    // player already derives from actual join/leave events - no invented numbers.
     const attendanceRows = useMemo(() => {
         if (!sessionStart) return [];
         const rangeEnd = sessionStart + totalDuration * 1000;
@@ -1118,21 +1095,21 @@ export default function AdminRecordingPlayer() {
                 const offset = (t.startedAt - sessionStart) / 1000;
                 // Prefer the real egress-ended timestamp (webhook-reported, when the
                 // track actually stopped recording) over the browser-measured media
-                // duration — it's available immediately without waiting for
+                // duration - it's available immediately without waiting for
                 // onLoadedMetadata and is accurate even if the media element hasn't
                 // buffered enough to report its own duration yet. True for LiveKit
                 // egress (ffmpeg writes the file in real time, so endedAt IS the last
                 // frame). NOT true for client-mode: endedAt there is stamped once the
-                // browser's upload finishes completing server-side — genuinely later
+                // browser's upload finishes completing server-side - genuinely later
                 // than the browser's own last captured frame. Confirmed live: a
                 // segment's own <video> duration resolved to ~31.6s while its endedAt
                 // implied a ~33.5s window, leaving this function treat an
                 // already-exhausted element as still "active" for ~2 more seconds with
-                // nothing left to play — a real, reproducible stuck-buffering/reload
+                // nothing left to play - a real, reproducible stuck-buffering/reload
                 // loop, worst on a track's LAST segment since there's no next segment
                 // to hand off to. Once the browser has actually measured the real
                 // duration (only happens once the element is genuinely played/seeked
-                // into — client-mode webm reports Infinity until then, see
+                // into - client-mode webm reports Infinity until then, see
                 // handleLoadedMetadata), trust whichever bound is tighter.
                 let end: number;
                 if (t.endedAt) {
@@ -1243,7 +1220,7 @@ export default function AdminRecordingPlayer() {
         return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
     };
 
-    // One consolidated fetch — the backend (/whiteboard/replay/:classId) already
+    // One consolidated fetch - the backend (/whiteboard/replay/:classId) already
     // assembles classInfo, participants, video tracks, all whiteboard events, all
     // chat messages (merged across every session for this class, ordered by real
     // timestamp), all presence events, and the computed sessionStart/totalDuration.
@@ -1262,7 +1239,7 @@ export default function AdminRecordingPlayer() {
                 setClassInfo(data.classInfo);
                 setEnrolledParticipants(data.participants || []);
                 setRecordings(data.videoRecordings || []);
-                // Whiteboard history is no longer in this payload at all — see
+                // Whiteboard history is no longer in this payload at all - see
                 // ensureWhiteboardWindow below, invoked once sessionStart is known.
                 setAllChatMessages(data.chatMessages || []);
                 setAllPresenceEvents(data.presenceEvents || []);
@@ -1309,7 +1286,7 @@ export default function AdminRecordingPlayer() {
                     // per-eventType guess, which can be flatly wrong for a
                     // cause other than the common one it was written for.
                     const specific = ev.metadata?.reason || ev.message;
-                    const reason = specific ? `Not recorded — ${specific}.` : fallback;
+                    const reason = specific ? `Not recorded - ${specific}.` : fallback;
                     const userId = ev.participantIdentity.replace(/-teacher$|-student$/i, "").toLowerCase();
                     const kind = trackKindFromDiagnosticMetadata(ev.metadata);
                     if (kind) reasons.set(`${userId}:${kind}`, reason);
@@ -1331,15 +1308,15 @@ export default function AdminRecordingPlayer() {
     const diagnosticEventReason = (eventType: string): string | null => {
         switch (eventType) {
             case "CLIENT_RECORDING_JOB_ABANDONED":
-                return "Not recorded — connection was too slow to keep up, and the upload queue built up faster than it could drain.";
+                return "Not recorded - connection was too slow to keep up, and the upload queue built up faster than it could drain.";
             case "RECORDING_ERROR":
-                return "Not recorded — the recorder hit an error and couldn't continue.";
+                return "Not recorded - the recorder hit an error and couldn't continue.";
             case "TRACK_SUBSCRIPTION_FAILED":
-                return "Not recorded — this participant's track never connected.";
+                return "Not recorded - this participant's track never connected.";
             case "WS_RELAY_CLOSED":
-                return "Not recorded — lost connection to the classroom relay mid-session.";
+                return "Not recorded - lost connection to the classroom relay mid-session.";
             case "ROOM_DISCONNECTED":
-                return "Not recorded — disconnected from the classroom before this segment.";
+                return "Not recorded - disconnected from the classroom before this segment.";
             default:
                 return null;
         }
@@ -1363,7 +1340,7 @@ export default function AdminRecordingPlayer() {
     // epoch ms) if it isn't already loaded, merging results into
     // allWhiteboardEvents (deduped by id). Also prefetches the NEXT window
     // ahead of `targetMs` during normal forward playback, same as a video
-    // player buffering the next segment before it's needed — the reasoning
+    // player buffering the next segment before it's needed - the reasoning
     // for why this exists at all lives on getWhiteboardReplayWindow
     // (chat-webhook-service/src/classroom-controllers.ts).
     const ensureWhiteboardWindow = useCallback(
@@ -1435,7 +1412,7 @@ export default function AdminRecordingPlayer() {
     }, [classId]);
 
     // Separate from the scene-rendering effect below (which needs excalidrawAPI
-    // mounted first) — this fires on every currentTime/sessionStart change
+    // mounted first) - this fires on every currentTime/sessionStart change
     // regardless, so the window for wherever the user has scrubbed to (or is
     // about to reach during normal playback) is always being fetched/prefetched
     // even before the Excalidraw canvas itself has mounted.
@@ -1447,7 +1424,7 @@ export default function AdminRecordingPlayer() {
     // Turns a `{ s3Path }`-only whiteboard file reference (see
     // TeacherClassroom.tsx's uploadAndRelayFiles) back into a real dataURL
     // Excalidraw can render. Pasted-image replay never worked at all before
-    // this — same fix already applied to host's recordings page and to
+    // this - same fix already applied to host's recordings page and to
     // StudentClassroom's live view; this page was one of the remaining gaps.
     // Caches signed results by s3Path so repeat calls during normal playback
     // and after a scrub's resetScene (which drops Excalidraw's own in-memory
@@ -1508,16 +1485,16 @@ export default function AdminRecordingPlayer() {
     useEffect(() => {
         if (!excalidrawAPI || !sessionStart) return;
         // Already all sessions for this class, merged and ordered by real timestamp
-        // by the backend — no per-session filtering here, so a rejoin/retry doesn't
+        // by the backend - no per-session filtering here, so a rejoin/retry doesn't
         // hide earlier whiteboard activity. Only covers whatever windows have been
-        // fetched so far (ensureWhiteboardWindow above) — a scrub into a
+        // fetched so far (ensureWhiteboardWindow above) - a scrub into a
         // not-yet-loaded span shows the last-known state until its window lands,
         // same buffering-lock UX as a not-yet-buffered video segment.
         const sessionWbEvents = allWhiteboardEvents;
         const timeDiff = lastTimeRef.current === null ? Infinity : currentTime - lastTimeRef.current;
         // The very first whiteboard window landing (ensureWhiteboardWindow's
         // fetch completing) needs to force a full rebuild even if currentTime
-        // hasn't moved since — otherwise, if that fetch resolves while still
+        // hasn't moved since - otherwise, if that fetch resolves while still
         // at t=0 (the common case, right after initial page load), the
         // "only apply what's new since last time" incremental-merge path
         // below never gets a chance to seed the map from the real keyframe
@@ -1525,12 +1502,12 @@ export default function AdminRecordingPlayer() {
         // pool empty) already advanced lastTimeRef past t=0 while applying
         // nothing. Confirmed live: without this, content drawn right at the
         // very start of a class stayed invisible until some LATER, unrelated
-        // seek happened to trigger a real scrub-rebuild — reading as strokes
+        // seek happened to trigger a real scrub-rebuild - reading as strokes
         // "popping in" fully-formed well after they were actually drawn,
         // instead of showing up progressively from the start.
         //
         // Scoped to "never successfully seeded yet" rather than "any time new
-        // data arrives" on purpose — the latter would also fire every time
+        // data arrives" on purpose - the latter would also fire every time
         // Phase 1's windowing prefetches the NEXT window during otherwise-
         // smooth continuous playback, forcing an excalidrawAPI.resetScene()
         // (visible flicker) for no reason once the scene is already correct.
@@ -1594,7 +1571,7 @@ export default function AdminRecordingPlayer() {
         if (filesToHydrate.length > 0) void hydrateAndAddFiles(filesToHydrate);
 
         // TeacherClassroom.tsx captures the live scrollX/scrollY/zoom with every
-        // sync/diff — without restoring it here, elements render at wherever
+        // sync/diff - without restoring it here, elements render at wherever
         // Excalidraw's default camera sits (0,0 zoom 1), so drawn content can
         // silently land off-screen until the viewer manually zooms out to find it.
         const appState = latestViewport
@@ -1630,7 +1607,7 @@ export default function AdminRecordingPlayer() {
         // a standard DOM Element, but if it's called on something else (or a
         // polyfill/extension returns non-undefined), React tries to invoke
         // that return value as a cleanup function and crashes with
-        // "TypeError: i is not a function" — see host's identical page for the
+        // "TypeError: i is not a function" - see host's identical page for the
         // production crash report this guards against.
         chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [currentTime]);
@@ -1645,17 +1622,17 @@ export default function AdminRecordingPlayer() {
             const mediaDurationSecs = e.currentTarget.duration;
             const mediaDurationMs = mediaDurationSecs * 1000;
             // Client-side (MediaRecorder-origin) webm files report duration as
-            // Infinity on initial load — the format doesn't write a duration
+            // Infinity on initial load - the format doesn't write a duration
             // into the container header the way LiveKit egress's ffmpeg-produced
             // files do; the browser only resolves the real duration once the
             // file is seeked. Previously this just bailed here, which meant
             // trackDurations NEVER got populated for client-mode segments via
-            // any path — not the hidden metadata-only preloader (nothing ever
+            // any path - not the hidden metadata-only preloader (nothing ever
             // forces it to seek), not the active/synced element either (by
             // the time natural playback would resolve it, pickActive had
             // already kept the segment "active" past its real end and gone
             // into the stuck seek-past-end/waiting retry loop this was
-            // supposed to prevent — confirmed live, worst on a track's LAST
+            // supposed to prevent - confirmed live, worst on a track's LAST
             // segment). Force it: seeking to a huge offset makes Chrome
             // clamp and resolve the container's real duration immediately,
             // which fires 'durationchange' again with a finite value. Done
@@ -1663,7 +1640,7 @@ export default function AdminRecordingPlayer() {
             // side effect) so the real duration is known BEFORE a segment
             // can ever become active.
             if (!Number.isFinite(mediaDurationMs)) {
-                // Never force-seek a VISIBLE element to resolve duration — that
+                // Never force-seek a VISIBLE element to resolve duration - that
                 // shows a real black frame while the huge seek's byte-range
                 // request round-trips, and CloudFront's origin-fetch latency
                 // (vs. direct S3's near-instant response) turned what used to
@@ -1681,7 +1658,7 @@ export default function AdminRecordingPlayer() {
                         if (Number.isFinite(el.duration)) {
                             handleLoadedMetadata({ currentTarget: el } as any, trackUrl, trackStartAt, true);
                         }
-                        // Harmless here — this element is hidden, never seen.
+                        // Harmless here - this element is hidden, never seen.
                         el.currentTime = 0;
                     };
                     el.addEventListener("durationchange", onResolved);
@@ -1716,7 +1693,7 @@ export default function AdminRecordingPlayer() {
         pinnedVideoStartedAtRef.current = pinnedEntry?.track?.startedAt ?? null;
     }, [pinnedEntry]);
 
-    // See host's identical comment — screenshare-mode classes never had a
+    // See host's identical comment - screenshare-mode classes never had a
     // live-synced whiteboard, so default to the teacher's recorded screen
     // instead of a blank Excalidraw canvas.
     const isScreenshareWhiteboard = classInfo?.whiteboardMode === "screenshare";
@@ -1828,7 +1805,7 @@ export default function AdminRecordingPlayer() {
             >
                 <Excalidraw
                     excalidrawAPI={(api) => setExcalidrawAPI(api)}
-                    // Uncontrolled on purpose — see TeacherClassroom.tsx's
+                    // Uncontrolled on purpose - see TeacherClassroom.tsx's
                     // identical comment. A controlled `theme` prop stomped the
                     // viewer's own light/dark pick back on every re-render.
                     initialData={{ appState: { theme: colorScheme as any, gridModeEnabled: true } }}
@@ -1896,7 +1873,7 @@ export default function AdminRecordingPlayer() {
                 }
             `}</style>
             <div className="flex flex-col landscape:flex-row lg:flex-row h-screen bg-slate-50 dark:bg-[#0B1121] pt-16 max-lg:landscape:pt-0 max-lg:portrait:overflow-y-auto landscape:overflow-hidden lg:overflow-hidden text-slate-900 dark:text-slate-100">
-                {/* Hidden pre-loader for duration gathering — ONLY for segments
+                {/* Hidden pre-loader for duration gathering - ONLY for segments
                     near the current playhead (or coming up soon), not every
                     segment of every participant for the whole class. A class
                     with many participants/segment-restarts (one crash class
@@ -2008,12 +1985,12 @@ export default function AdminRecordingPlayer() {
                                     <h2 className="font-bold text-sm md:text-base truncate">
                                         {classInfo?.title || "Recording"}
                                     </h2>
-                                    <Badge size="xs" variant="light" color="blue">
+                                    <span className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 text-white" style={{ backgroundColor: "#228be6" }}>
                                         Timestamped Tracks
-                                    </Badge>
-                                    <Badge size="xs" variant="light" color="ocean">
+                                    </span>
+                                    <span className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5" style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}>
                                         Admin · Oversight
-                                    </Badge>
+                                    </span>
                                 </div>
                                 {classInfo && (
                                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -2029,7 +2006,7 @@ export default function AdminRecordingPlayer() {
                                             <>
                                                 {" · "}
                                                 {new Date(classInfo.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                {" – "}
+                                                {" - "}
                                                 {new Date(classInfo.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                                             </>
                                         )}
@@ -2039,10 +2016,9 @@ export default function AdminRecordingPlayer() {
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                                 <Button
-                                    variant="light"
+                                    variant="outline"
                                     size="xs"
-                                    color="ocean"
-                                    leftSection={<IconShare size={13} />}
+                                    leftSection={<Share1 size={13} />}
                                     onClick={() => {
                                         if (typeof window !== "undefined") {
                                             navigator.clipboard.writeText(window.location.href);
@@ -2123,27 +2099,34 @@ export default function AdminRecordingPlayer() {
                                 </span>
 
                                 <div className="relative flex-grow">
-                                    <Tooltip.Floating label={formatTime(hoverTime ?? 0)} disabled={isBuffering}>
-                                        <input
-                                            type="range"
-                                            min={0}
-                                            max={totalDuration}
-                                            step={0.1}
-                                            value={currentTime}
-                                            disabled={isBuffering}
-                                            onChange={(e) => {
-                                                const val = parseFloat(e.target.value);
-                                                setCurrentTime(val);
-                                            }}
-                                            onMouseMove={(e) => {
-                                                const rect = e.currentTarget.getBoundingClientRect();
-                                                const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                                                setHoverTime(frac * totalDuration);
-                                            }}
-                                            onMouseLeave={() => setHoverTime(null)}
-                                            className="w-full accent-sky-500 h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer disabled:cursor-wait disabled:opacity-60 outline-none focus:outline-none focus-visible:outline-none [&::-webkit-slider-thumb]:shadow-none [&::-moz-range-thumb]:shadow-none"
-                                        />
-                                    </Tooltip.Floating>
+                                    {hoverTime !== null && !isBuffering && (
+                                        <span
+                                            className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white z-50"
+                                            style={{ left: `${hoverFrac * 100}%` }}
+                                        >
+                                            {formatTime(hoverTime)}
+                                        </span>
+                                    )}
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={totalDuration}
+                                        step={0.1}
+                                        value={currentTime}
+                                        disabled={isBuffering}
+                                        onChange={(e) => {
+                                            const val = parseFloat(e.target.value);
+                                            setCurrentTime(val);
+                                        }}
+                                        onMouseMove={(e) => {
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                                            setHoverFrac(frac);
+                                            setHoverTime(frac * totalDuration);
+                                        }}
+                                        onMouseLeave={() => setHoverTime(null)}
+                                        className="w-full accent-sky-500 h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer disabled:cursor-wait disabled:opacity-60 outline-none focus:outline-none focus-visible:outline-none [&::-webkit-slider-thumb]:shadow-none [&::-moz-range-thumb]:shadow-none"
+                                    />
                                 </div>
 
                                 <div className="flex items-center bg-slate-200/60 dark:bg-slate-800 p-0.5 rounded-xl flex-shrink-0">
@@ -2188,7 +2171,7 @@ export default function AdminRecordingPlayer() {
                                 onClick={() => setActiveTab("details")}
                                 className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "details" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
                             >
-                                <IconClipboardList size={15} /> <span className="max-lg:landscape:hidden">Details</span>
+                                <FileTextMultiple size={15} /> <span className="max-lg:landscape:hidden">Details</span>
                             </button>
                             <button
                                 onClick={() => setActiveTab("people")}
@@ -2207,12 +2190,12 @@ export default function AdminRecordingPlayer() {
                                     onClick={() => setActiveTab("polls")}
                                     className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "polls" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
                                 >
-                                    <IconChartBar size={15} /> <span className="max-lg:landscape:hidden">Polls</span>
+                                    <BarChart2 size={15} /> <span className="max-lg:landscape:hidden">Polls</span>
                                 </button>
                             )}
                             <button
                                 onClick={() => setIsMaximized(true)}
-                                title="Minimize panel — more room for the player"
+                                title="Minimize panel - more room for the player"
                                 className="hidden landscape:flex lg:flex items-center justify-center h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-colors shrink-0 ml-auto mt-1 mr-1"
                             >
                                 <IconLayoutSidebarRightCollapse size={16} />
@@ -2225,7 +2208,7 @@ export default function AdminRecordingPlayer() {
                             {visiblePoll ? (
                                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3">
                                     <div className="flex items-center gap-2">
-                                        <IconTrophy size={18} className="text-amber-500" />
+                                        <CertificateBadge1 size={18} className="text-amber-500" />
                                         <p className="text-sm font-bold text-slate-900 dark:text-white">
                                             {visiblePoll.questionText}
                                         </p>
@@ -2269,7 +2252,7 @@ export default function AdminRecordingPlayer() {
                         </div>
 
                         {/* Admin-only addition: Session Details / Attendance panel. Real
-                            data only — teacher/date/duration come straight from classInfo,
+                            data only - teacher/date/duration come straight from classInfo,
                             attendance durations are derived from presenceIntervals above
                             (actual join/leave events), nothing here is fabricated. */}
                         <div
@@ -2282,7 +2265,7 @@ export default function AdminRecordingPlayer() {
                                 <dl className="flex flex-col gap-2.5 text-xs">
                                     <div className="flex items-center justify-between gap-3">
                                         <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <IconUser size={13} /> Teacher
+                                            <User2 size={13} /> Teacher
                                         </dt>
                                         <dd className="font-semibold text-right truncate">
                                             {classInfo?.teacherName || "-"}
@@ -2301,7 +2284,7 @@ export default function AdminRecordingPlayer() {
                                     </div>
                                     <div className="flex items-center justify-between gap-3">
                                         <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <IconCalendarEvent size={13} /> Date
+                                            <CalendarTime size={13} /> Date
                                         </dt>
                                         <dd className="font-semibold text-right">
                                             {classInfo?.scheduledFor
@@ -2315,7 +2298,7 @@ export default function AdminRecordingPlayer() {
                                     </div>
                                     <div className="flex items-center justify-between gap-3">
                                         <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <IconClock size={13} /> Duration
+                                            <ClockThree size={13} /> Duration
                                         </dt>
                                         <dd className="font-semibold text-right">
                                             {formatTime(totalDuration)}
@@ -2331,9 +2314,8 @@ export default function AdminRecordingPlayer() {
                                     </h3>
                                     <Button
                                         size="xs"
-                                        variant="light"
-                                        color="ocean"
-                                        leftSection={<IconFileExport size={13} />}
+                                        variant="outline"
+                                        leftSection={<Download1 size={13} />}
                                         onClick={exportAttendanceCsv}
                                         disabled={attendanceRows.length === 0}
                                     >
@@ -2343,14 +2325,14 @@ export default function AdminRecordingPlayer() {
                                 <div className="flex flex-col gap-2.5">
                                     {/* Checking this tab while a class is still live (before enough
                                         recording/presence data has accumulated) could show a real
-                                        participant's duration as 00:00 — technically true at that
+                                        participant's duration as 00:00 - technically true at that
                                         instant, but reads as "they're absent" when they're actually
                                         mid-class. Below ~60s of real session length there's not
                                         enough signal for a meaningful reading yet, so show a
                                         calculating state instead of numbers that look alarmingly wrong. */}
                                     {totalDuration > 0 && totalDuration < 60 ? (
                                         <p className="text-xs text-slate-400 text-center py-4">
-                                            Calculating attendance — check back in a moment.
+                                            Calculating attendance - check back in a moment.
                                         </p>
                                     ) : (
                                         <>
@@ -2389,9 +2371,9 @@ export default function AdminRecordingPlayer() {
                             <div className="flex flex-col gap-2">
                                 <Button
                                     fullWidth
-                                    variant="light"
+                                    variant="outline"
                                     color="red"
-                                    leftSection={<IconTrash size={14} />}
+                                    leftSection={<Trash1 size={14} />}
                                     onClick={() => setDeleteModalOpen(true)}
                                 >
                                     Delete Recording
@@ -2417,7 +2399,6 @@ export default function AdminRecordingPlayer() {
                                 {visibleEntries.map((entry, idx) => {
                                     const isTeacher = entry.role === "TEACHER";
                                     const isAdmin = entry.role === "ADMIN";
-                                    const isParentObserver = entry.role === "PARENT";
                                     // Prettify name: 'surya-student' -> 'Surya'
                                     const rawName = entry.name.split("-")[0];
                                     const prettyName =
@@ -2436,7 +2417,7 @@ export default function AdminRecordingPlayer() {
                                     const isPinned =
                                         pinnedIdentity ===
                                         `${entry.id}-${entry.type}`;
-                                    // isRecordingLost keys are per identity+trackType — a
+                                    // isRecordingLost keys are per identity+trackType - a
                                     // SCREEN entry's video is a "screen" track, not
                                     // "camera" (using "camera" unconditionally here used to
                                     // mean a lost screen-share segment never showed the
@@ -2447,13 +2428,13 @@ export default function AdminRecordingPlayer() {
                                     const audioTrackKind =
                                         entry.type === "SCREEN" ? "screen_audio" : "microphone";
 
-                                    // Admin/parent observers never had a track to begin
-                                    // with (they never publish live) — same compact row
+                                    // Admin observers never had a track to begin with
+                                    // (they never publish live) - same compact row
                                     // treatment as the live classroom's People tab
                                     // instead of a full empty video-sized placeholder.
-                                    if ((isAdmin || isParentObserver) && !entry.track) {
-                                        // Admin/parent observers never publish a camera, but they CAN have a
-                                        // real recorded mic track (e.g. an admin sitting in and talking) —
+                                    if (isAdmin && !entry.track) {
+                                        // Admin observers never publish a camera, but they CAN have a
+                                        // real recorded mic track (e.g. an admin sitting in and talking) -
                                         // the compact row used to drop entry.audioTrack on the floor
                                         // entirely, so even a correctly-matched recording never actually
                                         // played. Keep the thin row visually, just wire the audio in.
@@ -2469,10 +2450,8 @@ export default function AdminRecordingPlayer() {
                                                     <span className="flex-1 min-w-0 truncate text-slate-800 dark:text-white text-xs font-medium">
                                                         {entry.name} <span className="font-mono text-slate-400 dark:text-slate-500 text-[10px]">[{shortId(entry.id)}]</span>
                                                     </span>
-                                                    <span
-                                                        className={`shrink-0 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ${isAdmin ? "bg-violet-600" : "bg-teal-600"}`}
-                                                    >
-                                                        {isAdmin ? "Admin" : "Parent"}
+                                                    <span className="shrink-0 text-white text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-600">
+                                                        Admin
                                                     </span>
                                                 </div>
                                                 {entry.audioTrack ? (
@@ -2509,14 +2488,14 @@ export default function AdminRecordingPlayer() {
                                     // Rendering a second full player here for them
                                     // double-fetches the same multi-hundred-MB file
                                     // AND races the shared `loadingKeys[src]` state
-                                    // between the two independent elements — confirmed
+                                    // between the two independent elements - confirmed
                                     // via screenshot: the main-pane copy renders a
                                     // real frame and plays fine while this compact
                                     // copy's own onWaiting/onSeeking can leave the
                                     // shared key stuck true forever, showing a
                                     // permanent "Buffering…" lock even though
                                     // playback already works. Show a lightweight
-                                    // static placeholder instead — no second fetch,
+                                    // static placeholder instead - no second fetch,
                                     // no shared-key race.
                                     if (isPinned) {
                                         return (
@@ -2556,7 +2535,7 @@ export default function AdminRecordingPlayer() {
                                             className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700/50"
                                         >
                                             {entry.track ? (
-                                                // Real live decode per tile (per user request — the earlier
+                                                // Real live decode per tile (per user request - the earlier
                                                 // static-thumbnail optimization avoided N simultaneous decodes,
                                                 // but reads as a broken black video since there's no visual cue
                                                 // it's intentional). Same VideoWithLoader/participantVideoRefs
@@ -2792,15 +2771,15 @@ export default function AdminRecordingPlayer() {
                                                     );
                                                 }
                                                 let text: string = parsed.event;
-                                                let styleClass = "bg-slate-100 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-slate-800/50";
-                                                let dotClass = "bg-slate-400";
-                                                if (parsed.event === "CONNECTION_QUALITY_POOR") { text = "poor connection"; styleClass = "bg-yellow-50 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-900/50"; dotClass = "bg-yellow-500"; }
-                                                else if (parsed.event === "CONNECTION_QUALITY_RECOVERED") { text = "connection recovered"; styleClass = "bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900/50"; dotClass = "bg-sky-500"; }
+                                                let styleClass = "bg-slate-600 text-white";
+                                                let dotClass = "bg-white/70";
+                                                if (parsed.event === "CONNECTION_QUALITY_POOR") { text = "poor connection"; styleClass = "bg-amber-600 text-white"; dotClass = "bg-white/70"; }
+                                                else if (parsed.event === "CONNECTION_QUALITY_RECOVERED") { text = "connection recovered"; styleClass = "bg-[#11224E] text-white"; dotClass = "bg-white/70"; }
                                                 else if (parsed.event === "TRACK_MUTED") { text = "muted track"; }
                                                 else if (parsed.event === "TRACK_UNMUTED") { text = "unmuted track"; }
-                                                else if (parsed.event === "ROOM_RECONNECTING") { text = "reconnecting..."; styleClass = "bg-yellow-50 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-900/50"; dotClass = "bg-yellow-500"; }
-                                                else if (parsed.event === "ROOM_RECONNECTED") { text = "reconnected"; styleClass = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30"; dotClass = "bg-emerald-500"; }
-                                                else if (parsed.event === "ROOM_DISCONNECTED") { text = "disconnected"; styleClass = "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50"; dotClass = "bg-red-500"; }
+                                                else if (parsed.event === "ROOM_RECONNECTING") { text = "reconnecting..."; styleClass = "bg-amber-600 text-white"; dotClass = "bg-white/70"; }
+                                                else if (parsed.event === "ROOM_RECONNECTED") { text = "reconnected"; styleClass = "bg-emerald-600 text-white"; dotClass = "bg-white/70"; }
+                                                else if (parsed.event === "ROOM_DISCONNECTED") { text = "disconnected"; styleClass = "bg-red-600 text-white"; dotClass = "bg-white/70"; }
                                                 return (
                                                     <div
                                                         key={msg.id}
@@ -2830,7 +2809,7 @@ export default function AdminRecordingPlayer() {
                                                             rel="noopener noreferrer"
                                                             className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-sky-600 text-white rounded-tr-none"}`}
                                                         >
-                                                            <IconPaperclip size={14} className="shrink-0" />
+                                                            <Paperclip2 size={14} className="shrink-0" />
                                                             <span className="truncate max-w-[160px] font-semibold">
                                                                 {parsed.fileName}
                                                             </span>

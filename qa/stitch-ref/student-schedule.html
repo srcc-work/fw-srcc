@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC Student - Class Schedule</title>
+<!-- Google Fonts: Public Sans / Roboto & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&amp;family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#11224E',
+              orange: '#F87B1B',
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "Roboto", "sans-serif"],
+            display: ["Public Sans", "Roboto", "sans-serif"],
+            body: ["Public Sans", "Roboto", "sans-serif"],
+            label: ["Public Sans", "Roboto", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill {
+      font-variation-settings: 'FILL' 1;
+    }
+    /* Flat SaaS rigor overrides */
+    body {
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      background-color: #F8FAFC;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased font-body flex flex-col">
+<!-- ================= TOP PRIMARY NAVIGATION (JSON Aligned Anchor) ================= -->
+<header class="sticky top-0 z-50 w-full px-6 flex items-center justify-between h-16 bg-neutral-900 border-b border-neutral-800 shadow-md">
+<!-- Brand & Product Title (No colored box container, clean text marks) -->
+<div class="flex items-center space-x-6">
+<div class="flex items-center space-x-2.5">
+<span class="font-headline text-lg font-bold tracking-tight text-white uppercase">SRCC Academic Suite</span>
+<span class="text-xs px-2 py-0.5 rounded font-mono font-medium bg-neutral-800 text-orange-400 border border-neutral-700">JEE ADV 2026</span>
+</div>
+<!-- Main Navigation Links: Exact match to JSON, Classroom is active -->
+<nav class="hidden md:flex items-center space-x-1 pl-4">
+<a class="text-neutral-400 hover:text-white font-medium transition-colors font-display text-sm tracking-tight px-3 py-1.5 rounded hover:bg-neutral-800" href="#">Dashboard</a>
+<a class="text-white font-bold border-b-2 border-orange-500 pb-1 font-display text-sm tracking-tight px-3 py-1.5" href="#">Classroom</a>
+<a class="text-neutral-400 hover:text-white font-medium transition-colors font-display text-sm tracking-tight px-3 py-1.5 rounded hover:bg-neutral-800" href="#">Learning Hub</a>
+<a class="text-neutral-400 hover:text-white font-medium transition-colors font-display text-sm tracking-tight px-3 py-1.5 rounded hover:bg-neutral-800" href="#">Chat</a>
+<a class="text-neutral-400 hover:text-white font-medium transition-colors font-display text-sm tracking-tight px-3 py-1.5 rounded hover:bg-neutral-800" href="#">Fees</a>
+<a class="text-neutral-400 hover:text-white font-medium transition-colors font-display text-sm tracking-tight px-3 py-1.5 rounded hover:bg-neutral-800" href="#">Community</a>
+</nav>
+</div>
+<!-- Header Trailing Action cluster: Quick search, Ask Doubt, Notif, Profile -->
+<div class="flex items-center space-x-3">
+<!-- Search Micro Input -->
+<div class="relative hidden lg:block w-48">
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-[17px]" data-icon="search">search</span>
+</span>
+<input class="w-full pl-8 pr-2.5 py-1 text-xs bg-neutral-800 border border-neutral-700 text-neutral-200 placeholder-neutral-500 rounded focus:outline-none focus:border-orange-500" placeholder="Search sessions..." type="text"/>
+</div>
+<!-- JSON Primary Action: Ask Doubt (3) -->
+<button class="bg-[#F87B1B] hover:bg-orange-600 text-white text-xs font-semibold px-3 py-1.5 rounded flex items-center space-x-1.5 transition duration-150 ease-in-out active:scale-95 shadow-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="help">help</span>
+<span>Ask Doubt (3)</span>
+</button>
+<!-- Trailing Icon Actions from JSON -->
+<button class="text-neutral-400 hover:text-white hover:bg-neutral-800 p-1.5 rounded transition relative" title="Notifications">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-orange-500 rounded-full"></span>
+</button>
+<button class="text-neutral-400 hover:text-white hover:bg-neutral-800 p-1.5 rounded transition" title="Help Center">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_center">help_center</span>
+</button>
+<!-- Student Profile Pill (Rohan Sharma, STU-2024-0891) -->
+<div class="flex items-center pl-2 border-l border-neutral-800 space-x-2">
+<div class="w-7 h-7 rounded bg-[#11224E] border border-neutral-700 flex items-center justify-center text-xs font-bold text-white uppercase">
+          RS
+        </div>
+<div class="hidden xl:flex flex-col text-left">
+<span class="text-xs font-semibold text-white leading-tight">Rohan Sharma</span>
+<span class="text-[10px] text-neutral-400 leading-tight">STU-0891 • Achiever XI-A</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= SUB-NAVIGATION STRIP (JSON Blueprint) ================= -->
+<nav class="sticky top-16 z-40 w-full px-6 flex items-center justify-between h-12 overflow-x-auto bg-white border-b border-neutral-200 shadow-sm">
+<div class="flex items-center space-x-4 h-full font-body text-sm font-medium">
+<!-- "Timetable / Schedule" is active with orange underline -->
+<a class="text-neutral-900 border-b-2 border-orange-500 font-bold py-3 px-1 flex items-center space-x-1.5" href="#">
+<span class="material-symbols-outlined text-[18px] text-[#F87B1B]" data-icon="calendar_today">calendar_today</span>
+<span>Timetable</span>
+</a>
+<a class="text-neutral-500 hover:text-neutral-900 py-3 px-1 transition-colors" href="#">Calendar View</a>
+<a class="text-neutral-500 hover:text-neutral-900 py-3 px-1 transition-colors flex items-center space-x-1" href="#">
+<span>Exam Deadlines</span>
+<span class="text-[10px] bg-slate-100 text-slate-700 font-semibold px-1.5 py-0.2 rounded border border-slate-300">2 Due</span>
+</a>
+<a class="text-neutral-500 hover:text-neutral-900 py-3 px-1 transition-colors" href="#">Academic Calendar</a>
+<a class="text-neutral-500 hover:text-neutral-900 py-3 px-1 transition-colors" href="#">Faculty Office Hours</a>
+</div>
+<!-- Trailing icon views defined in JSON -->
+<div class="hidden sm:flex items-center space-x-2 text-neutral-500">
+<button class="p-1 rounded hover:text-neutral-900 hover:bg-neutral-100 transition" title="Week View">
+<span class="material-symbols-outlined text-[20px]" data-icon="view_week">view_week</span>
+</button>
+<button class="p-1 rounded hover:text-neutral-900 hover:bg-neutral-100 transition" title="Month View">
+<span class="material-symbols-outlined text-[20px]" data-icon="calendar_month">calendar_month</span>
+</button>
+</div>
+</nav>
+<!-- ================= MAIN CONTENT CANVAS ================= -->
+<main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+<!-- PAGE HEADER BAR -->
+<section class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+<div>
+<div class="flex items-center space-x-2.5">
+<h1 class="font-headline text-2xl sm:text-3xl font-extrabold tracking-tight text-[#11224E]">Class Schedule</h1>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600 animate-ping"></span>
+            1 Live Now
+          </span>
+</div>
+<p class="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+          Achiever XI-A (Rankers JEE Advanced 2026) • Term 2 Academic Pacing • 3 Scheduled Today
+        </p>
+</div>
+<!-- Controls: Segmented View Switcher & Filters -->
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- Segmented Control -->
+<div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
+<button class="px-3 py-1.5 rounded-md bg-[#11224E] text-white shadow-sm flex items-center space-x-1">
+<span class="material-symbols-outlined text-[15px]" data-icon="view_agenda">view_agenda</span>
+<span>List</span>
+</button>
+<button class="px-3 py-1.5 rounded-md text-slate-700 hover:text-slate-900 transition flex items-center space-x-1">
+<span class="material-symbols-outlined text-[15px]" data-icon="calendar_month">calendar_month</span>
+<span>Calendar</span>
+</button>
+<button class="px-3 py-1.5 rounded-md text-slate-700 hover:text-slate-900 transition">
+            Today
+          </button>
+</div>
+<!-- Filter Dropdown -->
+<div class="relative">
+<select class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:ring-1 focus:ring-[#11224E] focus:border-[#11224E] pr-7 cursor-pointer appearance-none">
+<option>Filter: All Classes</option>
+<option>Filter: Upcoming</option>
+<option>Filter: Completed</option>
+<option>Filter: High Priority Adv</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2.5 text-slate-400 text-[16px] pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Export Action -->
+<button class="inline-flex items-center space-x-1.5 text-xs font-semibold px-3 py-2 bg-white text-[#11224E] border border-slate-200 hover:bg-slate-50 rounded-lg transition shadow-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="download">download</span>
+<span>Export iCal / PDF</span>
+</button>
+</div>
+</section>
+<!-- 2-COLUMN RIGID GRID -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT COLUMN: Timeline & Agenda + Past Class Archive (9 Cols) -->
+<section class="lg:col-span-8 space-y-6">
+<!-- TIMELINE CONTAINER -->
+<div class="space-y-6">
+<!-- DATE GROUP 1: TODAY (Thursday, 24 Oct 2024) -->
+<div class="relative pl-6 border-l-2 border-orange-500">
+<!-- Timeline Indicator dot -->
+<div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-[#F87B1B] border-2 border-white flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+</div>
+<!-- Header of Date Group -->
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center space-x-2">
+<span class="text-xs font-bold uppercase tracking-wider text-orange-600 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">Today</span>
+<h2 class="text-sm font-bold text-[#11224E]">Thursday, 24 Oct 2024</h2>
+<span class="text-xs text-slate-600">(3 Scheduled Lectures)</span>
+</div>
+<span class="text-xs font-semibold text-slate-600">Indian Standard Time (IST)</span>
+</div>
+<div class="space-y-4">
+<!-- CLASS 1 (LIVE NOW): Rotational Dynamics -->
+<article class="bg-white border-2 border-orange-500 rounded-xl p-5 shadow-sm transition hover:shadow relative">
+<!-- Top strip: Badge + Category -->
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100">
+<div class="flex items-start space-x-3.5">
+<!-- Date badge tile (Solid orange as specified) -->
+<div class="w-12 h-14 rounded-lg bg-[#F87B1B] text-white flex flex-col items-center justify-center flex-shrink-0 leading-tight">
+<span class="text-[10px] font-bold tracking-wider uppercase">OCT</span>
+<span class="text-lg font-extrabold leading-none">24</span>
+</div>
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#F87B1B] text-white">
+<span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-ping"></span>
+                          LIVE NOW
+                        </span>
+<span class="text-xs font-bold text-[#11224E] uppercase tracking-wide">Physics JEE Advanced</span>
+<span class="text-xs text-slate-600">• Paper 1 Critical Module</span>
+</div>
+<h3 class="text-base font-bold text-[#11224E] leading-snug">
+                        Rotational Dynamics: Moment of Inertia Tensor &amp; Parallel Axis Theorem
+                      </h3>
+</div>
+</div>
+<!-- Live Join CTA (Primary Action) -->
+<div class="flex-shrink-0">
+<button class="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-[#F87B1B] hover:bg-orange-600 text-white font-bold text-xs px-4 py-2 rounded-lg transition shadow-sm active:scale-95">
+<span class="material-symbols-outlined text-[16px] fill" data-icon="videocam">videocam</span>
+<span>Join Live Session</span>
+</button>
+</div>
+</div>
+<!-- Meta Row with Solid Navy Icon Badges -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 py-3 border-b border-slate-100 text-xs">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">08:30 AM – 10:00 AM</span>
+<span class="text-slate-600 block text-[11px]">(48m remaining)</span>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="school">school</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">Hall B-101 (Tiered)</span>
+<span class="text-slate-600 block text-[11px]">&amp; 4K HD Multi-Cam Stream</span>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="person">person</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">Dr. A. Kapoor</span>
+<span class="text-slate-600 block text-[11px]">Senior Physics Chair</span>
+</div>
+</div>
+</div>
+<!-- Session Agenda Panel -->
+<div class="mt-3 bg-slate-50 rounded-lg p-3 border border-slate-200">
+<div class="text-[11px] font-bold text-[#11224E] uppercase tracking-wider mb-1 flex items-center space-x-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="assignment">assignment</span>
+<span>Session Syllabus &amp; Coverage Agenda</span>
+</div>
+<p class="text-xs text-slate-700 leading-relaxed font-normal">
+                    Detailed derivation of moment of inertia of hollow cone and composite cylinder-cone about apical axis. Proof of parallel axis theorem with 3 Irodov high-yield problem formulations.
+                  </p>
+</div>
+<!-- Footer Attachment Actions -->
+<div class="mt-3 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="flex items-center space-x-2">
+<button class="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 transition">
+<span class="material-symbols-outlined text-[15px]" data-icon="description">description</span>
+<span>Lecture Notes (PDF)</span>
+</button>
+<button class="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 transition">
+<span class="material-symbols-outlined text-[15px]" data-icon="checklist">checklist</span>
+<span>DPP #07 Sheet (15 Qs)</span>
+</button>
+</div>
+<span class="text-[11px] font-mono text-slate-600 flex items-center">
+<span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
+                    Attendance: Biometric Verified (08:28 AM)
+                  </span>
+</div>
+</article>
+<!-- CLASS 2 (UPCOMING - LATER TODAY): Integral Calculus -->
+<article class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition hover:border-slate-300">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100">
+<div class="flex items-start space-x-3.5">
+<!-- Date badge tile (Solid navy) -->
+<div class="w-12 h-14 rounded-lg bg-[#11224E] text-white flex flex-col items-center justify-center flex-shrink-0 leading-tight">
+<span class="text-[10px] font-bold tracking-wider uppercase">OCT</span>
+<span class="text-lg font-extrabold leading-none">24</span>
+</div>
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                          UPCOMING IN 2h 15m
+                        </span>
+<span class="text-xs font-bold text-[#11224E] uppercase tracking-wide">Mathematics JEE Advanced</span>
+</div>
+<h3 class="text-base font-bold text-[#11224E] leading-snug">
+                        Integral Calculus: Definite Integrals &amp; Piecewise Discontinuities
+                      </h3>
+</div>
+</div>
+<div class="flex-shrink-0">
+<button class="inline-flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-[#11224E] rounded-lg border border-slate-200 transition">
+<span class="material-symbols-outlined text-[16px]" data-icon="notifications_active">notifications_active</span>
+<span>Set Alert</span>
+</button>
+</div>
+</div>
+<!-- Meta Row -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 py-3 border-b border-slate-100 text-xs">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">11:30 AM – 01:00 PM</span>
+<span class="text-slate-600 block text-[11px]">90 Minutes Total</span>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="apartment">apartment</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">Room 204 Main Academic Hub</span>
+<span class="text-slate-600 block text-[11px]">Seat Allocation: Row D-12</span>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]" data-icon="person">person</span>
+</div>
+<div>
+<span class="font-bold text-[#11224E]">Dr. S. Rao</span>
+<span class="text-slate-600 block text-[11px]">HOD Mathematics</span>
+</div>
+</div>
+</div>
+<!-- Agenda Summary -->
+<div class="mt-3 bg-slate-50 rounded-lg p-3 border border-slate-200">
+<p class="text-xs text-slate-700 leading-relaxed">
+                    Fundamental theorem of calculus Part II, Dirichlet discontinuity conditions, and advanced step-function substitution techniques.
+                  </p>
+</div>
+<div class="mt-3 flex items-center justify-between gap-2 text-xs">
+<div class="flex items-center space-x-2">
+<button class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+                      Prep Formula Notes
+                    </button>
+<button class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+                      Linked Assignment (HW #11)
+                    </button>
+</div>
+<span class="text-[11px] text-slate-600">Physical attendance mandatory</span>
+</div>
+</article>
+<!-- CLASS 3 (EVENING): Thermodynamics & Chemical Equilibrium -->
+<article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm transition hover:border-slate-300">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+<div class="flex items-start space-x-3">
+<div class="w-10 h-11 rounded bg-slate-100 text-[#11224E] border border-slate-200 flex flex-col items-center justify-center flex-shrink-0 text-center">
+<span class="text-[9px] font-bold">15:00</span>
+<span class="text-xs font-bold">PM</span>
+</div>
+<div>
+<span class="text-[11px] font-bold text-slate-600 uppercase">Chemistry JEE • Virtual Lab 2</span>
+<h4 class="text-sm font-bold text-[#11224E]">
+                        Thermodynamics &amp; Chemical Equilibrium Dynamics
+                      </h4>
+<p class="text-xs text-slate-600 mt-0.5">Faculty: Dr. V. Iyer • 03:00 PM – 04:30 PM</p>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<button class="px-2.5 py-1 text-xs font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 rounded">
+                      Pre-Read Handout
+                    </button>
+<button class="px-2.5 py-1 text-xs font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 rounded">
+                      View Lab Sim
+                    </button>
+</div>
+</div>
+</article>
+</div>
+</div>
+<!-- DATE GROUP 2: TOMORROW (Friday, 25 Oct 2024) -->
+<div class="relative pl-6 border-l-2 border-slate-300 pt-3">
+<div class="absolute -left-[9px] top-4 w-4 h-4 rounded-full bg-[#11224E] border-2 border-white"></div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center space-x-2">
+<span class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">Tomorrow</span>
+<h2 class="text-sm font-bold text-[#11224E]">Friday, 25 Oct 2024</h2>
+<span class="text-xs text-slate-600">(2 Scheduled Lectures)</span>
+</div>
+</div>
+<div class="space-y-3">
+<!-- Friday Lecture 1: Wave Optics -->
+<article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 transition">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-start space-x-3">
+<div class="w-10 h-10 rounded bg-slate-100 text-[#11224E] border border-slate-200 flex flex-col items-center justify-center flex-shrink-0 text-center">
+<span class="text-[9px] font-bold">08:30</span>
+<span class="text-[11px] font-bold">AM</span>
+</div>
+<div>
+<div class="flex items-center space-x-2 mb-0.5">
+<span class="text-[10px] font-bold uppercase px-1.5 py-0.2 bg-blue-50 text-[#11224E] rounded border border-blue-200">Physics Module</span>
+<span class="text-xs text-slate-600">Hall B-101 • Dr. A. Kapoor</span>
+</div>
+<h4 class="text-sm font-bold text-[#11224E]">
+                        Wave Optics: Polarisation, Brewster’s Law &amp; Thin Film Interference
+                      </h4>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<button class="px-2.5 py-1 text-xs font-semibold bg-white text-[#11224E] border border-slate-200 rounded hover:bg-slate-50">
+                      Download Prerequisites
+                    </button>
+</div>
+</div>
+</article>
+<!-- Friday Lecture 2: Complex Numbers -->
+<article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 transition">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-start space-x-3">
+<div class="w-10 h-10 rounded bg-slate-100 text-[#11224E] border border-slate-200 flex flex-col items-center justify-center flex-shrink-0 text-center">
+<span class="text-[9px] font-bold">11:30</span>
+<span class="text-[11px] font-bold">AM</span>
+</div>
+<div>
+<div class="flex items-center space-x-2 mb-0.5">
+<span class="text-[10px] font-bold uppercase px-1.5 py-0.2 bg-blue-50 text-[#11224E] rounded border border-blue-200">Math Module</span>
+<span class="text-xs text-slate-600">Room 204 • Dr. S. Rao</span>
+</div>
+<h4 class="text-sm font-bold text-[#11224E]">
+                        Complex Numbers &amp; Geometry: Conformal Mapping &amp; De Moivre Roots
+                      </h4>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<button class="px-2.5 py-1 text-xs font-semibold bg-white text-[#11224E] border border-slate-200 rounded hover:bg-slate-50">
+                      Course Syllabus
+                    </button>
+</div>
+</div>
+</article>
+</div>
+</div>
+</div>
+<!-- PAST CLASSES & ARCHIVE (Dense Table View) -->
+<div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+<!-- Archive Header with Search -->
+<div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+<div>
+<h3 class="font-bold text-sm text-[#11224E] flex items-center space-x-2">
+<span class="material-symbols-outlined text-[18px] text-[#11224E]" data-icon="history">history</span>
+<span>Past Classes &amp; Archive (Last 7 Days)</span>
+</h3>
+<p class="text-xs text-slate-600">Archived 4K stream recordings, instructor notes &amp; attendance audit</p>
+</div>
+<div class="flex items-center space-x-2">
+<input class="text-xs px-2.5 py-1 rounded border border-slate-200 w-44 focus:outline-none focus:border-[#11224E]" placeholder="Filter recorded sessions..." type="text"/>
+</div>
+</div>
+<!-- Strict Flat Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs border-collapse">
+<thead>
+<tr class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+<th class="py-2.5 px-4">Date / Slot</th>
+<th class="py-2.5 px-4">Subject &amp; Core Topic</th>
+<th class="py-2.5 px-4">Faculty</th>
+<th class="py-2.5 px-4">Audit Status</th>
+<th class="py-2.5 px-4 text-right">Class Deliverables</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-200">
+<!-- Row 1 -->
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+<span class="font-bold text-slate-900 block">Wed, 23 Oct</span>
+                    08:30 AM – 10:00 AM
+                  </td>
+<td class="py-3 px-4">
+<span class="font-bold text-[#11224E] block">Physics: Rotational Kinematics Part I</span>
+<span class="text-[11px] text-slate-600">Angular Acceleration Vectors, Pure Rolling Constraint</span>
+</td>
+<td class="py-3 px-4 text-slate-700 font-medium">Dr. A. Kapoor</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 border border-green-200">
+                      Attended 100%
+                    </span>
+</td>
+<td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+<button class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded border border-slate-200" title="Lecture PDF">PDF Notes</button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-slate-800 text-white font-semibold rounded" title="Play Video Recording">
+<span class="material-symbols-outlined text-[12px] inline mr-0.5" data-icon="play_circle">play_circle</span>Replay
+                    </button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+<span class="font-bold text-slate-900 block">Wed, 23 Oct</span>
+                    11:30 AM – 01:00 PM
+                  </td>
+<td class="py-3 px-4">
+<span class="font-bold text-[#11224E] block">Mathematics: Definite Integrals #03</span>
+<span class="text-[11px] text-slate-600">Leibniz Integral Rule under Derivative Signs</span>
+</td>
+<td class="py-3 px-4 text-slate-700 font-medium">Dr. S. Rao</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      Late (12m delay)
+                    </span>
+</td>
+<td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+<button class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded border border-slate-200">PDF Notes</button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-slate-800 text-white font-semibold rounded">
+<span class="material-symbols-outlined text-[12px] inline mr-0.5" data-icon="play_circle">play_circle</span>Replay
+                    </button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+<span class="font-bold text-slate-900 block">Tue, 22 Oct</span>
+                    03:00 PM – 04:30 PM
+                  </td>
+<td class="py-3 px-4">
+<span class="font-bold text-[#11224E] block">Chemistry: Organic Reaction Mechanisms</span>
+<span class="text-[11px] text-slate-600">Nucleophilic Addition to Aldehydes &amp; Ketones</span>
+</td>
+<td class="py-3 px-4 text-slate-700 font-medium">Dr. V. Iyer</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 border border-green-200">
+                      Present
+                    </span>
+</td>
+<td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+<button class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded border border-slate-200">DPP Solution</button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-slate-800 text-white font-semibold rounded">
+<span class="material-symbols-outlined text-[12px] inline mr-0.5" data-icon="play_circle">play_circle</span>Replay
+                    </button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+<span class="font-bold text-slate-900 block">Mon, 21 Oct</span>
+                    08:30 AM – 10:00 AM
+                  </td>
+<td class="py-3 px-4">
+<span class="font-bold text-[#11224E] block">Physics: Thermodynamics &amp; Carnot Cycle</span>
+<span class="text-[11px] text-slate-600">Entropy Calculus, Heat Engines &amp; Reversible P-V Loops</span>
+</td>
+<td class="py-3 px-4 text-slate-700 font-medium">Dr. A. Kapoor</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 border border-green-200">
+                      Attended 100%
+                    </span>
+</td>
+<td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+<button class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded border border-slate-200">PDF Notes</button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-slate-800 text-white font-semibold rounded">
+<span class="material-symbols-outlined text-[12px] inline mr-0.5" data-icon="play_circle">play_circle</span>Replay
+                    </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- RIGHT COLUMN: Secondary Context Sidebar - Dense & Rigorous (4 Cols) -->
+<aside class="lg:col-span-4 space-y-5">
+<!-- WIDGET 1: THIS WEEK AT A GLANCE (Mini Calendar Strip + Metrics) -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<h3 class="font-bold text-xs uppercase tracking-wider text-[#11224E]">This Week at a Glance</h3>
+<span class="text-[11px] font-semibold text-slate-600">Oct 21 – 27</span>
+</div>
+<!-- 7-Day Calendar Strip -->
+<div class="grid grid-cols-7 gap-1 text-center my-3">
+<!-- Mon -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-slate-600 block">M</span>
+<span class="text-xs font-bold text-slate-700">21</span>
+<span class="w-1.5 h-1.5 rounded-full bg-slate-400 mx-auto mt-1 block"></span>
+</div>
+<!-- Tue -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-slate-600 block">T</span>
+<span class="text-xs font-bold text-slate-700">22</span>
+<span class="w-1.5 h-1.5 rounded-full bg-slate-400 mx-auto mt-1 block"></span>
+</div>
+<!-- Wed -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-slate-600 block">W</span>
+<span class="text-xs font-bold text-slate-700">23</span>
+<span class="w-1.5 h-1.5 rounded-full bg-slate-400 mx-auto mt-1 block"></span>
+</div>
+<!-- Thu (Today - Highlighted in Solid Orange) -->
+<div class="p-1.5 rounded bg-[#F87B1B] text-white shadow-sm">
+<span class="text-[10px] font-bold block opacity-90">TH</span>
+<span class="text-xs font-extrabold">24</span>
+<span class="w-1.5 h-1.5 rounded-full bg-white mx-auto mt-1 block"></span>
+</div>
+<!-- Fri -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-slate-600 block">F</span>
+<span class="text-xs font-bold text-slate-700">25</span>
+<span class="w-1.5 h-1.5 rounded-full bg-slate-400 mx-auto mt-1 block"></span>
+</div>
+<!-- Sat -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-slate-600 block">S</span>
+<span class="text-xs font-bold text-slate-700">26</span>
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300 mx-auto mt-1 block"></span>
+</div>
+<!-- Sun (Mock Exam) -->
+<div class="p-1.5 rounded bg-slate-50 border border-slate-100">
+<span class="text-[10px] font-semibold text-red-500 block">SU</span>
+<span class="text-xs font-bold text-red-600">27</span>
+<span class="w-1.5 h-1.5 rounded-full bg-red-500 mx-auto mt-1 block" title="Sunday JEE Adv Mock Exam"></span>
+</div>
+</div>
+<!-- Weekly Metrics Stack (Asymmetric, informative) -->
+<div class="space-y-2 pt-2 border-t border-slate-100 text-xs">
+<div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200">
+<span class="text-slate-600 font-medium">Scheduled Pacing</span>
+<span class="font-bold text-[#11224E]">18 Total Hours</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200">
+<span class="text-slate-600 font-medium">Attendance Ratio</span>
+<span class="font-bold text-green-700">12 / 14 Attended (85.7%)</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200">
+<span class="text-slate-600 font-medium">Pending Replays</span>
+<span class="font-bold text-[#F87B1B]">2 Lectures Required</span>
+</div>
+</div>
+</div>
+<!-- WIDGET 2: QUICK NEXT 3 UP -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<h3 class="font-bold text-xs uppercase tracking-wider text-[#11224E]">Sequential Next 3 Up</h3>
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="fast_forward">fast_forward</span>
+</div>
+<div class="space-y-2.5 mt-3">
+<!-- Item 1 -->
+<div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white transition flex items-start space-x-2.5">
+<div class="w-5 h-5 rounded bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
+                1
+              </div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-[#11224E] truncate">Integral Calculus</span>
+<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">In 2h 15m</span>
+</div>
+<p class="text-[11px] text-slate-600 truncate">Today • 11:30 AM • Room 204</p>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white transition flex items-start space-x-2.5">
+<div class="w-5 h-5 rounded bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
+                2
+              </div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-[#11224E] truncate">Thermodynamics Lab</span>
+<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 text-slate-800">In 5h 45m</span>
+</div>
+<p class="text-[11px] text-slate-600 truncate">Today • 03:00 PM • Virtual Lab</p>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white transition flex items-start space-x-2.5">
+<div class="w-5 h-5 rounded bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
+                3
+              </div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-[#11224E] truncate">Wave Optics &amp; Thin Film</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">Tomorrow</span>
+</div>
+<p class="text-[11px] text-slate-600 truncate">Fri, Oct 25 • 08:30 AM • Hall B-101</p>
+</div>
+</div>
+</div>
+</div>
+<!-- WIDGET 3: FACULTY OFFICE & DOUBT WALK-INS -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+<div class="flex items-center space-x-2 pb-2.5 border-b border-slate-100">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="record_voice_over">record_voice_over</span>
+</div>
+<div>
+<h3 class="font-bold text-xs uppercase tracking-wider text-[#11224E]">Faculty Office &amp; Walk-Ins</h3>
+</div>
+</div>
+<div class="mt-3 space-y-2 text-xs">
+<div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-bold text-[#11224E] block">Dr. A. Kapoor (Physics Chair)</span>
+<span class="text-slate-600 text-[11px]">Walk-In Desk: Faculty Chamber B-12</span>
+</div>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Available</span>
+</div>
+<p class="text-[11px] text-slate-600 mt-1 font-mono">Today: 04:00 PM – 05:30 PM (6 Slots)</p>
+<button class="w-full mt-2 py-1.5 bg-[#11224E] hover:bg-slate-800 text-white font-semibold rounded text-xs transition">
+                Book 1:1 Desk Slot
+              </button>
+</div>
+</div>
+</div>
+<!-- WIDGET 4: HARDWARE & VENUE ADVISORY -->
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm text-xs">
+<h4 class="font-bold text-[#11224E] uppercase tracking-wider text-[11px] mb-2 flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-[15px] text-orange-500" data-icon="info">info</span>
+<span>Venue &amp; Infrastructure Notice</span>
+</h4>
+<ul class="space-y-1.5 text-slate-600">
+<li class="flex items-start space-x-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0"></span>
+<span>Hall B-101 SmartBoard 4K optical stream is active and operational.</span>
+</li>
+<li class="flex items-start space-x-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#11224E] mt-1.5 flex-shrink-0"></span>
+<span>Biometric turnstile check-in is mandatory 10 minutes prior to lecture bell.</span>
+</li>
+</ul>
+</div>
+</aside>
+</div>
+</main>
+<!-- ================= ACCREDITATION FOOTER ================= -->
+<footer class="w-full bg-white border-t border-slate-200 mt-12 py-4 px-6 text-slate-600 text-xs">
+<div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+<div class="flex items-center space-x-2">
+<span class="font-bold text-[#11224E]">SRCC Academic Suite</span>
+<span>• System Build v4.8.2 (2024-Q4)</span>
+</div>
+<div class="flex items-center space-x-4">
+<span>Server Latency: <span class="font-mono text-emerald-600 font-semibold">18ms</span></span>
+<span>All time slots displayed in Asia/Kolkata (IST)</span>
+</div>
+</div>
+</footer>
+</body></html>

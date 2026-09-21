@@ -1,37 +1,16 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-    IconCalendarTime,
-    IconClock,
-    IconUser,
-    IconEye,
-    IconVideo,
-    IconCircleCheck,
-    IconListDetails,
-    IconLayoutList,
-    IconTimeline,
-    IconPencil,
-} from "@tabler/icons-react";
-import {
-    Select,
-    Badge,
-    Loader,
-    Text,
-    Group,
-    Paper,
-    Button,
-    SimpleGrid,
-    SegmentedControl,
-    ActionIcon,
-    Tooltip,
-} from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
+import { CalendarTime, ClockThree, User2, Eye, Video, CheckCircle1, FileTextMultiple, Layout5, Pencil1 } from "@tailgrids/icons";
+import { Select, SegmentedControl, DateInput } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
-import { radii } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
+import { resolveChartColor } from "@/lib/chartColors";
 import { StatCard } from "@/components/ui/StatCard";
 import { ClassDetailModal, canObserverJoin } from "@/components/ClassDetailModal";
 import { EditClassModal } from "@/components/EditClassModal";
@@ -55,18 +34,29 @@ interface ScheduleClass {
 }
 
 const statusColors: Record<string, string> = {
-    PENDING: "gray",
-    APPROVED: "ocean",
-    ACTIVE: "teal",
-    COMPLETED: "cyan",
+    PENDING: "#64748B",
+    APPROVED: colors.primary,
+    ACTIVE: "#0ca678",
+    COMPLETED: resolveChartColor("cyan.6"),
 };
 
-// The live-classes/schedule viewer — originally the Schedule page's whole
+function Badge({ children, color, outline }: { children: React.ReactNode; color: string; outline?: boolean }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5"
+            style={outline ? { border: "1px solid #CBD5E1", color: "#64748B" } : { backgroundColor: color, color: "#FFFFFF" }}
+        >
+            {children}
+        </span>
+    );
+}
+
+// The live-classes/schedule viewer - originally the Schedule page's whole
 // body, now shared so it can render directly on the Dashboard home page
 // (below the stat tiles, so admin sees live classes without navigating
 // away) as well as on its own /schedule route, which stays live only
 // because classroom/[classId]'s observer-exit flow still routes back to
-// it (`router.push("/schedule")`) — removing that route would break that
+// it (`router.push("/schedule")`) - removing that route would break that
 // back-navigation, so this only moves WHERE the primary experience lives,
 // not the route itself.
 export function LiveScheduleViewer() {
@@ -118,7 +108,7 @@ export function LiveScheduleViewer() {
 
     function handleTimelineSelect(c: { id: string; title: string; status: string }) {
         // Timeline rows are the same ScheduleClass objects (just narrowed to
-        // TimelineClass's shape by the component's prop type) — always open
+        // TimelineClass's shape by the component's prop type) - always open
         // the detail modal, never route straight into the classroom. Only
         // the modal's own Join button (gated by canObserverJoin, mirroring
         // the backend's adminObserveRoom check) can send the admin in.
@@ -127,40 +117,35 @@ export function LiveScheduleViewer() {
 
     return (
         <>
-            <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} mb="lg">
-                <StatCard label="Classes today" value={stats.total} icon={<IconListDetails size={20} />} />
-                <StatCard label="Live now" value={stats.live} hint="Join as observer" icon={<IconVideo size={20} />} />
-                <StatCard label="Scheduled" value={stats.upcoming} icon={<IconClock size={20} />} />
-                <StatCard label="Completed" value={stats.completed} hint="Reports available" icon={<IconCircleCheck size={20} />} />
-            </SimpleGrid>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <StatCard label="Classes today" value={stats.total} icon={<FileTextMultiple size={20} />} />
+                <StatCard label="Live now" value={stats.live} hint="Join as observer" icon={<Video size={20} />} />
+                <StatCard label="Scheduled" value={stats.upcoming} icon={<ClockThree size={20} />} />
+                <StatCard label="Completed" value={stats.completed} hint="Reports available" icon={<CheckCircle1 size={20} />} />
+            </div>
 
-            <Group mb="lg" gap="md" wrap="wrap" justify="space-between">
-                <Group gap="md" wrap="wrap">
-                    <DatePickerInput
-                        value={selectedDate as any}
-                        onChange={(v) => v && setSelectedDate(new Date(v as any))}
-                        valueFormat="ddd, MMM D YYYY"
-                        leftSection={<IconCalendarTime size={16} />}
-                        w={190}
-                        clearable={false}
+            <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
+                <div className="flex items-center gap-3 flex-wrap">
+                    <DateInput
+                        value={selectedDate}
+                        onChange={(v) => v && setSelectedDate(v)}
+                        className="w-[190px]"
                     />
                     <Select
                         placeholder="Filter by teacher"
                         data={teacherOptions}
                         value={teacherFilter}
                         onChange={setTeacherFilter}
-                        searchable
                         clearable
-                        w={200}
+                        className="w-[200px]"
                     />
                     <Select
                         placeholder="Filter by batch"
                         data={batchOptions}
                         value={batchFilter}
                         onChange={setBatchFilter}
-                        searchable
                         clearable
-                        w={200}
+                        className="w-[200px]"
                     />
                     <Select
                         data={[
@@ -172,27 +157,29 @@ export function LiveScheduleViewer() {
                         ]}
                         value={statusFilter}
                         onChange={(v) => setStatusFilter(v || "ALL")}
-                        w={170}
+                        className="w-[170px]"
                     />
-                </Group>
+                </div>
                 <SegmentedControl
                     value={viewMode}
                     onChange={(v) => setViewMode(v as "timeline" | "list")}
                     data={[
-                        { value: "timeline", label: (<Group gap={6} wrap="nowrap"><IconTimeline size={14} /><span>Timeline</span></Group>) as any },
-                        { value: "list", label: (<Group gap={6} wrap="nowrap"><IconLayoutList size={14} /><span>List</span></Group>) as any },
+                        { value: "timeline", label: "Timeline" },
+                        { value: "list", label: "List" },
                     ]}
                 />
-            </Group>
+            </div>
 
             {isLoading && (
-                <div className="flex justify-center items-center min-h-[300px]"><Loader color="blue" /></div>
+                <div className="flex justify-center items-center min-h-[300px]">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
 
             {!isLoading && classes.length === 0 && (
-                <Paper withBorder p="xl" radius={radii.lg} style={{ borderColor: "var(--border)", textAlign: "center" }}>
-                    <Text size="sm" c="dimmed">No classes match these filters.</Text>
-                </Paper>
+                <div className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--border)" }}>
+                    <p className="text-sm text-slate-500">No classes match these filters.</p>
+                </div>
             )}
 
             {!isLoading && classes.length > 0 && viewMode === "timeline" && (
@@ -208,40 +195,40 @@ export function LiveScheduleViewer() {
                             className="bg-[var(--surface-card)] border border-[var(--border)] p-4 rounded-xl shadow-sm flex items-center justify-between flex-wrap gap-3 cursor-pointer hover:shadow-md transition-shadow"
                         >
                             <div>
-                                <Text fw={600} size="sm">{c.title}</Text>
-                                <Group gap={6} mt={4}>
-                                    {c.batchName && <Badge size="sm" variant="light" color="cyan">{c.batchName}</Badge>}
-                                    {c.subject && <Badge size="sm" variant="light">{c.subject}</Badge>}
-                                    {c.grade && <Badge size="sm" variant="outline" color="gray">{c.grade}</Badge>}
-                                </Group>
+                                <p className="font-semibold text-sm">{c.title}</p>
+                                <div className="flex items-center gap-1.5 mt-1">
+                                    {c.batchName && <Badge color="#F87B1B">{c.batchName}</Badge>}
+                                    {c.subject && <Badge color="#64748B">{c.subject}</Badge>}
+                                    {c.grade && <Badge color="#64748B" outline>{c.grade}</Badge>}
+                                </div>
                             </div>
-                            <Group gap="lg">
-                                <Group gap={4}>
-                                    <IconUser size={14} className="text-[var(--text-muted)]" />
-                                    <Text size="xs" c="dimmed">{c.teacherName || "Unknown"}</Text>
-                                </Group>
-                                <Group gap={4}>
-                                    <IconClock size={14} className="text-[var(--text-muted)]" />
-                                    <Text size="xs" c="dimmed">
+                            <div className="flex items-center gap-5">
+                                <div className="flex items-center gap-1">
+                                    <User2 size={14} className="text-[var(--text-muted)]" />
+                                    <span className="text-xs text-slate-500">{c.teacherName || "Unknown"}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <ClockThree size={14} className="text-[var(--text-muted)]" />
+                                    <span className="text-xs text-slate-500">
                                         {new Date(c.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {c.duration}min
-                                    </Text>
-                                </Group>
-                                <Badge size="sm" color={statusColors[c.status] || "gray"} variant="light">{c.status}</Badge>
+                                    </span>
+                                </div>
+                                <Badge color={statusColors[c.status] || "#64748B"}>{c.status}</Badge>
                                 <Tooltip label={c.status === "COMPLETED" || c.status === "ACTIVE" ? "Edit title/agenda (schedule is locked)" : "Edit class"}>
-                                    <ActionIcon
-                                        variant="light"
-                                        color="gray"
+                                    <button
+                                        type="button"
                                         onClick={(e) => { e.stopPropagation(); setEditTarget(c); }}
+                                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                                         aria-label="Edit class"
                                     >
-                                        <IconPencil size={16} />
-                                    </ActionIcon>
+                                        <Pencil1 size={16} />
+                                    </button>
                                 </Tooltip>
                                 {canObserverJoin(c) && (
                                     <Button
                                         size="xs"
-                                        color={c.status === "ACTIVE" ? "teal" : "ocean"}
-                                        leftSection={<IconEye size={14} />}
+                                        color={c.status === "ACTIVE" ? "teal" : "primary"}
+                                        leftSection={<Eye size={14} />}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             router.push(`/classroom/${c.id}?title=${encodeURIComponent(c.title)}`);
@@ -250,7 +237,7 @@ export function LiveScheduleViewer() {
                                         Join as Observer
                                     </Button>
                                 )}
-                            </Group>
+                            </div>
                         </div>
                     ))}
                 </div>

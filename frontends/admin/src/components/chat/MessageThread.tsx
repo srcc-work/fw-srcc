@@ -1,13 +1,22 @@
 import React, { useRef, useEffect, useState, useLayoutEffect } from "react";
 import { Message, Conversation } from "../../hooks/useChat";
 import { supabase } from "@/lib/portal";
-import { IconSend, IconLoader2, IconUsers, IconUser, IconFileTypePdf, IconFileTypeDoc, IconPhoto } from "@tabler/icons-react";
+import { Send1, UserMultiple1, User2, FileFormatPdf, FileText, Gallery } from "@tailgrids/icons";
 import { shortId } from "@/lib/shortId";
 
+function Spinner({ size = 20, light = false }: { size?: number; light?: boolean }) {
+    return (
+        <div
+            className={`rounded-full border-2 animate-spin ${light ? "border-white/40 border-t-white" : "border-slate-200 border-t-[#11224E]"}`}
+            style={{ width: size, height: size }}
+        />
+    );
+}
+
 function AttachmentIcon({ fileType, size = 20 }: { fileType: string; size?: number }) {
-    if (fileType === "application/pdf") return <IconFileTypePdf size={size} />;
-    if (fileType.startsWith("image/")) return <IconPhoto size={size} />;
-    return <IconFileTypeDoc size={size} />;
+    if (fileType === "application/pdf") return <FileFormatPdf size={size} />;
+    if (fileType.startsWith("image/")) return <Gallery size={size} />;
+    return <FileText size={size} />;
 }
 
 function formatFileSize(bytes: number) {
@@ -119,7 +128,7 @@ export function MessageThread({
         return (
             <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--surface)]/20">
                 <div className="w-16 h-16 rounded-2xl bg-[var(--surface)] flex items-center justify-center text-[var(--text-muted)] mb-4">
-                    <IconSend size={32} />
+                    <Send1 size={32} />
                 </div>
                 <h2 className="text-xl font-medium text-[var(--text-muted)]">
                     Select a conversation to start messaging
@@ -136,9 +145,9 @@ export function MessageThread({
                     {conversation.avatarUrl ? (
                         <img src={conversation.avatarUrl} alt={conversation.title} className="w-full h-full object-cover" />
                     ) : conversation.type === "COURSE_GROUP" ? (
-                        <IconUsers size={18} className="text-[var(--text-muted)]" />
+                        <UserMultiple1 size={18} className="text-[var(--text-muted)]" />
                     ) : (
-                        <IconUser size={18} className="text-[var(--text-muted)]" />
+                        <User2 size={18} className="text-[var(--text-muted)]" />
                     )}
                 </div>
                 <div className="min-w-0">
@@ -154,15 +163,12 @@ export function MessageThread({
             >
                 {loadingMore && (
                     <div className="flex justify-center py-2">
-                        <IconLoader2
-                            className="animate-spin text-[var(--text-muted)]"
-                            size={20}
-                        />
+                        <Spinner size={20} />
                     </div>
                 )}
                 {loading ? (
-                    <div className="flex items-center justify-center h-full text-sky-500">
-                        <IconLoader2 className="animate-spin" size={24} />
+                    <div className="flex items-center justify-center h-full">
+                        <Spinner size={24} />
                     </div>
                 ) : messages.length === 0 ? (
                     <div className="flex items-center justify-center h-full text-[var(--text-muted)] text-sm">
@@ -200,11 +206,6 @@ export function MessageThread({
                                         {msg.senderName} <span className="font-mono opacity-70">[{shortId(msg.senderId)}]</span>
                                     </span>
                                 )}
-                                {isMe && (
-                                    <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest mb-1 mr-1">
-                                        System
-                                    </span>
-                                )}
                                 {msg.attachment && (
                                     <a
                                         href={msg.attachment.url}
@@ -212,7 +213,7 @@ export function MessageThread({
                                         rel="noopener noreferrer"
                                         className={`flex items-center gap-2 max-w-[70%] rounded-2xl px-3 py-2 mb-1 border ${
                                             isMe
-                                                ? "bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800"
+                                                ? "bg-[#11224E]/5 dark:bg-[#11224E]/20 border-[#11224E]/30 dark:border-slate-600"
                                                 : "bg-[var(--surface-card)] border-[var(--border)]"
                                         }`}
                                     >
@@ -229,7 +230,7 @@ export function MessageThread({
                                     <div
                                         className={`max-w-[70%] rounded-2xl px-4 py-2 ${
                                             isMe
-                                                ? "bg-indigo-600 text-white rounded-br-sm shadow-sm"
+                                                ? "bg-[#11224E] text-white rounded-br-sm shadow-sm"
                                                 : "bg-[var(--surface-card)] border border-[var(--border)] text-[var(--text-primary)] rounded-bl-sm"
                                         }`}
                                     >
@@ -271,18 +272,18 @@ export function MessageThread({
                             }
                         }}
                         placeholder="Type a message..."
-                        className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all resize-none max-h-32 min-h-[44px]"
+                        className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#11224E] focus:ring-1 focus:ring-[#11224E] transition-all resize-none max-h-32 min-h-[44px]"
                         rows={1}
                     />
                     <button
                         type="submit"
                         disabled={!input.trim() || sending}
-                        className="shrink-0 w-11 h-11 rounded-xl bg-sky-500 text-white flex items-center justify-center hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="shrink-0 w-11 h-11 rounded-xl bg-[#11224E] text-white flex items-center justify-center hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                         {sending ? (
-                            <IconLoader2 className="animate-spin" size={20} />
+                            <Spinner size={20} light />
                         ) : (
-                            <IconSend size={20} />
+                            <Send1 size={20} />
                         )}
                     </button>
                 </form>

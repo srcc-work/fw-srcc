@@ -1,0 +1,253 @@
+$ next dev -p 3107
+▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:3107
+- Network:       http://192.168.224.1:3107
+- Environments: .env.local
+✓ Ready in 709ms
+
+ GET / 200 in 642ms (next.js: 203ms, application-code: 439ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:130:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:145:9)
+  128 |         if (!token) return;
+  129 |         try {
+> 130 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  131 |                 headers: { Authorization: `Bearer ${token}` },
+  132 |             });
+  133 |             const data = await res.json(); (src/hooks/useChat.tsx:138:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:93:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:86:21)
+[?25h
+error: script "dev" exited with code 255

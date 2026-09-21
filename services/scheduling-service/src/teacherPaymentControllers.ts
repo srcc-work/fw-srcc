@@ -2,22 +2,25 @@ import { db } from '../../shared/db';
 import { batches, classes, users, teachers, admins, platformSettings, teacherPayoutDetails, teacherPayments } from '../../shared/schema';
 import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
-import { requireAdmin } from './bundleControllers';
+import { requireAdmin } from './authHelpers';
 import { createNotification, createBulkNotifications } from '../../shared/notificationHelper';
 import { payoutRequested, payoutRejected, payoutSent } from '../../shared/email/templates/teacherPaymentNotifications';
 import { invalidateCachePattern } from '../../shared/redis';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
+import { resolveEffectiveTeacherIds, enumerateEligiblePeriods, type BatchForPayout } from './teacherPayoutEligibility';
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const ELIGIBILITY_WINDOW_DAYS = 30;
+function formatPeriodLabel(period: string): string {
+  const [y, m] = period.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
 
-// user@handle — handle checked against a curated list of real PSP handles
+// user@handle - handle checked against a curated list of real PSP handles
 // below (not just "looks alpha") so a typo like "name@okaxsi" gets caught
 // at save time instead of silently sitting in the DB until an admin tries
 // to actually pay it. New/regional PSPs not on this list still pass as
-// long as the handle is alphabetic — this rejects garbage, not novelty.
+// long as the handle is alphabetic - this rejects garbage, not novelty.
 const VPA_SHAPE_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@([a-zA-Z][a-zA-Z0-9.\-]{1,64})$/;
-// Handles for the major PSPs/banks live UPI traffic actually uses today —
+// Handles for the major PSPs/banks live UPI traffic actually uses today -
 // not exhaustive (India has 100+ bank handles), just enough to catch the
 // overwhelmingly common case of a typo in a well-known one.
 const KNOWN_VPA_HANDLES = new Set([
@@ -48,7 +51,7 @@ function validateVpa(vpa: string): string | null {
   if (!match) return 'Enter a valid UPI ID, e.g. name@okaxis or name@paytm.';
   const handle = match[1].toLowerCase();
   if (!KNOWN_VPA_HANDLES.has(handle)) {
-    return `"@${match[1]}" isn't a UPI handle we recognize — double-check for a typo (e.g. name@okaxis, name@paytm, name@ybl).`;
+    return `"@${match[1]}" isn't a UPI handle we recognize - double-check for a typo (e.g. name@okaxis, name@paytm, name@ybl).`;
   }
   return null;
 }
@@ -97,7 +100,7 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
       if (!accountNumber || !ifsc) { set.status = 400; return { success: false, error: 'accountNumber and ifsc are required for a bank payout.' }; }
       const cleanAccountNumber = String(accountNumber).trim();
       if (!/^\d{9,18}$/.test(cleanAccountNumber)) {
-        set.status = 400; return { success: false, error: 'Account number must be 9–18 digits.' };
+        set.status = 400; return { success: false, error: 'Account number must be 9-18 digits.' };
       }
       const cleanIfsc = String(ifsc).trim().toUpperCase();
       if (!IFSC_REGEX.test(cleanIfsc)) {
@@ -115,7 +118,7 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
     }
 
     // Payouts are sent manually by an admin (bank transfer/UPI outside this
-    // app, with a screenshot attached as proof) — no payment-gateway
+    // app, with a screenshot attached as proof) - no payment-gateway
     // integration here, so these are just stored directly for the admin to
     // read when it's time to pay, not sent anywhere automatically.
     await db.insert(teacherPayoutDetails).values({
@@ -141,74 +144,49 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
 
 // ── Teacher: eligibility + request + history ─────────────────────────────
 //
-// A batch pays out AT MOST ONCE, ever — there is no recurring monthly cycle.
-// Admin creates a fresh batch for the next month rather than reusing this
-// one, so `teacherPayments` never has more than one non-rejected/failed row
-// per batch. The window: eligible once ELIGIBILITY_WINDOW_DAYS have elapsed
-// since the batch started, AND closed the moment the batch has no more
-// classes left to run (see batchHasFutureClasses) — request before the
-// batch's own run finishes, or the window is gone for good.
-
-async function batchHasFutureClasses(batchId: string): Promise<boolean> {
-  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(classes)
-    .where(and(eq(classes.batchId, batchId), gte(classes.scheduledFor, new Date())));
-  return (row?.count ?? 0) > 0;
-}
-
-// Terminal here means "this batch's one shot is used or in flight" —
-// requested/approved/paid all block a second request; rejected/failed do
-// not, so a teacher can retry after an admin rejection or a payout failure.
-function isBlockingPayment(status: string): boolean {
-  return status === 'requested' || status === 'approved' || status === 'paid';
-}
+// Cohort batches run indefinitely (no fixed lifetime), so payout is a
+// recurring per-calendar-month cycle, not a one-shot-per-batch-lifetime
+// payment: a teacher can request payment for the same ongoing batch every
+// month they actually taught it. One `teacherPayments` row per
+// (batchId, teacherId, period), upserted across request/reject/retry
+// cycles - see teacherPayoutEligibility.ts for the shared period math, used
+// here and by cron/teacherPaymentReminderJob.ts.
+//
+// A batch can have more than one teacher (one per subject-slot, embedded in
+// `availability`) - eligibility/request are scoped per (batch, teacher)
+// pair via resolveEffectiveTeacherIds, not just the batch's single primary
+// teacherId, so each teacher is independently paid for the month(s) they
+// personally taught.
 
 export async function getTeacherPaymentEligibility({ headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
     const defaultRate = await getDefaultRate();
-    // Demo batches (bundleId IS NULL) never appear here — same "isDemo is
-    // just !bundleId" convention used throughout the admin batches UI.
-    const myBatches = await db.select().from(batches).where(and(eq(batches.teacherId, user.id), sql`${batches.bundleId} IS NOT NULL`));
+    const allBatches = await db.select().from(batches)
+      .where(and(eq(batches.isDeleted, false), eq(batches.isEvaluation, false)));
 
-    const out = await Promise.all(myBatches.map(async (b) => {
-      const periodStart = b.startDate || b.createdAt;
-      const now = new Date();
-      // Admin-set endDate drives this now, not a flat 30 days from start —
-      // a batch can run longer or shorter than 30 days, and the withdraw
-      // countdown should match the batch's own real length. Falls back to
-      // the old fixed window only if endDate somehow isn't set (shouldn't
-      // happen post-migration, but a batch could theoretically be created
-      // through a path that skips it).
-      const periodEnd = b.endDate || new Date(periodStart.getTime() + ELIGIBILITY_WINDOW_DAYS * MS_PER_DAY);
-      const daysRemaining = Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / MS_PER_DAY));
-      const batchEnded = !(await batchHasFutureClasses(b.id));
+    const myBatches = allBatches.filter((b) => resolveEffectiveTeacherIds(b as BatchForPayout).includes(user.id));
 
-      const existingRows = await db.select().from(teacherPayments)
-        .where(eq(teacherPayments.batchId, b.id))
-        .orderBy(desc(teacherPayments.requestedAt)).limit(1);
-      const existing = existingRows[0] || null;
-      const blocking = existing && isBlockingPayment(existing.status) ? existing : null;
-
-      return {
-        batchId: b.id,
-        batchName: b.name,
-        rate: b.teacherPaymentRate ?? defaultRate,
-        periodStart: periodStart.toISOString(),
-        daysRemaining,
-        batchEnded,
-        // Eligible once EITHER the window has elapsed OR the batch has
-        // actually finished running — whichever comes first. Previously this
-        // required daysRemaining===0 AND !batchEnded, which meant a batch
-        // that ran its full course (periodEnd passing at/before its last
-        // class) flipped batchEnded=true at the same moment daysRemaining
-        // hit 0, permanently closing the window before it ever opened —
-        // there was no day on which a completed batch's payout could ever be
-        // requested. A batch finishing early/on-time is exactly when its
-        // payout should become requestable, not when it gets locked out.
-        eligible: (daysRemaining === 0 || batchEnded) && !blocking,
-        pendingRequest: blocking ? { id: blocking.id, status: blocking.status, requestedAmount: blocking.requestedAmount, requestedAt: blocking.requestedAt } : null,
-      };
-    }));
+    const out: any[] = [];
+    for (const b of myBatches) {
+      const periods = await enumerateEligiblePeriods(b as BatchForPayout, user.id);
+      for (const p of periods) {
+        out.push({
+          batchId: b.id,
+          batchName: b.name,
+          rate: b.teacherPaymentRate ?? defaultRate,
+          period: p.period,
+          periodLabel: formatPeriodLabel(p.period),
+          periodStart: p.periodStart.toISOString(),
+          periodEnd: p.periodEnd.toISOString(),
+          classesCompleted: p.classesCompleted,
+          eligible: p.eligible,
+          pendingRequest: p.existing && !p.eligible
+            ? { id: p.existing.id, status: p.existing.status, requestedAmount: p.existing.requestedAmount, requestedAt: p.existing.requestedAt }
+            : null,
+        });
+      }
+    }
 
     return { success: true, batches: out };
   } catch (err: any) {
@@ -217,64 +195,57 @@ export async function getTeacherPaymentEligibility({ headers, set }: any) {
   }
 }
 
-export async function requestTeacherPayment({ params, headers, set }: any) {
+export async function requestTeacherPayment({ params, body, headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
     const { batchId } = params;
+    const period = String(body?.period || '');
+    if (!/^\d{4}-\d{2}$/.test(period)) { set.status = 400; return { success: false, error: 'A valid period ("YYYY-MM") is required.' }; }
 
     const batchRows = await db.select().from(batches).where(eq(batches.id, batchId)).limit(1);
     if (batchRows.length === 0) { set.status = 404; return { success: false, error: 'Batch not found.' }; }
     const batch = batchRows[0];
-    if (batch.teacherId !== user.id) { set.status = 403; return { success: false, error: 'Forbidden: not your batch.' }; }
-    if (!batch.bundleId) { set.status = 400; return { success: false, error: 'Demo batches are not eligible for payment.' }; }
+    if (!resolveEffectiveTeacherIds(batch as BatchForPayout).includes(user.id)) {
+      set.status = 403; return { success: false, error: 'Forbidden: not your batch.' };
+    }
 
     const payoutRows = await db.select().from(teacherPayoutDetails).where(eq(teacherPayoutDetails.teacherId, user.id)).limit(1);
     if (payoutRows.length === 0) { set.status = 400; return { success: false, error: 'Add your payout details before requesting a withdrawal.' }; }
 
-    // Same rule as getTeacherPaymentEligibility (the list endpoint this
-    // button's enabled state comes from) — eligible once EITHER the window
-    // has elapsed OR the batch has actually finished running, whichever
-    // comes first. This used to require the window elapsed AND the batch
-    // still be running, which meant a batch that ran its full course became
-    // permanently unpayable the instant it ended (see that function's
-    // comment for the full incident). Also now endDate-aware like the list
-    // endpoint, instead of a flat 30 days from start regardless of how long
-    // the batch was actually scheduled to run.
-    const periodStart = batch.startDate || batch.createdAt;
-    const now = new Date();
-    const periodEnd = batch.endDate || new Date(periodStart.getTime() + ELIGIBILITY_WINDOW_DAYS * MS_PER_DAY);
-    const windowElapsed = now.getTime() >= periodEnd.getTime();
-    const batchEnded = !(await batchHasFutureClasses(batch.id));
-    if (!windowElapsed && !batchEnded) {
-      const daysRemaining = Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / MS_PER_DAY));
+    // Never trust a client-claimed eligible period - recompute server-side.
+    const periods = await enumerateEligiblePeriods(batch as BatchForPayout, user.id);
+    const match = periods.find((p) => p.period === period);
+    if (!match) { set.status = 400; return { success: false, error: 'No completed classes for you on this batch in that period.' }; }
+    if (!match.eligible) {
       set.status = 400;
-      return { success: false, error: `Not yet eligible — ${daysRemaining} day(s) remaining.` };
+      return { success: false, error: `A payment for ${formatPeriodLabel(period)} has already been requested.` };
     }
-
-    const existingRows = await db.select().from(teacherPayments).where(eq(teacherPayments.batchId, batch.id));
-    if (existingRows.some((p) => isBlockingPayment(p.status))) {
-      set.status = 400;
-      return { success: false, error: 'A payment for this batch has already been requested.' };
-    }
-
-    const [{ count: classesCompleted }] = await db.select({ count: sql<number>`count(*)::int` }).from(classes)
-      .where(and(eq(classes.batchId, batch.id), eq(classes.status, 'COMPLETED'), gte(classes.scheduledFor, periodStart), lte(classes.scheduledFor, now)));
 
     const defaultRate = await getDefaultRate();
     const amount = batch.teacherPaymentRate ?? defaultRate;
 
-    const [payment] = await db.insert(teacherPayments).values({
+    const values = {
       teacherId: user.id,
       batchId: batch.id,
       batchName: batch.name,
-      periodStart,
-      periodEnd: now,
-      classesCompleted,
+      period,
+      periodStart: match.periodStart,
+      periodEnd: match.periodEnd,
+      classesCompleted: match.classesCompleted,
       requestedAmount: amount,
-      status: 'requested',
-    }).returning();
+      status: 'requested' as const,
+      requestedAt: new Date(),
+      rejectionReason: null,
+    };
+
+    const [payment] = await db.insert(teacherPayments).values(values)
+      .onConflictDoUpdate({
+        target: [teacherPayments.batchId, teacherPayments.teacherId, teacherPayments.period],
+        set: values,
+      })
+      .returning();
     // getTeacherEarnings/getTeacherPaymentEligibility both cache under this
-    // prefix for 5 min — without invalidating, the teacher's own Earnings
+    // prefix for 5 min - without invalidating, the teacher's own Earnings
     // page kept showing "not requested" for up to 5 min right after they'd
     // just requested it.
     await invalidateCachePattern('schedule:*').catch(() => {});
@@ -284,8 +255,8 @@ export async function requestTeacherPayment({ params, headers, set }: any) {
       category: 'SYSTEM',
       type: 'TEACHER_PAYMENT_REQUESTED',
       title: 'Teacher payment request',
-      message: payoutRequested(user.fullName, amount, batch.name),
-      metadata: { teacherPaymentId: payment.id, batchId: batch.id },
+      message: payoutRequested(user.fullName, amount, `${batch.name} (${formatPeriodLabel(period)})`),
+      metadata: { teacherPaymentId: payment.id, batchId: batch.id, period },
     });
 
     return { success: true, payment };
@@ -300,7 +271,7 @@ export async function getMyTeacherPayments({ headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
     const rows = await db.select().from(teacherPayments).where(eq(teacherPayments.teacherId, user.id)).orderBy(desc(teacherPayments.requestedAt));
-    // Never return the stored path directly (see storageUrl.ts / CLAUDE.md) —
+    // Never return the stored path directly (see storageUrl.ts / CLAUDE.md) -
     // sign a fresh URL for the proof-of-payment screenshot on every read.
     const payments = await Promise.all(rows.map(async (p) => ({ ...p, proofUrl: await signRecordingUrl(p.proofUrl) })));
     return { success: true, payments };
@@ -470,7 +441,7 @@ export async function rejectAdminTeacherPayment({ params, body, headers, set }: 
 }
 
 // Admin needs the teacher's real (unmasked) payout details to actually send
-// the money manually — every other read of this table only ever sees
+// the money manually - every other read of this table only ever sees
 // maskedDetail. Scoped by paymentId (not a bare teacherId lookup) so an
 // admin can only pull this while genuinely handling that payment.
 export async function getAdminPaymentPayoutDetails({ params, headers, set }: any) {
@@ -508,7 +479,7 @@ export async function generateTeacherPaymentProofUploadUrl({ body, headers, set 
   }
 }
 
-// Payouts are manual — an admin transfers the money themselves (bank/UPI,
+// Payouts are manual - an admin transfers the money themselves (bank/UPI,
 // outside this app) and this just records that it happened: who marked it
 // paid, when, and a screenshot as proof. No payment-gateway call here.
 export async function payAdminTeacherPayment({ params, body, headers, set }: any) {
@@ -532,7 +503,7 @@ export async function payAdminTeacherPayment({ params, body, headers, set }: any
     if (payoutRows.length === 0) { set.status = 400; return { success: false, error: 'This teacher has not set up payout details yet.' }; }
 
     const amount = payment.approvedAmount ?? payment.requestedAmount;
-    // Appended rather than overwritten — approval notes and payment notes
+    // Appended rather than overwritten - approval notes and payment notes
     // can both exist and both matter (e.g. "reduced for 2 missed classes"
     // at approval time, "paid via UPI, ref #123" at payment time).
     const combinedNotes = [payment.adminNotes, notes ? String(notes) : null].filter(Boolean).join('\n');

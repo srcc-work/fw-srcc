@@ -1,11 +1,11 @@
 import {
-    IconBell,
-    IconMessageCircle,
-    IconClipboardList,
-    IconUsers,
-    IconInfoCircle,
-    IconSpeakerphone,
-} from "@tabler/icons-react";
+    Bell1,
+    Comment1,
+    FileTextMultiple,
+    UserMultiple1,
+    InfoCircle,
+    Megaphone1,
+} from "@tailgrids/icons";
 
 // Shared between GlobalNavbar's dropdown and the full /notifications page so
 // the two surfaces never drift on how a category is presented.
@@ -13,16 +13,16 @@ export const NOTIF_CATEGORY_META: Record<
     string,
     { icon: React.ComponentType<{ size?: number }>; color: string; label: string }
 > = {
-    CHAT: { icon: IconMessageCircle, color: "grape", label: "Chat" },
-    EXAM: { icon: IconClipboardList, color: "orange", label: "Exercise" },
-    ENROLLMENT: { icon: IconUsers, color: "teal", label: "Enrollment" },
-    BATCH: { icon: IconUsers, color: "teal", label: "Batch" },
-    SYSTEM: { icon: IconInfoCircle, color: "ocean", label: "System" },
-    BROADCAST: { icon: IconSpeakerphone, color: "ocean", label: "Announcement" },
+    CHAT: { icon: Comment1, color: "gray", label: "Chat" },
+    EXAM: { icon: FileTextMultiple, color: "orange", label: "Exercise" },
+    ENROLLMENT: { icon: UserMultiple1, color: "teal", label: "Enrollment" },
+    BATCH: { icon: UserMultiple1, color: "teal", label: "Batch" },
+    SYSTEM: { icon: InfoCircle, color: "ocean", label: "System" },
+    BROADCAST: { icon: Megaphone1, color: "ocean", label: "Announcement" },
 };
 
 export function notifCategoryMeta(category: string) {
-    return NOTIF_CATEGORY_META[category] ?? { icon: IconBell, color: "gray", label: "Update" };
+    return NOTIF_CATEGORY_META[category] ?? { icon: Bell1, color: "gray", label: "Update" };
 }
 
 export function timeAgo(dateStr: string) {

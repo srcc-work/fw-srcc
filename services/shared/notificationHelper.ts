@@ -1,5 +1,5 @@
 import { db } from './db';
-import { notifications, auditLogs, auditLogActionEnum, admins, users, parentStudentLink } from './schema';
+import { notifications, auditLogs, auditLogActionEnum, admins, users } from './schema';
 import { redis } from './redis';
 import { eq, inArray } from 'drizzle-orm';
 import { sendEmail } from './email/sendEmail';
@@ -17,14 +17,14 @@ interface NotificationParams {
   // When true, also (mock-)emails the recipient the same title/message. Opt-in
   // per call site rather than automatic for every notification, so routine/
   // high-frequency events (chat messages, "class starting soon" reminders)
-  // don't imply email noise once a real provider is wired up later — only set
+  // don't imply email noise once a real provider is wired up later - only set
   // this for genuinely email-worthy events (new registration, payment,
   // integrity alert, admin-facing alerts, etc).
   email?: boolean;
 }
 
 // Varies the email's sender display name per notification category so a
-// recipient can tell what kind of update it is before opening it — mirrors
+// recipient can tell what kind of update it is before opening it - mirrors
 // deriveGroupKey's per-category treatment on the push side.
 const CATEGORY_SENDER_NAMES: Record<NotificationCategory, string> = {
   CLASS: 'Flextudy Classes',
@@ -160,7 +160,7 @@ export async function createBulkNotifications(
 
     if (params.email) {
       if (perUser) {
-        // Per-recipient rendered text — email each recipient their own copy
+        // Per-recipient rendered text - email each recipient their own copy
         // rather than the shared emailRecipients() blast.
         const emailRows = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, uniqueIds));
         const fromName = CATEGORY_SENDER_NAMES[params.category];
@@ -177,54 +177,11 @@ export async function createBulkNotifications(
   }
 }
 
-// Resolves every parent linked to a student — a student can have more than one
-// (e.g. both parents connected via the QR flow), so this always returns an array.
-async function getLinkedParentIds(studentId: string): Promise<string[]> {
-  const rows = await db.select({ parentId: parentStudentLink.parentId })
-    .from(parentStudentLink)
-    .where(eq(parentStudentLink.studentId, studentId));
-  return rows.map((r) => r.parentId);
-}
-
-/**
- * Notifies a student AND every parent linked to them with the same message —
- * the single fan-out point for "something happened to/for this student that
- * their parent should also know about" (class started, exam submitted, batch
- * assigned, purchase completed, etc). Most of this codebase's ~60
- * notification call sites only ever notified the student directly; this
- * exists so new/updated call sites don't have to hand-roll the parent lookup
- * each time. Pass `studentMessage`/`parentMessage` when the wording should
- * differ (e.g. "Your test was submitted" vs "<Name>'s test was submitted"),
- * or a single `message` when the same text works for both.
- */
-export async function notifyStudentAndParents(
-  studentId: string,
-  params: Omit<NotificationParams, 'userId' | 'message'> & {
-    message?: string;
-    studentMessage?: string;
-    parentMessage?: string;
-  },
-): Promise<void> {
-  const { studentMessage, parentMessage, message, ...rest } = params;
-  const studentText = studentMessage ?? message;
-  const parentText = parentMessage ?? message;
-
-  if (studentText) {
-    await createNotification({ ...rest, userId: studentId, message: studentText });
-  }
-  if (parentText) {
-    const parentIds = await getLinkedParentIds(studentId);
-    if (parentIds.length > 0) {
-      await createBulkNotifications(parentIds, { ...rest, message: parentText });
-    }
-  }
-}
-
 /**
  * Creates an audit log and notifies all admins.
  */
 export async function createAuditLog(
-  action: 'USER_REGISTERED' | 'BATCH_CREATED' | 'CLASS_CREATED' | 'EXAM_SUBMITTED' | 'SYSTEM_EVENT' | 'USER_SUSPENDED' | 'USER_BANNED' | 'USER_REINSTATED' | 'CLASS_TERMINATED_BY_ADMIN' | 'MAINTENANCE_MODE_TOGGLED' | 'PRELAUNCH_MODE_TOGGLED' | 'PRELAUNCH_USERS_NOTIFIED' | 'BROADCAST_SENT',
+  action: (typeof auditLogActionEnum.enumValues)[number],
   message: string,
   userId: string | null = null,
   metadata?: Record<string, any>

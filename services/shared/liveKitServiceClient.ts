@@ -1,4 +1,4 @@
-// Service-discovery client for recording-service — originally just for
+// Service-discovery client for recording-service - originally just for
 // recording control, renamed (from recordingService.ts) once live-class
 // moderation calls (mute/kick a participant) started routing through here
 // too, since recording-service is the only service with a LiveKit
@@ -15,19 +15,19 @@ export async function getRecordingServiceUrl(): Promise<string> {
   }
 
   // Fallbacks:
-  // In docker-compose: http://recording-service:3015
+  // In docker-compose: http://recording-service:3115
   // In local bun dev: http://127.0.0.1:3005
-  // Default fallback: http://127.0.0.1:3015
+  // Default fallback: http://127.0.0.1:3115
   const candidates = [
-    'http://recording-service:3015',
+    'http://recording-service:3115',
     'http://127.0.0.1:3005',
-    'http://127.0.0.1:3015'
+    'http://127.0.0.1:3115'
   ];
 
   for (const url of candidates) {
     try {
       // Send a quick head/get request to see if the server responds. Must be
-      // an unauthenticated route — /api/active-recordings started requiring a
+      // an unauthenticated route - /api/active-recordings started requiring a
       // bearer token in the RBAC-hardening pass, which would make every
       // candidate here look unreachable (401, not 200) and break discovery.
       const controller = new AbortController();
@@ -53,7 +53,7 @@ export async function getRecordingServiceUrl(): Promise<string> {
 
 // Shared secret proving a call actually came from another backend service, not
 // a public client hitting an internal-only route directly. Reuses
-// LIVEKIT_API_SECRET rather than introducing a new env var to provision —
+// LIVEKIT_API_SECRET rather than introducing a new env var to provision -
 // every service that needs to call recording-service already has it (LiveKit
 // token minting/RoomServiceClient both require it), so this needed no new
 // Render config to deploy.
@@ -68,7 +68,7 @@ export async function fetchRecordingService(path: string, options: any = {}): Pr
   return fetch(url, { ...options, headers });
 }
 
-// Live-class moderation helpers — thin wrappers over the internal (non-
+// Live-class moderation helpers - thin wrappers over the internal (non-
 // gateway-exposed) recording-service routes that actually call LiveKit's
 // RoomServiceClient. Room is always the classId (LiveKit room name
 // convention used everywhere else in this codebase).

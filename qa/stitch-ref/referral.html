@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Student Referral &amp; Peer Network | SRCC Student Academic Suite</title>
+<!-- Google Fonts: Public Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config verbatim per instructions -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {},
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          spacing: {},
+          fontFamily: {
+            headline: ["Public Sans"],
+            display: ["Public Sans"],
+            body: ["Public Sans"],
+            label: ["Public Sans"]
+          },
+          fontSize: {}
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-body antialiased min-h-screen flex flex-col selection:bg-amber-100 selection:text-amber-900">
+<!-- TOP APP BAR (SRCC Student Academic Suite Web Header) -->
+<header class="bg-slate-900 text-white sticky top-0 z-50 shadow-md">
+<div class="flex justify-between items-center w-full px-6 py-3.5 max-w-7xl mx-auto">
+<!-- Brand & Suite Title -->
+<div class="flex items-center space-x-6">
+<a class="flex items-center space-x-3 group" href="#">
+<div class="w-10 h-10 rounded-lg bg-[#F87B1B] flex items-center justify-center text-white font-extrabold text-xl tracking-tighter shadow-inner">
+            SR
+          </div>
+<div>
+<span class="font-headline text-lg font-bold tracking-wider uppercase text-white block leading-tight">SRCC</span>
+<span class="text-xs text-slate-400 font-medium tracking-normal block">Student Academic Suite</span>
+</div>
+</a>
+<!-- Top Navigation Links (Web Cluster) -->
+<nav class="hidden lg:flex items-center space-x-5 text-sm font-headline font-semibold">
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">My Courses</a>
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">Live Classes</a>
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">Recordings</a>
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">Performance</a>
+<a class="text-slate-300 hover:text-white transition-colors duration-150" href="#">Assignments</a>
+</nav>
+</div>
+<!-- Trailing Action Area & Search -->
+<div class="flex items-center space-x-4">
+<!-- Compact Search -->
+<div class="relative hidden sm:block w-48 xl:w-64">
+<input class="w-full bg-slate-800/90 text-xs text-slate-200 placeholder-slate-400 rounded-lg pl-9 pr-3 py-1.5 border border-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all" placeholder="Search syllabus, notes..." type="text"/>
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-slate-400 text-[18px]">search</span>
+</div>
+<!-- Doubt Queue Primary Action Badge -->
+<button class="flex items-center space-x-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-headline text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[17px]">support_agent</span>
+<span>Doubt Queue</span>
+<span class="bg-slate-900 text-amber-400 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ml-1">2</span>
+</button>
+<!-- Calendar Icon Action -->
+<button class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors relative" title="Academic Calendar">
+<span class="material-symbols-outlined text-[22px]">calendar_month</span>
+</button>
+<!-- Notifications Icon Action with ping dot -->
+<button class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors relative" title="Notifications">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-slate-900"></span>
+</button>
+<!-- User Profile Pill -->
+<div class="flex items-center pl-2 space-x-3 border-l border-slate-800">
+<img alt="Rohan Sharma, Class XI-A profile avatar" class="w-8 h-8 rounded-full object-cover ring-1 ring-amber-500/50" data-alt="Close-up confident student portrait of Rohan Sharma wearing a navy blazer and smart casual shirt, modern warm lighting, clean neutral studio academic background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAX82N2S3cW62FPiEmJvh4o6fPfaOiSVwZf6gE538nOg6xw5MbYo4pmEjJK-Gx3Pdm74xXDcqpX8ZqwXCdoKerpZp4bYp7b1D6hy5jr1dbXuCmxsLaDmyzk92JQwWPaw6cu4n9DYJ9oye9cYtp1TPcbP5pVautJ5zMVFYo9DnCBPN9EAK6zdcvIjl17Yn7KxKdlYQWhsZ-rGuwgvJo4fYz0Jxq225rhuZxZv79pFUqspDxeVHtzUTiEwkrBOfdv6A3nw1ksRXWIp-0m"/>
+<div class="hidden md:block text-left text-xs">
+<div class="font-bold text-white leading-tight">Rohan Sharma</div>
+<div class="text-[10px] text-slate-400 font-mono">XI-A • STU-2024-0891</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- CONTEXTUAL SUB-NAV STRIP (NO SIDEBAR DESIGN MANDATE) -->
+<div class="bg-white border-b border-slate-200/90 shadow-sm sticky top-[61px] z-40">
+<div class="max-w-7xl mx-auto px-6 flex items-center justify-between overflow-x-auto scrollbar-none">
+<nav class="flex space-x-1 sm:space-x-2 py-2.5 text-xs sm:text-sm font-headline font-semibold whitespace-nowrap">
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Overview</a>
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Daily Timetable</a>
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Enrolled Subjects</a>
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Test Series</a>
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Doubt History</a>
+<a class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors" href="#">Fee Receipts</a>
+<!-- ACTIVE TAB -->
+<a class="px-3.5 py-1.5 rounded-lg bg-[#11224E] text-white font-bold flex items-center space-x-1.5 shadow-sm" href="#">
+<span class="material-symbols-outlined text-[16px] text-amber-400">group_add</span>
+<span>Referrals</span>
+<span class="bg-[#F87B1B] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">Active</span>
+</a>
+</nav>
+<!-- Academic Term Label Indicator -->
+<div class="hidden lg:flex items-center space-x-2 text-xs text-slate-500 font-medium pl-4">
+<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+<span>Batch: <strong>JEE Adv 2026 Achiever XI-A</strong> (North Campus)</span>
+</div>
+</div>
+</div>
+<!-- MAIN CANVAS CONTAINER -->
+<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-7">
+<!-- PAGE HEADER BLOCK (Editorial, single bold headline) -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="flex items-center space-x-2 text-xs font-bold tracking-wider uppercase text-[#F87B1B] mb-1">
+<span class="material-symbols-outlined text-sm">school</span>
+<span>North Campus Academic Network</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-extrabold text-[#11224E] tracking-tight font-headline">
+          Student Referral &amp; Peer Network
+        </h1>
+<p class="text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
+          Invite peers to SRCC North Campus batches and track admissions progress across your study network.
+        </p>
+</div>
+<div class="flex items-center space-x-3">
+<button class="inline-flex items-center space-x-2 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-lg shadow-sm hover:bg-slate-50 transition-all" onclick="toggleQrModal()">
+<span class="material-symbols-outlined text-[18px] text-[#11224E]">qr_code_2</span>
+<span>Show My QR</span>
+</button>
+<button class="inline-flex items-center space-x-2 bg-[#11224E] hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm transition-all active:scale-95" onclick="copyInviteTemplate()">
+<span class="material-symbols-outlined text-[18px] text-amber-400">content_copy</span>
+<span id="copyInviteText">Copy WhatsApp Pitch</span>
+</button>
+</div>
+</div>
+<!-- KPI STAT CARDS (4 distinct, non-repetitive cards with TailAdmin-level polish) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+<!-- Stat 1: Total Invited -->
+<div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Friends Invited</p>
+<h3 class="text-2xl sm:text-3xl font-extrabold text-[#11224E] mt-1 font-headline">14</h3>
+</div>
+<div class="w-10 h-10 rounded-lg bg-blue-50 text-[#11224E] flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">group_add</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="inline-flex items-center font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+<span class="material-symbols-outlined text-[14px] mr-0.5">trending_up</span> +3 this month
+          </span>
+<span class="text-slate-400">Active Pipeline</span>
+</div>
+</div>
+<!-- Stat 2: Converted / Enrolled -->
+<div class="bg-white rounded-xl p-5 border border-emerald-200/90 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Successfully Enrolled</p>
+<h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1 font-headline">6 <span class="text-sm font-semibold text-emerald-900 font-sans">Peers</span></h3>
+</div>
+<div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">verified</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs">
+<span class="text-slate-600 font-semibold">42.8% Conversion</span>
+<span class="text-emerald-700 font-bold">Class of 2026</span>
+</div>
+</div>
+<!-- Stat 3: Under Review / Counseling -->
+<div class="bg-white rounded-xl p-5 border border-amber-200/90 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Counseling Pending</p>
+<h3 class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-1 font-headline">5 <span class="text-sm font-semibold text-amber-900 font-sans">In Review</span></h3>
+</div>
+<div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">schedule</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-amber-100 flex items-center justify-between text-xs">
+<span class="text-amber-800 font-medium">Diagnostic Scheduled</span>
+<span class="text-slate-400">Next 48h</span>
+</div>
+</div>
+<!-- Stat 4: Incomplete / Form Started -->
+<div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Incomplete Forms</p>
+<h3 class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1 font-headline">3 <span class="text-sm font-semibold text-slate-500 font-sans">Signed Up</span></h3>
+</div>
+<div class="w-10 h-10 rounded-lg bg-orange-50 text-[#F87B1B] flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">contact_support</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="text-slate-500">Nudges available</span>
+<span class="text-[#F87B1B] font-bold">Action Needed</span>
+</div>
+</div>
+</div>
+<!-- HERO SHARE CARD BANNER (Vivid Navy & Terracotta, Editorial Polish) -->
+<div class="bg-gradient-to-br from-[#11224E] via-[#162D68] to-[#0A1633] text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800 relative overflow-hidden">
+<!-- Decorative Background Glow -->
+<div class="absolute -right-16 -top-16 w-80 h-80 bg-[#F87B1B]/15 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute right-1/3 -bottom-24 w-60 h-60 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+<!-- Left Column: Copy & Value Proposition -->
+<div class="lg:col-span-7 space-y-4">
+<div class="inline-flex items-center space-x-2 bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+<span class="material-symbols-outlined text-sm text-amber-400">stars</span>
+<span>Batch 2025-26 Early Admission Seat Access</span>
+</div>
+<h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+            Help Your Study Group Secure Seats at SRCC North Campus
+          </h2>
+<p class="text-slate-300 text-sm leading-relaxed">
+            Your peer gets priority slot booking for JEE/NEET diagnostic counseling, syllabus diagnostic test waiver, and institutional fee concession review by the Academic Council.
+          </p>
+<!-- Key Feature Callout Pill -->
+<div class="flex flex-wrap items-center gap-3 pt-2 text-xs font-semibold text-slate-200">
+<span class="inline-flex items-center space-x-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+<span class="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+<span>Direct Mentor Allocation</span>
+</span>
+<span class="inline-flex items-center space-x-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+<span class="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+<span>Fast-Track Diagnostic</span>
+</span>
+<span class="inline-flex items-center space-x-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+<span class="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+<span>Same Batch Preference</span>
+</span>
+</div>
+</div>
+<!-- Right Column: Codes & Action Hub -->
+<div class="lg:col-span-5 bg-white/10 backdrop-blur-md p-5 sm:p-6 rounded-xl border border-white/15 space-y-4">
+<!-- Referral Code Copy Box -->
+<div>
+<label class="block text-[11px] uppercase tracking-wider font-bold text-amber-300 mb-1.5">
+              Personal Academic Referral Code
+            </label>
+<div class="flex items-center bg-slate-900/90 rounded-lg p-1.5 border border-slate-700">
+<span class="px-3 font-mono font-extrabold text-amber-400 text-base sm:text-lg tracking-wider select-all" id="refCodeText">ROHAN-SRCC-2025</span>
+<button class="ml-auto bg-[#F87B1B] hover:bg-[#e06810] text-white text-xs font-bold px-3 py-2 rounded-md transition-all flex items-center space-x-1 shadow" id="codeBtn" onclick="copyToClipboard('ROHAN-SRCC-2025', 'codeBtn')">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+<span id="codeBtnText">Copy Code</span>
+</button>
+</div>
+</div>
+<!-- Share Link Box -->
+<div>
+<label class="block text-[11px] uppercase tracking-wider font-bold text-slate-300 mb-1.5">
+              Direct Application Portal URL
+            </label>
+<div class="flex items-center bg-slate-900/90 rounded-lg p-1.5 border border-slate-700">
+<input class="bg-transparent border-0 text-slate-300 text-xs font-mono px-2.5 w-full focus:ring-0 truncate" id="refUrlInput" readonly="" type="text" value="https://admissions.srcc.edu.in/apply?ref=ROHAN-2025"/>
+<button class="ml-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-md transition-all flex items-center space-x-1 shrink-0" id="linkBtn" onclick="copyToClipboard('https://admissions.srcc.edu.in/apply?ref=ROHAN-2025', 'linkBtn')">
+<span class="material-symbols-outlined text-[16px]">link</span>
+<span id="linkBtnText">Copy Link</span>
+</button>
+</div>
+</div>
+<!-- Quick Share Channel Buttons -->
+<div class="pt-2 border-t border-white/10">
+<span class="text-[11px] text-slate-300 font-semibold block mb-2">Instant Study Group Share:</span>
+<div class="grid grid-cols-2 gap-2">
+<a class="flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition-colors" href="https://api.whatsapp.com/send?text=Hey!%20Join%20SRCC%20North%20Campus%20with%20my%20referral%20code%20ROHAN-SRCC-2025%20for%20priority%20counseling%20booking:%20https://admissions.srcc.edu.in/apply?ref=ROHAN-2025" target="_blank">
+<span class="material-symbols-outlined text-[17px]">chat</span>
+<span>WhatsApp</span>
+</a>
+<a class="flex items-center justify-center space-x-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition-colors" href="https://t.me/share/url?url=https://admissions.srcc.edu.in/apply?ref=ROHAN-2025&amp;text=Join%20SRCC%20North%20Campus%20batches%20using%20code%20ROHAN-SRCC-2025" target="_blank">
+<span class="material-symbols-outlined text-[17px]">send</span>
+<span>Telegram</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- REFERRAL TRACKING TABLE SECTION (Linear/TailAdmin polish) -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+<!-- Table Filter Header Strip -->
+<div class="p-5 border-b border-slate-200 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h2 class="text-base sm:text-lg font-bold text-[#11224E] font-headline flex items-center space-x-2">
+<span>Referred Peers Pipeline</span>
+<span class="bg-slate-200 text-slate-700 text-xs font-bold px-2 py-0.5 rounded-full">6 Total Tracked</span>
+</h2>
+<p class="text-xs text-slate-500 mt-0.5">Live admissions office synchronisation updated every 20 minutes.</p>
+</div>
+<!-- Filter Controls Cluster -->
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- Live Search Filter -->
+<div class="relative w-full sm:w-56">
+<input class="w-full text-xs bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#11224E] focus:border-[#11224E]" id="studentSearch" onkeyup="filterPeerTable()" placeholder="Filter by peer name..." type="text"/>
+<span class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-[16px]">filter_list</span>
+</div>
+<!-- Status Dropdown Filter -->
+<select class="text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#11224E]" id="statusFilter" onchange="filterPeerTable()">
+<option value="ALL">All Statuses</option>
+<option value="Enrolled">Enrolled</option>
+<option value="Counseling Attended">Counseling Attended</option>
+<option value="Diagnostic Pending">Diagnostic Pending</option>
+<option value="Signed Up">Signed Up</option>
+</select>
+<!-- Stream Filter -->
+<select class="text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#11224E]" id="streamFilter" onchange="filterPeerTable()">
+<option value="ALL">All Streams</option>
+<option value="JEE">JEE Advanced</option>
+<option value="NEET">NEET Medical</option>
+<option value="Foundation">Foundation</option>
+</select>
+</div>
+</div>
+<!-- Responsive Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs sm:text-sm" id="peerTable">
+<thead>
+<tr class="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-headline uppercase text-[11px] tracking-wider">
+<th class="py-3.5 px-5 font-bold">Referred Peer</th>
+<th class="py-3.5 px-4 font-bold">Target Program &amp; Batch</th>
+<th class="py-3.5 px-4 font-bold">Referral Date</th>
+<th class="py-3.5 px-4 font-bold">Admissions Status</th>
+<th class="py-3.5 px-4 font-bold">Counselor Touchpoint</th>
+<th class="py-3.5 px-5 text-right font-bold">Action / Follow-up</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-200/70 font-body">
+<!-- ROW 1: Aarav Malhotra (Enrolled) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Enrolled" data-stream="JEE">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-blue-100 text-[#11224E] font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-blue-300">
+                    AM
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Aarav Malhotra</span>
+<span class="text-xs text-slate-400 font-mono">aar***@gmail.com • +91 98110*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Achiever XI-A (JEE Adv 2026)</span>
+<span class="text-[11px] text-slate-500">Morning Shift • North Campus</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Oct 18, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+<span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
+<span>Enrolled</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Dr. R. K. Singhal</div>
+<div class="text-[11px] text-slate-400">Head of Physics Dept</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-slate-600 hover:text-[#11224E] font-bold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors" onclick="showStatusToast('Aarav Malhotra is confirmed in your morning batch Section A.')">
+                  View Log
+                </button>
+</td>
+</tr>
+<!-- ROW 2: Simran Kaur (Counseling Attended) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Counseling Attended" data-stream="NEET">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-800 font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-indigo-300">
+                    SK
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Simran Kaur</span>
+<span class="text-xs text-slate-400 font-mono">sim***@outlook.com • +91 98711*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Pace XII (NEET Medical 2025)</span>
+<span class="text-[11px] text-slate-500">Intensive Regular Batch</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Oct 22, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200">
+<span class="material-symbols-outlined text-[15px] text-sky-600">how_to_reg</span>
+<span>Counseling Attended</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Mrs. Neeti Verma</div>
+<div class="text-[11px] text-slate-400">Sr. Academic Counselor</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-white font-bold bg-[#F87B1B] hover:bg-[#e06810] px-3 py-1.5 rounded-md transition-colors shadow-sm inline-flex items-center space-x-1" onclick="sendNudge('Simran Kaur')">
+<span class="material-symbols-outlined text-[14px]">send</span>
+<span>WhatsApp Nudge</span>
+</button>
+</td>
+</tr>
+<!-- ROW 3: Prateek Joshi (Enrolled) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Enrolled" data-stream="JEE">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-blue-100 text-[#11224E] font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-blue-300">
+                    PJ
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Prateek Joshi</span>
+<span class="text-xs text-slate-400 font-mono">pra***@gmail.com • +91 99102*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Achiever XII (JEE Adv 2025)</span>
+<span class="text-[11px] text-slate-500">Super 30 Extension Group</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Oct 10, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+<span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
+<span>Enrolled</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Prof. M. S. Bedi</div>
+<div class="text-[11px] text-slate-400">Mathematics Dept</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-slate-600 hover:text-[#11224E] font-bold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors" onclick="showStatusToast('Prateek has confirmed seat &amp; received LMS access.')">
+                  View Log
+                </button>
+</td>
+</tr>
+<!-- ROW 4: Ananya Iyer (Diagnostic Pending) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Diagnostic Pending" data-stream="JEE">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-amber-100 text-amber-900 font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-amber-300">
+                    AI
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Ananya Iyer</span>
+<span class="text-xs text-slate-400 font-mono">ana***@yahoo.com • +91 97188*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Achiever XI (JEE Adv 2026)</span>
+<span class="text-[11px] text-slate-500">Weekend Batch Option</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Oct 24, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+<span class="material-symbols-outlined text-[15px] text-amber-600">pending_actions</span>
+<span>Diagnostic Pending</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Admissions Desk North</div>
+<div class="text-[11px] text-slate-400">Diagnostic Hall B</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-white font-bold bg-[#11224E] hover:bg-slate-800 px-3 py-1.5 rounded-md transition-colors shadow-sm inline-flex items-center space-x-1" onclick="sendNudge('Ananya Iyer')">
+<span class="material-symbols-outlined text-[14px]">event_seat</span>
+<span>Nudge Slot Booking</span>
+</button>
+</td>
+</tr>
+<!-- ROW 5: Vivaan Saxena (Signed Up) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Signed Up" data-stream="Foundation">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-orange-100 text-[#F87B1B] font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-orange-300">
+                    VS
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Vivaan Saxena</span>
+<span class="text-xs text-slate-400 font-mono">viv***@gmail.com • +91 98108*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Foundation IX (Olympiad &amp; NTSE)</span>
+<span class="text-[11px] text-slate-500">Junior Science Talent</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Oct 25, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">
+<span class="material-symbols-outlined text-[15px] text-[#F87B1B]">app_registration</span>
+<span>Signed Up</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Ms. Shalini Gupta</div>
+<div class="text-[11px] text-slate-400">Junior Academic Coordinator</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-white font-bold bg-[#F87B1B] hover:bg-[#e06810] px-3 py-1.5 rounded-md transition-colors shadow-sm inline-flex items-center space-x-1" onclick="sendNudge('Vivaan Saxena')">
+<span class="material-symbols-outlined text-[14px]">notifications_active</span>
+<span>Remind to Finish</span>
+</button>
+</td>
+</tr>
+<!-- ROW 6: Tanvi Sharma (Enrolled) -->
+<tr class="hover:bg-slate-50/80 transition-colors peer-row" data-status="Enrolled" data-stream="NEET">
+<td class="py-4 px-5">
+<div class="flex items-center space-x-3">
+<div class="w-9 h-9 rounded-full bg-blue-100 text-[#11224E] font-bold font-headline flex items-center justify-center text-xs shrink-0 ring-1 ring-blue-300">
+                    TS
+                  </div>
+<div>
+<span class="font-bold text-slate-900 block peer-name">Tanvi Sharma</span>
+<span class="text-xs text-slate-400 font-mono">tan***@gmail.com • +91 99990*****</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-semibold text-slate-800 block">Pace XI (NEET Medical 2026)</span>
+<span class="text-[11px] text-slate-500">Section B • Biology Core</span>
+</td>
+<td class="py-4 px-4 whitespace-nowrap text-slate-600 font-medium">
+                Sep 29, 2024
+              </td>
+<td class="py-4 px-4 whitespace-nowrap">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+<span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
+<span>Enrolled</span>
+</span>
+</td>
+<td class="py-4 px-4 text-slate-700">
+<div class="font-medium">Dr. Vandana Rao</div>
+<div class="text-[11px] text-slate-400">Biology Faculty Chair</div>
+</td>
+<td class="py-4 px-5 text-right whitespace-nowrap">
+<button class="text-xs text-slate-600 hover:text-[#11224E] font-bold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors" onclick="showStatusToast('Tanvi Sharma is active in Class XI-B Medical.')">
+                  View Log
+                </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination Metadata Strip -->
+<div class="p-4 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
+<div class="flex items-center space-x-2">
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>Showing 6 active student referral logs • Updated real-time from SRCC ERP Admissions</span>
+</div>
+<div class="flex items-center space-x-1 font-medium">
+<span class="px-2 py-1 bg-white border border-slate-200 rounded text-slate-700">Page 1 of 1</span>
+</div>
+</div>
+</div>
+<!-- HELPFUL ADVISORY & BATCH CAP POLICY BANNER -->
+<div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+<div class="flex items-start space-x-3.5">
+<div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">info</span>
+</div>
+<div>
+<h4 class="text-sm font-bold text-amber-950 font-headline">SRCC North Campus Batch Capping Notice</h4>
+<p class="text-xs text-amber-900/80 mt-0.5 leading-relaxed">
+            Per SRCC Academic Standards, all offline Achiever batches are strictly capped at <strong>45 students</strong> to ensure 1:1 teacher mentoring. Fast-track peer applications guarantee interview prioritization before general open-admissions close.
+          </p>
+</div>
+</div>
+<a class="shrink-0 inline-flex items-center space-x-1.5 text-xs font-bold text-amber-900 hover:text-amber-950 bg-amber-200/70 hover:bg-amber-200 px-3.5 py-2 rounded-lg transition-colors" href="#">
+<span>Read Batch Policy</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</main>
+<!-- QR CODE MODAL DIALOG (HIDDEN BY DEFAULT) -->
+<div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4" id="qrModal">
+<div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center relative animate-fade-in">
+<button class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1" onclick="toggleQrModal()">
+<span class="material-symbols-outlined text-xl">close</span>
+</button>
+<div class="w-12 h-12 rounded-xl bg-amber-100 text-[#11224E] flex items-center justify-center mx-auto mb-3">
+<span class="material-symbols-outlined text-2xl">qr_code_2</span>
+</div>
+<h3 class="text-lg font-bold text-[#11224E] font-headline">Rohan's Referral QR</h3>
+<p class="text-xs text-slate-500 mt-1 mb-4">Have your friend scan this in person at the SRCC North Campus admissions reception desk.</p>
+<!-- Simulated QR graphic -->
+<div class="bg-slate-900 p-4 rounded-xl inline-block shadow-inner mx-auto mb-3">
+<div class="w-44 h-44 bg-white p-2 rounded-lg flex flex-col justify-between items-center relative">
+<!-- Stylized QR placeholder blocks -->
+<div class="grid grid-cols-6 gap-1 w-full h-full p-1 bg-slate-50 border border-slate-200 rounded">
+<div class="bg-slate-900 rounded col-span-2 row-span-2"></div>
+<div class="bg-slate-300 rounded"></div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-slate-900 rounded col-span-2 row-span-2"></div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-slate-400 rounded"></div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-amber-500 rounded col-span-2 row-span-2 flex items-center justify-center text-white font-extrabold text-xs">SRCC</div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-slate-700 rounded"></div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-slate-300 rounded"></div>
+<div class="bg-slate-900 rounded col-span-2 row-span-2"></div>
+<div class="bg-slate-800 rounded"></div>
+<div class="bg-slate-900 rounded"></div>
+<div class="bg-slate-400 rounded"></div>
+<div class="bg-slate-900 rounded"></div>
+</div>
+</div>
+</div>
+<div class="font-mono text-xs font-bold text-slate-700 bg-slate-100 py-1.5 px-3 rounded-md mb-4 select-all">
+        REF: ROHAN-SRCC-2025
+      </div>
+<button class="w-full bg-[#11224E] text-white text-xs font-bold py-2.5 rounded-lg hover:bg-slate-800 transition-colors" onclick="toggleQrModal()">
+        Close Window
+      </button>
+</div>
+</div>
+<!-- FLOATING TOAST NOTIFICATION CONTAINER -->
+<div class="fixed bottom-5 right-5 z-50 bg-[#11224E] text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 text-xs font-semibold transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none" id="toast">
+<span class="material-symbols-outlined text-emerald-400 text-lg" id="toastIcon">check_circle</span>
+<span id="toastMsg">Code copied to clipboard!</span>
+</div>
+<!-- FOOTER (SRCC Academic Suite v4.2) -->
+<footer class="bg-white border-t border-slate-200 mt-12 py-6 text-xs text-slate-500">
+<div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+<div class="flex items-center space-x-3">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+<span class="font-semibold text-slate-700">SRCC Academic Portal v4.2.8 (Build #2024-Q4)</span>
+<span class="text-slate-300">•</span>
+<span>Connected to North Campus ERP</span>
+</div>
+<div class="flex items-center space-x-6 text-slate-600">
+<a class="hover:text-slate-900 transition-colors" href="#">Counseling Helpline</a>
+<a class="hover:text-slate-900 transition-colors" href="#">Academic Council Rules</a>
+<a class="hover:text-slate-900 transition-colors" href="#">Privacy &amp; FERPA Policy</a>
+<span class="text-slate-400 font-mono">Logged in as: Rohan Sharma (STU-0891)</span>
+</div>
+</div>
+</footer>
+<!-- INTERACTIVE LOGIC (Filtering, Copy feedback, Modals) -->
+<script>
+    // Copy To Clipboard Helper with animated feedback
+    function copyToClipboard(text, btnId) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(btnId);
+        const textSpan = document.getElementById(btnId + 'Text');
+        const originalText = textSpan.innerText;
+        
+        textSpan.innerText = 'Copied!';
+        btn.classList.add('bg-emerald-600');
+        
+        showToast('Successfully copied to clipboard: ' + text);
+
+        setTimeout(() => {
+          textSpan.innerText = originalText;
+          btn.classList.remove('bg-emerald-600');
+        }, 2000);
+      }).catch(err => {
+        showToast('Could not copy automatically. Please select text.');
+      });
+    }
+
+    // Copy full WhatsApp template
+    function copyInviteTemplate() {
+      const template = "Hey! I'm studying at SRCC North Campus for JEE Advanced in Achiever XI-A. Apply with my referral code ROHAN-SRCC-2025 or direct link: https://admissions.srcc.edu.in/apply?ref=ROHAN-2025 to skip the counseling waiting list and get mentor evaluation!";
+      navigator.clipboard.writeText(template).then(() => {
+        const textSpan = document.getElementById('copyInviteText');
+        textSpan.innerText = 'Pitch Copied!';
+        showToast('Full study group WhatsApp pitch copied!');
+        setTimeout(() => {
+          textSpan.innerText = 'Copy WhatsApp Pitch';
+        }, 2500);
+      });
+    }
+
+    // Send WhatsApp Nudge helper
+    function sendNudge(peerName) {
+      const msg = encodeURIComponent(`Hi ${peerName}! Rohan here from SRCC. Just saw your application for SRCC North Campus batch is waiting for diagnostic slot booking. Let me know if you want me to ask Dr. Singhal to reserve a counseling seat!`);
+      const url = `https://api.whatsapp.com/send?text=${msg}`;
+      window.open(url, '_blank');
+      showToast(`Opening WhatsApp nudge for ${peerName}...`);
+    }
+
+    // Modal toggler
+    function toggleQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.toggle('hidden');
+    }
+
+    // Toast messenger
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.innerText = msg;
+      
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+
+    function showStatusToast(details) {
+      showToast(details);
+    }
+
+    // Table Filtering
+    function filterPeerTable() {
+      const searchInput = document.getElementById('studentSearch').value.toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+      const streamFilter = document.getElementById('streamFilter').value;
+      const rows = document.querySelectorAll('.peer-row');
+
+      rows.forEach(row => {
+        const name = row.querySelector('.peer-name').innerText.toLowerCase();
+        const status = row.getAttribute('data-status');
+        const stream = row.getAttribute('data-stream');
+
+        const matchesSearch = name.includes(searchInput);
+        const matchesStatus = (statusFilter === 'ALL' || status === statusFilter);
+        const matchesStream = (streamFilter === 'ALL' || stream === streamFilter);
+
+        if (matchesSearch && matchesStatus && matchesStream) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+  </script>
+</body></html>

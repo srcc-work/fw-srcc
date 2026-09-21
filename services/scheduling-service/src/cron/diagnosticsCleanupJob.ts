@@ -30,7 +30,7 @@ export function startDiagnosticsCleanupJob() {
 
     try {
       // auth.audit_log_entries belongs to the self-hosted GoTrue auth service,
-      // not our Drizzle schema (schema.ts has no model for it) — raw SQL against
+      // not our Drizzle schema (schema.ts has no model for it) - raw SQL against
       // its actual table is the only way to reach it from here.
       await db.execute(sql`DELETE FROM auth.audit_log_entries WHERE created_at < ${cutoff.toISOString()}::timestamptz`);
       console.log(`[Diagnostics Cleanup] auth.audit_log_entries: purged rows older than ${RETENTION_DAYS}d.`);

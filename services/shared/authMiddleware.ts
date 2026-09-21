@@ -21,7 +21,7 @@ const supabase = new GoTrueClient({ url: `${supabaseUrl}/auth/v1`, headers: { Au
 export interface AuthUser {
   id: string;
   email: string;
-  roles: ('ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT')[];
+  roles: ('ADMIN' | 'TEACHER' | 'STUDENT')[];
   fullName: string;
   activeRole?: string;
   isEvaluation?: boolean;
@@ -34,14 +34,14 @@ export async function verifyTokenRaw(tokenOrHeader: string | undefined): Promise
 
   const token = tokenOrHeader.startsWith('Bearer ') ? tokenOrHeader.split(' ')[1] : tokenOrHeader;
   
-  // Intercept evaluation tokens — verify signature then check revocation (isBanned
+  // Intercept evaluation tokens - verify signature then check revocation (isBanned
   // on the shadow user row) so rejecting an application immediately revokes access
   // without waiting for the 7-day JWT expiry.
   try {
     const decoded: any = jwt.decode(token);
     if (decoded && decoded.isEvaluation) {
       const payload: any = jwt.verify(token, jwtSecret);
-      // Shadow user ban check — lightweight, no GoTrue round-trip needed.
+      // Shadow user ban check - lightweight, no GoTrue round-trip needed.
       const shadowUser = await db.select({ isBanned: users.isBanned })
         .from(users).where(eq(users.id, payload.id)).limit(1);
       if (shadowUser.length > 0 && shadowUser[0].isBanned) {
@@ -95,7 +95,7 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
 
   const cacheKey = `user:roles:${userId}`;
   // Unlike getCache/setCache elsewhere, this hot path used to call ioredis
-  // directly — if Redis is ever unreachable, that throws and takes down
+  // directly - if Redis is ever unreachable, that throws and takes down
   // EVERY authenticated request platform-wide instead of just degrading to a
   // DB-only role lookup. Fail open to a cache miss instead.
   let cachedRolesStr: string | null = null;
@@ -123,7 +123,7 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
   // Belt-and-suspenders: the GoTrue identity is hard-deleted at the same time as
   // this flag is set, which already kills login going forward. This check exists
   // for the up-to-5-minute window where verifyTokenRaw's Redis cache (keyed by
-  // token, not userId — can't be proactively evicted from the delete endpoint)
+  // token, not userId - can't be proactively evicted from the delete endpoint)
   // could otherwise still return a cached "valid" GoTrue user for an
   // already-deleted account. Not cached itself, so it closes that window on the
   // very next request.
@@ -141,7 +141,7 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
   // across all five services, and to tokens issued before this feature existed.
   // dbUser.emailVerified is the grandfather flag (true for every pre-existing
   // account, see the one-time backfill) OR gets flipped true below the first
-  // time a genuinely-confirmed new user is seen — either way it's the gate, not
+  // time a genuinely-confirmed new user is seen - either way it's the gate, not
   // a live Supabase call on every request.
   const liveConfirmed = Boolean((userFromToken as any).email_confirmed_at || (userFromToken as any).confirmed_at);
   if (!dbUser[0].emailVerified && !liveConfirmed) {
@@ -161,15 +161,13 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
       SELECT 
         EXISTS(SELECT 1 FROM students WHERE id = ${userId}::uuid) as is_student,
         EXISTS(SELECT 1 FROM teachers WHERE id = ${userId}::uuid) as is_teacher,
-        EXISTS(SELECT 1 FROM parents WHERE id = ${userId}::uuid) as is_parent,
         EXISTS(SELECT 1 FROM admins WHERE id = ${userId}::uuid) as is_admin
     `);
     const row = (result as any[])[0];
-    
+
     if (row.is_admin) userRoles.push('ADMIN');
     if (row.is_teacher) userRoles.push('TEACHER');
     if (row.is_student) userRoles.push('STUDENT');
-    if (row.is_parent) userRoles.push('PARENT');
 
     try {
       await redis.setex(cacheKey, 3600, JSON.stringify(userRoles));
@@ -183,26 +181,23 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
   const o = (origin || '').toLowerCase();
   let activeRole: string | undefined;
 
-  if (o.includes(':3009') || o.includes('admin.') || o.includes('admin-')) {
+  if (o.includes(':3109') || o.includes('admin.') || o.includes('admin-')) {
     // Admin portal: read admin_role field, cross-verify with DB
     const jwtRole = userFromToken.user_metadata?.admin_role;
     if (jwtRole === 'ADMIN' && userRoles.includes('ADMIN')) activeRole = 'ADMIN';
     else if (userRoles.includes('ADMIN')) activeRole = 'ADMIN'; // fallback: DB has ADMIN role
-  } else if (o.includes(':3007') || o.includes('host.') || o.includes('host-')) {
-    // Host (teacher) portal: read host_role field
+  } else if (o.includes(':3107') || o.includes('teach.') || o.includes('teach-')) {
+    // Teach (teacher) portal - folder/subdomain renamed from "host" 2026-09-07,
+    // internal claim field name (host_role) kept as-is, not a public-facing name.
     const jwtRole = userFromToken.user_metadata?.host_role;
     if (jwtRole === 'TEACHER' && userRoles.includes('TEACHER')) activeRole = 'TEACHER';
     else if (userRoles.includes('TEACHER')) activeRole = 'TEACHER';
-  } else if (o.includes(':3008') || o.includes('learn.') || o.includes('learn-')) {
-    // Learn (student) portal: read learn_role field
+  } else if (o.includes(':3108') || o.includes('class.') || o.includes('class-')) {
+    // Class (student) portal - folder/subdomain renamed from "learn" 2026-09-07,
+    // internal claim field name (learn_role) kept as-is, not a public-facing name.
     const jwtRole = userFromToken.user_metadata?.learn_role;
     if (jwtRole === 'STUDENT' && userRoles.includes('STUDENT')) activeRole = 'STUDENT';
     else if (userRoles.includes('STUDENT')) activeRole = 'STUDENT';
-  } else if (o.includes(':3016') || o.includes('parent.') || o.includes('parent-') || o.includes('parents.') || o.includes('parents-')) {
-    // Parents portal: read parent_role field
-    const jwtRole = userFromToken.user_metadata?.parent_role;
-    if (jwtRole === 'PARENT' && userRoles.includes('PARENT')) activeRole = 'PARENT';
-    else if (userRoles.includes('PARENT')) activeRole = 'PARENT';
   }
 
   // Final fallback: legacy user_metadata.role, then highest-priority DB role
@@ -211,7 +206,6 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
       || (userRoles.includes('ADMIN') ? 'ADMIN'
         : userRoles.includes('TEACHER') ? 'TEACHER'
         : userRoles.includes('STUDENT') ? 'STUDENT'
-        : userRoles.includes('PARENT') ? 'PARENT'
         : undefined);
   }
 
@@ -224,7 +218,7 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
   };
 }
 
-// NOTE: this previously used `onBeforeHandle` and returned `{ user }` on success —
+// NOTE: this previously used `onBeforeHandle` and returned `{ user }` on success -
 // in Elysia, a non-undefined return from onBeforeHandle short-circuits the response,
 // so every route using it would have received `{ user }` as its body instead of ever
 // reaching the handler. `resolve()` is the correct primitive: it injects into context
@@ -232,7 +226,7 @@ export async function verifyToken(tokenOrHeader: string | undefined, origin?: st
 // existing `.onError()` handler (using the `set.status` already assigned below).
 export const authPlugin = new Elysia({ name: 'auth' })
   .macro(({ resolve }) => ({
-    requireAuth(roles?: ('ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT')[]) {
+    requireAuth(roles?: ('ADMIN' | 'TEACHER' | 'STUDENT')[]) {
       resolve(async ({ headers, set, cookie }: any) => {
         let authHeader = headers['authorization'];
         if (!authHeader && cookie?.auth_token?.value) {

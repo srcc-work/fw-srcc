@@ -1,18 +1,10 @@
 "use client";
 import React from "react";
-import {
-    Box,
-    Switch,
-    Text,
-    Group,
-    Collapse,
-    ActionIcon,
-    Stack,
-    Button,
-} from "@mantine/core";
-import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Switch } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { Plus, Trash1 } from "@tailgrids/icons";
 import { colors } from "@/theme/tokens";
-import { useMantineColorScheme } from "@mantine/core";
 
 export interface TimeSlot {
     from: string;
@@ -111,141 +103,88 @@ export function AvailabilityGrid({
     };
 
     return (
-        <Box
-            style={{
-                borderRadius: 12,
-                overflow: "hidden",
-                border: `1px solid ${tColors.border}`,
-            }}
-        >
+        <div style={{ borderRadius: 12, overflow: "hidden", border: `1px solid ${tColors.border}` }}>
             {DAYS.map((day, i) => {
                 const row = value[day] || { enabled: false };
                 const slots = getSlots(row);
                 const isLast = i === DAYS.length - 1;
 
                 return (
-                    <Box
+                    <div
                         key={day}
-                        py={12}
-                        px={12}
                         style={{
-                            borderBottom: isLast
-                                ? "none"
-                                : `1px solid ${tColors.border}`,
-                            backgroundColor: row.enabled
-                                ? tColors.surface
-                                : tColors.surfaceCard,
+                            padding: "12px",
+                            borderBottom: isLast ? "none" : `1px solid ${tColors.border}`,
+                            backgroundColor: row.enabled ? tColors.surface : tColors.surfaceCard,
                             transition: "background-color 0.15s ease",
                         }}
                     >
-                        <Group
-                            justify="space-between"
-                            align="flex-start"
-                            wrap="nowrap"
-                        >
-                            <Group
-                                gap="md"
-                                wrap="nowrap"
-                                style={{ minWidth: 140, paddingTop: 6 }}
-                            >
+                        <div className="flex items-start justify-between flex-nowrap gap-3">
+                            <div className="flex items-center gap-4 flex-nowrap" style={{ minWidth: 140, paddingTop: 6 }}>
                                 {!readOnly && (
                                     <Switch
-                                        size="sm"
                                         checked={row.enabled}
-                                        onChange={(e) =>
-                                            handleToggle(
-                                                day,
-                                                e.currentTarget.checked,
-                                            )
-                                        }
-                                        color="ocean.6"
-                                        disabled={
-                                            !!(
-                                                originalValue &&
-                                                originalValue[day]?.enabled
-                                            )
-                                        }
+                                        onChange={(checked) => handleToggle(day, checked)}
+                                        disabled={!!(originalValue && originalValue[day]?.enabled)}
                                     />
                                 )}
-                                <Text
-                                    size="sm"
-                                    fw={row.enabled ? 600 : 400}
-                                    c={
-                                        row.enabled
-                                            ? tColors.primary
-                                            : tColors.textMuted
-                                    }
+                                <p
+                                    className="text-sm"
+                                    style={{
+                                        fontWeight: row.enabled ? 600 : 400,
+                                        color: row.enabled ? tColors.primary : tColors.textMuted,
+                                    }}
                                 >
                                     {day}
-                                </Text>
-                            </Group>
+                                </p>
+                            </div>
 
                             {readOnly ? (
                                 row.enabled ? (
-                                    <Stack gap="xs" align="flex-end">
+                                    <div className="flex flex-col items-end gap-1.5">
                                         {slots.map((slot, idx) => (
-                                            <Group gap={6} key={idx}>
-                                                <Text
-                                                    size="xs"
-                                                    fw={500}
+                                            <div className="flex items-center gap-1.5" key={idx}>
+                                                <span
+                                                    className="text-xs font-medium"
                                                     style={{
                                                         padding: "3px 8px",
                                                         borderRadius: 6,
-                                                        background:
-                                                            tColors.surfaceCard,
+                                                        background: tColors.surfaceCard,
                                                         border: `1px solid ${tColors.border}`,
                                                         color: tColors.textPrimary,
                                                     }}
                                                 >
                                                     {slot.from}
-                                                </Text>
-                                                <Text size="xs" c="dimmed">
-                                                    to
-                                                </Text>
-                                                <Text
-                                                    size="xs"
-                                                    fw={500}
+                                                </span>
+                                                <span className="text-xs text-slate-500">to</span>
+                                                <span
+                                                    className="text-xs font-medium"
                                                     style={{
                                                         padding: "3px 8px",
                                                         borderRadius: 6,
-                                                        background:
-                                                            tColors.surfaceCard,
+                                                        background: tColors.surfaceCard,
                                                         border: `1px solid ${tColors.border}`,
                                                         color: tColors.textPrimary,
                                                     }}
                                                 >
                                                     {slot.to}
-                                                </Text>
-                                                {showBatchSize &&
-                                                    slot.batchSize && (
-                                                        <Text
-                                                            size="xs"
-                                                            c="dimmed"
-                                                        >
-                                                            ({slot.batchSize}{" "}
-                                                            students)
-                                                        </Text>
-                                                    )}
-                                            </Group>
+                                                </span>
+                                                {showBatchSize && slot.batchSize && (
+                                                    <span className="text-xs text-slate-500">
+                                                        ({slot.batchSize} students)
+                                                    </span>
+                                                )}
+                                            </div>
                                         ))}
-                                    </Stack>
+                                    </div>
                                 ) : (
-                                    <Text
-                                        size="xs"
-                                        fs="italic"
-                                        c="dimmed"
-                                        mt={6}
-                                    >
+                                    <p className="text-xs italic text-slate-500 mt-1.5">
                                         Not available
-                                    </Text>
+                                    </p>
                                 )
                             ) : (
-                                <Collapse
-                                    expanded={row.enabled}
-                                    transitionDuration={150}
-                                    style={{ flexGrow: 1 }}
-                                >
-                                    <Stack gap="xs" align="flex-end">
+                                row.enabled && (
+                                    <div className="flex flex-col items-end gap-1.5 flex-grow">
                                         {slots.map((slot, idx) => {
                                             const isLocked =
                                                 originalValue &&
@@ -253,65 +192,36 @@ export function AvailabilityGrid({
                                                 idx <
                                                     (originalValue[day]?.slots
                                                         ?.length ||
-                                                        (originalValue[day]
-                                                            ?.from
-                                                            ? 1
-                                                            : 0));
+                                                        (originalValue[day]?.from ? 1 : 0));
                                             return (
-                                                <Group gap={6} key={idx}>
+                                                <div className="flex items-center gap-1.5" key={idx}>
                                                     <input
                                                         type="time"
                                                         value={slot.from}
-                                                        onChange={(e) =>
-                                                            handleTime(
-                                                                day,
-                                                                idx,
-                                                                "from",
-                                                                e.target.value,
-                                                            )
-                                                        }
+                                                        onChange={(e) => handleTime(day, idx, "from", e.target.value)}
                                                         disabled={isLocked}
                                                         style={{
                                                             padding: "8px 12px",
                                                             borderRadius: 8,
                                                             border: `1px solid ${tColors.border}`,
                                                             fontSize: 16,
-                                                            backgroundColor:
-                                                                isLocked
-                                                                    ? tColors.surface
-                                                                    : tColors.surfaceCard,
-                                                            color: isLocked
-                                                                ? tColors.textMuted
-                                                                : tColors.textPrimary,
+                                                            backgroundColor: isLocked ? tColors.surface : tColors.surfaceCard,
+                                                            color: isLocked ? tColors.textMuted : tColors.textPrimary,
                                                         }}
                                                     />
-                                                    <Text size="xs" c="dimmed">
-                                                        to
-                                                    </Text>
+                                                    <span className="text-xs text-slate-500">to</span>
                                                     <input
                                                         type="time"
                                                         value={slot.to}
-                                                        onChange={(e) =>
-                                                            handleTime(
-                                                                day,
-                                                                idx,
-                                                                "to",
-                                                                e.target.value,
-                                                            )
-                                                        }
+                                                        onChange={(e) => handleTime(day, idx, "to", e.target.value)}
                                                         disabled={isLocked}
                                                         style={{
                                                             padding: "8px 12px",
                                                             borderRadius: 8,
                                                             border: `1px solid ${tColors.border}`,
                                                             fontSize: 16,
-                                                            backgroundColor:
-                                                                isLocked
-                                                                    ? tColors.surface
-                                                                    : tColors.surfaceCard,
-                                                            color: isLocked
-                                                                ? tColors.textMuted
-                                                                : tColors.textPrimary,
+                                                            backgroundColor: isLocked ? tColors.surface : tColors.surfaceCard,
+                                                            color: isLocked ? tColors.textMuted : tColors.textPrimary,
                                                         }}
                                                     />
                                                     {showBatchSize && (
@@ -319,74 +229,49 @@ export function AvailabilityGrid({
                                                             type="number"
                                                             placeholder="Max"
                                                             title="Batch Size"
-                                                            value={
-                                                                slot.batchSize ||
-                                                                ""
-                                                            }
-                                                            onChange={(e) =>
-                                                                handleTime(
-                                                                    day,
-                                                                    idx,
-                                                                    "batchSize",
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
+                                                            value={slot.batchSize || ""}
+                                                            onChange={(e) => handleTime(day, idx, "batchSize", e.target.value)}
                                                             disabled={isLocked}
                                                             style={{
                                                                 width: 70,
-                                                                padding:
-                                                                    "8px 12px",
+                                                                padding: "8px 12px",
                                                                 borderRadius: 8,
                                                                 border: `1px solid ${tColors.border}`,
                                                                 fontSize: 16,
-                                                                backgroundColor:
-                                                                    isLocked
-                                                                        ? tColors.surface
-                                                                        : tColors.surfaceCard,
-                                                                color: isLocked
-                                                                    ? tColors.textMuted
-                                                                    : tColors.textPrimary,
+                                                                backgroundColor: isLocked ? tColors.surface : tColors.surfaceCard,
+                                                                color: isLocked ? tColors.textMuted : tColors.textPrimary,
                                                             }}
                                                         />
                                                     )}
                                                     {slots.length > 1 && (
-                                                        <ActionIcon
-                                                            variant="light"
-                                                            color="red"
-                                                            size="md"
-                                                            onClick={() =>
-                                                                removeSlot(
-                                                                    day,
-                                                                    idx,
-                                                                )
-                                                            }
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeSlot(day, idx)}
                                                             disabled={isLocked}
+                                                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            style={{ backgroundColor: `${colors.danger}1A`, color: colors.danger }}
                                                         >
-                                                            <IconTrash
-                                                                size={18}
-                                                            />
-                                                        </ActionIcon>
+                                                            <Trash1 size={18} />
+                                                        </button>
                                                     )}
-                                                </Group>
+                                                </div>
                                             );
                                         })}
                                         <Button
                                             size="sm"
-                                            variant="light"
-                                            color="ocean"
-                                            leftSection={<IconPlus size={16} />}
+                                            variant="outline"
+                                            leftSection={<Plus size={16} />}
                                             onClick={() => addSlot(day)}
                                         >
                                             Add Slot
                                         </Button>
-                                    </Stack>
-                                </Collapse>
+                                    </div>
+                                )
                             )}
-                        </Group>
-                    </Box>
+                        </div>
+                    </div>
                 );
             })}
-        </Box>
+        </div>
     );
 }

@@ -1,24 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import {
-    Modal,
-    TextInput,
-    Textarea,
-    Select,
-    Stack,
-    Group,
-    Button,
-    Text,
-    Paper,
-    Badge,
-    useMantineColorScheme,
-} from "@mantine/core";
-import { DatePickerInput, TimeInput } from "@mantine/dates";
-import { notifications } from "@mantine/notifications";
-import { IconCheck, IconLock } from "@tabler/icons-react";
+import { Locked3 } from "@tailgrids/icons";
 import useSWR from "swr";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { TextInput, Textarea, Select, DateInput } from "@/components/ui/FormFields";
+import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
-import { colors, radii } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -27,7 +15,7 @@ const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
 // One produced class occurrence, from either the admin schedule list
 // (scheduledFor + duration) or the batch timetable endpoint (scheduledDate +
-// startTime/endTime + editable flag) — the modal accepts both shapes.
+// startTime/endTime + editable flag) - the modal accepts both shapes.
 export interface EditableClassEntry {
     classId: string;
     timetableId?: string;
@@ -53,8 +41,24 @@ interface EditClassModalProps {
     onSaved: () => void;
 }
 
+function TimeInput({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+    return (
+        <div className="flex-1">
+            <span className="block text-sm font-medium mb-1.5">{label}</span>
+            <input
+                type="time"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                disabled={disabled}
+                className="w-full h-10 px-3 rounded-lg text-sm outline-none"
+                style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", opacity: disabled ? 0.6 : 1 }}
+            />
+        </div>
+    );
+}
+
 // The platform schedules everything in IST wall-clock time (see
-// generateBatchSchedule) — derive the IST date/time parts from a stored UTC
+// generateBatchSchedule) - derive the IST date/time parts from a stored UTC
 // instant so what the admin sees here matches what students were told.
 function istParts(iso: string): { date: string; time: string } {
     const shifted = new Date(new Date(iso).getTime() + IST_OFFSET_MS).toISOString();
@@ -68,8 +72,7 @@ function addMinutes(hhmm: string, minutes: number): string {
 }
 
 export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditClassModalProps) {
-    const { colorScheme } = useMantineColorScheme();
-    const c = colorScheme === "dark" ? colors.dark : colors;
+    const notifications = useNotifications();
     const [submitting, setSubmitting] = useState(false);
 
     const [title, setTitle] = useState("");
@@ -140,7 +143,6 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
                     ? "Title/agenda saved. Schedule and recordings were left untouched."
                     : "The class was updated and enrolled students were notified.",
                 color: "teal",
-                icon: <IconCheck size={16} />,
             });
             onSaved();
             onClose();
@@ -152,88 +154,68 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={<Text fw={700} style={{ color: c.textPrimary }}>Edit Class</Text>}
-            radius={radii.lg}
-            centered
-            styles={{
-                content: { backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` },
-                header: { backgroundColor: c.surfaceCard, borderBottom: `1px solid ${c.border}` },
-            }}
-        >
-            <Stack gap="md">
+        <Modal opened={opened} onClose={onClose} title="Edit Class" size="560px">
+            <div className="flex flex-col gap-4">
                 {locked && (
-                    <Paper withBorder p="sm" radius={radii.md} style={{ borderColor: c.border, backgroundColor: c.surface }}>
-                        <Group gap={8} wrap="nowrap" align="flex-start">
-                            <IconLock size={16} color={c.textMuted} style={{ marginTop: 2, flexShrink: 0 }} />
-                            <Text size="xs" c="dimmed">
+                    <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}>
+                        <div className="flex items-start gap-2">
+                            <Locked3 size={16} className="shrink-0 mt-0.5 text-slate-500" />
+                            <p className="text-xs text-slate-500">
                                 {entry?.status === "ACTIVE"
                                     ? "This class is live right now - it can't be rescheduled or reassigned."
                                     : "This class already ran (or has recordings attached). Only the title and agenda can be edited so past recordings stay linked to the correct session."}
-                            </Text>
-                        </Group>
-                    </Paper>
+                            </p>
+                        </div>
+                    </div>
                 )}
 
-                <TextInput label="Title" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
+                <TextInput label="Title" value={title} onChange={setTitle} />
 
-                <DatePickerInput
+                <DateInput
                     label="Date"
-                    value={date as any}
-                    onChange={(v) => setDate(v ? new Date(v as any) : null)}
+                    value={date}
+                    onChange={setDate}
                     disabled={locked}
-                    clearable={false}
                 />
-                <Group grow>
-                    <TimeInput
-                        label="Start time (IST)"
-                        value={startTime}
-                        onChange={(e) => setStartTime(e.currentTarget.value)}
-                        disabled={locked}
-                    />
-                    <TimeInput
-                        label="End time (IST)"
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.currentTarget.value)}
-                        disabled={locked}
-                    />
-                </Group>
+                <div className="flex gap-3">
+                    <TimeInput label="Start time (IST)" value={startTime} onChange={setStartTime} disabled={locked} />
+                    <TimeInput label="End time (IST)" value={endTime} onChange={setEndTime} disabled={locked} />
+                </div>
 
                 <Select
                     label="Teacher"
                     data={teacherOptions}
                     value={teacherId}
                     onChange={setTeacherId}
-                    searchable
                     disabled={locked}
                 />
 
                 <Textarea
                     label="Agenda"
                     placeholder="Session agenda / notes"
-                    autosize
                     minRows={2}
                     value={agenda}
-                    onChange={(e) => setAgenda(e.currentTarget.value)}
+                    onChange={setAgenda}
                 />
 
                 {entry?.hasRecording && (
-                    <Badge variant="light" color="grape" size="sm" style={{ alignSelf: "flex-start" }}>
+                    <span
+                        className="inline-flex self-start items-center text-xs font-medium rounded-full px-2 py-0.5"
+                        style={{ backgroundColor: "#be4bdb1A", color: "#be4bdb" }}
+                    >
                         Has recording
-                    </Badge>
+                    </span>
                 )}
 
-                <Group justify="flex-end">
-                    <Button variant="light" color="gray" onClick={onClose} disabled={submitting}>
+                <div className="flex items-center justify-end gap-2.5">
+                    <Button variant="outline" color="gray" onClick={onClose} disabled={submitting}>
                         Cancel
                     </Button>
-                    <Button color="var(--primary)" loading={submitting} onClick={handleSave}>
+                    <Button loading={submitting} onClick={handleSave}>
                         Save
                     </Button>
-                </Group>
-            </Stack>
+                </div>
+            </div>
         </Modal>
     );
 }

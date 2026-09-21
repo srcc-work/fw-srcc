@@ -1,5 +1,5 @@
 import { db } from '../../shared/db';
-import { inboxConversations, inboxParticipants, inboxMessages, users, admins, teachers, parents, students } from '../../shared/schema';
+import { inboxConversations, inboxParticipants, inboxMessages, users, admins, teachers, students } from '../../shared/schema';
 import { eq, and, or, desc, ilike, sql, lt } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { redis } from '../../shared/redis';
@@ -14,7 +14,7 @@ function getOrigin(headers: any): string {
 
 // Same allowlist/shape as the classroom chat's attachments (ws-handler.ts's
 // validateAttachment, classroom-controllers.ts's generateChatAttachmentUploadUrl)
-// — duplicated rather than shared, matching this codebase's existing
+// - duplicated rather than shared, matching this codebase's existing
 // per-controller-file convention (no shared home for either yet).
 const ATTACHMENT_EXTENSIONS: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -39,7 +39,7 @@ function validateAttachment(raw: any): { path: string; fileName: string; fileTyp
   return { path, fileName, fileType, fileSize };
 }
 
-// Attachment content is stored as raw object `path` (private bucket) — sign a
+// Attachment content is stored as raw object `path` (private bucket) - sign a
 // fresh short-lived URL into it whenever it's actually sent to a client.
 async function signAttachmentContent(content: string): Promise<string> {
   try {
@@ -89,7 +89,7 @@ export async function generateInboxAttachmentUploadUrl({ params, body, headers, 
 export async function getConversations({ headers, set }: any) {
   try {
     const user = await verifyToken(headers['authorization'], getOrigin(headers));
-    // Real DB role membership, not the origin-derived activeRole — see the
+    // Real DB role membership, not the origin-derived activeRole - see the
     // comment in searchUsers() for why.
     const isAdmin = user.roles.includes('ADMIN');
     const isTeacher = !isAdmin && user.roles.includes('TEACHER');
@@ -149,27 +149,24 @@ export async function getConversations({ headers, set }: any) {
     const allParticipants = await signAvatarUrls(allParticipantsRaw);
 
     // So the UI can badge admin senders/counterparts distinctly in a DM, and
-    // label every DM's counterpart role (Teacher/Parent/Student/Admin Team) —
+    // label every DM's counterpart role (Teacher/Student/Admin Team) -
     // role isn't a column on `users`, it's determined by table membership,
     // same pattern as everywhere else in this codebase.
     const participantIds = Array.from(new Set(allParticipants.map(p => p.userId)));
-    const [adminRows, teacherRows, parentRows, studentRows] = participantIds.length > 0
+    const [adminRows, teacherRows, studentRows] = participantIds.length > 0
       ? await Promise.all([
           db.select({ id: admins.id }).from(admins).where(sql`${admins.id} IN ${participantIds}`),
           db.select({ id: teachers.id }).from(teachers).where(sql`${teachers.id} IN ${participantIds}`),
-          db.select({ id: parents.id }).from(parents).where(sql`${parents.id} IN ${participantIds}`),
           db.select({ id: students.id }).from(students).where(sql`${students.id} IN ${participantIds}`),
         ])
-      : [[], [], [], []];
+      : [[], [], []];
     const adminIds = new Set(adminRows.map(a => a.id));
     const teacherIds = new Set(teacherRows.map(t => t.id));
-    const parentIds = new Set(parentRows.map(p => p.id));
     const studentIds = new Set(studentRows.map(s => s.id));
 
     function roleLabel(userId: string): string | null {
       if (adminIds.has(userId)) return 'ADMIN';
       if (teacherIds.has(userId)) return 'TEACHER';
-      if (parentIds.has(userId)) return 'PARENT';
       if (studentIds.has(userId)) return 'STUDENT';
       return null;
     }
@@ -201,7 +198,7 @@ export async function getConversations({ headers, set }: any) {
         // teacher-portal inbox) but wrong in practice: a DIRECT
         // teacher<->student conversation always has two DIFFERENT roles by
         // construction, so whichever side didn't create it was permanently
-        // filtered out of their own inbox — the actual bug behind "teacher
+        // filtered out of their own inbox - the actual bug behind "teacher
         // never receives the student's message". The enrollment-based
         // allowedParticipantIds check below already provides the real access
         // control (only enrolled counterparts can see/send), so this extra
@@ -215,7 +212,7 @@ export async function getConversations({ headers, set }: any) {
         if (conv.type === 'BATCH_GROUP') return true;
 
         // DIRECT: check if the other participant is in the allowed set. Admin
-        // counterparts are always allowed regardless of batch enrollment — an
+        // counterparts are always allowed regardless of batch enrollment - an
         // admin-initiated DM has no teacher/student relationship to check
         // against, so without this an admin's DM was silently dropped from
         // the recipient's inbox (conversation invisible, even though the
@@ -237,7 +234,7 @@ export async function getConversations({ headers, set }: any) {
 
         if (conv.type === 'DIRECT' && otherParticipants.length > 0) {
           // The "Message Admin" support contact is a specific real admin
-          // account under the hood (getSupportAdmin — there's no dedicated
+          // account under the hood (getSupportAdmin - there's no dedicated
           // system/support identity in the schema), but showing that
           // person's actual name here reads as "wrong account" to the user
           // starting a support chat. Every other DM already surfaces the
@@ -265,7 +262,7 @@ export async function getConversations({ headers, set }: any) {
           batchId: conv.batchId,
           title: displayTitle || 'Unknown Chat',
           avatarUrl: displayAvatar,
-          // DIRECT convs have exactly one counterpart — surface admin status
+          // DIRECT convs have exactly one counterpart - surface admin status
           // at the top level so the UI can badge the conversation itself,
           // not just individual messages.
           isAdminCounterpart: conv.type === 'DIRECT' && otherParticipants.some(p => p.isAdmin),
@@ -302,7 +299,7 @@ export async function createConversation({ body, headers, set }: any) {
     if (type === 'DIRECT') {
       const targetId = participantIds[0];
       // Scope by real DB role membership, not the origin-header-derived
-      // activeRole — see the comment in searchUsers() above for why: an admin
+      // activeRole - see the comment in searchUsers() above for why: an admin
       // whose activeRole misresolved to the 'STUDENT' fallback would hit the
       // "must be enrolled" check below and get a 403 on every attempt to
       // start a new chat, which is exactly what "search doesn't work" looks
@@ -312,7 +309,7 @@ export async function createConversation({ body, headers, set }: any) {
       const isStudentOnly = !isAdmin && !isTeacher && user.roles.includes('STUDENT');
 
       // "Message Admin" (searchUsers' always-present support entry) targets
-      // a real admin id — anyone can reach support, skip the batch-
+      // a real admin id - anyone can reach support, skip the batch-
       // enrollment checks below entirely (those only make sense between a
       // teacher and their own students).
       const targetIsAdmin = (await db.select({ id: admins.id }).from(admins).where(eq(admins.id, targetId)).limit(1)).length > 0;
@@ -422,7 +419,7 @@ export async function getMessages({ params, query, headers, set }: any) {
       ? await db.select({ id: admins.id }).from(admins).where(sql`${admins.id} IN ${senderIds}`)
       : [];
     const adminIds = new Set(adminRows.map(a => a.id));
-    // Sign each distinct sender's avatar once, not once per message — a
+    // Sign each distinct sender's avatar once, not once per message - a
     // thread commonly has many messages from the same one or two senders.
     const uniqueAvatarUrls = new Map<string, string>();
     for (const m of msgsRaw) if (m.senderAvatarUrl) uniqueAvatarUrls.set(m.senderId, m.senderAvatarUrl);
@@ -465,7 +462,7 @@ export async function sendMessage({ params, body, headers, set }: any) {
 
     // Verify the conversation is allowed for this role (enrollment check for
     // DIRECT messages). Scoped by real DB role membership (`user.roles`), not
-    // the origin-derived `activeRole` — same reasoning as createConversation
+    // the origin-derived `activeRole` - same reasoning as createConversation
     // above: an admin whose activeRole misresolved to a portal fallback would
     // otherwise hit the enrollment check below and get a false 403.
     const isAdmin = user.roles.includes('ADMIN');
@@ -479,7 +476,7 @@ export async function sendMessage({ params, body, headers, set }: any) {
 
         // A conversation with the support admin (createConversation's
         // targetIsAdmin bypass) has no teacher/student relationship to check
-        // — every message sent there was previously falling through to the
+        // - every message sent there was previously falling through to the
         // enrollment check and getting a false 403, which is what the
         // client's infinite send-retry loop was actually masking.
         const otherIsAdmin = otherId
@@ -534,7 +531,7 @@ export async function sendMessage({ params, body, headers, set }: any) {
       .from(inboxParticipants)
       .where(eq(inboxParticipants.conversationId, id));
 
-    // AuthUser (from verifyToken) doesn't carry avatarUrl — a cheap extra
+    // AuthUser (from verifyToken) doesn't carry avatarUrl - a cheap extra
     // lookup here, so live-broadcast messages show the sender's picture
     // without every other participant needing to refetch the thread.
     const senderAvatarRow = await db.select({ avatarUrl: users.avatarUrl }).from(users).where(eq(users.id, user.id)).limit(1);
@@ -548,7 +545,7 @@ export async function sendMessage({ params, body, headers, set }: any) {
       senderName: user.fullName,
       senderAvatarUrl,
       // The sender IS the current requester, so their role is already known
-      // from the verified token — no extra admins lookup needed here.
+      // from the verified token - no extra admins lookup needed here.
       isAdmin: user.roles.includes('ADMIN'),
     };
 
@@ -630,10 +627,10 @@ export async function markConversationRead({ params, headers, set }: any) {
 }
 
 // Every non-admin's search result list is prefixed with this regardless of
-// what they typed (or before they've typed anything at all) — "message
+// what they typed (or before they've typed anything at all) - "message
 // support" needs to always be reachable from chat search, not conditional
 // on guessing an admin's name. Picks one admin as the fixed support contact
-// (oldest admin account, i.e. whichever admin id sorts first — stable pick,
+// (oldest admin account, i.e. whichever admin id sorts first - stable pick,
 // not the "most recently added" admin bouncing the destination around).
 // There's no dedicated "support admin" flag in the schema; this is the
 // simplest stable default without adding one.
@@ -661,12 +658,12 @@ export async function searchUsers({ query, headers, set }: any) {
       return { success: true, users: supportResult };
     }
 
-    // Scope by real DB role membership (user.roles), not user.activeRole — the
+    // Scope by real DB role membership (user.roles), not user.activeRole - the
     // latter is derived from Origin-header sniffing + a JWT portal claim and
     // silently falls back to undefined→'STUDENT' whenever that heuristic
     // misfires, which made admin's search fall into the STUDENT branch below
     // and filter results down to "my teachers" (empty, since an admin has no
-    // batch enrollment) — i.e. admin's new-chat search always came back empty.
+    // batch enrollment) - i.e. admin's new-chat search always came back empty.
     // An admin sees everyone; roles is reliably populated straight from the
     // admins/teachers/students tables regardless of origin detection.
     const isTeacher = !isAdmin && user.roles.includes('TEACHER');
@@ -707,7 +704,7 @@ export async function searchUsers({ query, headers, set }: any) {
       const myTeacherIds = new Set(authRows.map((r: any) => r.teacher_id));
       finalResults = finalResults.filter(u => myTeacherIds.has(u.id));
     }
-    // isAdmin: no filtering — admin can start a conversation with anyone.
+    // isAdmin: no filtering - admin can start a conversation with anyone.
 
     const signedResults = await signAvatarUrls(finalResults.slice(0, 10));
     return { success: true, users: [...supportResult, ...signedResults] };

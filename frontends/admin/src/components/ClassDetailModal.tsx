@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Modal, Table, Badge, Text, Loader, Center, Stack, Group, Button, Divider } from "@mantine/core";
-import { IconEye, IconCalendarTime, IconUser } from "@tabler/icons-react";
+import { Eye, CalendarTime, User2 } from "@tailgrids/icons";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Divider } from "@/components/ui/FormFields";
 import { apiFetch } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
+import { colors } from "@/theme/tokens";
+import { resolveChartColor } from "@/lib/chartColors";
 
 interface AttendanceRow {
     userId: string;
@@ -16,10 +20,10 @@ interface AttendanceRow {
     status: "PRESENT" | "PARTIAL" | "ABSENT";
 }
 
-const STATUS_COLOR: Record<AttendanceRow["status"], string> = {
-    PRESENT: "teal",
-    PARTIAL: "yellow",
-    ABSENT: "red",
+const STATUS_HEX: Record<AttendanceRow["status"], string> = {
+    PRESENT: "#0ca678",
+    PARTIAL: "#F59E0B",
+    ABSENT: colors.danger,
 };
 
 function formatDuration(seconds: number) {
@@ -43,11 +47,26 @@ export interface DetailClass {
 }
 
 const statusColors: Record<string, string> = {
-    PENDING: "gray",
-    APPROVED: "ocean",
-    ACTIVE: "teal",
-    COMPLETED: "cyan",
+    PENDING: "#64748B",
+    APPROVED: colors.primary,
+    ACTIVE: "#0ca678",
+    COMPLETED: resolveChartColor("cyan.6"),
 };
+
+function Badge({ children, color, outline }: { children: React.ReactNode; color: string; outline?: boolean }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5"
+            style={
+                outline
+                    ? { border: `1px solid #CBD5E1`, color: "#64748B" }
+                    : { backgroundColor: color, color: "#fff" }
+            }
+        >
+            {children}
+        </span>
+    );
+}
 
 // Mirrors the backend gate in scheduling-service's adminObserveRoom exactly:
 // an admin can only walk into the LiveKit room once a real teacher has
@@ -110,120 +129,99 @@ export function ClassDetailModal({
     const canJoin = canObserverJoin(entry);
 
     return (
-        <Modal opened={opened} onClose={onClose} title={<Text fw={700}>{entry.title}</Text>} size="lg" centered radius="md">
-            <Stack gap="xs" mb="md">
-                <Group gap={6}>
-                    <Badge color={statusColors[entry.status] || "gray"} variant="light">
-                        {entry.status}
-                    </Badge>
-                    {entry.isEvaluation && (
-                        <Badge color="grape" variant="light">
-                            Evaluation
-                        </Badge>
-                    )}
-                </Group>
-                <Group gap={6}>
-                    <IconUser size={14} className="text-[var(--text-muted)]" />
-                    <Text size="sm">
+        <Modal opened={opened} onClose={onClose} title={entry.title} size="640px">
+            <div className="flex flex-col gap-2 mb-4">
+                <div className="flex items-center gap-1.5">
+                    <Badge color={statusColors[entry.status] || "#64748B"}>{entry.status}</Badge>
+                    {entry.isEvaluation && <Badge color="#be4bdb">Evaluation</Badge>}
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <User2 size={14} className="text-[var(--text-muted)]" />
+                    <span className="text-sm">
                         {entry.teacherName || "Unassigned"}{" "}
-                        <Text span size="xs" c="dimmed" ff="monospace">
-                            [{shortId(entry.teacherId)}]
-                        </Text>
-                    </Text>
-                </Group>
+                        <span className="text-xs text-slate-500 font-mono">[{shortId(entry.teacherId)}]</span>
+                    </span>
+                </div>
                 {(entry.batchName || entry.subject || entry.grade) && (
-                    <Group gap={6}>
-                        {entry.batchName && (
-                            <Badge size="sm" variant="light" color="cyan">
-                                {entry.batchName}
-                            </Badge>
-                        )}
-                        {entry.subject && <Badge size="sm" variant="light">{entry.subject}</Badge>}
-                        {entry.grade && (
-                            <Badge size="sm" variant="outline" color="gray">
-                                {entry.grade}
-                            </Badge>
-                        )}
-                    </Group>
+                    <div className="flex items-center gap-1.5">
+                        {entry.batchName && <Badge color="#F87B1B">{entry.batchName}</Badge>}
+                        {entry.subject && <Badge color="#64748B">{entry.subject}</Badge>}
+                        {entry.grade && <Badge color="#64748B" outline>{entry.grade}</Badge>}
+                    </div>
                 )}
-                <Group gap={6}>
-                    <IconCalendarTime size={14} className="text-[var(--text-muted)]" />
-                    <Text size="sm" c="dimmed">
+                <div className="flex items-center gap-1.5">
+                    <CalendarTime size={14} className="text-[var(--text-muted)]" />
+                    <span className="text-sm text-slate-500">
                         {new Date(entry.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} ·{" "}
                         {entry.duration}min
-                    </Text>
-                </Group>
-            </Stack>
+                    </span>
+                </div>
+            </div>
 
             {canJoin && (
                 <Button
                     fullWidth
-                    mb="md"
-                    color={entry.status === "ACTIVE" ? "teal" : "ocean"}
-                    leftSection={<IconEye size={14} />}
+                    className="mb-4"
+                    leftSection={<Eye size={14} />}
                     onClick={() => router.push(`/classroom/${entry.id}?title=${encodeURIComponent(entry.title)}`)}
                 >
                     Join as Observer
                 </Button>
             )}
             {!canJoin && !isCompleted && (
-                <Text size="xs" c="dimmed" mb="md">
+                <p className="text-xs text-slate-500 mb-4">
                     {entry.isEvaluation
                         ? "This evaluation class hasn't started yet or has expired."
-                        : "Only the assigned teacher can start this class from their own dashboard — it'll be joinable here once live."}
-                </Text>
+                        : "Only the assigned teacher can start this class from their own dashboard - it'll be joinable here once live."}
+                </p>
             )}
 
-            {isCompleted && <Divider mb="md" label="Attendance" labelPosition="center" />}
+            {isCompleted && <div className="mb-4"><Divider label="Attendance" /></div>}
             {isCompleted &&
                 (loading ? (
-                    <Center py="xl">
-                        <Loader color="ocean" />
-                    </Center>
+                    <div className="flex justify-center py-8">
+                        <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    </div>
                 ) : rows.length === 0 ? (
-                    <Stack align="center" py="xl" gap={4}>
-                        <Text c="dimmed" size="sm">
+                    <div className="flex flex-col items-center py-8 gap-1">
+                        <p className="text-sm text-slate-500">
                             No attendance data recorded for this class.
-                        </Text>
-                    </Stack>
+                        </p>
+                    </div>
                 ) : (
                     <>
                         {durationMinutes != null && (
-                            <Text size="sm" c="dimmed" mb="sm">
+                            <p className="text-sm text-slate-500 mb-3">
                                 Scheduled duration: {durationMinutes} min
-                            </Text>
+                            </p>
                         )}
-                        <Table verticalSpacing="xs" highlightOnHover>
-                            <Table.Thead>
-                                <Table.Tr>
-                                    <Table.Th>Name</Table.Th>
-                                    <Table.Th>Role</Table.Th>
-                                    <Table.Th>Time in class</Table.Th>
-                                    <Table.Th>%</Table.Th>
-                                    <Table.Th>Status</Table.Th>
-                                </Table.Tr>
-                            </Table.Thead>
-                            <Table.Tbody>
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="border-b text-left" style={{ borderColor: "var(--border)" }}>
+                                    <th className="py-2 font-medium text-slate-500">Name</th>
+                                    <th className="py-2 font-medium text-slate-500">Role</th>
+                                    <th className="py-2 font-medium text-slate-500">Time in class</th>
+                                    <th className="py-2 font-medium text-slate-500">%</th>
+                                    <th className="py-2 font-medium text-slate-500">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
                                 {rows.map((r) => (
-                                    <Table.Tr key={r.userId}>
-                                        <Table.Td>
+                                    <tr key={r.userId} className="border-b last:border-0" style={{ borderColor: "var(--border)" }}>
+                                        <td className="py-2">
                                             {r.fullName}{" "}
-                                            <Text span size="xs" c="dimmed" ff="monospace">
-                                                [{shortId(r.userId)}]
-                                            </Text>
-                                        </Table.Td>
-                                        <Table.Td className="capitalize">{r.role || "-"}</Table.Td>
-                                        <Table.Td>{formatDuration(r.totalSeconds)}</Table.Td>
-                                        <Table.Td>{r.percentage}%</Table.Td>
-                                        <Table.Td>
-                                            <Badge color={STATUS_COLOR[r.status]} variant="light" size="sm">
-                                                {r.status}
-                                            </Badge>
-                                        </Table.Td>
-                                    </Table.Tr>
+                                            <span className="text-xs text-slate-500 font-mono">[{shortId(r.userId)}]</span>
+                                        </td>
+                                        <td className="py-2 capitalize">{r.role || "-"}</td>
+                                        <td className="py-2">{formatDuration(r.totalSeconds)}</td>
+                                        <td className="py-2">{r.percentage}%</td>
+                                        <td className="py-2">
+                                            <Badge color={STATUS_HEX[r.status]}>{r.status}</Badge>
+                                        </td>
+                                    </tr>
                                 ))}
-                            </Table.Tbody>
-                        </Table>
+                            </tbody>
+                        </table>
                     </>
                 ))}
         </Modal>

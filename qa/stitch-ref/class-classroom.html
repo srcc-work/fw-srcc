@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC LiveClass - Rotational Dynamics &amp; Moment of Inertia</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#11224E',
+              light: '#1B357B',
+              dark: '#0B1633',
+            },
+            accent: {
+              DEFAULT: '#F87B1B',
+              hover: '#E05A2B',
+              soft: '#FFF2E8',
+            },
+            surface: {
+              DEFAULT: '#FFFFFF',
+              canvas: '#0A0F1D',
+              panel: '#0F172A',
+              card: '#162238',
+              elevated: '#1E293B',
+              container: '#F1F5F9'
+            },
+            outline: {
+              subtle: '#334155',
+              variant: '#E2E8F0',
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill {
+      font-variation-settings: 'FILL' 1;
+    }
+    .dot-matrix {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .laser-glow {
+      box-shadow: 0 0 16px 3px rgba(248, 123, 27, 0.6), 0 0 30px rgba(248, 123, 27, 0.3);
+    }
+    .glass-dock {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-surface-canvas text-slate-100 font-body antialiased h-screen w-screen overflow-hidden flex flex-col select-none">
+<!-- ========================================================================= -->
+<!-- 1. TOP SESSION HEADER / MINIMAL CHROME (Anchored by Brand JSON)          -->
+<!-- ========================================================================= -->
+<header class="bg-surface text-primary border-b border-outline-variant shadow-sm flex justify-between items-center w-full px-5 h-16 max-w-full flex-shrink-0 z-30">
+<!-- Left branding & current live session identifier -->
+<div class="flex items-center space-x-4">
+<div class="flex items-center space-x-2.5">
+<div class="h-9 w-9 bg-primary rounded-lg flex items-center justify-center shadow-md">
+<span class="text-white font-black text-base tracking-tighter">SRCC</span>
+</div>
+<div>
+<div class="flex items-center space-x-2">
+<span class="text-lg font-black tracking-tight font-display text-primary">SRCC LiveClass</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 animate-pulse">
+<span class="material-symbols-outlined text-xs fill" style="font-size: 11px;">fiber_manual_record</span>
+              REC
+            </span>
+</div>
+</div>
+</div>
+<div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+<!-- Class metadata pill -->
+<div class="hidden lg:flex items-center space-x-2 text-xs">
+<span class="bg-primary/5 text-primary font-semibold px-2.5 py-1 rounded-md border border-primary/10">
+          Achiever XI-A • JEE Advanced 2026
+        </span>
+<span class="font-bold text-slate-800 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+          Physics: Rotational Dynamics &amp; Moment of Inertia
+        </span>
+</div>
+</div>
+<!-- Center Navigation Links (TopNavBar blueprint) -->
+<nav class="hidden xl:flex items-center space-x-6 text-sm">
+<button class="text-primary font-bold border-b-2 border-primary pb-1 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">videocam</span> Classroom
+      </button>
+<button class="text-on-surface-variant hover:text-on-surface pb-1 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-base">help</span> Doubt Forum
+      </button>
+<button class="text-on-surface-variant hover:text-on-surface pb-1 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-base">calculate</span> Formula Sheet
+      </button>
+<button class="text-on-surface-variant hover:text-on-surface pb-1 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-base">calendar_month</span> Batch Schedule
+      </button>
+</nav>
+<!-- Right Session Telemetry & Quick CTAs -->
+<div class="flex items-center space-x-3">
+<!-- Session Telemetry badges -->
+<div class="hidden md:flex items-center space-x-2 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-700">
+<span class="material-symbols-outlined text-sm text-slate-500">schedule</span>
+<span class="font-mono font-bold text-slate-900">00:48:15</span>
+<span class="text-slate-300">|</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-accent">group</span>
+<span class="font-semibold text-slate-900">62/64</span>
+</span>
+<span class="text-slate-300">|</span>
+<span class="flex items-center gap-1 text-emerald-700 font-semibold" title="Connection Optimal">
+<span class="material-symbols-outlined text-sm fill">wifi</span>
+          14ms
+        </span>
+</div>
+<!-- Quick Action Buttons -->
+<button class="hidden sm:inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 transition-colors">
+<span class="material-symbols-outlined text-sm text-primary">download</span>
+        Live Notes (Sync)
+      </button>
+<button class="bg-accent hover:bg-accent-hover text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-sm transition-all active:scale-95 flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">contact_support</span>
+        Ask Doubt
+      </button>
+<button class="p-1.5 text-slate-600 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+<!-- Student profile image -->
+<div class="flex items-center pl-1">
+<img alt="Student Profile Picture" class="w-8 h-8 rounded-full border border-slate-300 object-cover ring-2 ring-primary/20" data-alt="A focused high school student looking attentively at a study monitor in a modern well-lit study room, captured with crisp photographic realism, soft ambient navy rim lighting, clean academic ambiance, high resolution portrait style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQZzkLzepWWAGzUy1anv3Rw4qlztd5Zhyt8ndzGws-rEmf8-G_NQcKSyXutUUijM5vcorcWAc8R81VSp5PTxe7mVhsBEeahntot_weJG7K-VsTv-Xmov6UXaUMpRGyGYiiKG4v7VTDCECjeLJq05Cwpjlf1lebSZNydX_dYAVgxXTdZbrfHHmNy6mvKw07iWACrKAtLDrpEFkE09jKbEGurI8jtShw0n0SZgeYNUcpMm6MQMI8Yk9n5WBUZ84FhfjQNKMMxlVUS1PB"/>
+</div>
+</div>
+</header>
+<!-- ========================================================================= -->
+<!-- MAIN WORKSPACE CONTAINER (Stage + Avatar Strip + Live Drawer)            -->
+<!-- ========================================================================= -->
+<main class="flex-1 flex overflow-hidden relative">
+<!-- 2. MAIN WHITEBOARD & LIVEKIT VIDEO STAGE -->
+<section class="flex-1 flex flex-col bg-surface-canvas relative overflow-hidden">
+<!-- Stage Sub-Bar (Whiteboard Controls & Stage Status) -->
+<div class="h-10 px-4 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between text-xs z-10">
+<div class="flex items-center space-x-3">
+<!-- Whiteboard Broadcast status -->
+<div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-800 border border-slate-700/70 text-slate-300">
+<span class="material-symbols-outlined text-sm text-emerald-400">draw</span>
+<span class="font-medium">Whiteboard: <strong class="text-white font-semibold">Broadcast View-Only</strong></span>
+<span class="material-symbols-outlined text-xs text-slate-400 cursor-help" title="Teacher can grant drawing permissions to students on request">info</span>
+</div>
+<!-- Switcher to Simulation screen -->
+<button class="hidden md:flex items-center gap-1 text-slate-400 hover:text-slate-200 px-2 py-0.5 rounded hover:bg-slate-800 transition">
+<span class="material-symbols-outlined text-sm">terminal</span>
+<span>Switch to Python Simulation (3D Tensor)</span>
+</button>
+</div>
+<div class="flex items-center space-x-2 text-slate-400">
+<div class="flex items-center space-x-1 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/60 font-mono text-[11px]">
+<span class="text-slate-400">Zoom:</span>
+<span class="text-slate-200 font-semibold">125%</span>
+</div>
+<button class="p-1 hover:text-white rounded hover:bg-slate-800 transition" title="Reset Canvas">
+<span class="material-symbols-outlined text-base">center_focus_strong</span>
+</button>
+<button class="p-1 hover:text-white rounded hover:bg-slate-800 transition" title="Toggle Fullscreen">
+<span class="material-symbols-outlined text-base">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- The Canvas / Excalidraw-grade Blackboard -->
+<div class="flex-1 relative dot-matrix overflow-hidden flex items-center justify-center p-6 select-none cursor-default">
+<!-- Live Teacher Laser Pointer (Dynamic Interactive Badge) -->
+<div class="absolute top-28 left-[38%] z-20 pointer-events-none flex items-start -translate-x-3 -translate-y-3 transition-all duration-300 ease-out">
+<div class="w-4 h-4 rounded-full bg-accent laser-glow animate-ping absolute"></div>
+<div class="w-3.5 h-3.5 rounded-full bg-accent border-2 border-white shadow-lg relative z-10"></div>
+<div class="ml-2 mt-1 px-2 py-0.5 rounded bg-accent text-white text-[11px] font-bold shadow-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">navigation</span>
+<span>Prof. Kapoor: Pointing at Apical Vertex (O)</span>
+</div>
+</div>
+<!-- Derivation & Vector Graphics Workspace (Physics Lecture Artwork) -->
+<div class="w-full max-w-4xl bg-slate-900/60 backdrop-blur-sm border border-slate-800/90 rounded-2xl p-7 shadow-2xl relative">
+<!-- Blackboard Header stamp -->
+<div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-primary text-white font-mono text-xs font-bold">CASE IV</span>
+<h2 class="text-base font-bold text-white tracking-wide font-headline">Moment of Inertia: Inverted Uniform Hollow Cone about Apical Axis (Z-Z')</h2>
+</div>
+<span class="text-xs font-mono text-emerald-400 flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live MathPad v4.2
+            </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+<!-- Cone Vector Diagram Representation -->
+<div class="md:col-span-5 flex flex-col items-center justify-center p-4 bg-slate-950/70 rounded-xl border border-slate-800/80 relative">
+<svg class="w-56 h-60 stroke-current text-slate-300 fill-none overflow-visible" viewbox="0 0 240 260">
+<!-- Center apical vertical axis ZZ' -->
+<line stroke="#38BDF8" stroke-dasharray="4 3" stroke-width="1.8" x1="120" x2="120" y1="10" y2="250"></line>
+<text fill="#38BDF8" font-family="JetBrains Mono" font-size="10" font-weight="bold" x="126" y="24">Axis Z (Apical)</text>
+<!-- Cone Outlines -->
+<!-- Apical vertex O at top (120, 45) -->
+<path d="M 120 45 L 45 200" stroke="#F87B1B" stroke-linecap="round" stroke-width="2.2"></path>
+<path d="M 120 45 L 195 200" stroke="#F87B1B" stroke-linecap="round" stroke-width="2.2"></path>
+<!-- Circular base of inverted cone at bottom -->
+<ellipse cx="120" cy="200" rx="75" ry="20" stroke="#F87B1B" stroke-dasharray="2 0" stroke-width="2"></ellipse>
+<!-- Elemental strip at distance 'z' of thickness 'dz' -->
+<ellipse cx="120" cy="130" fill="rgba(45, 212, 191, 0.12)" rx="42" ry="11" stroke="#2DD4BF" stroke-dasharray="3 2" stroke-width="1.5"></ellipse>
+<ellipse cx="120" cy="136" fill="rgba(45, 212, 191, 0.1)" rx="45" ry="12" stroke="#2DD4BF" stroke-width="1.5"></ellipse>
+<!-- Radius and Height annotations -->
+<line stroke="#FACC15" stroke-width="1.2" x1="120" x2="163" y1="133" y2="133"></line>
+<text fill="#FACC15" font-family="JetBrains Mono" font-size="10" x="135" y="128">r(z)</text>
+<!-- Vertex Dot (O) -->
+<circle cx="120" cy="45" fill="#F87B1B" r="4" stroke="#FFFFFF" stroke-width="1.5"></circle>
+<text fill="#FFFFFF" font-family="Public Sans" font-size="12" font-weight="bold" x="128" y="47">O (Apex)</text>
+<!-- Height H guide -->
+<line stroke="#94A3B8" stroke-width="1" x1="30" x2="30" y1="45" y2="200"></line>
+<line stroke="#94A3B8" stroke-width="1" x1="25" x2="35" y1="45" y2="45"></line>
+<line stroke="#94A3B8" stroke-width="1" x1="25" x2="35" y1="200" y2="200"></line>
+<text fill="#94A3B8" font-family="JetBrains Mono" font-size="11" x="14" y="128">H</text>
+<!-- Base Radius R -->
+<line stroke="#FACC15" stroke-width="1.5" x1="120" x2="195" y1="200" y2="200"></line>
+<text fill="#FACC15" font-family="JetBrains Mono" font-size="11" font-weight="bold" x="150" y="194">R</text>
+<!-- Slant Height L indicator -->
+<text fill="#E2E8F0" font-family="JetBrains Mono" font-size="10" x="175" y="115">Slant L</text>
+</svg>
+<div class="mt-2 text-center">
+<span class="text-[11px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                  dm = (M / π R L) · 2π r(z) · dl
+                </span>
+</div>
+</div>
+<!-- Derivation Column (High polish equations) -->
+<div class="md:col-span-7 space-y-3">
+<div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800 font-mono text-xs text-slate-300 space-y-1.5">
+<p class="text-teal-400 font-semibold font-body text-xs">Step 1: Similarity of Triangles for radius profile</p>
+<p class="text-slate-300">$$\frac{r(z)}{z} = \frac{R}{H} \implies r(z) = \left(\frac{R}{H}\right) z$$</p>
+</div>
+<div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800 font-mono text-xs text-slate-300 space-y-1.5">
+<p class="text-teal-400 font-semibold font-body text-xs">Step 2: Elemental Ring Inertia about Principal Vertical Axis</p>
+<p class="text-slate-300">$$dI_z = dm \cdot [r(z)]^2 = \left(\frac{2M}{R L}\right) r^3 \, dl$$</p>
+<p class="text-slate-400 text-[11px]">Since $dl = dz / \cos\alpha$ and $\sin\alpha = R/L$:</p>
+</div>
+<div class="bg-gradient-to-r from-primary/40 to-slate-900 p-3.5 rounded-xl border-2 border-accent/60 shadow-lg">
+<div class="flex items-center justify-between mb-1">
+<span class="text-accent font-bold text-xs uppercase tracking-wider font-headline">Key Exam Result (JEE Adv.)</span>
+<span class="px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-bold">Standard Form</span>
+</div>
+<div class="font-mono text-lg text-white font-bold tracking-wider py-1">
+                  $$I_{\text{apex}} = \frac{1}{2} M R^2$$
+                </div>
+<p class="text-xs text-slate-300 mt-1">
+                  Notice: Independent of cone vertical altitude $H$, identical to a flat uniform cylinder of equal peripheral radius $R$.
+                </p>
+</div>
+</div>
+</div>
+</div>
+<!-- FLOATING TEACHER CAMERA PIP TILE (Docked Lower-Right of Stage) -->
+<div class="absolute bottom-20 right-6 w-64 md:w-72 bg-slate-900/95 border-2 border-slate-700/80 rounded-xl overflow-hidden shadow-2xl z-20 transition-all hover:border-accent">
+<!-- Video Box -->
+<div class="relative h-40 bg-slate-950">
+<img alt="Prof. Kapoor Live Video Stream" class="w-full h-full object-cover" data-alt="Distinguished senior male physics professor with glasses and salt-and-pepper beard, wearing a formal blazer, teaching enthusiastically with smart whiteboard in a premium digital studio classroom, soft navy studio keylighting, high definition portrait format." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJBjxCc9h2Sbr87r9tW-IZyRdSh6gfdL8Kkxvw0wKZ5KHsrEtk8DHurzLJnwh67JCfXrCAYaj8ArioEyNWpSzu8xntC7rqqCl7L-sbF1eyirGqS3qgpVIMM12sU8T_l7Sxg6MNfdBrms-F2ZHwc3J7L6xxzg64V0GReYk_bPrY2KrDqkRAC0CUW_kbzMhBD6pAgDe5SWRWanVU_NWYHjfsL5KAg8INjRev7JlH16ikeecnFAwT1FJua2DQGeG41G4OyLapcXrtxGy2"/>
+<!-- Audio Meter Waveform & Lapel Sync -->
+<div class="absolute top-2 left-2 flex items-center space-x-1.5 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/10 text-[11px] text-white">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-mono">Wireless Lapel HD</span>
+</div>
+<div class="absolute top-2 right-2 flex items-center space-x-1">
+<button class="p-1 bg-black/50 hover:bg-black/80 rounded text-slate-200 hover:text-white transition" title="Pop out / Fullscreen">
+<span class="material-symbols-outlined text-xs">open_in_new</span>
+</button>
+<button class="p-1 bg-black/50 hover:bg-black/80 rounded text-slate-200 hover:text-white transition" title="Pin stream">
+<span class="material-symbols-outlined text-xs">push_pin</span>
+</button>
+</div>
+<!-- Lower Badge info -->
+<div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-2 flex items-center justify-between">
+<div class="truncate">
+<p class="text-xs font-bold text-white truncate">Dr. A. Kapoor</p>
+<p class="text-[10px] text-slate-300 font-medium truncate">Host • Sr. Physics Chair</p>
+</div>
+<div class="flex items-center gap-1 text-emerald-400">
+<span class="material-symbols-outlined text-sm">mic</span>
+<span class="material-symbols-outlined text-sm">high_quality</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Student Avatar Horizontal Strip (Docked above control dock) -->
+<div class="absolute bottom-3 left-6 right-80 hidden lg:flex items-center space-x-2.5 pointer-events-auto">
+<!-- Rohan (Self) -->
+<div class="relative w-28 h-16 bg-slate-900/90 rounded-lg border border-slate-700/80 overflow-hidden flex items-end p-1.5 shadow-md">
+<span class="absolute inset-0 flex items-center justify-center bg-slate-800 text-slate-400 text-xs font-bold">
+              Camera Off
+            </span>
+<div class="relative z-10 w-full flex items-center justify-between text-[10px] bg-black/70 px-1 py-0.5 rounded text-white font-medium">
+<span class="truncate">You (Rohan)</span>
+<span class="material-symbols-outlined text-red-400" style="font-size: 11px;">mic_off</span>
+</div>
+</div>
+<!-- Ananya (Live Audio active) -->
+<div class="relative w-28 h-16 bg-slate-900 rounded-lg border-2 border-emerald-500 overflow-hidden flex items-end p-1.5 shadow-md">
+<img alt="Ananya D." class="absolute inset-0 w-full h-full object-cover" data-alt="Young female Indian engineering student with glasses smiling softly while taking active notes in a bright cozy room, clean photorealistic portrait lighting, collegiate study backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDy7ng83XLKqOjDC10JbsqBuoy6tS758kK3gT0gZO4y6ujlkCEak6v98XLAgvsD5y9m7b-uF4P12WR0fj-9c65tH77L51NLs4TpVMbAg0jNnI_qCT20-QAWDh173Hv3vJJz6cppOKX-x0RvH7mPxYRmsRbJJjTOyGd6fSdbuHCAk3PLNHHA1-8CD_2VbcG-dLP0B3ZpRqz6X2QK0G4T5aDfV6mt6wdP86ERpO0ZHSoD7Y9LeSNnC1lupLqPELE_mEnnZMZDiX42cHMd"/>
+<div class="relative z-10 w-full flex items-center justify-between text-[10px] bg-black/70 px-1 py-0.5 rounded text-white font-medium">
+<span class="truncate">Ananya D.</span>
+<span class="material-symbols-outlined text-emerald-400 animate-pulse" style="font-size: 11px;">mic</span>
+</div>
+</div>
+<!-- Kabir S. -->
+<div class="relative w-28 h-16 bg-slate-900 rounded-lg border border-slate-700 overflow-hidden flex items-end p-1.5 shadow-md">
+<img alt="Kabir S." class="absolute inset-0 w-full h-full object-cover" data-alt="Young male student in casual hoodie focused on an online screen, natural indoor study desk lighting, cinematic medium close up." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfrrxd-nL3_v1JlOWtgfCFDqfaRniNwFy1R3PwPcUHRDm68YSQJBDZXoJ6jTtWd4NknPfYsYXxcYQdIyfVTd59qeAvm8o0zFzOwu-YXSOQDLLghqXaALBYpXIvdHPxx7-ddHlm2aMTNEOViLuP0DKT1s3Kp73DiqQQGy6D92oJoYF5TTQuSu0_uBGCcyYq16WUhBZdqvSiJy1gJDN4P-9cV5cDCpij77tn04g3p7VKtdG1ezYu8wvOzz2exM00mGopUeDoo_iO9smA"/>
+<div class="relative z-10 w-full flex items-center justify-between text-[10px] bg-black/70 px-1 py-0.5 rounded text-white font-medium">
+<span class="truncate">Kabir S.</span>
+<span class="material-symbols-outlined text-slate-400" style="font-size: 11px;">mic_off</span>
+</div>
+</div>
+<!-- Tanishq A. (Hand Raised) -->
+<div class="relative w-28 h-16 bg-slate-900 rounded-lg border-2 border-accent overflow-hidden flex items-end p-1.5 shadow-md">
+<img alt="Tanishq A." class="absolute inset-0 w-full h-full object-cover" data-alt="Teenage male student raising his hand attentively with earnest expression in front of computer monitor, crisp clear digital academy photograph." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUea_Ab3ihCs9L7B-fGN2jspHEz2NhyG9O4H0hUKldRE-vz1CBan8C7r-rrgolDZrJCvnAoqlakcfw1IY1dRYwPZZXeZKKLukglHqgI-ig_pmWM5HF5elEfrUZXfT4W5GSb4Xr43c629lE5xY53Ze2HLSRQd-o0UTXZUH2mqNwjlsD3pc939Gtai_g3HFCj7D5Vl5UOss6igXqFZADfnqMmpr98-KnVGFZXgChF1PG_i4pM35TjfjihuNR7icMDv0RwDAXOx4mHkYu"/>
+<div class="absolute top-1 right-1 bg-accent rounded-full px-1 py-0.2 text-[9px] font-bold text-white shadow">
+              ✋ Q#2
+            </div>
+<div class="relative z-10 w-full flex items-center justify-between text-[10px] bg-black/70 px-1 py-0.5 rounded text-white font-medium">
+<span class="truncate">Tanishq A.</span>
+<span class="material-symbols-outlined text-slate-400" style="font-size: 11px;">mic_off</span>
+</div>
+</div>
+<!-- Gallery Counter pill -->
+<div class="h-16 w-20 bg-slate-800/80 border border-slate-700/80 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-700/80 transition">
+<span class="text-xs font-bold text-white">+57</span>
+<span class="text-[9px] text-slate-400 font-medium">Students</span>
+</div>
+</div>
+</div>
+<!-- 5. BOTTOM FLOATING CONTROL DOCK -->
+<div class="h-20 bg-transparent flex items-center justify-center px-6 relative z-30">
+<!-- Bottom left notification toast -->
+<div class="absolute left-6 hidden xl:flex items-center gap-2 bg-slate-900/90 text-slate-200 border border-slate-800 px-3.5 py-1.5 rounded-xl text-xs shadow-lg">
+<span class="text-accent text-sm">✋</span>
+<span><strong class="text-white">3 students</strong> in queue (Rohan S., Tanishq A., Meera)</span>
+</div>
+<!-- Center Dock Controls Container -->
+<div class="glass-dock rounded-2xl px-4 py-2.5 flex items-center space-x-3 shadow-2xl">
+<!-- Mic Toggle Button -->
+<button class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition active:scale-95">
+<span class="material-symbols-outlined text-red-400 text-lg">mic_off</span>
+<span class="hidden sm:inline">Unmute</span>
+</button>
+<!-- Camera Toggle -->
+<button class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition active:scale-95">
+<span class="material-symbols-outlined text-red-400 text-lg">videocam_off</span>
+<span class="hidden sm:inline">Start Video</span>
+</button>
+<div class="h-6 w-px bg-slate-700"></div>
+<!-- Raise Hand Primary Accent CTA -->
+<button class="flex items-center space-x-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold shadow-lg shadow-accent/30 transition-all active:scale-95">
+<span class="material-symbols-outlined text-lg">front_hand</span>
+<span>Hand Raised #2</span>
+</button>
+<!-- Reactions Menu Trigger -->
+<button class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Send Reaction">
+<span class="material-symbols-outlined text-lg">sentiment_very_satisfied</span>
+</button>
+<!-- Locked Whiteboard tools indicator -->
+<button class="hidden md:flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-800/60 text-slate-400 text-xs border border-slate-700/60 cursor-not-allowed" title="Teacher broadcast locked">
+<span class="material-symbols-outlined text-base">draw</span>
+<span class="material-symbols-outlined text-xs">lock</span>
+</button>
+<!-- Live Doubt Ticket -->
+<button class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+<span class="material-symbols-outlined text-amber-400 text-base">flag</span>
+<span class="hidden sm:inline">Doubt Ticket</span>
+<span class="bg-amber-400/20 text-amber-300 font-bold px-1.5 py-0.2 rounded-full text-[10px]">3</span>
+</button>
+<div class="h-6 w-px bg-slate-700"></div>
+<!-- Leave Class (Red Accent) -->
+<button class="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-600 text-white text-xs font-bold transition active:scale-95 shadow-md shadow-red-900/30">
+<span class="material-symbols-outlined text-base">call_end</span>
+<span>Leave Class</span>
+</button>
+</div>
+<!-- Right stage settings icon -->
+<div class="absolute right-6 hidden md:flex items-center space-x-2 text-slate-400">
+<button class="p-2 hover:text-white rounded-lg hover:bg-slate-800 transition" title="Audio/Video Device Settings">
+<span class="material-symbols-outlined text-lg">settings</span>
+</button>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 4. RIGHT-SIDE COLLAPSIBLE DRAWER / INTERACTIVE CLASS PANEL                 -->
+<!-- ========================================================================= -->
+<aside class="w-80 md:w-96 bg-surface-panel border-l border-slate-800 flex flex-col z-20 flex-shrink-0">
+<!-- Panel Header Tabs -->
+<div class="flex items-center border-b border-slate-800 bg-slate-900/80 px-2 pt-2">
+<button class="flex-1 pb-2.5 text-xs font-bold text-accent border-b-2 border-accent flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-sm">chat</span>
+<span>Chat (14)</span>
+</button>
+<button class="flex-1 pb-2.5 text-xs font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition">
+<span class="material-symbols-outlined text-sm">groups</span>
+<span>Participants (62)</span>
+</button>
+<button class="flex-1 pb-2.5 text-xs font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition">
+<span class="material-symbols-outlined text-sm">quiz</span>
+<span>Live Doubts (3)</span>
+</button>
+</div>
+<!-- ACTIVE LIVE CONCEPT POLL WIDGET (Docked at top of side drawer) -->
+<div class="m-3 p-3.5 rounded-xl bg-slate-900 border border-slate-700/80 shadow-md">
+<div class="flex items-center justify-between mb-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-accent/20 text-accent uppercase tracking-wide">
+<span class="w-1.5 h-1.5 rounded-full bg-accent animate-ping"></span>
+            Concept Poll #03
+          </span>
+<span class="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-amber-400">timer</span>
+            00:38 remaining
+          </span>
+</div>
+<p class="text-xs font-semibold text-slate-100 leading-snug mb-3">
+          For an apical axis through vertex $O$, what is the distance to Center of Gravity ($z_{cg}$)?
+        </p>
+<!-- Poll Choices with Voting bars -->
+<div class="space-y-2">
+<!-- Option A -->
+<div class="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80 p-2 cursor-pointer hover:border-slate-500 transition">
+<div class="absolute left-0 top-0 bottom-0 bg-primary/40 w-[18%]"></div>
+<div class="relative flex items-center justify-between text-xs font-medium text-slate-200">
+<span>(A) $\frac{1}{2} H$</span>
+<span class="text-[11px] font-mono font-bold text-slate-400">18%</span>
+</div>
+</div>
+<!-- Option B (Selected / High Vote) -->
+<div class="relative overflow-hidden rounded-lg border-2 border-accent bg-slate-800/90 p-2 cursor-pointer shadow-sm">
+<div class="absolute left-0 top-0 bottom-0 bg-accent/20 w-[68%]"></div>
+<div class="relative flex items-center justify-between text-xs font-bold text-white">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-accent fill">check_circle</span>
+                (B) $\frac{2}{3} H$ (Hollow Cone)
+              </span>
+<span class="text-[11px] font-mono font-bold text-accent">68% (42 votes)</span>
+</div>
+</div>
+<!-- Option C -->
+<div class="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80 p-2 cursor-pointer hover:border-slate-500 transition">
+<div class="absolute left-0 top-0 bottom-0 bg-primary/40 w-[14%]"></div>
+<div class="relative flex items-center justify-between text-xs font-medium text-slate-200">
+<span>(C) $\frac{3}{4} H$ (Solid Cone)</span>
+<span class="text-[11px] font-mono font-bold text-slate-400">14%</span>
+</div>
+</div>
+</div>
+</div>
+<!-- STREAM OF IN-CLASS MESSAGES / DOUBT STREAM -->
+<div class="flex-1 overflow-y-auto px-3.5 space-y-3 custom-scrollbar">
+<!-- Pinned Faculty Message -->
+<div class="bg-primary/20 border border-primary/50 rounded-xl p-2.5 text-xs">
+<div class="flex items-center justify-between text-primary-light font-bold text-[11px] mb-1">
+<span class="flex items-center gap-1 text-teal-400">
+<span class="material-symbols-outlined text-xs">push_pin</span>
+              Faculty Pinned Note
+            </span>
+<span class="text-slate-400 font-mono">11:15 AM</span>
+</div>
+<p class="text-slate-200 leading-relaxed text-[11px]">
+            Please open Chapter 7, Page 184 in the SRCC Module. Derivation (4.2) will be featured in this Sunday’s Minor Test #4!
+          </p>
+</div>
+<!-- Student Question 1 -->
+<div class="flex items-start space-x-2.5">
+<div class="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0">
+            AD
+          </div>
+<div class="flex-1 bg-slate-900 rounded-xl p-2.5 border border-slate-800">
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="font-bold text-slate-300">Ananya D.</span>
+<span class="text-slate-500 font-mono text-[10px]">11:28 AM</span>
+</div>
+<p class="text-slate-200 text-xs">
+              Sir, if the hollow cone has a closed flat base disc of mass $M_b$, do we add $\frac{1}{2} M_b R^2$ directly?
+            </p>
+</div>
+</div>
+<!-- Teacher Answer with LaTeX snippet -->
+<div class="flex items-start space-x-2.5 pl-3">
+<div class="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0 shadow">
+            AK
+          </div>
+<div class="flex-1 bg-slate-800/90 rounded-xl p-2.5 border border-slate-700">
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="font-bold text-accent">Prof. Kapoor (Faculty)</span>
+<span class="text-slate-400 font-mono text-[10px]">11:30 AM</span>
+</div>
+<p class="text-slate-100 text-xs leading-relaxed">
+              Yes, exactly Ananya! Due to the superposition of moment of inertia about the identical apical symmetry axis:
+            </p>
+<div class="mt-1.5 p-1.5 bg-black/40 rounded font-mono text-[11px] text-teal-300 border border-slate-700">
+              $$I_{\text{total}} = I_{\text{cone}} + I_{\text{base}} = \frac{1}{2} M_c R^2 + \frac{1}{2} M_b R^2$$
+            </div>
+</div>
+</div>
+<!-- Student Question 2 (Rohan - Self) -->
+<div class="flex items-start space-x-2.5">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0">
+            RS
+          </div>
+<div class="flex-1 bg-slate-900 rounded-xl p-2.5 border border-slate-800">
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="font-bold text-slate-300">Rohan Sharma (You)</span>
+<span class="text-slate-500 font-mono text-[10px]">11:32 AM</span>
+</div>
+<p class="text-slate-200 text-xs">
+              Sir, what happens to the radius of gyration $K$? Does it equal $R/\sqrt{2}$?
+            </p>
+<div class="mt-1 flex items-center gap-1 text-[10px] text-emerald-400">
+<span class="material-symbols-outlined text-xs">done_all</span>
+<span>Marked for live verbal answer</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Panel Footer Message Composer -->
+<div class="p-3 bg-slate-900 border-t border-slate-800">
+<!-- Quick Formula chips -->
+<div class="flex items-center space-x-1.5 overflow-x-auto pb-2 custom-scrollbar text-[10px]">
+<button class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-mono shrink-0">
+            ∫ r² dm
+          </button>
+<button class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-mono shrink-0">
+            ½ MR²
+          </button>
+<button class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-mono shrink-0">
+            I_cm + Md²
+          </button>
+<button class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-mono shrink-0">
+            ω × v
+          </button>
+</div>
+<!-- Input box -->
+<div class="relative flex items-center bg-slate-950 rounded-xl border border-slate-700/80 focus-within:border-accent p-1.5">
+<button class="p-1.5 text-slate-400 hover:text-slate-200 transition" title="Insert Math Symbol">
+<span class="material-symbols-outlined text-sm">functions</span>
+</button>
+<input class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none px-2 border-none" placeholder="Type question or formula to Faculty..." type="text"/>
+<button class="p-1.5 text-slate-400 hover:text-slate-200 transition" title="Add Reaction/Emoji">
+<span class="material-symbols-outlined text-sm">sentiment_satisfied</span>
+</button>
+<button class="p-1.5 bg-accent hover:bg-accent-hover text-white rounded-lg transition active:scale-95 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">send</span>
+</button>
+</div>
+<div class="flex items-center justify-between mt-2 text-[10px] text-slate-500">
+<span>Press Enter to send to classroom</span>
+<span class="text-emerald-400 flex items-center gap-1 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> TA Live Support Online
+          </span>
+</div>
+</div>
+</aside>
+</main>
+<!-- Interactive Client-side Script for Micro-interactions -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Simulate real-time session counter increment
+      const timerEl = document.querySelector('span.font-mono.font-bold.text-slate-900');
+      if (timerEl) {
+        let seconds = 48 * 60 + 15;
+        setInterval(() => {
+          seconds++;
+          const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+          const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+          const secs = String(seconds % 60).padStart(2, '0');
+          timerEl.textContent = `${hrs}:${mins}:${secs}`;
+        }, 1000);
+      }
+    });
+  </script>
+</body></html>

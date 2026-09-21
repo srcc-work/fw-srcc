@@ -5,7 +5,6 @@ import {
 } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
-import { ensureDefaultSubjectBundlesForAllGrades, ensureDefaultGradeBundlesForAllSubjects } from './bundleControllers';
 
 const TABLES = {
   subject: subjectOptions,
@@ -24,12 +23,12 @@ function isOptionType(t: string): t is OptionType {
   return t in TABLES;
 }
 
-// Public — every option list in one response. Landing's demo-booking modals
+// Public - every option list in one response. Landing's demo-booking modals
 // (and any other form needing several of these dropdowns at once) used to
-// call /options/:type once per type — 5-7 separate concurrent requests for
+// call /options/:type once per type - 5-7 separate concurrent requests for
 // one form, all landing on the same busy scheduling-service. Each of these
 // tables is small and admin-curated, so fetching all of them is one cheap
-// round trip each, run in parallel — a fixed 8 queries regardless of how
+// round trip each, run in parallel - a fixed 8 queries regardless of how
 // many types the caller actually needs, replacing what used to be 8 separate
 // HTTP requests.
 let cachedAllOptions: { timestamp: number; data: Record<string, unknown> } | null = null;
@@ -49,7 +48,7 @@ export async function getAllOptions() {
   return { success: true, options };
 }
 
-// Public — landing/admin/learn/host dropdowns all read from here, no hardcoded lists.
+// Public - landing/admin/learn/host dropdowns all read from here, no hardcoded lists.
 export async function getOptions({ params, set }: any) {
   const type = params.type;
   if (!isOptionType(type)) {
@@ -61,7 +60,7 @@ export async function getOptions({ params, set }: any) {
   return { success: true, options: rows };
 }
 
-// Admin-only — find-or-create so a newly typed option persists for everyone else's
+// Admin-only - find-or-create so a newly typed option persists for everyone else's
 // dropdown, without letting unauthenticated public forms pollute the shared lists.
 export async function createOption({ params, body, headers, set }: any) {
   try {
@@ -84,24 +83,6 @@ export async function createOption({ params, body, headers, set }: any) {
     const table = TABLES[type];
     const inserted = await db.insert(table).values({ name }).onConflictDoNothing().returning();
     if (inserted.length > 0) {
-      // A brand-new subject or grade should always have something purchasable
-      // on course-selection, not just a name in a dropdown — best-effort, a
-      // failure here shouldn't fail the option creation itself. Bundles are
-      // one per (subject, grade) pair, so a new subject needs one per
-      // existing grade and vice versa.
-      if (type === 'subject') {
-        try {
-          await ensureDefaultSubjectBundlesForAllGrades(name);
-        } catch (err) {
-          console.warn('[Bundles] Failed to auto-create default bundles for new subject:', name, err);
-        }
-      } else if (type === 'grade') {
-        try {
-          await ensureDefaultGradeBundlesForAllSubjects(name);
-        } catch (err) {
-          console.warn('[Bundles] Failed to auto-create default bundles for new grade:', name, err);
-        }
-      }
       return { success: true, option: inserted[0] };
     }
 
@@ -114,9 +95,9 @@ export async function createOption({ params, body, headers, set }: any) {
   }
 }
 
-// Admin-only — renames an existing option. Doesn't touch anything that already
+// Admin-only - renames an existing option. Doesn't touch anything that already
 // stored the old name as free text (e.g. a bundle's subjects JSON array), same
-// caveat as any admin-curated option list — rename sparingly for lists already in use.
+// caveat as any admin-curated option list - rename sparingly for lists already in use.
 export async function updateOption({ params, body, headers, set }: any) {
   try {
     const admin = await verifyToken(headers['authorization']);
@@ -146,7 +127,7 @@ export async function updateOption({ params, body, headers, set }: any) {
   }
 }
 
-// Admin-only — removes an option from the dropdown going forward. Existing
+// Admin-only - removes an option from the dropdown going forward. Existing
 // records that already stored this value as free text are untouched.
 export async function deleteOption({ params, headers, set }: any) {
   try {

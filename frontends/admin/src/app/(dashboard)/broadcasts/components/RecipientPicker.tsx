@@ -2,14 +2,13 @@
 
 import { useEffect } from "react";
 import useSWR from "swr";
-import { SegmentedControl, Group, TextInput, Select, Text, Stack } from "@mantine/core";
-import { IconSchool, IconChalkboard, IconUsers, IconShieldCheck } from "@tabler/icons-react";
+import { SegmentedControl, TextInput, Select } from "@/components/ui/FormFields";
 import { ManagementTable } from "@/components/ManagementTable";
 import { OptionSelect } from "@/components/OptionMultiSelect";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 
-export type TargetRole = "STUDENT" | "TEACHER" | "PARENT" | "ADMIN";
+export type TargetRole = "STUDENT" | "TEACHER" | "ADMIN";
 
 export interface Recipient {
     id: string;
@@ -26,22 +25,15 @@ export interface BroadcastFilters {
 }
 
 const ROLE_OPTIONS = [
-    { label: "Students", value: "STUDENT", icon: IconSchool },
-    { label: "Teachers", value: "TEACHER", icon: IconChalkboard },
-    { label: "Parents", value: "PARENT", icon: IconUsers },
-    { label: "Admins", value: "ADMIN", icon: IconShieldCheck },
+    { label: "Students", value: "STUDENT" },
+    { label: "Teachers", value: "TEACHER" },
+    { label: "Admins", value: "ADMIN" },
 ];
 
 const fetcher = ([url, token]: [string, string]) => apiFetch(url, token);
 
 export function RecipientPicker({
-    role,
-    onRoleChange,
-    filters,
-    onFiltersChange,
-    selectedIds,
-    onSelectionChange,
-    onRecipientsChange,
+    role, onRoleChange, filters, onFiltersChange, selectedIds, onSelectionChange, onRecipientsChange,
 }: {
     role: TargetRole;
     onRoleChange: (role: TargetRole) => void;
@@ -70,7 +62,7 @@ export function RecipientPicker({
         role === "STUDENT" && token ? [`/admin/batches?approved=true&limit=200`, token] : null,
         fetcher,
     );
-    const batchOptions = (batchesData?.batches || []).map((b: any) => ({ value: b.id, label: `${b.name} (${b.subject} — ${b.grade})` }));
+    const batchOptions = (batchesData?.batches || []).map((b: any) => ({ value: b.id, label: `${b.name} (${b.subject} - ${b.grade})` }));
 
     useEffect(() => {
         onRecipientsChange(recipients);
@@ -84,25 +76,12 @@ export function RecipientPicker({
     };
 
     return (
-        <Stack gap="md">
-            <SegmentedControl
-                fullWidth
-                value={role}
-                onChange={handleRoleChange}
-                data={ROLE_OPTIONS.map((r) => ({
-                    value: r.value,
-                    label: (
-                        <Group gap={6} justify="center" wrap="nowrap">
-                            <r.icon size={16} />
-                            <span>{r.label}</span>
-                        </Group>
-                    ),
-                }))}
-            />
+        <div className="flex flex-col gap-4">
+            <SegmentedControl fullWidth value={role} onChange={handleRoleChange} data={ROLE_OPTIONS} />
 
             {role !== "ADMIN" && (
-                <Group grow wrap="wrap">
-                    {(role === "STUDENT" || role === "PARENT") && (
+                <div className="flex flex-wrap gap-3">
+                    {role === "STUDENT" && (
                         <OptionSelect
                             type="grade"
                             label="Grade"
@@ -111,23 +90,24 @@ export function RecipientPicker({
                             placeholder="Any grade"
                         />
                     )}
-                    {(role === "STUDENT" || role === "PARENT" || role === "TEACHER") && (
+                    {(role === "STUDENT" || role === "TEACHER") && (
                         <TextInput
                             label="City"
                             placeholder="Any city"
                             value={filters.city || ""}
-                            onChange={(e) => onFiltersChange({ ...filters, city: e.currentTarget.value || undefined })}
+                            onChange={(v) => onFiltersChange({ ...filters, city: v || undefined })}
+                            className="flex-1 min-w-[180px]"
                         />
                     )}
                     {role === "STUDENT" && (
                         <Select
                             label="Batch"
                             placeholder="Any batch"
-                            searchable
                             clearable
                             data={batchOptions}
                             value={filters.batchId || null}
                             onChange={(v) => onFiltersChange({ ...filters, batchId: v || undefined })}
+                            className="flex-1 min-w-[220px]"
                         />
                     )}
                     {role === "TEACHER" && (
@@ -139,7 +119,7 @@ export function RecipientPicker({
                             placeholder="Any subject"
                         />
                     )}
-                </Group>
+                </div>
             )}
 
             <ManagementTable
@@ -152,13 +132,12 @@ export function RecipientPicker({
                 selectedIds={selectedIds}
                 onSelectionChange={onSelectionChange}
                 columns={[
-                    { key: "name", label: "Name", render: (r) => <Text size="sm" fw={500}>{r.name}</Text> },
-                    { key: "email", label: "Email", render: (r) => <Text size="sm" c="dimmed">{r.email}</Text> },
-                    ...(role === "STUDENT" ? [{ key: "grade", label: "Grade", render: (r: Recipient) => <Text size="sm">{r.extra.grade || "—"}</Text> }] : []),
-                    ...(role === "STUDENT" || role === "PARENT" ? [] : []),
-                    ...(role === "TEACHER" ? [{ key: "subjects", label: "Subjects", render: (r: Recipient) => <Text size="sm">{r.extra.subjects || "—"}</Text> }] : []),
+                    { key: "name", label: "Name", render: (r) => <span className="text-sm font-medium">{r.name}</span> },
+                    { key: "email", label: "Email", render: (r) => <span className="text-sm text-slate-500">{r.email}</span> },
+                    ...(role === "STUDENT" ? [{ key: "grade", label: "Grade", render: (r: Recipient) => <span className="text-sm">{r.extra.grade || "-"}</span> }] : []),
+                    ...(role === "TEACHER" ? [{ key: "subjects", label: "Subjects", render: (r: Recipient) => <span className="text-sm">{r.extra.subjects || "-"}</span> }] : []),
                 ]}
             />
-        </Stack>
+        </div>
     );
 }

@@ -1,29 +1,20 @@
 "use client";
-import {
-    IconLayoutDashboard,
-    IconUsersGroup,
-    IconSchool,
-    IconUsers,
-    IconCalendarCheck,
-    IconClipboardList,
-    IconWallet,
-    IconAlertTriangle,
-} from "@tabler/icons-react";
-import { Center, Loader, Text, SimpleGrid, Paper, Title, useMantineColorScheme, Badge, Group, Progress, Stack } from "@mantine/core";
+import { DashboardSquare1, UserMultiple4, Hat1, CalendarTime, FileTextMultiple, CheckCircle1 } from "@tailgrids/icons";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/ui/StatCard";
+import { Chip, PAYMENT_STATUS_TONE } from "@/components/ui/Chip";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { CompareChart } from "@/components/charts/CompareChart";
-import { GradientMesh } from "@/components/backgrounds/GradientMesh";
 import { LiveScheduleViewer } from "@/components/LiveScheduleViewer";
 import { colors } from "@/theme/tokens";
+import { resolveChartColor } from "@/lib/chartColors";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
-const SUBJECT_COLORS = ["ocean", "teal", "cyan", "indigo", "grape", "yellow"];
+const SUBJECT_COLORS = ["ocean.6", "teal.6", "cyan.6", "indigo.6", "grape.6", "yellow.6"];
 
 export default function AdminDashboardPage() {
     const { session } = useAdmin();
@@ -37,102 +28,105 @@ export default function AdminDashboardPage() {
     const stats = data?.stats;
 
     return (
-        <PageShell title="Dashboard" icon={<IconLayoutDashboard size={20} />}>
-            <div className="relative overflow-hidden min-h-full">
-                <GradientMesh variant="subtle" />
-                <div className="relative z-10 p-6 max-w-[1400px] mx-auto w-full space-y-6">
+        <div className="w-full">
+            <div className="min-h-full">
+                <div className="p-6 max-w-[1400px] mx-auto w-full space-y-6">
                     <div>
-                        <Title order={3} style={{ color: c.textPrimary }}>
+                        <h3 className="text-xl font-semibold" style={{ color: c.textPrimary }}>
                             Platform overview
-                        </Title>
-                        <Text size="sm" c="dimmed">
+                        </h3>
+                        <p className="text-sm" style={{ color: c.textMuted }}>
                             {new Date().toLocaleDateString("en-US", {
                                 weekday: "long",
                                 month: "long",
                                 day: "numeric",
                             })}
-                        </Text>
+                        </p>
                     </div>
 
                     {isLoading || !stats ? (
-                        <Center py={120}>
-                            <Loader color="ocean" />
-                        </Center>
+                        <div className="flex items-center justify-center py-[120px]">
+                            <div className="w-8 h-8 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-slate-300 animate-spin" />
+                        </div>
                     ) : (
                         <>
-                            <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing="md">
+                            <div
+                                className="rounded-2xl p-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4"
+                                style={{ backgroundColor: colors.primary }}
+                            >
+                                <div>
+                                    <span className="text-sm font-medium text-white/70">Revenue - last 6 months</span>
+                                    <div className="text-4xl font-bold text-white mt-1">
+                                        ₹{stats.totalRevenue.toLocaleString("en-IN")}
+                                    </div>
+                                    {stats.pendingRevenue > 0 && (
+                                        <span className="text-sm text-white/70">
+                                            ₹{stats.pendingRevenue.toLocaleString("en-IN")} pending collection
+                                        </span>
+                                    )}
+                                </div>
+                                {data.revenueTrend?.length > 0 && (
+                                    <div className="w-full sm:w-[320px]">
+                                        <TrendChart
+                                            data={data.revenueTrend}
+                                            dataKey="month"
+                                            series={[{ name: "Revenue", color: "#F87B1B" }]}
+                                            h={90}
+                                            withDots={false}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <StatCard
                                     label="Total Students"
                                     value={stats.totalStudents}
                                     hint="Total enrolled"
-                                    icon={<IconUsersGroup size={20} />}
+                                    icon={<UserMultiple4 size={20} />}
                                     delay={0.05}
                                 />
                                 <StatCard
                                     label="Total Teachers"
                                     value={stats.totalTeachers}
                                     hint="On platform"
-                                    icon={<IconSchool size={20} />}
+                                    icon={<Hat1 size={20} />}
                                     delay={0.1}
                                 />
                                 <StatCard
                                     label="Active Batches"
                                     value={stats.activeBatches}
                                     hint="Approved & running"
-                                    icon={<IconClipboardList size={20} />}
+                                    icon={<FileTextMultiple size={20} />}
                                     delay={0.15}
                                 />
                                 <StatCard
-                                    label="Pending Requests"
-                                    value={stats.pendingRequests}
-                                    hint={stats.pendingRequests > 0 ? "Needs attention" : "All caught up"}
-                                    icon={<IconAlertTriangle size={20} />}
+                                    label="Completed Recently"
+                                    value={stats.completedRecently}
+                                    hint="Last 14 days"
+                                    icon={<CheckCircle1 size={20} />}
                                     delay={0.2}
                                 />
-                                <StatCard
-                                    label="Revenue (MTD)"
-                                    value={`₹${stats.totalRevenue.toLocaleString("en-IN")}`}
-                                    hint={
-                                        stats.pendingRevenue > 0
-                                            ? `₹${stats.pendingRevenue.toLocaleString("en-IN")} pending`
-                                            : "Last 6 months"
-                                    }
-                                    icon={<IconWallet size={20} />}
-                                    delay={0.25}
-                                />
-                            </SimpleGrid>
+                            </div>
 
                             <LiveScheduleViewer />
 
-                            <Group gap="lg" c="dimmed" style={{ fontSize: 13 }}>
-                                <Group gap={6}>
-                                    <IconUsers size={14} />
-                                    <Text size="xs" c="dimmed">{stats.totalParents} parent accounts linked</Text>
-                                </Group>
-                                <Group gap={6}>
-                                    <IconCalendarCheck size={14} />
-                                    <Text size="xs" c="dimmed">{stats.upcomingClasses} classes in the next 7 days</Text>
-                                </Group>
-                            </Group>
+                            <div className="flex items-center gap-1.5 text-xs" style={{ color: c.textMuted }}>
+                                <CalendarTime size={14} />
+                                <span>{stats.upcomingClasses} classes in the next 7 days</span>
+                            </div>
 
-                            <SimpleGrid cols={{ base: 1, xl: 2 }} spacing="md">
-                                <Paper
-                                    p="lg"
-                                    radius="md"
-                                    style={{
-                                        backgroundColor: c.surfaceCard,
-                                        border: `1px solid ${c.border}`,
-                                    }}
-                                >
-                                    <Group justify="space-between" mb="sm">
-                                        <Title order={4}>
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                                <div className="rounded-xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                    <div className="flex items-center justify-between mb-2.5">
+                                        <h4 className="text-base font-semibold" style={{ color: c.textPrimary }}>
                                             Classes Held - Last 14 Days
-                                        </Title>
-                                        <Group gap={6}>
-                                            <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mantine-color-ocean-6)", display: "inline-block" }} />
-                                            <Text size="xs" c="dimmed">Live Classes</Text>
-                                        </Group>
-                                    </Group>
+                                        </h4>
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: colors.primary }} />
+                                            <span className="text-xs" style={{ color: c.textMuted }}>Live Classes</span>
+                                        </div>
+                                    </div>
                                     {data.classesTrend?.some((d: any) => d.Classes > 0) ? (
                                         <TrendChart
                                             data={data.classesTrend}
@@ -141,65 +135,56 @@ export default function AdminDashboardPage() {
                                             h={280}
                                         />
                                     ) : (
-                                        <Center h={280}>
-                                            <Text c="dimmed" size="sm">
+                                        <div className="flex items-center justify-center" style={{ height: 280 }}>
+                                            <p className="text-sm" style={{ color: c.textMuted }}>
                                                 No classes scheduled in this window.
-                                            </Text>
-                                        </Center>
+                                            </p>
+                                        </div>
                                     )}
-                                </Paper>
+                                </div>
 
-                                <Paper
-                                    p="lg"
-                                    radius="md"
-                                    style={{
-                                        backgroundColor: c.surfaceCard,
-                                        border: `1px solid ${c.border}`,
-                                    }}
-                                >
-                                    <Title order={4} mb="md">
+                                <div className="rounded-xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                    <h4 className="text-base font-semibold mb-4" style={{ color: c.textPrimary }}>
                                         Active Batches by Subject
-                                    </Title>
+                                    </h4>
                                     {data.batchesBySubject?.length > 0 ? (
-                                        <Stack gap="md" justify="center" h={280}>
+                                        <div className="flex flex-col justify-center gap-4" style={{ height: 280 }}>
                                             {data.batchesBySubject.map((d: any, i: number) => {
                                                 const max = data.batchesBySubject[0].value;
-                                                const color = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+                                                const hex = resolveChartColor(SUBJECT_COLORS[i % SUBJECT_COLORS.length]);
                                                 return (
                                                     <div key={d.name}>
-                                                        <Group justify="space-between" mb={4}>
-                                                            <Text size="sm" fw={500}>{d.name}</Text>
-                                                            <Text size="sm" fw={700} c={color}>{d.value}</Text>
-                                                        </Group>
-                                                        <Progress value={(d.value / max) * 100} color={color} size="md" radius="xl" />
+                                                        <div className="flex items-center justify-between mb-1">
+                                                            <span className="text-sm font-medium" style={{ color: c.textPrimary }}>{d.name}</span>
+                                                            <span className="text-sm font-bold" style={{ color: hex }}>{d.value}</span>
+                                                        </div>
+                                                        <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: isDarkTrack(colorScheme) }}>
+                                                            <div
+                                                                className="h-full rounded-full transition-[width] duration-300"
+                                                                style={{ width: `${(d.value / max) * 100}%`, backgroundColor: hex }}
+                                                            />
+                                                        </div>
                                                     </div>
                                                 );
                                             })}
-                                        </Stack>
+                                        </div>
                                     ) : (
-                                        <Center h={280}>
-                                            <Text c="dimmed" size="sm">
+                                        <div className="flex items-center justify-center" style={{ height: 280 }}>
+                                            <p className="text-sm" style={{ color: c.textMuted }}>
                                                 No active batches yet.
-                                            </Text>
-                                        </Center>
+                                            </p>
+                                        </div>
                                     )}
-                                </Paper>
-                            </SimpleGrid>
+                                </div>
+                            </div>
 
-                            <Paper
-                                p="lg"
-                                radius="md"
-                                style={{
-                                    backgroundColor: c.surfaceCard,
-                                    border: `1px solid ${c.border}`,
-                                }}
-                            >
-                                <Title order={4} mb={2}>
+                            <div className="rounded-xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                <h4 className="text-base font-semibold" style={{ color: c.textPrimary }}>
                                     Revenue Comparison - Last 6 Months
-                                </Title>
-                                <Text size="xs" c="dimmed" mb="sm">
+                                </h4>
+                                <p className="text-xs mb-2.5" style={{ color: c.textMuted }}>
                                     Monthly revenue vs. trailing average
-                                </Text>
+                                </p>
                                 <CompareChart
                                     data={data.revenueTrend}
                                     dataKey="month"
@@ -218,11 +203,53 @@ export default function AdminDashboardPage() {
                                             : undefined
                                     }
                                 />
-                            </Paper>
+                            </div>
+
+                            <div className="rounded-xl overflow-hidden" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                <div className="px-5 py-4">
+                                    <h4 className="text-base font-semibold" style={{ color: c.textPrimary }}>
+                                        Recent Fee Collections
+                                    </h4>
+                                </div>
+                                {data.recentFeeCollections?.length > 0 ? (
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr style={{ borderTop: `1px solid ${c.border}`, borderBottom: `1px solid ${c.border}` }}>
+                                                <th className="text-left font-medium px-5 py-2.5" style={{ color: c.textMuted }}>Student</th>
+                                                <th className="text-left font-medium px-5 py-2.5" style={{ color: c.textMuted }}>Amount</th>
+                                                <th className="text-left font-medium px-5 py-2.5" style={{ color: c.textMuted }}>Status</th>
+                                                <th className="text-left font-medium px-5 py-2.5" style={{ color: c.textMuted }}>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {data.recentFeeCollections.map((p: any) => (
+                                                <tr key={p.id} style={{ borderBottom: `1px solid ${c.border}` }}>
+                                                    <td className="px-5 py-2.5" style={{ color: c.textPrimary }}>{p.studentName}</td>
+                                                    <td className="px-5 py-2.5" style={{ color: c.textPrimary }}>₹{p.amount.toLocaleString("en-IN")}</td>
+                                                    <td className="px-5 py-2.5">
+                                                        <Chip tone={PAYMENT_STATUS_TONE[p.status] ?? "neutral"}>{p.status}</Chip>
+                                                    </td>
+                                                    <td className="px-5 py-2.5" style={{ color: c.textMuted }}>
+                                                        {new Date(p.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                ) : (
+                                    <div className="flex items-center justify-center py-10">
+                                        <p className="text-sm" style={{ color: c.textMuted }}>No fee payments yet.</p>
+                                    </div>
+                                )}
+                            </div>
                         </>
                     )}
                 </div>
             </div>
-        </PageShell>
+        </div>
     );
+}
+
+function isDarkTrack(colorScheme: string) {
+    return colorScheme === "dark" ? "#1E293B" : "#F1F5F9";
 }

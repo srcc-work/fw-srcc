@@ -24,7 +24,7 @@ async function checkHttp(name: string, url: string): Promise<CheckResult> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     const responseTimeMs = Date.now() - start;
-    // Frontends may 307-redirect (e.g. "/" -> "/dashboard" behind auth) — that's
+    // Frontends may 307-redirect (e.g. "/" -> "/dashboard" behind auth) - that's
     // still a live, responding server, not a down one. Only treat 5xx/network
     // failure as down.
     return { serviceName: name, status: res.status < 500 ? 'up' : 'down', responseTimeMs };
@@ -45,7 +45,7 @@ async function checkRedis(): Promise<CheckResult> {
 
 // StatusPage.io-powered pages (Render, Cloudflare, LiveKit all use it) share
 // this exact response shape: status.indicator is 'none'|'minor'|'major'|'critical'.
-// Treat 'minor' as still up — that's usually a partial/cosmetic degradation,
+// Treat 'minor' as still up - that's usually a partial/cosmetic degradation,
 // not the provider itself being down; only major/critical count as down.
 async function checkStatusPage(name: string, url: string): Promise<CheckResult> {
   const start = Date.now();
@@ -67,7 +67,7 @@ async function checkOne(target: (typeof MONITOR_TARGETS)[number]): Promise<Check
   if (STATUSPAGE_URLS[target.name]) return checkStatusPage(target.name, STATUSPAGE_URLS[target.name]);
   if (target.checkUrl) return checkHttp(target.name, target.checkUrl);
   // Shouldn't happen given the registry, but never let an unrecognized entry
-  // silently skip — record it as down rather than vanish from the grid.
+  // silently skip - record it as down rather than vanish from the grid.
   return { serviceName: target.name, status: 'down', responseTimeMs: 0 };
 }
 
@@ -84,7 +84,7 @@ async function checkOne(target: (typeof MONITOR_TARGETS)[number]): Promise<Check
 // node-cron's '*/5 * * * *' pattern to a plain setInterval ruled out a
 // pattern-matching double-fire in the cron library, but the duplicate write
 // PERSISTED afterward with the same wall-clock-aligned timing, independent
-// of this process's actual boot/interval phase — meaning the second write
+// of this process's actual boot/interval phase - meaning the second write
 // isn't coming from this function at all, and remains unexplained. Given
 // that, getServiceHealthAdmin (platformControllers.ts) now requires two
 // consecutive 'down' rows before reporting a target as down, so the admin
@@ -111,7 +111,7 @@ async function runHealthChecks() {
 
 export function startHealthCheckJob() {
   // Opt-in. Every pass hits all 5 backend services over loopback + 6
-  // frontends + Redis + 2 status pages and writes a row per target — on the
+  // frontends + Redis + 2 status pages and writes a row per target - on the
   // single free-tier container that shares one small DB pool, that periodic
   // fan-out (worse when a target is slow and each check burns its full 5s
   // timeout) piles onto an already-tight box and was implicated in the

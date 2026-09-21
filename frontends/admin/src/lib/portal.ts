@@ -4,12 +4,12 @@ import { GoTrueClient } from "@supabase/gotrue-js";
 
 const AUTH_STORAGE_KEY = "admin-at";
 
-// Cookie-backed session storage (was localStorage) — same "readable by any
+// Cookie-backed session storage (was localStorage) - same "readable by any
 // JS on this page" exposure either way, but a cookie isn't the first thing a
 // generic "dump everything in localStorage" XSS payload greps for by key
 // name, and it can be cleared host-wide via a server Set-Cookie later if
 // that's ever needed. Deliberately host-scoped only (no `domain=` attribute)
-// — NOT shared across *.flextudy.in subdomains, same isolation storageKey
+// - NOT shared across *.flextudy.in subdomains, same isolation storageKey
 // already gave each portal's session.
 // Kept well under browsers' ~4096-byte per-cookie cap (name + value +
 // attributes all count) -- a multi-role account with more than one linked
@@ -64,7 +64,7 @@ const cookieStorage = {
 };
 
 // One-time cleanup: pre-migration sessions left the token sitting in
-// localStorage under this same key — Supabase never touches it again once
+// localStorage under this same key - Supabase never touches it again once
 // `storage` below points at cookies instead, so it'd otherwise linger
 // forever as stale, unused data on every already-logged-in browser.
 if (typeof window !== "undefined") {
@@ -73,7 +73,7 @@ if (typeof window !== "undefined") {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
     }
   } catch {
-    // localStorage can throw in a locked-down/private-browsing context —
+    // localStorage can throw in a locked-down/private-browsing context -
     // nothing to clean up if we can't even read it.
   }
 }
@@ -92,20 +92,20 @@ export function getWsBaseUrl() {
   if (process.env.NEXT_PUBLIC_WS_BASE_URL) return process.env.NEXT_PUBLIC_WS_BASE_URL;
   if (typeof window !== "undefined") {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    if (isLocal) return `ws://${window.location.hostname}:3001`;
+    if (isLocal) return `ws://${window.location.hostname}:3101`;
     return "wss://api.flextudy.in";
   }
-  return "ws://localhost:3001";
+  return "ws://localhost:3101";
 }
 
 export function getApiBaseUrl() {
   if (process.env.NEXT_PUBLIC_API_BASE_URL) return process.env.NEXT_PUBLIC_API_BASE_URL;
   if (typeof window !=="undefined") {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    if (isLocal) return `http://${window.location.hostname}:3001`;
+    if (isLocal) return `http://${window.location.hostname}:3101`;
     return "https://api.flextudy.in";
   }
-  return "http://localhost:3001";
+  return "http://localhost:3101";
 }
 
 export function getLoginUrl() {
@@ -113,15 +113,15 @@ export function getLoginUrl() {
  if (typeof window !=="undefined") {
  const hostname = window.location.hostname;
  const protocol = window.location.protocol;
- if (hostname ==="localhost"|| hostname ==="127.0.0.1") return `http://${hostname}:3006`;
- if (hostname.includes("admin")) return `${protocol}//${hostname.replace("admin","auth")}`;
+ if (hostname ==="localhost"|| hostname ==="127.0.0.1") return `http://${hostname}:3106`;
+ if (hostname.includes("admin")) return `${protocol}//${hostname.replace("admin","login")}`;
  // Fallback for production environments where the hostname doesn't explicitly contain 'admin'
  return"https://auth.flextudy.in";
  }
- return process.env.NODE_ENV ==="production"?"https://auth.flextudy.in":"http://localhost:3006";
+ return process.env.NODE_ENV ==="production"?"https://auth.flextudy.in":"http://localhost:3106";
 }
 
-// Minimum 3 minutes before we give up on a request — cold starts on the
+// Minimum 3 minutes before we give up on a request - cold starts on the
 // Render free tier regularly take longer than a "normal" API timeout would allow.
 const DEFAULT_TIMEOUT_MS = 3 * 60 * 1000;
 

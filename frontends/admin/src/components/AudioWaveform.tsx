@@ -8,7 +8,7 @@ interface AudioWaveformProps {
     color?: string;
 }
 
-// Animated audio waveform bars — shown on a participant tile when they have
+// Animated audio waveform bars - shown on a participant tile when they have
 // mic enabled but camera off. Pulses when isSpeaking, quietly animates otherwise.
 export default function AudioWaveform({
     isSpeaking,

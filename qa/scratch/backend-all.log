@@ -1,0 +1,1247 @@
+$ concurrently "bun run dev:auth" "bun run dev:scheduling" "bun run dev:chat" "bun run dev:exam" "bun run dev:recording"
+[0] $ bun run --watch auth-service/src/index.ts
+[1] $ bun run --watch scheduling-service/src/index.ts
+[2] $ bun run --watch chat-webhook-service/src/index.ts
+[3] $ bun run --watch exam-service/src/index.ts
+[4] $ bun run --watch recording-service/src/index.ts
+[0] [Redis] Initializing connection to: redis://localhost:16379
+[3] [Redis] Initializing connection to: redis://localhost:16379
+[0] Auth & Identity Service is running on http://0.0.0.0:3101
+[2] [Redis] Initializing connection to: redis://localhost:16379
+[3] Test & Examination Service is running on http://0.0.0.0:3004
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[0] [Redis] Connected to Redis server successfully.
+[2] Chat & Webhook Service is running on http://0.0.0.0:3003
+[1] Applying emergency schema migrations...
+[3] [Redis] Connected to Redis server successfully.
+[2] [Redis] Connected to Redis server successfully.
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[4] [Redis] Initializing connection to: redis://localhost:16379
+[4] 
+[4] [Recording Service v3.0] Booted at http://0.0.0.0:3005
+[4] [Recording Service] Plan limit: 4 concurrent egress slots
+[4] 
+[4] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2] [Poll] Periodic reconciliation failed: error: read ECONNRESET
+[2]    errno: -4077,
+[2]  syscall: "read",
+[2]     code: "ECONNRESET"
+[2] 
+[2]       at close (node:net:676:40)
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[1] [Cron] Error in Attendance Session Finalizer: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[1] [Cron] Error checking upcoming classes: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[1] [Cron] Error checking halfway classes: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[1] [Cron] Error checking teacher no-shows: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1] [Scheduling Service] GET /
+[1] [Scheduling Service] GET /health
+[0] bun run dev:auth exited with code 4294967295
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] POST /admin/library/books
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] POST /admin/library/issue
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /admin/library/circulation
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/certificates
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/certificates
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/certificates
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] POST /admin/certificates
+[1] [Scheduling Service] GET /admin/certificates
+[1] [Scheduling Service] GET /admin/teacher-payments
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/teacher-payment-rate
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/teacher-payment-rate
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/timetable
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: student@srcc.example
+[1] Subject: Your batch was updated
+[1] "Achiever XI - A (Accounts)" has been updated - check your schedule for the latest class timings.
+[1] 
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: teacher1@srcc.example
+[1] Subject: Batch updated
+[1] "Achiever XI - A (Accounts)" has been updated - you're assigned with 1 student(s).
+[1] 
+[1] [Scheduling Service] PATCH /admin/batches/52b27f9a-30db-4314-a602-9e62ea8d1daa/teacher-payment-rate
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /site-content
+[1] [Scheduling Service] GET /site-content
+[1] [Scheduling Service] GET /site-content
+[1] [Scheduling Service] POST /admin/site-content/testimonials
+[1] [Scheduling Service] GET /site-content
+[1] [Scheduling Service] GET /admin/referrals
+[1] [Scheduling Service] GET /admin/students-directory
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations/12cc2fe2-0b90-40bb-985e-db9a55ab2f53/batch-options
+[1] [Scheduling Service] GET /admin/registrations
+[1] [Scheduling Service] GET /admin/registrations/12cc2fe2-0b90-40bb-985e-db9a55ab2f53/batch-options
+[1] [Scheduling Service] PATCH /admin/registrations/12cc2fe2-0b90-40bb-985e-db9a55ab2f53/review
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: qa-test-1789323743665@example.com
+[1] Subject: You've been invited to Flextudy
+[1] You've been invited to join Flextudy. Click the link below to accept your invitation and set up your account.
+[1] 
+[1] https://kzuvsgxqanawydghfqqp.supabase.co/auth/v1/verify?token=f7e42c58a9e0335b46f89fa3785c18c8670d4ab463d36ad62a7d56de&type=invite&redirect_to=http://localhost:3106/auth/callback
+[1] 
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Scheduling Service] PATCH /admin/registrations/12cc2fe2-0b90-40bb-985e-db9a55ab2f53/review
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: qa-test-1789323743665@example.com
+[1] Subject: You've been invited to Flextudy
+[1] You've been invited to join Flextudy. Click the link below to accept your invitation and set up your account.
+[1] 
+[1] https://kzuvsgxqanawydghfqqp.supabase.co/auth/v1/verify?token=574ae41d20803efd9fbf50cad6b4985531f4f1f8f751680e68783e52&type=invite&redirect_to=http://localhost:3106/auth/callback
+[1] 
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Scheduling Service] PATCH /admin/registrations/12cc2fe2-0b90-40bb-985e-db9a55ab2f53/review
+[1] [MockEmail] From: noreply@flextudy.in
+[1] Reply-To: support@flextudy.in
+[1] To: qa-test-1789323743665@example.com
+[1] Subject: You've been invited to Flextudy
+[1] You've been invited to join Flextudy. Click the link below to accept your invitation and set up your account.
+[1] 
+[1] https://kzuvsgxqanawydghfqqp.supabase.co/auth/v1/verify?token=a23107f93708df73391d433936b0725e782f84c175417bd24527d886&type=invite&redirect_to=http://localhost:3106/auth/callback
+[1] 
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/attendance-summary
+[1] [Scheduling Service] GET /student/batches
+[1] [Scheduling Service] GET /student/payments/history
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/batches
+[1] [Scheduling Service] GET /student/payments
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/certificates
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/library/issues
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /student/library/issues
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /library/books
+[1] [Scheduling Service] GET /student/library/issues
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/referrals
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/referrals
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/referrals
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/referrals
+[1] [Scheduling Service] POST /student/referrals
+[1] [Scheduling Service] GET /student/referrals
+[1] [Scheduling Service] GET /admin/referrals
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /student/doubts/batch-options
+[1] [Scheduling Service] POST /student/doubts/upload-url
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /student/doubts/batch-options
+[1] [Scheduling Service] POST /student/doubts/upload-url
+[1] [Scheduling Service] POST /student/doubts/upload-url
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /student/doubts/batch-options
+[1] [Scheduling Service] POST /student/doubts/upload-url
+[1] [Scheduling Service] POST /student/doubts
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [getClasses] teacherId=26e003c5-0f33-4160-99e5-b369670169fb, batchIds= [ "7dadf81d-1284-45c7-b150-ca56de4f95dc",
+[1]   "bcc2252a-7ffc-4cd0-9126-88b4168b74a4"
+[1] ]
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/doubts
+[1] [Scheduling Service] PATCH /teacher/doubts/a7bfe44e-9283-43c1-b0b9-41e63eb076c7
+[1] [Scheduling Service] GET /teacher/doubts
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /student/doubts/batch-options
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/attendance-summary
+[1] [Scheduling Service] GET /student/batches
+[1] [Scheduling Service] GET /student/payments/history
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/payments
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/doubts
+[1] [Scheduling Service] GET /student/doubts/batch-options
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [getClasses] teacherId=efbd41ad-b44c-4fbf-865e-a61468e8fb00, batchIds= [ "52b27f9a-30db-4314-a602-9e62ea8d1daa" ]
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] POST /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] POST /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/payments/eligibility
+[1] [Scheduling Service] GET /teacher/payments/eligibility
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/batches
+[1] [Scheduling Service] GET /teacher/assignments
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/batches
+[1] [Scheduling Service] GET /teacher/assignments
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /teacher/batches
+[1] [Scheduling Service] GET /teacher/assignments
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [getClasses] teacherId=efbd41ad-b44c-4fbf-865e-a61468e8fb00, batchIds= [ "52b27f9a-30db-4314-a602-9e62ea8d1daa" ]
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:efbd41ad-b44c-4fbf-865e-a61468e8fb00",
+[3]   "exams:teacher:efbd41ad-b44c-4fbf-865e-a61468e8fb00", "exams:teacher:submissions:efbd41ad-b44c-4fbf-865e-a61468e8fb00"
+[3] ]
+[3] [MockEmail] From: noreply@flextudy.in
+[3] Reply-To: support@flextudy.in
+[3] To: student@srcc.example
+[3] Subject: New Exercise Available
+[3] A new exercise "QA Test Exercise: Accounting Basics" is available for your batch.
+[3] 
+[3] [MockEmail] From: noreply@flextudy.in
+[3] Reply-To: support@flextudy.in
+[3] To: qa-test-1789323743665@example.com
+[3] Subject: New Exercise Available
+[3] A new exercise "QA Test Exercise: Accounting Basics" is available for your batch.
+[3] 
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /classes/5d52e50b-3be3-4891-aa0e-ea1a7eab8bdf/attendance
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/roll-call
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/attendance
+[1] [Scheduling Service] GET /classes/a770c44e-7bfc-46e8-abf5-cb5c10ece9da/attendance
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:student:13ce2852-b391-404d-b4f2-fd218adfa517",
+[3]   "exams:student:progress:5a0eed90-4801-48c9-9762-bc70eefcd69f", "exams:student:5a0eed90-4801-48c9-9762-bc70eefcd69f",
+[3]   "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:efbd41ad-b44c-4fbf-865e-a61468e8fb00",
+[3]   "exams:teacher:submissions:efbd41ad-b44c-4fbf-865e-a61468e8fb00"
+[3] ]
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:5a0eed90-4801-48c9-9762-bc70eefcd69f" ]
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:5a0eed90-4801-48c9-9762-bc70eefcd69f",
+[3]   "exams:student:5a0eed90-4801-48c9-9762-bc70eefcd69f"
+[3] ]
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /student/classes
+[1] [Scheduling Service] GET /student/classes
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:5a0eed90-4801-48c9-9762-bc70eefcd69f",
+[3]   "exams:student:5a0eed90-4801-48c9-9762-bc70eefcd69f"
+[3] ]
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:student:5a0eed90-4801-48c9-9762-bc70eefcd69f" ]
+[3] [Redis Invalidation] Cleared keys matching pattern "exams:*": [ "exams:details:64cbd7ab-5a74-434c-acb2-20759cc8ff92:5a0eed90-4801-48c9-9762-bc70eefcd69f" ]
+[1] [Scheduling Service] GET /platform/status
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [getClasses] teacherId=efbd41ad-b44c-4fbf-865e-a61468e8fb00, batchIds= [ "52b27f9a-30db-4314-a602-9e62ea8d1daa" ]
+[1] [Scheduling Service] GET /teacher/dashboard-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/bcc2252a-7ffc-4cd0-9126-88b4168b74a4/timetable
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batch-form-data
+[1] [Scheduling Service] GET /admin/batches/bcc2252a-7ffc-4cd0-9126-88b4168b74a4/timetable
+[3] [Redis] Initializing connection to: redis://localhost:16379
+[3] Test & Examination Service is running on http://0.0.0.0:3004
+[3] [Redis] Connected to Redis server successfully.
+[1] [2026-09-14T12:20:10.867Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 17:50:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[2] [Poll] Periodic reconciliation failed: error: read ECONNRESET
+[2]    errno: -4077,
+[2]  syscall: "read",
+[2]     code: "ECONNRESET"
+[2] 
+[2]       at close (node:net:676:40)
+[2] 
+[2] [Poll] Periodic reconciliation failed: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[2]   syscall: "getaddrinfo",
+[2]     errno: 4,
+[2]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[2]      code: "ENOTFOUND"
+[2] 
+[2] 
+[4] [Dead Class Watchdog] Query error: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1] [2026-09-14T13:24:23.631Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:00:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[1] [2026-09-14T13:24:23.631Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:10:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[1] [2026-09-14T13:24:23.632Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:20:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[1] [2026-09-14T13:24:23.632Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:30:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[1] [2026-09-14T13:24:23.632Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:40:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[1] [2026-09-14T13:24:23.632Z] [PID: 43852] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Mon Sep 14 2026 18:50:00 GMT+0530 (India Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[3] [Cron] Error checking ending exams: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[3]   syscall: "getaddrinfo",
+[3]     errno: 4,
+[3]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[3]      code: "ENOTFOUND"
+[3] 
+[3] 
+[1] [Cron] Error checking upcoming classes: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[1] [Cron] Error checking halfway classes: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[1] [Cron] Error checking teacher no-shows: DNSException: getaddrinfo ENOTFOUND aws-0-ap-south-1.pooler.supabase.com
+[1]   syscall: "getaddrinfo",
+[1]     errno: 4,
+[1]  hostname: "aws-0-ap-south-1.pooler.supabase.com",
+[1]      code: "ENOTFOUND"
+[1] 
+[1] 
+[3] [Redis] Initializing connection to: redis://localhost:16379
+[3] Test & Examination Service is running on http://0.0.0.0:3004
+[2] [Redis] Initializing connection to: redis://localhost:16379
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[3] [Redis] Connected to Redis server successfully.
+[1] Applying emergency schema migrations...
+[2] Chat & Webhook Service is running on http://0.0.0.0:3003
+[4] [Redis] Initializing connection to: redis://localhost:16379
+[1] [Scheduling Service] Starting attendance session finalizer...
+[2] [Redis] Connected to Redis server successfully.
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[4] 
+[4] [Recording Service v3.0] Booted at http://0.0.0.0:3005
+[4] [Recording Service] Plan limit: 4 concurrent egress slots
+[4] 
+[1] [Redis] Connected to Redis server successfully.
+[4] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[3] [Redis] Initializing connection to: redis://localhost:16379
+[3] Test & Examination Service is running on http://0.0.0.0:3004
+[3] [Redis] Connected to Redis server successfully.
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[2] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[2] Chat & Webhook Service is running on http://0.0.0.0:3003
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[4] [Redis] Initializing connection to: redis://localhost:16379
+[2] [Redis] Connected to Redis server successfully.
+[1] [Redis] Connected to Redis server successfully.
+[4] 
+[4] [Recording Service v3.0] Booted at http://0.0.0.0:3005
+[4] [Recording Service] Plan limit: 4 concurrent egress slots
+[4] 
+[4] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[3] [Redis] Initializing connection to: redis://localhost:16379
+[2] [Redis] Initializing connection to: redis://localhost:16379
+[3] Test & Examination Service is running on http://0.0.0.0:3004
+[3] [Redis] Connected to Redis server successfully.
+[2] Chat & Webhook Service is running on http://0.0.0.0:3003
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[2] [Redis] Connected to Redis server successfully.
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[4] [Redis] Initializing connection to: redis://localhost:16379
+[1] [Redis] Connected to Redis server successfully.
+[4] 
+[4] [Recording Service v3.0] Booted at http://0.0.0.0:3005
+[4] [Recording Service] Plan limit: 4 concurrent egress slots
+[4] 
+[4] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Redis] Initializing connection to: redis://localhost:16379
+[1] Applying emergency schema migrations...
+[1] [Scheduling Service] Starting attendance session finalizer...
+[1] [Scheduling Service] Starting recording cleanup cron (daily at 03:00 server time)...
+[1] [Scheduling Service] Starting diagnostics cleanup cron (weekly, Sunday 03:30 server time)...
+[1] [Scheduling Service] Platform health-check job DISABLED (set PLATFORM_HEALTH_CHECK_ENABLED=true to enable status tracking).
+[1] [Scheduling Service] Starting teacher payment reminder job...
+[1] Scheduling & Session Host Service is running on http://0.0.0.0:3002
+[1] [Redis] Connected to Redis server successfully.
+[1] {
+[1]   severity_local: "NOTICE",
+[1]   severity: "NOTICE",
+[1]   code: "42701",
+[1]   message: "column \"is_evaluation\" of relation \"batches\" already exists, skipping",
+[1]   file: "tablecmds.c",
+[1]   line: "7471",
+[1]   routine: "check_for_column_name_collision",
+[1] }
+[1] Emergency migration complete
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] getBatchesStats Error: 70 |   }
+[1] 71 | 
+[1] 72 |   const { data: { user }, error } = await supabase.getUser(token);
+[1] 73 | 
+[1] 74 |   if (error || !user) {
+[1] 75 |     throw new Error(`Unauthorized: ${error?.message || 'Invalid token'}`);
+[1]                    ^
+[1] error: Unauthorized: invalid JWT: unable to parse or verify signature, token is malformed: token contains an invalid number of segments
+[1]       at verifyTokenRaw (D:\codes\fw-srcc\services\shared\authMiddleware.ts:75:15)
+[1]       at async verifyToken (D:\codes\fw-srcc\services\shared\authMiddleware.ts:88:31)
+[1]       at async getBatchesStats (D:\codes\fw-srcc\services\scheduling-service\src\preferenceControllers.ts:1758:24)
+[1]       at async handle (file:///D:/codes/fw-srcc/services/node_modules/elysia/dist/compose.mjs:11:33)
+[1] 
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/cohorts
+[1] [Scheduling Service] GET /admin/batches/stats
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /admin/batches
+[1] [Scheduling Service] GET /verify/nonexistent-code-123
+[1] [Scheduling Service] GET /admin/document-templates
+[1] Error (UNKNOWN): 27 |   isEvaluation?: boolean;
+[1] 28 | }
+[1] 29 | 
+[1] 30 | export async function verifyTokenRaw(tokenOrHeader: string | undefined): Promise<any> {
+[1] 31 |   if (!tokenOrHeader) {
+[1] 32 |     throw new Error('Unauthorized: Missing token.');
+[1]                    ^
+[1] error: Unauthorized: Missing token.
+[1]       at verifyTokenRaw (D:\codes\fw-srcc\services\shared\authMiddleware.ts:32:15)
+[1]       at verifyToken (D:\codes\fw-srcc\services\shared\authMiddleware.ts:88:31)
+[1]       at <anonymous> (D:\codes\fw-srcc\services\scheduling-service\src\documentTemplateControllers.ts:13:22)
+[1]       at handle (file:///D:/codes/fw-srcc/services/node_modules/elysia/dist/compose.mjs:11:33)
+[1] 
+[1] [Scheduling Service] GET /admin/document-templates
+[1] Error (UNKNOWN): 27 |   isEvaluation?: boolean;
+[1] 28 | }
+[1] 29 | 
+[1] 30 | export async function verifyTokenRaw(tokenOrHeader: string | undefined): Promise<any> {
+[1] 31 |   if (!tokenOrHeader) {
+[1] 32 |     throw new Error('Unauthorized: Missing token.');
+[1]                    ^
+[1] error: Unauthorized: Missing token.
+[1]       at verifyTokenRaw (D:\codes\fw-srcc\services\shared\authMiddleware.ts:32:15)
+[1]       at verifyToken (D:\codes\fw-srcc\services\shared\authMiddleware.ts:88:31)
+[1]       at <anonymous> (D:\codes\fw-srcc\services\scheduling-service\src\documentTemplateControllers.ts:13:22)
+[1]       at handle (file:///D:/codes/fw-srcc/services/node_modules/elysia/dist/compose.mjs:11:33)
+[1] 
+[1] [Scheduling Service] GET /admin/certificates
+[1] Error (UNKNOWN): 27 |   isEvaluation?: boolean;
+[1] 28 | }
+[1] 29 | 
+[1] 30 | export async function verifyTokenRaw(tokenOrHeader: string | undefined): Promise<any> {
+[1] 31 |   if (!tokenOrHeader) {
+[1] 32 |     throw new Error('Unauthorized: Missing token.');
+[1]                    ^
+[1] error: Unauthorized: Missing token.
+[1]       at verifyTokenRaw (D:\codes\fw-srcc\services\shared\authMiddleware.ts:32:15)
+[1]       at verifyToken (D:\codes\fw-srcc\services\shared\authMiddleware.ts:88:31)
+[1]       at <anonymous> (D:\codes\fw-srcc\services\scheduling-service\src\certificateControllers.ts:67:22)
+[1]       at handle (file:///D:/codes/fw-srcc/services/node_modules/elysia/dist/compose.mjs:11:33)
+[1] 
+[3] error: script "dev:exam" exited with code 255
+[4] error: script "dev:recording" exited with code 255
+[2] error: script "dev:chat" exited with code 255
+[1] error: script "dev:scheduling" exited with code 255
+[1] bun run dev:scheduling exited with code 255
+[2] bun run dev:chat exited with code 4294967295
+[3] bun run dev:exam exited with code 255
+[4] bun run dev:recording exited with code 255

@@ -1,9 +1,9 @@
 import { db } from '../../shared/db';
-import { exams, submissions, classes, classEnrollments, parentStudentLink, users, examCheatLogs, batches, batchStudents } from '../../shared/schema';
+import { exams, submissions, classes, classEnrollments, users, examCheatLogs, batches, batchStudents } from '../../shared/schema';
 import { eq, and, inArray, count, desc, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
-import { createNotification, createBulkNotifications, createAuditLog, notifyStudentAndParents } from '../../shared/notificationHelper';
+import { createNotification, createBulkNotifications, createAuditLog } from '../../shared/notificationHelper';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
 
 const error = (code: number, message: string) => {
@@ -35,7 +35,7 @@ function withoutAnswers(questions: any[]) {
   return questions.map(({ correctAnswer, ...question }) => question);
 }
 
-// Question images live in the same private bucket as recordings/avatars —
+// Question images live in the same private bucket as recordings/avatars -
 // stored as the raw object path, signed to a real fetchable URL only when
 // actually served to a client, same pattern as signRecordingUrl/
 // signAvatarUrls. Most exams have no image on most questions, so this is a
@@ -47,7 +47,7 @@ async function signQuestionImages(questions: any[]): Promise<any[]> {
 }
 
 // A question's imageUrl reaches an edit form already signed (signQuestionImages,
-// above) — editing any OTHER field on that question and saving round-trips
+// above) - editing any OTHER field on that question and saving round-trips
 // the signed, hour-lived URL straight back into the save payload untouched.
 // Storing that verbatim would silently expire the image in an hour. Strip it
 // back to the stable public form before it's ever persisted.
@@ -61,7 +61,7 @@ function normalizeQuestionImages(questions: any[]): any[] {
   return questions.map((q) => (q.imageUrl ? { ...q, imageUrl: normalizeQuestionImageUrl(q.imageUrl) } : q));
 }
 
-// A question needs SOME content to answer (text or an image — a purely
+// A question needs SOME content to answer (text or an image - a purely
 // visual question is fine), and every auto-graded type (anything but
 // short_answer, which is free text reviewed manually by the teacher) needs
 // a correct-answer key or grading has nothing to compare the submission to.
@@ -80,7 +80,7 @@ function validateQuestions(questions: any[]): string | null {
   return null;
 }
 
-// Server-clock-only window check — never trust a client-supplied "now".
+// Server-clock-only window check - never trust a client-supplied "now".
 // startTime/endTime are stored as absolute instants, so comparing against
 // Date.now() (UTC epoch ms) is timezone-agnostic by construction; whichever
 // timezone the teacher/student is physically in, the same instant opens/closes
@@ -93,7 +93,7 @@ function getExamWindowState(exam: { startTime: Date | string | null; endTime: Da
   return 'OPEN';
 }
 
-// IN_PROGRESS is the only non-final state a submission can be in — everything
+// IN_PROGRESS is the only non-final state a submission can be in - everything
 // else (SUBMITTED / COMPLETED / TERMINATED) means the attempt is over and no
 // further answers, resumes, or raw question content may be served for it.
 function isTerminalStatus(status: string): boolean {
@@ -109,7 +109,7 @@ function computeGrade(questionsJsonb: string, answers: any[]) {
   let manualReviewCount = 0;
 
   // Grade each submitted answer against the correct_answer key. Short-answer
-  // questions have no reliable exact-match key — they're free text, so they're
+  // questions have no reliable exact-match key - they're free text, so they're
   // excluded from auto-grading and flagged for a teacher to review manually
   // (no fabricated auto-score for them).
   answers.forEach((submitted: any) => {
@@ -129,7 +129,7 @@ function computeGrade(questionsJsonb: string, answers: any[]) {
   return { totalQuestions, totalPoints, correctCount, earnedPoints, manualReviewCount };
 }
 
-// Single choke point for ending a submission — used by a normal student
+// Single choke point for ending a submission - used by a normal student
 // submit, a server-detected timeout, and a 3-strike integrity termination
 // alike, so every path grades identically and updates the row with the same
 // atomic IN_PROGRESS-only guard (prevents a duplicate/concurrent finalize from
@@ -182,7 +182,7 @@ async function finalizeSubmission(opts: {
         await createBulkNotifications([batchRows[0].teacherId], {
           category: 'EXAM',
           type: statusValue === 'TERMINATED' ? 'EXAM_TERMINATED' : 'EXAM_SUBMITTED',
-          title: statusValue === 'TERMINATED' ? 'Exercise Terminated — Integrity Violation' : 'Exercise Submission Received',
+          title: statusValue === 'TERMINATED' ? 'Exercise Terminated - Integrity Violation' : 'Exercise Submission Received',
           message: statusValue === 'TERMINATED'
             ? `${studentName}'s attempt on "${targetExam.title}" was auto-terminated after repeated integrity violations.`
             : `${studentName} has submitted "${targetExam.title}".`,
@@ -190,25 +190,12 @@ async function finalizeSubmission(opts: {
         });
       }
     }
-    // Parent notification is separate from the teacher one above (different
-    // recipients, different wording — "your child" vs a student's real name
-    // to a teacher who already knows their roster) and doesn't depend on the
-    // exam having a batchId, since a submission always has a studentId.
-    await notifyStudentAndParents(studentId, {
-      category: 'EXAM',
-      type: statusValue === 'TERMINATED' ? 'EXAM_TERMINATED' : 'EXAM_SUBMITTED',
-      title: statusValue === 'TERMINATED' ? 'Test terminated — integrity violation' : 'Test submitted',
-      parentMessage: statusValue === 'TERMINATED'
-        ? `${studentName}'s attempt on "${targetExam.title}" was auto-terminated after repeated integrity violations.`
-        : `${studentName} submitted "${targetExam.title}" — scored ${calculatedScore}/${targetExam.maxScore}.`,
-      metadata: { examId, submissionId, score: calculatedScore, maxScore: targetExam.maxScore },
-    });
     await createAuditLog(
       // 'EXAM_TERMINATED' isn't (and shouldn't need to be) its own DB enum
-      // value — the message text below carries the distinction for anyone
+      // value - the message text below carries the distinction for anyone
       // reading the admin audit trail.
       'EXAM_SUBMITTED',
-      `Student ${statusValue === 'TERMINATED' ? 'was auto-terminated on' : 'submitted'} exam "${targetExam.title}" — scored ${calculatedScore}/${targetExam.maxScore}`,
+      `Student ${statusValue === 'TERMINATED' ? 'was auto-terminated on' : 'submitted'} exam "${targetExam.title}" - scored ${calculatedScore}/${targetExam.maxScore}`,
       studentId,
       { examId, score: calculatedScore, maxScore: targetExam.maxScore, submissionId }
     );
@@ -219,7 +206,7 @@ async function finalizeSubmission(opts: {
   return { submission: updatedSubmission, score: calculatedScore, maxScore: targetExam.maxScore, feedback };
 }
 
-// Server-authoritative time-up check — called on every getExam/startExam/
+// Server-authoritative time-up check - called on every getExam/startExam/
 // submitExam touch of an IN_PROGRESS submission. A client's own countdown
 // timer is decorative; this is what actually ends the attempt once its
 // stored expiresAt (stamped once at startExam, never trusted from the
@@ -241,7 +228,7 @@ async function autoFinalizeIfExpired(submission: any): Promise<any> {
   });
   if (result) return result.submission;
 
-  // A concurrent request finalized it first — read back the current row.
+  // A concurrent request finalized it first - read back the current row.
   const fresh = await getStudentSubmission(submission.examId, submission.studentId);
   return fresh || submission;
 }
@@ -255,7 +242,7 @@ async function getStudentSubmission(examId: string, studentId: string) {
   return submitted || rows[0];
 }
 
-// 0. Teacher Endpoint: Get a signed upload URL for a question image —
+// 0. Teacher Endpoint: Get a signed upload URL for a question image -
 // mirrors auth-service's generateAvatarUploadUrl exactly (same private
 // bucket, same createSignedUploadUrl-then-PUT-then-store-the-path flow),
 // just a different folder so question images don't mix with avatars.
@@ -334,7 +321,7 @@ export async function createExam({ body, headers}: any) {
       await invalidateCachePattern('exams:*');
 
       // Only notify students immediately if this exam was created already
-      // PUBLISHED (rare — the normal flow is DRAFT now, PUBLISHED later via
+      // PUBLISHED (rare - the normal flow is DRAFT now, PUBLISHED later via
       // updateExam). Notifying on every DRAFT creation told students "new
       // exercise available" for an exam that listStudentExams wouldn't even
       // return yet (it only surfaces status='PUBLISHED'), which read as the
@@ -390,7 +377,7 @@ export async function updateExam({ params, body, headers}: any) {
     }
 
     // `questions` reaches here with each imageUrl already re-signed
-    // (getExam's signQuestionImages feeds the edit form) — comparing that
+    // (getExam's signQuestionImages feeds the edit form) - comparing that
     // straight against the stored JSON would false-positive on the token
     // alone even when nothing about the question actually changed. Normalize
     // before comparing AND before storing, so an unrelated edit (title,
@@ -430,7 +417,7 @@ export async function updateExam({ params, body, headers}: any) {
       await invalidateCachePattern('exams:*');
 
       // Notify students exactly when the exam actually becomes visible to
-      // them (DRAFT -> PUBLISHED), not at creation time — see createExam.
+      // them (DRAFT -> PUBLISHED), not at creation time - see createExam.
       if (!wasPublished && updatedExam.status === 'PUBLISHED' && updatedExam.batchId) {
         const batchEnrollments = await db.select({ studentId: batchStudents.studentId })
           .from(batchStudents).where(eq(batchStudents.batchId, updatedExam.batchId));
@@ -501,7 +488,7 @@ export async function logCheatAttempt({ body, headers}: any) {
     }
 
     // Resolve the submission server-side rather than trusting a client-sent
-    // submissionId (the frontend never actually sends one) — without this,
+    // submissionId (the frontend never actually sends one) - without this,
     // every cheat log landed with submissionId=null and silently never
     // showed up on the teacher/admin submission review, no matter how many
     // strikes a student racked up.
@@ -519,7 +506,7 @@ export async function logCheatAttempt({ body, headers}: any) {
       .returning();
 
     // Increment strikes on the active submission. This is the authoritative
-    // strike counter — the client tells us WHAT happened (tab switch, devtools,
+    // strike counter - the client tells us WHAT happened (tab switch, devtools,
     // fullscreen exit, ...) but the server decides when the limit is hit and
     // acts on it, since a tampered client could otherwise just stop reporting
     // strikes 3+ and keep going.
@@ -536,7 +523,7 @@ export async function logCheatAttempt({ body, headers}: any) {
     }
 
     if (existingSub && existingSub.status === 'IN_PROGRESS') {
-      // Atomic increment, not read-then-write — two near-simultaneous
+      // Atomic increment, not read-then-write - two near-simultaneous
       // violations (a quick double app-switch, or a strike landing right as
       // a WS reconnect fires another) previously both read the same
       // `existingSub.strikes` before either write committed, so one
@@ -548,13 +535,13 @@ export async function logCheatAttempt({ body, headers}: any) {
         .returning();
       // No row updated means another request already moved this submission
       // out of IN_PROGRESS (e.g. a concurrent submit/auto-finalize) between
-      // the read above and this write — nothing left to increment or act on.
+      // the read above and this write - nothing left to increment or act on.
       const nextStrikes = updatedSub?.strikes;
       if (nextStrikes !== undefined) currentStrikes = nextStrikes;
 
       if (nextStrikes !== undefined && nextStrikes >= MAX_STRIKES) {
         // Grade and lock the attempt server-side right now, off whatever
-        // answers were last saved via the progress-save endpoint — the
+        // answers were last saved via the progress-save endpoint - the
         // frontend is expected to stop rendering the exam once it sees
         // `terminated: true`, but even if it doesn't, submitExam/getExam
         // will independently see this submission as terminal from here on.
@@ -580,7 +567,7 @@ export async function logCheatAttempt({ body, headers}: any) {
           };
         } else {
           // Already finalized by a concurrent request (e.g. the client's own
-          // near-simultaneous submit) — still terminal, just report as such.
+          // near-simultaneous submit) - still terminal, just report as such.
           terminated = true;
         }
       }
@@ -624,15 +611,15 @@ export async function startExam({ params, headers}: any) {
 
     // Resuming an existing attempt whose stored deadline has quietly passed
     // (student left the tab open past their time, then came back) must be
-    // caught here too, not just in getExam/submitExam — otherwise "start"
+    // caught here too, not just in getExam/submitExam - otherwise "start"
     // would hand back a live IN_PROGRESS session past its own expiry. If it's
-    // now terminal, that's not an error here — the caller (loadExam on the
+    // now terminal, that's not an error here - the caller (loadExam on the
     // frontend) always follows this up with a getExam call that resolves the
     // terminal state into a proper result view, same as a normal completed
     // exam.
     if (submission) submission = await autoFinalizeIfExpired(submission);
 
-    // Gate only the creation of a brand-new attempt — a student who already
+    // Gate only the creation of a brand-new attempt - a student who already
     // has a submission (IN_PROGRESS or graded) started it legitimately while
     // the window was open, so resuming/re-fetching it here must not be
     // blocked just because the clock has since moved past startTime/endTime.
@@ -652,7 +639,7 @@ export async function startExam({ params, headers}: any) {
     if (!submission) {
       const startedAt = Date.now();
       // Absolute deadline stamped once, server-side, at the moment of
-      // starting — duration-based cutoff capped by the exam's own hard
+      // starting - duration-based cutoff capped by the exam's own hard
       // endTime if that comes sooner. Never recomputed from a client value.
       let expiresAt = startedAt + (targetExam.durationMinutes || 60) * 60000;
       if (targetExam.endTime) {
@@ -731,7 +718,7 @@ export async function submitExam({ params, body, headers}: any) {
     }
 
     // Server-side time-up check happens BEFORE we even look at the client's
-    // submitted answers — if the stored deadline already passed, this submit
+    // submitted answers - if the stored deadline already passed, this submit
     // request is too late; whatever was last saved via progress-save is what
     // gets graded, not whatever the client is trying to sneak in right now.
     existingSub = await autoFinalizeIfExpired(existingSub);
@@ -771,7 +758,7 @@ export async function submitExam({ params, body, headers}: any) {
 // 2.4. Student Endpoint: Incrementally persist in-progress answers so a
 // server-detected timeout (autoFinalizeIfExpired) or integrity termination
 // (logCheatAttempt) has something real to grade instead of an empty sheet.
-// Never accepts a submit on a non-IN_PROGRESS or expired submission — this is
+// Never accepts a submit on a non-IN_PROGRESS or expired submission - this is
 // a save, not an alternate path to extend or reopen a finished attempt.
 export async function saveExamProgress({ params, body, headers }: any) {
   const { id: examId } = params;
@@ -859,15 +846,15 @@ export async function listStudentExams({ headers}: any) {
       const questions = parseQuestions(row.exam.questionsJsonb);
       const submission = submissionByExam.get(row.exam.id);
       // A submission row existing at all used to be enough to call this
-      // COMPLETED — but a student who tapped in, saw the timer start, then
+      // COMPLETED - but a student who tapped in, saw the timer start, then
       // left without finishing has a submission whose own `status` is still
       // IN_PROGRESS. Labeling that COMPLETED locked them out of a real
       // review-vs-resume decision downstream (getExam/the attempt screen
-      // correctly resume an IN_PROGRESS submission — this list just lied
+      // correctly resume an IN_PROGRESS submission - this list just lied
       // about it being done). Only a genuinely terminal submission counts.
       const isDone = !!submission && submission.status !== 'IN_PROGRESS';
       // A published exam with a real endTime that's already passed and no
-      // submission on file is genuinely missed, not still "available" —
+      // submission on file is genuinely missed, not still "available" -
       // previously this stayed AVAILABLE forever regardless of the window.
       const isMissed = !submission && !!row.exam.endTime && row.exam.endTime.getTime() < now;
       // A future startTime with no submission means the student can see it's
@@ -879,7 +866,7 @@ export async function listStudentExams({ headers}: any) {
         title: row.exam.title, description: row.exam.description,
         maxScore: row.exam.maxScore, questionCount: questions.length,
         // A batch can teach several subjects at once ("Biology, Chemistry, Physics")
-        // — the teacher picks ONE specific subject per exam at creation time
+        // - the teacher picks ONE specific subject per exam at creation time
         // (stored in exams.category, see CreateExerciseModal.tsx), which is the
         // real answer here; batch.subject (the whole joined string) is only a
         // fallback for exams that predate that field ever being set.
@@ -923,7 +910,8 @@ export async function listTeacherExams({ headers}: any) {
       return error(403, 'Forbidden: Only teachers can view exam analytics.');
     }
 
-    const cacheKey = `exams:teacher:${teacher.id}`;
+    const isAdmin = teacher.roles.includes('ADMIN');
+    const cacheKey = isAdmin ? 'exams:admin:all' : `exams:teacher:${teacher.id}`;
     try {
       const cached = await getCache<any>(cacheKey);
       if (cached) return cached;
@@ -931,14 +919,16 @@ export async function listTeacherExams({ headers}: any) {
       console.warn('[Redis] Failed to fetch cached teacher exams:', err);
     }
 
-    // Get exams from teacher's batches
-    const teacherBatches = await db.select().from(batches)
-      .where(eq(batches.teacherId, teacher.id));
+    // Admin gets an org-wide view (every batch), a real teacher only their own -
+    // scoping an admin caller to `batches.teacherId = admin.id` (the admin isn't
+    // a teacher on any batch) silently returned zero exams despite real data
+    // existing, same bug shape as the attendance roll-call fix.
+    const teacherBatches = isAdmin
+      ? await db.select().from(batches)
+      : await db.select().from(batches).where(eq(batches.teacherId, teacher.id));
     const batchIds = teacherBatches.map(b => b.id);
 
-
-
-    // Get all exams where batchId is in teacher's batches
+    // Get all exams where batchId is in the relevant batch set
     const allExams = await db.select().from(exams).orderBy(desc(exams.createdAt));
     const teacherExams = allExams.filter(e => {
       if (e.batchId && batchIds.includes(e.batchId)) return true;
@@ -955,6 +945,21 @@ export async function listTeacherExams({ headers}: any) {
 
     const batchMap = new Map(teacherBatches.map(b => [b.id, b]));
 
+    // Admin oversight view (and the enrollment count feeding submission-rate)
+    // needs the batch's own teacher name + roster size - a real teacher caller
+    // only ever sees their own batches so this join is cheap either way.
+    const teacherIds = Array.from(new Set(teacherBatches.map(b => b.teacherId)));
+    const teacherUsers = teacherIds.length
+      ? await db.select({ id: users.id, fullName: users.fullName }).from(users).where(inArray(users.id, teacherIds))
+      : [];
+    const teacherNameMap = new Map(teacherUsers.map(t => [t.id, t.fullName]));
+
+    const rosterCounts = batchIds.length
+      ? await db.select({ batchId: batchStudents.batchId, count: count() }).from(batchStudents)
+        .where(inArray(batchStudents.batchId, batchIds)).groupBy(batchStudents.batchId)
+      : [];
+    const rosterMap = new Map(rosterCounts.map(r => [r.batchId, Number(r.count)]));
+
     const result = {
       success: true,
       exams: teacherExams.map(exam => {
@@ -965,6 +970,7 @@ export async function listTeacherExams({ headers}: any) {
           : 0;
 
         const batch = exam.batchId ? batchMap.get(exam.batchId) : null;
+        const rosterSize = batch ? (rosterMap.get(batch.id) || 0) : 0;
 
         return {
           id: exam.id,
@@ -974,12 +980,16 @@ export async function listTeacherExams({ headers}: any) {
           maxScore: exam.maxScore,
           questionCount: questions.length,
           courseTitle: batch ? batch.name : 'Unassigned',
+          subject: batch ? batch.subject : null,
+          teacherName: batch ? (teacherNameMap.get(batch.teacherId) || 'Unassigned') : null,
           startTime: exam.startTime,
           endTime: exam.endTime,
           durationMinutes: exam.durationMinutes,
           category: exam.category,
           status: exam.status,
           submissionCount: relatedSubs.length,
+          rosterSize,
+          submissionRate: rosterSize ? Math.round((relatedSubs.length / rosterSize) * 100) : null,
           averageScore: avgScore
         };
       })
@@ -1058,14 +1068,14 @@ export async function getExam({ params, headers}: any) {
         }
       }
       submission = await getStudentSubmission(examId, user.id);
-      // Server-authoritative time-up check on every fetch — a student who
+      // Server-authoritative time-up check on every fetch - a student who
       // just sits on this page past their deadline must have their session
       // flipped to SUBMITTED (graded off whatever was last saved) the next
       // time they touch the API, not whenever they happen to click Submit.
       if (submission) submission = await autoFinalizeIfExpired(submission);
 
       // No submission on file means the student hasn't legitimately started
-      // this exercise yet — in that case, don't leak title/questions/anything
+      // this exercise yet - in that case, don't leak title/questions/anything
       // for an unpublished exam or before its scheduled window opens, even
       // though they're enrolled and know the exam id. Once a submission
       // exists (started or graded), they already saw this content via a
@@ -1082,7 +1092,7 @@ export async function getExam({ params, headers}: any) {
       return error(403, 'Forbidden: You cannot view this exam.');
     }
 
-    // Real enrolled-student count for the "Completion Rate" stat — the number
+    // Real enrolled-student count for the "Completion Rate" stat - the number
     // of students who could possibly submit this exam, not a guess.
     let enrolledCount = 0;
     if (row.exam.batchId) {
@@ -1189,7 +1199,7 @@ export async function getSubmission({ params, headers}: any) {
       return error(403, 'Forbidden: You cannot view this submission.');
     }
 
-    // Integrity log — visible to the owning teacher/admin so flagged behavior
+    // Integrity log - visible to the owning teacher/admin so flagged behavior
     // (tab switches, devtools, fullscreen exits) is inspectable per attempt,
     // not just surfaced as a bare strike count.
     const cheatLogRows = ownsCourse
@@ -1298,16 +1308,19 @@ export async function getStudentProgress({ headers}: any) {
         averageScore,
         practiceStreak: Math.min(7, Math.max(1, deduplicatedExamRows.length || 1)),
         masteredTopics: Math.min(5, deduplicatedExamRows.filter((row) => (row.submission.score || 0) >= Math.round(row.exam.maxScore * 0.8)).length),
-        recentAttempts: deduplicatedExamRows.map((row) => ({
-          submissionId: row.submission.id,
-          examId: row.exam.id,
-          title: row.exam.title,
-          classTitle: row.batch.name,
-          subject: row.exam.category && row.exam.category !== 'General' ? row.exam.category : row.batch.subject,
-          score: row.submission.score,
-          maxScore: row.exam.maxScore,
-          feedback: row.submission.teacherFeedback
-        }))
+        recentAttempts: deduplicatedExamRows
+          .sort((a, b) => (a.submission.submittedAt || 0) - (b.submission.submittedAt || 0))
+          .map((row) => ({
+            submissionId: row.submission.id,
+            examId: row.exam.id,
+            title: row.exam.title,
+            classTitle: row.batch.name,
+            subject: row.exam.category && row.exam.category !== 'General' ? row.exam.category : row.batch.subject,
+            score: row.submission.score,
+            maxScore: row.exam.maxScore,
+            feedback: row.submission.teacherFeedback,
+            submittedAt: row.submission.submittedAt
+          }))
       }
     };
 
@@ -1348,7 +1361,7 @@ export async function listTeacherSubmissions({ headers}: any) {
     const batchIds = teacherBatches.map(b => b.id);
 
     // An ADMIN legitimately owns zero batches of their own but must still see
-    // every submission platform-wide (enforced in filteredRows below) — only
+    // every submission platform-wide (enforced in filteredRows below) - only
     // a real TEACHER with no batches at all short-circuits to empty here.
     if (batchIds.length === 0 && !teacher.roles.includes('ADMIN')) {
       const emptyResult = { success: true, submissions: [] };
@@ -1382,7 +1395,7 @@ export async function listTeacherSubmissions({ headers}: any) {
     const resultPayload = {
       success: true,
       submissions: Array.from(filteredRows.reduce((map, row) => {
-        // Keyed by (examId, studentId), not studentId alone — a student who
+        // Keyed by (examId, studentId), not studentId alone - a student who
         // submitted to two of this teacher's exams was previously collapsed
         // to a single row here, silently dropping one exam's submission from
         // the whole list (and from that exam's detail page, which filters
@@ -1435,7 +1448,7 @@ export async function listTeacherSubmissions({ headers}: any) {
   }
 }
 
-// Teacher Endpoint: exam details + this exam's submissions in one call — the
+// Teacher Endpoint: exam details + this exam's submissions in one call - the
 // exam-details page used to fetch the FULL teacher-wide submissions list just
 // to filter it down to one examId client-side. Composes the two existing,
 // separately-cached handlers instead of duplicating their query logic.
@@ -1456,175 +1469,3 @@ export async function getExamWithSubmissions(ctx: any) {
   };
 }
 
-// 3. Parent Endpoint: Request child progress report
-export async function getParentProgress({ params, headers}: any) {
-  const { studentId } = params;
-  const authHeader = headers['authorization'];
-
-  try {
-    const parent = await verifyToken(authHeader);
-    if (!parent.roles.includes('PARENT')) {
-      return error(403, 'Forbidden: Only parents can view child progress analytics.');
-    }
-
-    const cacheKey = `exams:parent:progress:${studentId}`;
-    try {
-      const cached = await getCache<any>(cacheKey);
-      if (cached) return cached;
-    } catch (err) {
-      console.warn('[Redis] Failed to fetch cached parent progress:', err);
-    }
-
-    // Verify parent-student relationship
-    const parentStudentLinkRecords = await db.select()
-      .from(parentStudentLink)
-      .where(and(
-        eq(parentStudentLink.parentId, parent.id),
-        eq(parentStudentLink.studentId, studentId)
-      ))
-      .limit(1);
-
-    if (parentStudentLinkRecords.length === 0) {
-      return error(403, 'Forbidden: You do not have registered permissions to monitor this student.');
-    }
-
-    // 1. Calculate Attendance metrics:
-    // Total classes completed in student's enrollment roster
-    const studentEnrolledClasses = await db.select()
-      .from(classEnrollments)
-      .innerJoin(classes, eq(classEnrollments.classId, classes.id))
-      .where(eq(classEnrollments.studentId, studentId));
-
-    const totalClasses = studentEnrolledClasses.length;
-    const completedClasses = studentEnrolledClasses.filter(c => c.classes.status === 'COMPLETED').length;
-
-    const attendanceRatio = totalClasses > 0 
-      ? `${completedClasses}/${totalClasses} sessions (${Math.round((completedClasses / totalClasses) * 100)}%)` 
-      : '0/0 sessions (0%)';
-
-    // 2. Fetch exam progress history — join through batches to also get a
-    // subject label per exam. A batch can teach several subjects at once
-    // ("Biology, Chemistry, Physics"); exams.category holds the ONE specific
-    // subject the teacher actually picked for this exam (see
-    // CreateExerciseModal.tsx), which is preferred below over the batch's
-    // whole joined subject string — batches.subject is only a fallback for
-    // exams that predate category being used this way.
-    const examProgressHistoryRaw = await db.select({
-      examId: exams.id,
-      examTitle: exams.title,
-      score: submissions.score,
-      maxScore: exams.maxScore,
-      teacherFeedback: submissions.teacherFeedback,
-      category: exams.category,
-      batchSubject: batches.subject,
-      submittedAt: submissions.submittedAt,
-      startedAt: submissions.startedAt,
-      status: submissions.status,
-      strikes: submissions.strikes,
-    })
-    .from(submissions)
-    .innerJoin(exams, eq(submissions.examId, exams.id))
-    .leftJoin(batches, eq(exams.batchId, batches.id))
-    .where(eq(submissions.studentId, studentId))
-    .orderBy(submissions.submittedAt);
-
-    const examProgressHistory = examProgressHistoryRaw.map((row) => ({
-      ...row,
-      subject: row.category && row.category !== 'General' ? row.category : row.batchSubject,
-    }));
-
-    // 2b. Missed exams — published exams from batches this student belongs to
-    // whose window has already closed with no submission at all on file.
-    // Parents monitoring test performance should see these show up as gaps,
-    // not just silently absent from the list.
-    const now = Date.now();
-    const studentBatchRows = await db.select({ batchId: batchStudents.batchId })
-      .from(batchStudents)
-      .where(eq(batchStudents.studentId, studentId));
-    const studentBatchIds = studentBatchRows.map((r) => r.batchId);
-    let missedCount = 0;
-    if (studentBatchIds.length > 0) {
-      const batchExamRows = await db.select({ id: exams.id, endTime: exams.endTime })
-        .from(exams)
-        .where(and(inArray(exams.batchId, studentBatchIds), eq(exams.status, 'PUBLISHED')));
-      const submittedExamIds = new Set(examProgressHistory.map((e) => e.examId));
-      missedCount = batchExamRows.filter((e) => e.endTime && e.endTime.getTime() < now && !submittedExamIds.has(e.id)).length;
-    }
-
-    // 2c. Integrity + timing summary — surfaced to parents same as the score
-    // breakdown, since conduct during a test is as relevant to a parent as
-    // the score itself.
-    const gradedForTiming = examProgressHistory.filter((e) => e.status !== 'IN_PROGRESS' && e.startedAt && e.submittedAt);
-    const averageTimeTakenMs = gradedForTiming.length > 0
-      ? Math.round(gradedForTiming.reduce((sum, e) => sum + ((e.submittedAt as number) - (e.startedAt as number)), 0) / gradedForTiming.length)
-      : null;
-    const terminatedCount = examProgressHistory.filter((e) => e.status === 'TERMINATED').length;
-    const flaggedAttemptsCount = examProgressHistory.filter((e) => (e.strikes || 0) > 0).length;
-    const totalIntegrityStrikes = examProgressHistory.reduce((sum, e) => sum + (e.strikes || 0), 0);
-
-    const statusBreakdown = {
-      completed: examProgressHistory.filter((e) => e.status === 'SUBMITTED' || e.status === 'COMPLETED').length,
-      terminated: terminatedCount,
-      inProgress: examProgressHistory.filter((e) => e.status === 'IN_PROGRESS').length,
-      missed: missedCount,
-    };
-
-    // 3. Subject-wise breakdown — average score % per subject, used to surface
-    // a "strongest"/"weakest" subject the way a parent-facing report card would.
-    // A multi-subject bundle's joined subject string ("Maths, Science") is kept
-    // as its own bucket rather than split, since we don't know which exam maps
-    // to which specific subject within the bundle.
-    const bySubject = new Map<string, { totalPercent: number; count: number }>();
-    for (const e of examProgressHistory) {
-      if (e.maxScore <= 0 || e.score == null) continue;
-      const key = e.subject || 'General';
-      const percent = (e.score / e.maxScore) * 100;
-      const bucket = bySubject.get(key) || { totalPercent: 0, count: 0 };
-      bucket.totalPercent += percent;
-      bucket.count += 1;
-      bySubject.set(key, bucket);
-    }
-    const subjectBreakdown = Array.from(bySubject.entries()).map(([subject, b]) => ({
-      subject,
-      avgScorePercent: Math.round(b.totalPercent / b.count),
-      examCount: b.count,
-    })).sort((a, b) => b.avgScorePercent - a.avgScorePercent);
-
-    const strongestSubject = subjectBreakdown.length > 0 ? subjectBreakdown[0] : null;
-    const weakestSubject = subjectBreakdown.length > 1 ? subjectBreakdown[subjectBreakdown.length - 1] : null;
-
-    const resultPayload = {
-      success: true,
-      studentId: studentId,
-      analytics: {
-        attendance: attendanceRatio,
-        classesAttendedCount: completedClasses,
-        classesTotalRegistered: totalClasses,
-        exams: examProgressHistory,
-        subjectBreakdown,
-        strongestSubject,
-        weakestSubject,
-        statusBreakdown,
-        averageTimeTakenMs,
-        integrity: {
-          flaggedAttemptsCount,
-          terminatedCount,
-          totalStrikes: totalIntegrityStrikes,
-        },
-      }
-    };
-
-    try {
-      await setCache(cacheKey, resultPayload, 300);
-    } catch (err) {
-      console.warn('[Redis] Failed to cache parent progress:', err);
-    }
-    return resultPayload;
-  } catch (err: any) {
-    console.error('Get Parent Progress Error:', err);
-    if (err.message.startsWith('Unauthorized:')) {
-      return error(401, err.message);
-    }
-    return error(500, `Internal Server Error: ${err.message}`);
-  }
-}

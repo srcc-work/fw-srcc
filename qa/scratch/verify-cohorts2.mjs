@@ -1,0 +1,10 @@
+import "./dns-override.mjs";
+import { newCtx, loadSession, bodyText } from "./lib-helpers.mjs";
+const session = loadSession("admin-session.json");
+const { browser, context, page } = await newCtx(3109, "admin-at", session);
+await page.goTo("/cohorts", 3500);
+const text = await bodyText(page);
+console.log(`[cohorts] len=${text.length} errors=${JSON.stringify(page.errors.slice(0,2))}`);
+await page.screenshot({ path: "../screenshots/admin/cohorts-recheck2.png", fullPage: false });
+await browser.close();
+console.log("DONE");

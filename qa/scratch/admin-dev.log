@@ -1,0 +1,763 @@
+$ next dev -p 3109
+▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:3109
+- Network:       http://192.168.224.1:3109
+- Environments: .env.local
+✓ Ready in 648ms
+
+ GET /payroll 200 in 558ms (next.js: 223ms, application-code: 335ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /reports 200 in 1109ms (next.js: 997ms, application-code: 112ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /referral 200 in 116ms (next.js: 45ms, application-code: 71ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /promo-codes 200 in 862ms (next.js: 778ms, application-code: 84ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /site-content 200 in 109ms (next.js: 49ms, application-code: 60ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /attendance 200 in 734ms (next.js: 652ms, application-code: 82ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /doubts 200 in 766ms (next.js: 687ms, application-code: 80ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /cohorts 200 in 910ms (next.js: 844ms, application-code: 66ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /audit-logs 200 in 753ms (next.js: 697ms, application-code: 57ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /email-settings 200 in 722ms (next.js: 665ms, application-code: 57ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+ GET /cohorts 200 in 281ms (next.js: 68ms, application-code: 213ms)
+ GET /cohorts 200 in 50ms (next.js: 6ms, application-code: 44ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Failed to fetch conversations TypeError: Failed to fetch
+    at ChatProvider.useCallback[fetchConversations] (src/hooks/useChat.tsx:123:31)
+    at ChatProvider.useEffect (src/hooks/useChat.tsx:138:9)
+  121 |         if (!token) return;
+  122 |         try {
+> 123 |             const res = await fetch(getApiBaseUrl() + "/inbox/conversations", {
+      |                               ^
+  124 |                 headers: { Authorization: `Bearer ${token}` },
+  125 |             });
+  126 |             const data = await res.json(); (src/hooks/useChat.tsx:131:21)
+[browser] Failed to fetch notifications TypeError: Failed to fetch
+    at NotificationProvider.useCallback[fetchNotifications] (src/hooks/useNotifications.tsx:69:31)
+    at NotificationProvider.useEffect (src/hooks/useNotifications.tsx:96:9)
+  67 |         if (!token) return;
+  68 |         try {
+> 69 |             const res = await fetch(getApiBaseUrl() + "/notifications", {
+     |                               ^
+  70 |                 headers: { Authorization: `Bearer ${token}` },
+  71 |             });
+  72 |             const data = await res.json(); (src/hooks/useNotifications.tsx:89:21)
+[?25h

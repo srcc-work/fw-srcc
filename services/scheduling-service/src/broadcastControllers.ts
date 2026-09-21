@@ -1,14 +1,14 @@
 import { db } from '../../shared/db';
 import {
-  users, students, teachers, parents, admins,
-  studentPreferences, batches, batchStudents, parentStudentLink,
+  users, students, teachers, admins,
+  batchStudents,
   adminBroadcasts,
 } from '../../shared/schema';
 import { eq, and, inArray, ilike, desc } from 'drizzle-orm';
-import { requireAdmin } from './bundleControllers';
+import { requireAdmin } from './authHelpers';
 import { createBulkNotifications, createAuditLog } from '../../shared/notificationHelper';
 
-type TargetRole = 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN';
+type TargetRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
 type Channel = 'IN_APP' | 'EMAIL';
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -29,11 +29,11 @@ interface RecipientRow {
   extra: Record<string, string>;
 }
 
-async function resolveStudentRecipients(filters: { city?: string; grade?: string; batchId?: string }): Promise<RecipientRow[]> {
-  const conditions = [];
-  if (filters.city) conditions.push(ilike(studentPreferences.city, `%${filters.city}%`));
-  if (filters.grade) conditions.push(eq(studentPreferences.grade, filters.grade));
-
+// TODO(cohort-rework fork): grade/city filtering used to join through
+// studentPreferences, deleted in the bundle/demo removal pass (profile fields
+// dropped entirely, not relocated). Only the batchId filter survives here -
+// re-add grade/cohort filtering once the new enrollment model has a home for it.
+async function resolveStudentRecipients(filters: { batchId?: string }): Promise<RecipientRow[]> {
   let studentIds: string[] | null = null;
   if (filters.batchId) {
     const rows = await db.select({ studentId: batchStudents.studentId }).from(batchStudents).where(eq(batchStudents.batchId, filters.batchId));
@@ -45,23 +45,17 @@ async function resolveStudentRecipients(filters: { city?: string; grade?: string
     id: students.id,
     name: users.fullName,
     email: users.email,
-    grade: studentPreferences.grade,
-    city: studentPreferences.city,
   })
     .from(students)
-    .innerJoin(users, eq(users.id, students.id))
-    .leftJoin(studentPreferences, eq(studentPreferences.studentId, students.id));
+    .innerJoin(users, eq(users.id, students.id));
 
-  const whereClauses = [...conditions];
-  if (studentIds) whereClauses.push(inArray(students.id, studentIds));
-
-  const rows = whereClauses.length > 0 ? await query.where(and(...whereClauses)) : await query;
+  const rows = studentIds ? await query.where(inArray(students.id, studentIds)) : await query;
 
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
     email: r.email,
-    extra: { grade: r.grade || '', city: r.city || '' },
+    extra: {},
   }));
 }
 
@@ -90,35 +84,6 @@ async function resolveTeacherRecipients(filters: { city?: string; subject?: stri
   }));
 }
 
-async function resolveParentRecipients(filters: { city?: string; grade?: string }): Promise<RecipientRow[]> {
-  // No student-side filter: plain parent list.
-  if (!filters.city && !filters.grade) {
-    const rows = await db.select({ id: parents.id, name: users.fullName, email: users.email })
-      .from(parents).innerJoin(users, eq(users.id, parents.id));
-    return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, extra: {} }));
-  }
-
-  // Filtering parents by a student-side attribute (grade/city) means joining
-  // through parentStudentLink -> studentPreferences and de-duping, since a
-  // parent can be linked to more than one student.
-  const conditions = [];
-  if (filters.city) conditions.push(ilike(studentPreferences.city, `%${filters.city}%`));
-  if (filters.grade) conditions.push(eq(studentPreferences.grade, filters.grade));
-
-  const rows = await db.select({ id: parents.id, name: users.fullName, email: users.email })
-    .from(parents)
-    .innerJoin(users, eq(users.id, parents.id))
-    .innerJoin(parentStudentLink, eq(parentStudentLink.parentId, parents.id))
-    .innerJoin(studentPreferences, eq(studentPreferences.studentId, parentStudentLink.studentId))
-    .where(and(...conditions));
-
-  const seen = new Map<string, RecipientRow>();
-  for (const r of rows) {
-    if (!seen.has(r.id)) seen.set(r.id, { id: r.id, name: r.name, email: r.email, extra: {} });
-  }
-  return [...seen.values()];
-}
-
 async function resolveAdminRecipients(): Promise<RecipientRow[]> {
   const rows = await db.select({ id: admins.id, name: users.fullName, email: users.email })
     .from(admins).innerJoin(users, eq(users.id, admins.id));
@@ -129,20 +94,19 @@ async function resolveRecipients(role: TargetRole, filters: Record<string, strin
   switch (role) {
     case 'STUDENT': return resolveStudentRecipients(filters);
     case 'TEACHER': return resolveTeacherRecipients(filters);
-    case 'PARENT': return resolveParentRecipients(filters);
     case 'ADMIN': return resolveAdminRecipients();
   }
 }
 
-// Recipient picker for the admin Compose screen — role + optional filters,
+// Recipient picker for the admin Compose screen - role + optional filters,
 // returns the matching people (not yet narrowed to a selection).
 export async function getBroadcastRecipients({ query, headers, set }: any) {
   try {
     await requireAdmin(headers);
     const role = query.role as TargetRole;
-    if (!role || !['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].includes(role)) {
+    if (!role || !['STUDENT', 'TEACHER', 'ADMIN'].includes(role)) {
       set.status = 400;
-      return { success: false, error: 'A valid role (STUDENT/TEACHER/PARENT/ADMIN) is required.' };
+      return { success: false, error: 'A valid role (STUDENT/TEACHER/ADMIN) is required.' };
     }
     const filters: Record<string, string> = {};
     if (query.city) filters.city = query.city;
@@ -161,7 +125,7 @@ export async function getBroadcastRecipients({ query, headers, set }: any) {
 }
 
 // Variables available per role, resolved server-side per recipient before
-// send — kept in sync with resolveStudentRecipients/resolveTeacherRecipients'
+// send - kept in sync with resolveStudentRecipients/resolveTeacherRecipients'
 // `extra` fields above.
 function buildVars(role: TargetRole, recipient: RecipientRow): Record<string, string> {
   return { name: recipient.name, email: recipient.email, ...recipient.extra };

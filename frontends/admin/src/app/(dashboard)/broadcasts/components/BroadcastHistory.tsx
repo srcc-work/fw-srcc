@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Text, Badge, Group, Modal, Stack, Divider } from "@mantine/core";
 import { ManagementTable } from "@/components/ManagementTable";
+import { Modal } from "@/components/ui/Modal";
+import { Divider } from "@/components/ui/FormFields";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
@@ -23,6 +24,17 @@ interface BroadcastRecord {
 
 const fetcher = ([url, token]: [string, string]) => apiFetch(url, token);
 
+function Badge({ children, outline }: { children: React.ReactNode; outline?: boolean }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5"
+            style={outline ? { border: "1px solid #CBD5E1", color: "#64748B" } : { backgroundColor: "#11224E", color: "#FFFFFF" }}
+        >
+            {children}
+        </span>
+    );
+}
+
 export function BroadcastHistory() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
@@ -31,7 +43,7 @@ export function BroadcastHistory() {
     const [preview, setPreview] = useState<BroadcastRecord | null>(null);
 
     return (
-        <Stack gap="md">
+        <div className="flex flex-col gap-4">
             <ManagementTable
                 rows={broadcasts}
                 getId={(b) => b.id}
@@ -40,45 +52,45 @@ export function BroadcastHistory() {
                 emptyMessage={isLoading ? "Loading..." : "No broadcasts sent yet."}
                 onRowClick={(b) => setPreview(b)}
                 columns={[
-                    { key: "subject", label: "Subject", render: (b) => <Text size="sm" fw={500}>{b.subject}</Text> },
-                    { key: "role", label: "Role", render: (b) => <Badge variant="light" color="ocean">{b.targetRole}</Badge> },
-                    { key: "count", label: "Recipients", render: (b) => <Text size="sm">{b.recipientCount}</Text> },
+                    { key: "subject", label: "Subject", render: (b) => <span className="text-sm font-medium">{b.subject}</span> },
+                    { key: "role", label: "Role", render: (b) => <Badge>{b.targetRole}</Badge> },
+                    { key: "count", label: "Recipients", render: (b) => <span className="text-sm">{b.recipientCount}</span> },
                     {
                         key: "channels", label: "Channels", render: (b) => (
-                            <Group gap={4}>
-                                {b.channels.map((c) => <Badge key={c} size="xs" variant="dot">{c === "IN_APP" ? "In-app" : "Email"}</Badge>)}
-                            </Group>
+                            <div className="flex items-center gap-1">
+                                {b.channels.map((c) => <Badge key={c} outline>{c === "IN_APP" ? "In-app" : "Email"}</Badge>)}
+                            </div>
                         ),
                     },
                     {
                         key: "sender", label: "Sent by", render: (b) => (
-                            <Group gap={4} wrap="nowrap">
-                                <Text size="sm" c="dimmed" truncate>{b.senderName}</Text>
-                                <Badge variant="outline" color="gray" size="xs" style={{ fontFamily: "monospace", flexShrink: 0 }}>{shortId(b.senderId)}</Badge>
-                            </Group>
+                            <div className="flex items-center gap-1.5 whitespace-nowrap">
+                                <span className="text-sm text-slate-500 truncate">{b.senderName}</span>
+                                <Badge outline>{shortId(b.senderId)}</Badge>
+                            </div>
                         ),
                     },
-                    { key: "when", label: "Sent", render: (b) => <Text size="sm" c="dimmed">{new Date(b.createdAt).toLocaleString()}</Text> },
+                    { key: "when", label: "Sent", render: (b) => <span className="text-sm text-slate-500">{new Date(b.createdAt).toLocaleString()}</span> },
                 ]}
             />
 
-            <Modal opened={!!preview} onClose={() => setPreview(null)} title={preview?.subject} size="md">
+            <Modal opened={!!preview} onClose={() => setPreview(null)} title={preview?.subject || ""} size="560px">
                 {preview && (
-                    <Stack gap="sm">
-                        <Group gap="xs">
-                            <Badge variant="light" color="ocean">{preview.targetRole}</Badge>
-                            <Badge variant="light">{preview.recipientCount} recipients</Badge>
-                            {preview.channels.map((c) => <Badge key={c} size="sm" variant="dot">{c === "IN_APP" ? "In-app" : "Email"}</Badge>)}
-                        </Group>
+                    <div className="flex flex-col gap-3">
+                        <div className="flex items-center gap-1.5">
+                            <Badge>{preview.targetRole}</Badge>
+                            <Badge outline>{preview.recipientCount} recipients</Badge>
+                            {preview.channels.map((c) => <Badge key={c} outline>{c === "IN_APP" ? "In-app" : "Email"}</Badge>)}
+                        </div>
                         <Divider />
-                        <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{preview.messageTemplate}</Text>
+                        <p className="text-sm whitespace-pre-wrap">{preview.messageTemplate}</p>
                         {preview.actionUrl && (
-                            <Text size="xs" c="dimmed">Action link: {preview.actionUrl}</Text>
+                            <p className="text-xs text-slate-500">Action link: {preview.actionUrl}</p>
                         )}
-                        <Text size="xs" c="dimmed">Sent by {preview.senderName} [{shortId(preview.senderId)}] on {new Date(preview.createdAt).toLocaleString()}</Text>
-                    </Stack>
+                        <p className="text-xs text-slate-500">Sent by {preview.senderName} [{shortId(preview.senderId)}] on {new Date(preview.createdAt).toLocaleString()}</p>
+                    </div>
                 )}
             </Modal>
-        </Stack>
+        </div>
     );
 }

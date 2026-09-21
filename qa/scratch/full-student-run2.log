@@ -1,0 +1,46 @@
+student uid: 5a0eed90-4801-48c9-9762-bc70eefcd69f
+[topics body] http://localhost:3112/student/batches/bcc2252a-7ffc-4cd0-9126-88b4168b74a4/topics {"success":true,"topics":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByText('Achiever XI - A (Business Studies)').first()[22m
+[2m    - locator resolved to <option value="7dadf81d-1284-45c7-b150-ca56de4f95dc">Achiever XI - A (Business Studies) (Business Stud…</option>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    57 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not visible[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+    at D:\codes\fw-srcc\qa\scratch\test-student-course-plans.mjs:31:18 {
+  log: [
+    "  - waiting for getByText('Achiever XI - A (Business Studies)').first()",
+    '    - locator resolved to <option value="7dadf81d-1284-45c7-b150-ca56de4f95dc">Achiever XI - A (Business Studies) (Business Stud…</option>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    57 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v25.1.0

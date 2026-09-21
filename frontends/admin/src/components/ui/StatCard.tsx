@@ -1,42 +1,30 @@
 "use client";
 
-import { Group, Stack, Text, useMantineColorScheme, type GroupProps } from "@mantine/core";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { colors, typography } from "@/theme/tokens";
 
-export interface StatCardProps extends Omit<GroupProps, "children"> {
+export interface StatCardProps {
     label: string;
     value: string | number;
     hint?: string;
     icon?: ReactNode;
     /** Stagger delay for entrance animation */
     delay?: number;
-    /** Small delta badge next to the value, e.g. "+2 today" — omit if there's nothing meaningful to compare against. */
+    /** Small delta badge next to the value, e.g. "+2 today" - omit if there's nothing meaningful to compare against. */
     trend?: { label: string; positive?: boolean };
+    className?: string;
 }
 
 /**
- * Metric / KPI card — label + big number + optional icon.
+ * Metric / KPI card - label + big number + optional icon.
  * Used on all dashboard pages.
  */
-export function StatCard({
-    label,
-    value,
-    hint,
-    icon,
-    delay = 0,
-    trend,
-    style,
-    ...props
-}: StatCardProps) {
+export function StatCard({ label, value, hint, icon, delay = 0, trend, className = "" }: StatCardProps) {
     // tokens.ts's `colors` object is a static light-mode palette with a
-    // `colors.dark` parallel that nothing was actually reading — StatCard
-    // rendered a white card in dark mode regardless of theme. Every other
-    // themed surface in this app gets dark mode via CSS vars (globals.css's
-    // `.dark` block), but those don't cover `textPrimary`/`primary`, so this
-    // resolves per-token against `colors.dark` instead, mirroring how the
-    // token file was clearly meant to be consumed.
+    // `colors.dark` parallel - resolve per-token against `colors.dark` in
+    // dark mode rather than reading `colors.*` directly everywhere.
     const { colorScheme } = useMantineColorScheme();
     const isDark = colorScheme === "dark";
     const c = {
@@ -44,8 +32,10 @@ export function StatCard({
         border: isDark ? colors.dark.border : colors.border,
         textMuted: isDark ? colors.dark.textMuted : colors.textMuted,
         textPrimary: isDark ? colors.dark.textPrimary : colors.textPrimary,
-        primary: isDark ? colors.dark.primary : colors.primary,
-        iconBg: isDark ? "rgba(56, 189, 248, 0.15)" : "#E0F2FE",
+        // Solid saturated tile + white icon, never a light tint behind a
+        // matching-hue icon (locked 2026-09-11 "no duotone" rule) - navy is
+        // the default brand icon-tile color everywhere this card is used.
+        iconBg: colors.primary,
     };
     return (
         <motion.div
@@ -53,102 +43,51 @@ export function StatCard({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay, duration: 0.3, ease: "easeOut" }}
             whileHover={{ scale: 1.012 }}
-            style={{ borderRadius: "14px", width: "100%", height: "116px", ...style } as any}
+            className={`rounded-[14px] w-full h-[116px] ${className}`}
         >
-            <Group
-                justify="space-between"
-                wrap="nowrap"
-                align="center"
-                p="20px 24px"
-                style={{
-                    backgroundColor: c.surfaceCard,
-                    border: `1px solid ${c.border}`,
-                    borderRadius: "14px",
-                    transition:
-                        "border-color 150ms ease, box-shadow 150ms ease",
-                    cursor: "default",
-                    width: "100%",
-                    height: "100%",
-                    boxSizing: "border-box",
-                }}
-                {...props}
+            <div
+                className="flex items-center justify-between gap-3 w-full h-full box-border px-6 py-5 rounded-[14px] transition-[border-color,box-shadow] duration-150"
+                style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
             >
-                <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
-                    <Group gap={6} wrap="nowrap">
-                        <Text
-                            size="sm"
-                            fw={typography.weights.medium}
-                            style={{
-                                color: c.textMuted,
-                                letterSpacing: typography.letterSpacing.ui,
-                                whiteSpace: "nowrap",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                            }}
+                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                            className="text-sm font-medium truncate"
+                            style={{ color: c.textMuted, letterSpacing: typography.letterSpacing.ui }}
                         >
                             {label}
-                        </Text>
+                        </span>
                         {trend && (
-                            <Text
-                                size="xs"
-                                fw={700}
-                                style={{
-                                    color: trend.positive === false
-                                        ? "var(--mantine-color-red-6)"
-                                        : "var(--mantine-color-teal-6)",
-                                    whiteSpace: "nowrap",
-                                    flexShrink: 0,
-                                }}
+                            <span
+                                className="text-xs font-bold shrink-0"
+                                style={{ color: trend.positive === false ? "#e03131" : "#0ca678" }}
                             >
                                 {trend.label}
-                            </Text>
+                            </span>
                         )}
-                    </Group>
-                    <Text
-                        fw={typography.weights.semibold}
-                        style={{
-                            fontSize: `${typography.scale["2xl"]}px`,
-                            color: c.textPrimary,
-                            lineHeight: 1.3,
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                        }}
+                    </div>
+                    <span
+                        className="truncate"
+                        style={{ fontSize: `${typography.scale["2xl"]}px`, fontWeight: typography.weights.semibold, color: c.textPrimary, lineHeight: 1.3 }}
                     >
                         {value}
-                    </Text>
+                    </span>
                     {hint && (
-                        <Text
-                            size="xs"
-                            style={{
-                                color: c.textMuted,
-                                whiteSpace: "nowrap",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                            }}
-                        >
+                        <span className="text-xs truncate" style={{ color: c.textMuted }}>
                             {hint}
-                        </Text>
+                        </span>
                     )}
-                </Stack>
+                </div>
 
                 {icon && (
                     <div
-                        style={{
-                            padding: "12px",
-                            backgroundColor: c.iconBg,
-                            color: c.primary,
-                            borderRadius: "10px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                        }}
+                        className="shrink-0 flex items-center justify-center rounded-[10px] p-3"
+                        style={{ backgroundColor: c.iconBg, color: "#FFFFFF" }}
                     >
                         {icon}
                     </div>
                 )}
-            </Group>
+            </div>
         </motion.div>
     );
 }

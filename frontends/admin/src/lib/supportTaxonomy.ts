@@ -1,4 +1,4 @@
-// Fixed, small, well-known taxonomy — unlike subjects/grades this doesn't need
+// Fixed, small, well-known taxonomy - unlike subjects/grades this doesn't need
 // to be admin-editable, so it's a plain constant rather than an option table.
 // Must stay in sync with the identical copy in frontends/learn.
 export interface SupportCategoryDef {

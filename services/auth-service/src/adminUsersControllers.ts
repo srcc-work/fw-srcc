@@ -2,14 +2,14 @@
 // needs to SSH into EC2 + tunnel into RDS just to look up or act on a raw
 // auth identity. Ban/suspend/reinstate already exist (controllers.ts) and
 // operate on our OWN `users` table (the actual enforcement point, checked in
-// authMiddleware.verifyToken on every request) — this file only adds what's
+// authMiddleware.verifyToken on every request) - this file only adds what's
 // missing: listing GoTrue's raw user list (cross-referenced with our own
 // role tables so an admin can see "orphaned" auth identities with no app
 // profile), and a real hard delete (GoTrue has no soft-delete concept; ours
 // already does via isBanned/suspendedUntil, which is why this file doesn't
 // duplicate a second ban mechanism at the GoTrue level).
 import { db } from "../../shared/db";
-import { users, teachers, students, parents, admins } from "../../shared/schema";
+import { users, teachers, students, admins } from "../../shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { verifyToken } from "../../shared/authMiddleware";
 import { createAuditLog } from "../../shared/notificationHelper";
@@ -29,7 +29,7 @@ async function requireAdmin(headers: any, cookie: any) {
 // Proxies GoTrue's own admin user list (real signup/confirmation/last-login
 // data no app table has) and cross-references by id against our role tables,
 // so the admin sees at a glance whether a raw auth identity actually has a
-// registered profile (student/teacher/parent/admin) or is orphaned/abandoned.
+// registered profile (student/teacher/admin) or is orphaned/abandoned.
 export async function listAuthUsers({ query, headers, cookie, set }: any) {
   try {
     await requireAdmin(headers, cookie);
@@ -55,20 +55,18 @@ export async function listAuthUsers({ query, headers, cookie, set }: any) {
     const gotrueUsers: any[] = gotrueData.users || [];
     const ids = gotrueUsers.map((u) => u.id);
 
-    const [appUsers, teacherRows, studentRows, parentRows, adminRows] = ids.length
+    const [appUsers, teacherRows, studentRows, adminRows] = ids.length
       ? await Promise.all([
           db.select({ id: users.id, isBanned: users.isBanned, suspendedUntil: users.suspendedUntil, fullName: users.fullName }).from(users).where(inArray(users.id, ids)),
           db.select({ id: teachers.id }).from(teachers).where(inArray(teachers.id, ids)),
           db.select({ id: students.id }).from(students).where(inArray(students.id, ids)),
-          db.select({ id: parents.id }).from(parents).where(inArray(parents.id, ids)),
           db.select({ id: admins.id }).from(admins).where(inArray(admins.id, ids)),
         ])
-      : [[], [], [], [], []];
+      : [[], [], [], []];
 
     const appUserById = new Map(appUsers.map((u) => [u.id, u]));
     const teacherIds = new Set(teacherRows.map((r) => r.id));
     const studentIds = new Set(studentRows.map((r) => r.id));
-    const parentIds = new Set(parentRows.map((r) => r.id));
     const adminIds = new Set(adminRows.map((r) => r.id));
 
     const merged = gotrueUsers.map((u) => {
@@ -76,7 +74,6 @@ export async function listAuthUsers({ query, headers, cookie, set }: any) {
       const roles: string[] = [];
       if (teacherIds.has(u.id)) roles.push("TEACHER");
       if (studentIds.has(u.id)) roles.push("STUDENT");
-      if (parentIds.has(u.id)) roles.push("PARENT");
       if (adminIds.has(u.id)) roles.push("ADMIN");
       return {
         id: u.id,
@@ -110,7 +107,7 @@ export async function listAuthUsers({ query, headers, cookie, set }: any) {
 }
 
 // ── DELETE /admin/auth-users/:id ────────────────────────────────────────────
-// Hard delete — no undo. Requires body.confirm === true as a second gate
+// Hard delete - no undo. Requires body.confirm === true as a second gate
 // beyond the frontend's own confirm modal, since this is the one truly
 // irreversible action in this file (ban/suspend already have reinstateUser).
 // Deletes the GoTrue identity first (the thing actually granting login),
@@ -154,7 +151,7 @@ export async function deleteAuthUser({ params, body, headers, cookie, set }: any
     } catch (dbErr: any) {
       console.error(`[AdminUsers] GoTrue identity ${params.id} deleted but app-data delete failed:`, dbErr);
       await createAuditLog("USER_DELETED", `Admin deleted auth identity ${target?.email || params.id} (app data delete failed: ${dbErr.message}).`, admin.id, { targetUserId: params.id });
-      return { success: true, dbDeleted: false, warning: "Auth identity deleted, but app data delete failed — see server logs." };
+      return { success: true, dbDeleted: false, warning: "Auth identity deleted, but app data delete failed - see server logs." };
     }
 
     await createAuditLog("USER_DELETED", `Admin deleted ${target?.fullName || target?.email || params.id}.`, admin.id, { targetUserId: params.id, email: target?.email });
@@ -168,11 +165,11 @@ export async function deleteAuthUser({ params, body, headers, cookie, set }: any
 }
 
 // ── DELETE /admin/users/:id ─────────────────────────────────────────────────
-// Soft delete — the student/teacher/parent-facing "Delete" action (ModerationMenu).
+// Soft delete - the student/teacher/parent-facing "Delete" action (ModerationMenu).
 // Unlike deleteAuthUser above, the `users` row survives (recordings/classes/chat/
 // exams/etc keep a valid FK target, and classes.teacherId is onDelete:'restrict'
 // so a real delete would fail once a teacher has taught a class anyway). GoTrue
-// identity IS hard-deleted though — kills login immediately and, combined with
+// identity IS hard-deleted though - kills login immediately and, combined with
 // rewriting `email` to a freed placeholder, frees the original address for a
 // brand-new signup right away (see users_email_unique_active partial index).
 export async function deleteUser({ params, body, headers, cookie, set }: any) {
@@ -233,7 +230,7 @@ export async function deleteUser({ params, body, headers, cookie, set }: any) {
 
     await invalidateUserAuthCache(params.id);
 
-    await createAuditLog("USER_DELETED", `Admin deleted ${target.fullName || target.email}${body?.reason ? ` — ${body.reason}` : ""}.`, admin.id, { targetUserId: params.id, email: target.email, reason: body?.reason });
+    await createAuditLog("USER_DELETED", `Admin deleted ${target.fullName || target.email}${body?.reason ? ` - ${body.reason}` : ""}.`, admin.id, { targetUserId: params.id, email: target.email, reason: body?.reason });
     return { success: true, user: updated[0] };
   } catch (err: any) {
     if (err.forbidden) { set.status = 403; return { success: false, error: err.message }; }

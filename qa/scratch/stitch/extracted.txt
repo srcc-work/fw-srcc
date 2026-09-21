@@ -1,0 +1,296 @@
+SRCC Oversight
+Test Series Governance &amp; Examination Command
+school
+SRCC ADMIN
+ACADEMIC COUNCIL
+Examination Cell &amp; Test Series Oversight
+Dashboard
+Academics
+People
+Finance
+Content
+Communication
+Reports
+Settings
+search
+⌘K
+notifications
+8
+tune
+add
++ Schedule Test
+Dean Dr. V. Sen
+Lead Admin &amp; Dean
+Overview
+Live Batches
+Attendance Today
+Fee Collections
+Test Series
+148
+Urgent Doubts
+14
+Enrollment Approvals
+8
+event_note
+AY 2024–25 (Term 2)
+expand_more
+download
+Export Master Schedule (CSV)
+vpn_key
+Batch Publish Keys
+Academics
+chevron_right
+Examination Cell
+chevron_right
+Test Series Oversight
+Test Series &amp; Examination Command
+Institutional test governance across all JEE Advanced, NEET Medical, and Olympiad cohorts. Real-time CBT telemetry, question paper proofing, and OMR batch audits.
+Realtime CBT &amp; OMR Gateway Online
+lock
+Anti-Leak Encryption Active
+dns
+Node cluster: North-DEL-04 (Latency 14ms)
+terminal
+CBT Server Monitor
+post_add
++ Create Test Series
+Tests Scheduled This Term
+calendar_month
+148
+Tests
+trending_up
++18.4%
+vs Term 1 Academic Target (125)
+62 JEE Advanced
+48 NEET BioElite
+38 Foundation X
+Avg Submission Rate
+assignment_turned_in
+93.6%
+arrow_upward
++3.2% MoM
+Institutional SLA &gt; 90.0% satisfied
+4,510 papers submitted
+100% OMR Digitized
+Center Mean Mock Score
+analytics
+218
+/ 300
+72.7%
+Target benchmark: 220+ for AIR &lt; 1,000
+Physics: 76 • Chem: 74 • Math: 68
+Delta: -2 pts
+Awaiting Dean Sign-Off
+pending_actions
+6
+Papers
+3 Urgent &lt;24h SLA
+Answer keys &amp; grading formulas pending validation
+Dean Sen's Review Queue
+Review Queue
+arrow_forward
+bar_chart
+Comparative Batch Performance &amp; Percentile Diagnostics
+Subject-level mark aggregation across prime academic cohorts (300 Point Max Scale)
+All-India Mock
+Minor Topics
+Speed Drills
+Last 6 Weeks
+Term 2 Cumulative
+Academic Year
+Physics
+Chemistry
+Math / Biology
+National AIR Benchmark (220/300)
+LEADER COHORT
+Achiever XII (Super 30): 258/300
+• 96.4% AIR 99th %ile projection (JEE Adv target)
+verified
+Standard of Excellence
+300
+250
+200
+150
+100
+y = 220 - ((220-100)/200)*200 = 100) -->
+Benchmark Cutoff: 220
+Score: 246 (P:84, C:80, M:82) -->
+246 / 300
+Achiever XI-A
+(JEE 2026)
+Score: 258 (P:88, C:86, M:84) -->
+★ 258 / 300
+Achiever XII
+(Super 30 Cohort)
+Score: 194 (P:62, C:66, M:66) -->
+194 / 300
+Pace XI
+(CBSE + JEE)
+Score: 232 (P:72, C:78, Bio:82) -->
+232 / 300
+Pace XII
+(NEET BioElite)
+Score: 218 (P:74, C:72, M:72) -->
+218 / 300
+Foundation X
+(Junior Olympiad)
+Data updated automatically from Live OMR Sheet Scanning Gateway &amp; CBT Telemetry.
+Download Detailed Batch Percentile Matrix (.XLSX) →
+psychology
+Test Rigor &amp; Blueprint Insights
+Term 2 Audit
+Difficulty Balance Index
+Calibrated (Target: 30/50/20)
+32%
+High-Rigor
+48%
+Benchmark
+20%
+Speed
+High-Rigor stems aligned with Irodov / Pathfinder Olympiad problem banks.
+warning
+Negative Marking Impact
+Average
+-16.4 marks
+penalized per candidate due to aggressive unhedged guesses on multi-correct stems.
+Recommendation:
+Deploy Negative-Mark Simulation Drill before AITS-10
+Faculty Lead Contributor
+Dr. Arvind Kapoor
+Physics Chair &amp; Blueprint Architect
+100% Pacing
+24 papers drafted
+fact_check
+View Faculty Syllabus Pacing Ledger
+Master Examination Schedule &amp; Proofing Ledger
+Full lifecycle roster: Draft &gt; Dean Review &gt; CBT Lockdown &gt; Evaluation
+filter_list
+Column Visibility
+print
+Print Hall Roster
+All Tests (148)
+Live Now (2)
+Scheduled (42)
+priority_high
+Pending Dean Sign-Off (6)
+Completed (98)
+search
+All Batches
+Achiever XI &amp; XII
+Pace XII (NEET)
+Foundation X
+All Subjects
+Physics
+Chemistry
+Mathematics
+Biology
+Sort: Exam Date (Asc)
+Sort: Exam Date (Desc)
+Sort: Urgency SLA
+Test Series Identification
+Batch Cohort
+Subject &amp; Stream
+Faculty Author / Chair
+Slot &amp; Delivery Mode
+Status &amp; Verification
+Actions
+AITS JEE Advanced Mock #09 (Paper 1 &amp; 2)
+#TS-JEE-2026-09
+Achiever XI-A &amp; XII
+Full Core PCM
+Paper 1: 180m • Paper 2: 180m
+badge
+Dr. A. Kapoor &amp; Dr. S. Rao
+Sun, 27 Oct • 09:00 - 12:00
+Digital CBT Terminals
+Live Now
+418 Terminals Connected
+stream
+Monitor Live
+settings
+Minor Test #05: Rotational Dynamics &amp; MOI
+#TS-PHY-1105
+Achiever XI-A (Rankers)
+Physics Advanced
+90 mins • 25 Stems
+badge
+Dr. A. Kapoor (Chair)
+Tue, 29 Oct • 16:30 - 18:00
+Hall B-101 &amp; Digital CBT
+Scheduled
+picture_as_pdf
+View PDF
+edit
+NEET All-India Speed Sprint #12: Human Physiology
+#TS-NEET-2412
+Pace XII (BioElite)
+Zoology &amp; Human Phys
+200 mins • 200 Questions
+badge
+Dr. Meenakshi Nair
+Wed, 30 Oct • 10:00 - 13:20
+OMR Physical Exam
+schedule
+Pending Sign-Off
+SLA: 14h left
+verified
+Approve &amp; Publish
+Req Changes
+Calculus III: Complex Definite Integrals &amp; Diff Eq
+#TS-MTH-1204
+Achiever XII
+Mathematics
+90 mins • Subjective &amp; Numerical
+badge
+Dr. Sandeep Rao
+Fri, 01 Nov • 14:00 - 15:30
+CBT Center A
+Draft (85% proofed)
+rate_review
+Review Draft
+Organic Reaction Mechanisms &amp; Kinetics #08
+#TS-CHM-2408
+Pace XI &amp; XII
+Organic Chemistry
+60 mins • Multi-Answer Stem
+badge
+Prof. Amitava Roy
+22 Oct 2024 (Evaluated)
+All Halls Synced
+check_circle
+Completed
+96.4% Turnout • Mean: 76.2%
+Scorecard
+download_for_offline
+Foundation Olympiad Stage-1 Mock #06
+#TS-OLY-1006
+Foundation X
+Integrated Science
+NSEJS Level Protocol
+badge
+Tanmay Bhargava
+20 Oct 2024 (Evaluated)
+Paper + Tab Hybrid
+check_circle
+Completed
+94.8% Turnout • Mean: 81.5%
+Scorecard
+download_for_offline
+Showing
+1
+to
+6
+of
+148
+tests scheduled in Term 2
+arrow_back
+Prev
+1
+2
+3
+...
+25
+Next
+arrow_forward
+SRCC Central Academic Council v4.8 • ISO-9001 Certified Examination Operations
+Digilocker &amp; National Academic Depository (NAD) Synchronized • Confidential Academic Protocol

@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { verifyToken } from './authMiddleware';
 
 const STATUS_CACHE_KEY = 'platform:status';
-// Same key/TTL/shape platformControllers.ts's getPlatformStatus uses — kept in sync
+// Same key/TTL/shape platformControllers.ts's getPlatformStatus uses - kept in sync
 // deliberately (both cache the full row, not just maintenanceMode) so that whichever
 // of the two populates the key first doesn't clobber fields the other reads.
 const STATUS_CACHE_TTL = 30; // seconds
@@ -23,21 +23,19 @@ async function isMaintenanceModeOn(): Promise<boolean> {
     const status = {
       maintenanceMode: !!r?.maintenanceMode,
       maintenanceMessage: r?.maintenanceMessage ?? null,
-      prelaunchMode: !!r?.prelaunchMode,
-      prelaunchUrl: r?.prelaunchUrl ?? null,
     };
-    // This guard runs on every non-exempt request across every service — without
+    // This guard runs on every non-exempt request across every service - without
     // writing the cache back here, a cold/expired cache entry meant every single
     // request in that window (not just one) paid its own DB round trip, since only
     // the frontend's own getPlatformStatus poll (once per page load) ever refilled it.
     try {
       await setCache(STATUS_CACHE_KEY, status, STATUS_CACHE_TTL);
     } catch {
-      // Fine to skip — just means the next request repeats this DB read.
+      // Fine to skip - just means the next request repeats this DB read.
     }
     return status.maintenanceMode;
   } catch {
-    return false; // Fail open — a broken check must never itself take the platform down.
+    return false; // Fail open - a broken check must never itself take the platform down.
   }
 }
 
@@ -48,7 +46,7 @@ async function isMaintenanceModeOn(): Promise<boolean> {
 // from a bug in this check itself.
 //
 // Not installed on auth-service or recording-service at all (see each service's
-// index.ts) — login must always work (same reasoning as auth's frontend being
+// index.ts) - login must always work (same reasoning as auth's frontend being
 // exempt from the client-side gate), and recording-service's routes are internal
 // service-to-service / already-in-progress-classroom plumbing, not something a
 // "site is under maintenance" banner is meant to interrupt.
@@ -66,7 +64,7 @@ export function createMaintenanceGuard(exemptPrefixes: string[]) {
           const user = await verifyToken(authHeader, headers['origin']);
           if (user.roles.includes('ADMIN')) return;
         } catch {
-          // Invalid or non-admin session — fall through to the block below.
+          // Invalid or non-admin session - fall through to the block below.
         }
       }
 

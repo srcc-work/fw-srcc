@@ -1,23 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import {
-    TextInput, Textarea, Button, Group, Stack, Text, Chip, Collapse,
-    Checkbox, Card, Badge, Divider,
-} from "@mantine/core";
-import { IconSend, IconLink, IconChevronDown, IconChevronUp } from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { TextInput, Textarea, Checkbox, Divider } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { useNotifications } from "@/lib/toast";
+import { Send1, Link1AngularRight, ChevronDown, ChevronUp } from "@tailgrids/icons";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import type { TargetRole, BroadcastFilters, Recipient } from "./RecipientPicker";
 
-// Kept in sync with broadcastControllers.ts's buildVars() server-side —
+// Kept in sync with broadcastControllers.ts's buildVars() server-side -
 // these are the only tokens that actually resolve at send time.
 const VARS_BY_ROLE: Record<TargetRole, string[]> = {
     STUDENT: ["name", "email", "grade", "city"],
     TEACHER: ["name", "email", "subjects"],
-    PARENT: ["name", "email"],
     ADMIN: ["name", "email"],
 };
 
@@ -40,6 +37,7 @@ export function ComposeForm({
 }) {
     const { session } = useAdmin();
     const token = session?.access_token || "";
+    const notifications = useNotifications();
 
     const [subject, setSubject] = useState("");
     const [message, setMessage] = useState("");
@@ -55,6 +53,10 @@ export function ComposeForm({
     const previewVars = sampleRecipient ? { name: sampleRecipient.name, email: sampleRecipient.email, ...sampleRecipient.extra } : {};
 
     const insertVar = (v: string) => setMessage((m) => `${m}{{${v}}}`);
+
+    const toggleChannel = (value: string) => {
+        setChannels((prev) => (prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value]));
+    };
 
     const canSend = subject.trim().length > 0 && message.trim().length > 0 && selected.length > 0 && channels.length > 0;
 
@@ -93,95 +95,98 @@ export function ComposeForm({
     };
 
     return (
-        <Stack gap="md">
-            <Divider label="Compose" labelPosition="left" />
+        <div className="flex flex-col gap-4">
+            <Divider label="Compose" />
 
             <TextInput
                 label="Subject"
                 placeholder="e.g. New feature: dark mode is here!"
                 value={subject}
-                onChange={(e) => setSubject(e.currentTarget.value)}
+                onChange={setSubject}
                 required
             />
 
-            <Stack gap={6}>
+            <div className="flex flex-col gap-1.5">
                 <Textarea
                     label="Message"
                     placeholder="Hi {{name}}, ..."
-                    autosize
                     minRows={4}
                     value={message}
-                    onChange={(e) => setMessage(e.currentTarget.value)}
-                    required
+                    onChange={setMessage}
                 />
-                <Group gap={6}>
-                    <Text size="xs" c="dimmed">Insert variable:</Text>
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-slate-500">Insert variable:</span>
                     {VARS_BY_ROLE[role].map((v) => (
-                        <Chip key={v} size="xs" variant="outline" onClick={() => insertVar(v)} checked={false}>
+                        <button
+                            key={v}
+                            type="button"
+                            onClick={() => insertVar(v)}
+                            className="text-xs rounded-full border border-slate-300 px-2 py-0.5 text-slate-600 hover:bg-slate-50"
+                        >
                             {`{{${v}}}`}
-                        </Chip>
+                        </button>
                     ))}
-                </Group>
-            </Stack>
+                </div>
+            </div>
 
             <Button
-                variant="light"
+                variant="outline"
                 size="xs"
-                w="fit-content"
-                leftSection={<IconLink size={14} />}
-                rightSection={actionOpen ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
+                className="w-fit"
+                leftSection={<Link1AngularRight size={14} />}
                 onClick={() => setActionOpen((o) => !o)}
             >
                 Add action link (optional)
+                {actionOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </Button>
-            <Collapse expanded={actionOpen}>
-                <Group grow>
+            {actionOpen && (
+                <div className="flex flex-col sm:flex-row gap-4">
                     <TextInput
                         label="Target URL"
                         placeholder="/batches or /exercises"
                         value={actionUrl}
-                        onChange={(e) => setActionUrl(e.currentTarget.value)}
+                        onChange={setActionUrl}
+                        className="flex-1"
                     />
                     <TextInput
                         label="Element ID (advanced, optional)"
                         placeholder="e.g. a batch or exam id"
-                        description={'Deep-links via ?highlight=<id> against a matching id="{prefix}-<id>" on the target page — not validated.'}
+                        description={'Deep-links via ?highlight=<id> against a matching id="{prefix}-<id>" on the target page - not validated.'}
                         value={actionHighlightId}
-                        onChange={(e) => setActionHighlightId(e.currentTarget.value)}
+                        onChange={setActionHighlightId}
+                        className="flex-1"
                     />
-                </Group>
-            </Collapse>
-
-            <Checkbox.Group
-                label="Delivery channels"
-                value={channels}
-                onChange={setChannels}
-            >
-                <Group gap="lg" mt={4}>
-                    <Checkbox value="IN_APP" label="In-app notification" />
-                    <Checkbox value="EMAIL" label="Email" />
-                </Group>
-            </Checkbox.Group>
-
-            {sampleRecipient && (subject || message) && (
-                <Card withBorder radius="md" p="md">
-                    <Text size="xs" c="dimmed" mb={4}>Preview (rendered for {sampleRecipient.name})</Text>
-                    <Text fw={700} size="sm">{renderTemplate(subject, previewVars)}</Text>
-                    <Text size="sm" mt={4} style={{ whiteSpace: "pre-wrap" }}>{renderTemplate(message, previewVars)}</Text>
-                </Card>
+                </div>
             )}
 
-            <Group justify="flex-end">
-                <Badge variant="light" color="ocean" size="lg">{selected.length} selected</Badge>
+            <div>
+                <span className="block text-sm font-medium mb-1.5">Delivery channels</span>
+                <div className="flex items-center gap-5">
+                    <Checkbox label="In-app notification" checked={channels.includes("IN_APP")} onChange={() => toggleChannel("IN_APP")} />
+                    <Checkbox label="Email" checked={channels.includes("EMAIL")} onChange={() => toggleChannel("EMAIL")} />
+                </div>
+            </div>
+
+            {sampleRecipient && (subject || message) && (
+                <div className="rounded-xl border border-slate-200 p-4">
+                    <p className="text-xs text-slate-500 mb-1">Preview (rendered for {sampleRecipient.name})</p>
+                    <p className="text-sm font-bold">{renderTemplate(subject, previewVars)}</p>
+                    <p className="text-sm mt-1 whitespace-pre-wrap">{renderTemplate(message, previewVars)}</p>
+                </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+                <span className="inline-flex items-center text-sm font-medium rounded-full px-3 py-1" style={{ backgroundColor: "#11224E", color: "#FFFFFF" }}>
+                    {selected.length} selected
+                </span>
                 <Button
-                    leftSection={<IconSend size={16} />}
-                    color="ocean"
+                    leftSection={<Send1 size={16} />}
                     disabled={!canSend}
                     onClick={() => setConfirmOpen(true)}
                 >
                     Send to {selected.length} {selected.length === 1 ? "person" : "people"}
                 </Button>
-            </Group>
+            </div>
 
             <ConfirmModal
                 opened={confirmOpen}
@@ -193,6 +198,6 @@ export function ComposeForm({
                 loading={sending}
                 onConfirm={handleSend}
             />
-        </Stack>
+        </div>
     );
 }

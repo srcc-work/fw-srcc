@@ -16,7 +16,7 @@ import "@livekit/components-styles";
 import dynamic from "next/dynamic";
 // See host/learn's identical comment: two separately dynamic()-imported
 // Excalidraw/MainMenu did NOT actually override the default menu (confirmed
-// live) — Excalidraw's MainMenu content goes through a context "tunnel" that
+// live) - Excalidraw's MainMenu content goes through a context "tunnel" that
 // an empty override falls back to defaults on. Resolving both from one
 // module inside a single dynamic() factory, with MainMenu given at least one
 // real item, is what actually replaces the default full-screen-on-mobile
@@ -37,51 +37,31 @@ const Excalidraw = dynamic(
     { ssr: false },
 );
 import "@excalidraw/excalidraw/index.css";
-import { useMantineColorScheme, Menu, Popover, Switch, Text, Loader as MantineLoader } from "@mantine/core";
-import {
-    IconLoader2,
-    IconArrowLeft,
-    IconEye,
-    IconUsers,
-    IconMessageCircle,
-    IconPhoneOff,
-    IconPresentation,
-    IconMicrophone,
-    IconMicrophoneOff,
-    IconVideo,
-    IconVideoOff,
-    IconScreenShare,
-    IconScreenShareOff,
-    IconAlertTriangle,
-    IconSparkles,
-    IconCheck,
-    IconGauge,
-    IconArrowDown,
-    IconArrowUp,
-    IconLayoutSidebarRightCollapse,
-    IconLayoutSidebarRightExpand,
-} from "@tabler/icons-react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Switch } from "@/components/ui/FormFields";
+import { useDismissable } from "@/hooks/useDismissable";
+import { colors } from "@/theme/tokens";
+import { ArrowLeft, Eye, UserMultiple1, Comment1, Microphone1, Video, InfoTriangle, SparkleFill, Check, DashboardSquare1, ArrowDownward, ArrowUpward } from "@tailgrids/icons";
+import { IconLoader2, IconPhoneOff, IconPresentation, IconMicrophoneOff, IconVideoOff, IconScreenShare, IconScreenShareOff, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand } from "@tabler/icons-react";
 const Loader2 = (p: any) => <IconLoader2 {...p} />;
-const ArrowLeft = (p: any) => <IconArrowLeft {...p} />;
-const Users = (p: any) => <IconUsers {...p} />;
-const MessageSquare = (p: any) => <IconMessageCircle {...p} />;
+const Users = (p: any) => <UserMultiple1 {...p} />;
+const MessageSquare = (p: any) => <Comment1 {...p} />;
 const Presentation = (p: any) => <IconPresentation {...p} />;
-const Mic = (p: any) => <IconMicrophone {...p} />;
+const Mic = (p: any) => <Microphone1 {...p} />;
 const MicOff = (p: any) => <IconMicrophoneOff {...p} />;
-const Video = (p: any) => <IconVideo {...p} />;
 const VideoOff = (p: any) => <IconVideoOff {...p} />;
 const Monitor = (p: any) => <IconScreenShare {...p} />;
 const MonitorOff = (p: any) => <IconScreenShareOff {...p} />;
-const AlertTriangle = (p: any) => <IconAlertTriangle {...p} />;
-const Sparkles = (p: any) => <IconSparkles {...p} />;
+const AlertTriangle = (p: any) => <InfoTriangle {...p} />;
+const Sparkles = (p: any) => <SparkleFill {...p} />;
 import { supabase, getApiBaseUrl, getWsBaseUrl, getLoginUrl } from "@/lib/portal";
 import Navbar from "@/components/Navbar";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "@/components/classroom/ParticipantTile";
 import { TabPip } from "@/components/classroom/TabPip";
 import ClassroomChat from "@/components/ClassroomChat";
 import PollLeaderboardModal from "@/components/PollLeaderboardModal";
-import { IconChartBar } from "@tabler/icons-react";
-const ChartBar = (p: any) => <IconChartBar {...p} />;
+import { BarChart2 } from "@tailgrids/icons";
+const ChartBar = (p: any) => <BarChart2 {...p} />;
 import {
     registerCompositorCallback,
     registerLayer,
@@ -95,7 +75,7 @@ import {
 
 const LOW_BANDWIDTH_STORAGE_KEY = "flextudy-low-bandwidth-mode";
 // Mirrors clientRecorder.ts's DEFAULT_VIDEO_BITRATE_BPS (2.5Mbps target) /
-// MIN_VIDEO_BITRATE_BPS (0.4Mbps floor) — "recommended" is comfortable
+// MIN_VIDEO_BITRATE_BPS (0.4Mbps floor) - "recommended" is comfortable
 // headroom above the default video target, "minimum" is a bit above the
 // hard floor clientRecorder itself will already adapt down to.
 const RECOMMENDED_MBPS = 2.5;
@@ -103,10 +83,10 @@ const MINIMUM_MBPS = 0.6;
 const UPLOAD_TEST_BYTES = 1 * 1024 * 1024;
 
 function speedVerdict(mbps: number | null): { label: string; color: string } {
-    if (mbps === null) return { label: "Unknown", color: "gray" };
-    if (mbps >= RECOMMENDED_MBPS) return { label: "Good", color: "teal" };
-    if (mbps >= MINIMUM_MBPS) return { label: "OK — may drop quality", color: "yellow" };
-    return { label: "Too slow for smooth video", color: "red" };
+    if (mbps === null) return { label: "Unknown", color: "#64748B" };
+    if (mbps >= RECOMMENDED_MBPS) return { label: "Good", color: "#0ca678" };
+    if (mbps >= MINIMUM_MBPS) return { label: "OK - may drop quality", color: "#F59E0B" };
+    return { label: "Too slow for smooth video", color: colors.danger };
 }
 
 function ObserverRoom({
@@ -128,7 +108,7 @@ function ObserverRoom({
     const { localParticipant } = useLocalParticipant();
 
     // Asks the teacher to re-broadcast the full current board over the data
-    // channel — used on initial join and again after a network blip (see
+    // channel - used on initial join and again after a network blip (see
     // handleReconnected below), since publishData drops rather than queues
     // whatever the teacher sent while this observer was disconnected.
     const requestSync = useCallback(() => {
@@ -151,8 +131,8 @@ function ObserverRoom({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [classId]);
 
-    // Diagnostic-only listeners, same as the teacher/student/parent
-    // classrooms — no UI here, purely reported for later diagnosis.
+    // Diagnostic-only listeners, same as the teacher/student
+    // classrooms - no UI here, purely reported for later diagnosis.
     useEffect(() => {
         const handleTrackMuted = (pub: any, participant: any) => {
             if (participant.identity === localParticipant.identity) return;
@@ -188,7 +168,7 @@ function ObserverRoom({
     const [roomSid, setRoomSid] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<"people" | "chat">("people");
     // Hides the People/Chat sidebar entirely, giving the whiteboard the full
-    // width — see TeacherClassroom.tsx's identical toggle.
+    // width - see TeacherClassroom.tsx's identical toggle.
     const [isMaximized, setIsMaximized] = useState(false);
     // Draggable width for the same sidebar, independent of the hide toggle above.
     const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -219,13 +199,13 @@ function ObserverRoom({
     const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
     const [boardEnabled, setBoardEnabled] = useState(true);
     // Diffs received while hidden are merged by id (not "keep only the last
-    // message") — see StudentClassroom.tsx's identical comment.
+    // message") - see StudentClassroom.tsx's identical comment.
     const hiddenAccumulatorRef = useRef<Map<string, any>>(new Map());
     const reconcileElementsRef = useRef<any>(null);
     const historyFetchedRef = useRef(false);
 
     // Video addon effects (#7 watermark, #1 background blur, #8 webcam PiP on
-    // screen-share, #10 live captions) — see @/lib/videoCompositor and
+    // screen-share, #10 live captions) - see @/lib/videoCompositor and
     // TeacherClassroom.tsx's identical wiring. An observing admin can also
     // turn their camera/screen-share on (see the mic/cam/screen buttons
     // below), so they get the same Effects menu. Off by default.
@@ -242,12 +222,12 @@ function ObserverRoom({
     const screenCompositorDriverRef = useRef<CompositorDriver | null>(null);
     const cameraCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
     const screenCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
-    // #1 background blur — track.setProcessor()-based (like Krisp); see
+    // #1 background blur - track.setProcessor()-based (like Krisp); see
     // toggleBlur below for why it can't just be another compositor layer.
     const [blurOn, setBlurOn] = useState(false);
 
     const watermarkDraw = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number) => {
-        const text = `Flextudy · ${adminNameRef.current} · ${new Date().toLocaleTimeString()}`;
+        const text = `SRCC · ${adminNameRef.current} · ${new Date().toLocaleTimeString()}`;
         ctx.save();
         ctx.font = `${Math.max(13, Math.round(h * 0.024))}px sans-serif`;
         ctx.textBaseline = "bottom";
@@ -311,7 +291,7 @@ function ObserverRoom({
             try {
                 el.srcObject = stream;
             } catch {
-                // best-effort — a detached/mid-teardown element can throw, harmless
+                // best-effort - a detached/mid-teardown element can throw, harmless
             }
         }
     };
@@ -407,7 +387,7 @@ function ObserverRoom({
     };
 
     // Wires videoCompositor.ts's idle-cost guard to a real bypass attach/
-    // detach — see TeacherClassroom.tsx's identical wiring for the full
+    // detach - see TeacherClassroom.tsx's identical wiring for the full
     // reasoning (cross-realm IntersectionObserver fix for the PiP window,
     // self-heal against LiveKit's own pauseUpstream/resumeUpstream, etc).
     useEffect(() => {
@@ -486,7 +466,7 @@ function ObserverRoom({
         };
     }, [room, localParticipant, activateCameraCompositor, deactivateCameraCompositor, activateScreenCompositor, deactivateScreenCompositor]);
 
-    // Tab-backgrounding freeze fix — see TeacherClassroom.tsx's identical effect.
+    // Tab-backgrounding freeze fix - see TeacherClassroom.tsx's identical effect.
     useEffect(() => {
         const onVisibilityChange = async () => {
             const camPub = localParticipant.getTrackPublication(Track.Source.Camera);
@@ -511,7 +491,7 @@ function ObserverRoom({
         return () => document.removeEventListener("visibilitychange", onVisibilityChange);
     }, [localParticipant, activateCameraCompositor, deactivateCameraCompositor, activateScreenCompositor, deactivateScreenCompositor]);
 
-    // #1 background blur — see TeacherClassroom.tsx's identical toggleBlur.
+    // #1 background blur - see TeacherClassroom.tsx's identical toggleBlur.
     const toggleBlur = useCallback(async () => {
         const pub = localParticipant.getTrackPublication(Track.Source.Camera);
         if (!pub?.track) return;
@@ -619,7 +599,7 @@ function ObserverRoom({
     );
 
     // Backstop: clear every registered layer + stop the captions producer on
-    // unmount — see TeacherClassroom.tsx's identical effect.
+    // unmount - see TeacherClassroom.tsx's identical effect.
     useEffect(() => {
         return () => {
             unregisterLayer("camera", "watermark");
@@ -636,7 +616,7 @@ function ObserverRoom({
         };
     }, []);
 
-    // Network diagnosis + low-bandwidth mode — same as ClassroomControls.tsx
+    // Network diagnosis + low-bandwidth mode - same as ClassroomControls.tsx
     // on host/learn. Real client-timed throughput measurement against
     // chat-webhook-service's /classroom/network-test/* endpoints.
     const cameraTracksForBandwidth = useTracks([Track.Source.Camera]);
@@ -646,6 +626,9 @@ function ObserverRoom({
     const [downMbps, setDownMbps] = useState<number | null>(null);
     const [upMbps, setUpMbps] = useState<number | null>(null);
     const [lowBandwidth, setLowBandwidth] = useState(false);
+    const [effectsMenuOpen, setEffectsMenuOpen] = useState(false);
+    const effectsMenuRef = useDismissable<HTMLDivElement>(() => setEffectsMenuOpen(false));
+    const netMenuRef = useDismissable<HTMLDivElement>(() => setNetOpen(false));
 
     useEffect(() => {
         try {
@@ -744,7 +727,7 @@ function ObserverRoom({
         t.participant.identity.includes("-teacher"),
     );
 
-    // Mirrors TeacherClassroom.tsx's identical pin-overlay logic — a pin key
+    // Mirrors TeacherClassroom.tsx's identical pin-overlay logic - a pin key
     // is either a bare identity (camera) or `${identity}::screen`.
     const pinnedTrack = pinnedIdentity
         ? isScreenPinKey(pinnedIdentity)
@@ -877,7 +860,7 @@ function ObserverRoom({
                         }
                         return;
                     }
-                    // message.elements is a diff — reconcile merges it into the
+                    // message.elements is a diff - reconcile merges it into the
                     // existing scene instead of replacing it outright.
                     const reconcile = reconcileElementsRef.current;
                     const mergedElements = reconcile
@@ -902,7 +885,7 @@ function ObserverRoom({
     }, [room, excalidrawAPI]);
 
     useEffect(() => {
-        // Guarded to fire exactly once per join — `session` changes reference on
+        // Guarded to fire exactly once per join - `session` changes reference on
         // every background token refresh, and without this guard each refresh
         // replayed history and stomped whatever's currently mirrored on screen.
         if (historyFetchedRef.current) return;
@@ -959,7 +942,7 @@ function ObserverRoom({
             <RoomAudioRenderer />
             {/* Excalidraw's own bottom toolbar (zoom/undo-redo, collapsed
                 hamburger) duplicates controls we already have and eats real
-                estate below `lg` — see host/learn's identical comment for why
+                estate below `lg` - see host/learn's identical comment for why
                 this is a plain <style> tag instead of a Tailwind arbitrary
                 selector (JIT scanner doesn't pick that up). */}
             <style>{`
@@ -972,7 +955,7 @@ function ObserverRoom({
                     <div className="bg-[var(--surface-card)] rounded-3xl shadow-sm border border-[var(--border)] flex-grow relative overflow-hidden flex flex-col">
                         <div className="p-2.5 sm:p-4 border-b border-[var(--border)] flex justify-between items-center gap-2 flex-wrap bg-[var(--surface)]/50">
                             <div className="flex items-center gap-2 min-w-0">
-                                <IconEye size={18} className="text-[var(--primary)] shrink-0" />
+                                <Eye size={18} className="text-[var(--primary)] shrink-0" />
                                 <h2 className="font-bold text-sm md:text-base truncate max-w-[140px] sm:max-w-none">
                                     {classTitle}
                                 </h2>
@@ -1004,118 +987,112 @@ function ObserverRoom({
                                     {screenOn ? <MonitorOff size={14} /> : <Monitor size={14} />}
                                 </button>
 
-                                <Menu shadow="md" width={260} position="bottom-end">
-                                    <Menu.Target>
-                                        <button
-                                            title="Effects"
-                                            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${effectsState.watermark || effectsState.pip || effectsState.captions || blurOn ? "bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400" : "bg-[var(--surface)] text-[var(--text-muted)]"}`}
+                                <div className="relative" ref={effectsMenuRef}>
+                                    <button
+                                        onClick={() => setEffectsMenuOpen((v) => !v)}
+                                        title="Effects"
+                                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${effectsState.watermark || effectsState.pip || effectsState.captions || blurOn ? "bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400" : "bg-[var(--surface)] text-[var(--text-muted)]"}`}
+                                    >
+                                        <Sparkles size={14} />
+                                    </button>
+                                    {effectsMenuOpen && (
+                                        <div
+                                            className="absolute right-0 top-full mt-1.5 w-[260px] rounded-xl shadow-lg z-30 p-1"
+                                            style={{ backgroundColor: "var(--surface-card)", border: "1px solid var(--border)" }}
                                         >
-                                            <Sparkles size={14} />
-                                        </button>
-                                    </Menu.Target>
-                                    <Menu.Dropdown>
-                                        <Menu.Label>Video effects</Menu.Label>
-                                        <Menu.Item
-                                            onClick={() => toggleBlur()}
-                                            closeMenuOnClick={false}
-                                            leftSection={blurOn ? <IconCheck size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                                        >
-                                            Background blur
-                                        </Menu.Item>
-                                        <Menu.Item
-                                            onClick={() => toggleEffect("watermark")}
-                                            closeMenuOnClick={false}
-                                            leftSection={effectsState.watermark ? <IconCheck size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                                        >
-                                            Watermark / timestamp
-                                        </Menu.Item>
-                                        <Menu.Item
-                                            onClick={() => screenOn && toggleEffect("pip")}
-                                            closeMenuOnClick={false}
-                                            disabled={!screenOn}
-                                            leftSection={effectsState.pip ? <IconCheck size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                                        >
-                                            Webcam bubble on screen-share
-                                        </Menu.Item>
-                                        <Menu.Item
-                                            onClick={() => toggleEffect("captions")}
-                                            closeMenuOnClick={false}
-                                            leftSection={effectsState.captions ? <IconCheck size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                                        >
-                                            Live captions
-                                        </Menu.Item>
-                                        {effectsState.captions && (
-                                            <Text size="xs" c="dimmed" px="sm" pb="xs" maw={230}>
-                                                Captions are transcribed by your browser's speech
-                                                service — audio leaves this device for
-                                                transcription while captions are on.
-                                            </Text>
-                                        )}
-                                    </Menu.Dropdown>
-                                </Menu>
+                                            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 px-2.5 pt-2 pb-1">Video effects</p>
+                                            {[
+                                                { label: "Background blur", active: blurOn, onClick: () => toggleBlur() },
+                                                { label: "Watermark / timestamp", active: effectsState.watermark, onClick: () => toggleEffect("watermark") },
+                                                { label: "Webcam bubble on screen-share", active: effectsState.pip, onClick: () => screenOn && toggleEffect("pip"), disabled: !screenOn },
+                                                { label: "Live captions", active: effectsState.captions, onClick: () => toggleEffect("captions") },
+                                            ].map((item) => (
+                                                <button
+                                                    key={item.label}
+                                                    onClick={item.onClick}
+                                                    disabled={item.disabled}
+                                                    className="w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-lg hover:bg-[var(--surface)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <span className="w-4 shrink-0 inline-flex">{item.active ? <Check size={16} /> : null}</span>
+                                                    {item.label}
+                                                </button>
+                                            ))}
+                                            {effectsState.captions && (
+                                                <p className="text-xs text-slate-500 px-2.5 pb-2 pt-1 max-w-[230px]">
+                                                    Captions are transcribed by your browser's speech
+                                                    service - audio leaves this device for
+                                                    transcription while captions are on.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
 
-                                <Popover opened={netOpen} onChange={setNetOpen} shadow="md" width={280} position="bottom-end">
-                                    <Popover.Target>
-                                        <button
-                                            onClick={() => setNetOpen((v) => !v)}
-                                            title="Network diagnosis"
-                                            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${lowBandwidth ? "bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400" : "bg-[var(--surface)] text-[var(--text-muted)]"}`}
+                                <div className="relative" ref={netMenuRef}>
+                                    <button
+                                        onClick={() => setNetOpen((v) => !v)}
+                                        title="Network diagnosis"
+                                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${lowBandwidth ? "bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400" : "bg-[var(--surface)] text-[var(--text-muted)]"}`}
+                                    >
+                                        <DashboardSquare1 size={14} />
+                                    </button>
+                                    {netOpen && (
+                                        <div
+                                            className="absolute right-0 top-full mt-1.5 w-[280px] rounded-xl shadow-lg z-30 p-3"
+                                            style={{ backgroundColor: "var(--surface-card)", border: "1px solid var(--border)" }}
                                         >
-                                            <IconGauge size={14} />
-                                        </button>
-                                    </Popover.Target>
-                                    <Popover.Dropdown>
-                                        <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={6}>
-                                            Network diagnosis
-                                        </Text>
-                                        <div className="flex items-center gap-4 mb-2">
-                                            <div className="flex items-center gap-1.5">
-                                                <IconArrowDown size={15} className="text-slate-400" />
-                                                <div>
-                                                    <Text size="sm" fw={600}>
-                                                        {downMbps === null ? "—" : `${downMbps.toFixed(1)} Mbps`}
-                                                    </Text>
-                                                    <Text size="10px" c={speedVerdict(downMbps).color}>
-                                                        {downMbps === null ? "Not tested" : speedVerdict(downMbps).label}
-                                                    </Text>
+                                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">
+                                                Network diagnosis
+                                            </p>
+                                            <div className="flex items-center gap-4 mb-2">
+                                                <div className="flex items-center gap-1.5">
+                                                    <ArrowDownward size={15} className="text-slate-400" />
+                                                    <div>
+                                                        <p className="text-sm font-semibold">
+                                                            {downMbps === null ? "-" : `${downMbps.toFixed(1)} Mbps`}
+                                                        </p>
+                                                        <p className="text-[10px]" style={{ color: speedVerdict(downMbps).color }}>
+                                                            {downMbps === null ? "Not tested" : speedVerdict(downMbps).label}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                    <ArrowUpward size={15} className="text-slate-400" />
+                                                    <div>
+                                                        <p className="text-sm font-semibold">
+                                                            {upMbps === null ? "-" : `${upMbps.toFixed(1)} Mbps`}
+                                                        </p>
+                                                        <p className="text-[10px]" style={{ color: speedVerdict(upMbps).color }}>
+                                                            {upMbps === null ? "Not tested" : speedVerdict(upMbps).label}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <IconArrowUp size={15} className="text-slate-400" />
+                                            <button
+                                                onClick={runNetworkTest}
+                                                disabled={netTesting}
+                                                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-60"
+                                            >
+                                                {netTesting ? <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <DashboardSquare1 size={14} />}
+                                                {netTesting ? "Testing…" : "Run test"}
+                                            </button>
+                                            <div className="w-full h-px bg-slate-200 dark:bg-slate-700 my-3" />
+                                            <div className="flex items-start justify-between gap-3">
                                                 <div>
-                                                    <Text size="sm" fw={600}>
-                                                        {upMbps === null ? "—" : `${upMbps.toFixed(1)} Mbps`}
-                                                    </Text>
-                                                    <Text size="10px" c={speedVerdict(upMbps).color}>
-                                                        {upMbps === null ? "Not tested" : speedVerdict(upMbps).label}
-                                                    </Text>
+                                                    <p className="text-xs font-semibold">
+                                                        Low-bandwidth mode
+                                                    </p>
+                                                    <p className="text-[10px] text-slate-500 max-w-[170px]">
+                                                        Turns off cameras + screen-share (yours and everyone
+                                                        else's) to save data. You can still hear and use the
+                                                        whiteboard/chat.
+                                                    </p>
                                                 </div>
+                                                <Switch checked={lowBandwidth} onChange={toggleLowBandwidth} />
                                             </div>
                                         </div>
-                                        <button
-                                            onClick={runNetworkTest}
-                                            disabled={netTesting}
-                                            className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-60"
-                                        >
-                                            {netTesting ? <MantineLoader size={12} /> : <IconGauge size={14} />}
-                                            {netTesting ? "Testing…" : "Run test"}
-                                        </button>
-                                        <div className="w-full h-px bg-slate-200 dark:bg-slate-700 my-3" />
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <Text size="xs" fw={600}>
-                                                    Low-bandwidth mode
-                                                </Text>
-                                                <Text size="10px" c="dimmed" maw={170}>
-                                                    Turns off cameras + screen-share (yours and everyone
-                                                    else's) to save data. You can still hear and use the
-                                                    whiteboard/chat.
-                                                </Text>
-                                            </div>
-                                            <Switch checked={lowBandwidth} onChange={(e) => toggleLowBandwidth(e.currentTarget.checked)} />
-                                        </div>
-                                    </Popover.Dropdown>
-                                </Popover>
+                                    )}
+                                </div>
 
                                 <div className="hidden sm:block w-px h-6 bg-[var(--border)] mx-1" />
                                 <button
@@ -1136,10 +1113,10 @@ function ObserverRoom({
                             </div>
                         </div>
                         <div className="max-lg:portrait:flex-none max-lg:portrait:h-[58vh] flex-grow relative overflow-hidden bg-slate-950">
-                            {/* Excalidraw stays mounted at all times — toggling `boardEnabled`
+                            {/* Excalidraw stays mounted at all times - toggling `boardEnabled`
                                 only hides it visually so its state survives a hide/show cycle
                                 instead of remounting blank. Screenshare-mode classes have no
-                                live-synced board at all — this observer only ever sees the
+                                live-synced board at all - this observer only ever sees the
                                 teacher's board via their screenshare track below, so nothing
                                 here mounts (matches StudentClassroom.tsx). */}
                             {!isScreenshareWhiteboard && (
@@ -1149,7 +1126,7 @@ function ObserverRoom({
                             >
                                     <Excalidraw
                                         excalidrawAPI={(api: any) => setExcalidrawAPI(api)}
-                                        // Uncontrolled on purpose — see TeacherClassroom.tsx's
+                                        // Uncontrolled on purpose - see TeacherClassroom.tsx's
                                         // identical comment. A controlled `theme` prop stomped
                                         // the viewer's own light/dark pick back on every
                                         // re-render.
@@ -1269,7 +1246,7 @@ function ObserverRoom({
                             </button>
                             <button
                                 onClick={() => setIsMaximized(true)}
-                                title="Minimize panel — more room for the whiteboard"
+                                title="Minimize panel - more room for the whiteboard"
                                 className="hidden landscape:flex lg:flex items-center justify-center h-7 w-7 rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)] transition-colors shrink-0 ml-auto mt-1 mr-1"
                             >
                                 <IconLayoutSidebarRightCollapse size={16} />
@@ -1305,7 +1282,7 @@ function ObserverRoom({
                                 }}
                                 onRecordingEvent={(msg: any) => {
                                     // Fires whether THIS admin was the one who terminated it or
-                                    // it's a different admin/the teacher ending it — everyone in
+                                    // it's a different admin/the teacher ending it - everyone in
                                     // the room gets the same broadcast. The room itself gets
                                     // force-deleted a few seconds later (see terminateClass/
                                     // endClass), which triggers the outer onDisconnected redirect;
@@ -1390,7 +1367,7 @@ function ObserverRoom({
 
 // Admin's classroom view: can speak/share camera+screen like the host (see the
 // canPublish:true grant + comment on adminObserveRoom, controllers.ts), can
-// never touch the whiteboard (independent, unrelated gates — see the comment
+// never touch the whiteboard (independent, unrelated gates - see the comment
 // there), and can terminate the session for everyone via the button above.
 export default function AdminObserverClassroomPage({
     params,
@@ -1412,9 +1389,8 @@ export default function AdminObserverClassroomPage({
     } | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    // Pre-join consent gate — unlike a parent, an admin MAY barge in directly
-    // (skipping consent entirely), but "Ask for consent" is still offered as
-    // the courteous default.
+    // Pre-join consent gate - an admin MAY barge in directly (skipping consent
+    // entirely), but "Ask for consent" is still offered as the courteous default.
     const [consentState, setConsentState] = useState<"pending" | "asking" | "denied" | "approved">("pending");
     const consentWsRef = useRef<WebSocket | null>(null);
 
@@ -1499,7 +1475,7 @@ export default function AdminObserverClassroomPage({
                 return;
             }
             // A fresh page load can race Supabase's own session-hydration/
-            // token-refresh from storage — confirmed this redirected a real,
+            // token-refresh from storage - confirmed this redirected a real,
             // already-signed-in admin to login even though a valid session
             // existed a moment later. Re-check once, giving
             // onAuthStateChange's own INITIAL_SESSION delivery a real

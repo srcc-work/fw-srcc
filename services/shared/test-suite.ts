@@ -39,18 +39,15 @@ async function runTestSuite() {
   // 2. Programmatically verify all endpoints/controllers exist and are imported
   console.log('\n🧩 [Step 2: Endpoint Controller Import & Mapping Verification]');
   const controllersToCheck = [
-    { name: 'registerStudentViaDemo', controller: authControllers.registerStudentViaDemo },
     { name: 'getMe', controller: authControllers.getMe },
     { name: 'approveSchedule', controller: schedulingControllers.approveSchedule },
     { name: 'teacherJoinRoom', controller: schedulingControllers.teacherJoinRoom },
     { name: 'studentJoinRoom', controller: schedulingControllers.studentJoinRoom },
     { name: 'handleLiveKitWebhook', controller: chatWebhookControllers.handleLiveKitWebhook },
-    { name: 'getParentChatHistory', controller: chatWebhookControllers.getParentChatHistory },
     { name: 'validateChatConnection', controller: chatWSHandler.validateChatConnection },
     { name: 'handleChatMessage', controller: chatWSHandler.handleChatMessage },
     { name: 'createExam', controller: examControllers.createExam },
     { name: 'submitExam', controller: examControllers.submitExam },
-    { name: 'getParentProgress', controller: examControllers.getParentProgress },
     { name: 'saveRecordingMetadata', controller: recordingControllers.saveRecordingMetadata },
     { name: 'getSessionRecording', controller: recordingControllers.getSessionRecording }
   ];

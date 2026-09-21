@@ -3,6 +3,6 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: { userAgent: "*", allow: "/" },
-        sitemap: "https://www.flextudy.in/sitemap.xml",
+        sitemap: "https://www.srcc.example/sitemap.xml",
     };
 }

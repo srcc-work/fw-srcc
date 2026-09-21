@@ -8,7 +8,7 @@ export function clientIp(headers: any): string {
 
 /**
  * Fixed-window Redis counter. Fails OPEN (allows the request) if Redis is
- * unreachable — same tradeoff authMiddleware makes for role caching: a
+ * unreachable - same tradeoff authMiddleware makes for role caching: a
  * throttling outage degrading to "no throttle" beats taking down every
  * public endpoint platform-wide because Redis hiccuped.
  */

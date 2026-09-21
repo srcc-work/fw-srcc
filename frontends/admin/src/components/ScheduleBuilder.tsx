@@ -1,9 +1,8 @@
 import React from "react";
-import { IconClock, IconPlus, IconX } from "@tabler/icons-react";
+import { ClockThree, Plus, Close } from "@tailgrids/icons";
 import { motion, AnimatePresence } from "motion/react";
-const Clock = (p: any) => <IconClock {...p} />;
-const Plus = (p: any) => <IconPlus {...p} />;
-const X = (p: any) => <IconX {...p} />;
+const Clock = (p: any) => <ClockThree {...p} />;
+const X = (p: any) => <Close {...p} />;
 
 export type ScheduleSlot = {
     start: string;

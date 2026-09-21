@@ -3,10 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRoomContext } from "@livekit/components-react";
 import { RoomEvent } from "livekit-client";
-import { IconSend } from "@tabler/icons-react";
+import { Send1 } from "@tailgrids/icons";
 import { getWsBaseUrl } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
-const Send = (p: any) => <IconSend {...p} />;
+const Send = (p: any) => <Send1 {...p} />;
 
 interface ClassroomChatProps {
     token?: string;
@@ -18,7 +18,7 @@ interface ClassroomChatProps {
     onNewMessage?: () => void;
     onRecordingEvent?: (payload: any) => void; // class_ending | recording_confirmed | all_tracks_confirmed | recording_incident
     onPollEvent?: (payload: any) => void; // POLL_CREATED | POLL_CLOSED (admin observer never submits, no own-rank chip)
-    // Admin's silent-observer view passes this — an observer shouldn't be
+    // Admin's silent-observer view passes this - an observer shouldn't be
     // able to inject messages into the live class chat, so the input is
     // hidden entirely rather than just visually discouraged.
     readOnly?: boolean;
@@ -316,7 +316,7 @@ export default function ClassroomChat({
 
         // A dropped connection here silently stopped chat send/receive for
         // the rest of the class with no user-visible signal, only recovering
-        // if something unrelated happened to remount this effect — no
+        // if something unrelated happened to remount this effect - no
         // onclose/reconnect at all previously. Exponential-backoff
         // reconnect, same pattern as useChat.tsx's inbox socket.
         const connect = () => {
@@ -423,7 +423,7 @@ export default function ClassroomChat({
         if (!text || !wsRef.current || wsRef.current.readyState !== 1) return;
         setInput("");
 
-        // No optimistic local add — the server broadcasts every chat_message
+        // No optimistic local add - the server broadcasts every chat_message
         // back to the sender too (same as every other participant), and
         // handleWsMessage's dedup-by-id can't match a client-made "local-*" id
         // against the server's real id. Adding it here as well as receiving it

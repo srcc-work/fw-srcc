@@ -1,0 +1,53 @@
+"use client";
+
+import { useContext } from "react";
+import { SiteContentContext } from "@/components/landing/SiteContentProvider";
+import type {
+    AboutValueRow,
+    SiteSettingsRow,
+    SocialLinkRow,
+    TeamMemberRow,
+    TestimonialRow,
+} from "@/lib/siteContent";
+
+/** Generic `landing_sections` reader. Three states:
+ *  - fetch failed / not resolved yet (`data === null`) -> use the caller's hardcoded fallback, page must never blank out from a network hiccup.
+ *  - fetched, but this page+key isn't in the response -> admin has hidden it (`isVisible=false`, filtered server-side) -> return `null` so the caller skips rendering.
+ *  - fetched and present -> return the real DB payload. */
+export function useLandingSection<T>(page: string, key: string, fallback: T): T | null {
+    const { data } = useContext(SiteContentContext);
+    if (data === null) return fallback;
+    const value = data.sections?.[page]?.[key];
+    return value === undefined ? null : (value as T);
+}
+
+export function useTestimonials(fallback: TestimonialRow[]): TestimonialRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data === null ? fallback : data.testimonials;
+}
+
+export function useTeamMembers(fallback: TeamMemberRow[]): TeamMemberRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data === null ? fallback : data.teamMembers;
+}
+
+export function useSocialLinks(fallback: SocialLinkRow[]): SocialLinkRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data === null ? fallback : data.socialLinks;
+}
+
+export function useAboutValues(fallback: AboutValueRow[]): AboutValueRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data === null ? fallback : data.aboutValues;
+}
+
+export function useAboutCommitments(fallback: { id: string; text: string }[]) {
+    const { data } = useContext(SiteContentContext);
+    return data === null ? fallback : data.aboutCommitments;
+}
+
+export function useSiteSettings(fallback: SiteSettingsRow | null): SiteSettingsRow | null {
+    const { data } = useContext(SiteContentContext);
+    if (data === null) return fallback;
+    return data.settings ?? fallback;
+}

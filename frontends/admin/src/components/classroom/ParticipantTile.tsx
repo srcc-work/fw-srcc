@@ -11,19 +11,19 @@ import {
     useConnectionQualityIndicator,
 } from "@livekit/components-react";
 import { ConnectionQuality } from "livekit-client";
-import { useMantineColorScheme } from "@mantine/core";
-import { IconAlertTriangle, IconWifiOff, IconMicrophoneOff } from "@tabler/icons-react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { InfoTriangle } from "@tailgrids/icons";
+import { IconWifiOff, IconMicrophoneOff } from "@tabler/icons-react";
 import AudioWaveform from "../AudioWaveform";
 import { shortId } from "@/lib/shortId";
 
-// Participant identity is `${userId}-${role}` (see ws-handler.ts) — strip the
+// Participant identity is `${userId}-${role}` (see ws-handler.ts) - strip the
 // role suffix to recover the real user id for the ID badge next to their name.
 function userIdFromIdentity(identity: string): string {
     return identity
         .replace(/-teacher$/i, "")
         .replace(/-student$/i, "")
-        .replace(/-admin$/i, "")
-        .replace(/-parent$/i, "");
+        .replace(/-admin$/i, "");
 }
 
 // Extracted as-is from TeacherClassroom.tsx (pure refactor, zero behavior
@@ -60,7 +60,7 @@ export const ParticipantTileItem = React.memo(
         onClick: () => void;
         /** Host-only: clicking the display name opens their profile. Omit
          * entirely for the student-facing classroom, which has no such
-         * affordance — the name renders as plain (non-clickable) text. */
+         * affordance - the name renders as plain (non-clickable) text. */
         onProfileClick?: () => void;
         /** Teacher-only per-participant moderation buttons (mute/kick/restrict).
          * Omit entirely for the student-facing classroom. */
@@ -149,7 +149,7 @@ export const ParticipantTileItem = React.memo(
                         className="absolute top-2 left-2 flex items-center gap-1 bg-red-500/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full"
                         title="Recording may be incomplete for this participant"
                     >
-                        <IconAlertTriangle size={11} /> Recording Lost
+                        <InfoTriangle size={11} /> Recording Lost
                     </div>
                 )}
 
@@ -300,8 +300,7 @@ export function VerticalVideoLayout({
                                               const idPart = participant.identity
                                                   .replace(/-teacher$/i, "")
                                                   .replace(/-student$/i, "")
-                                                  .replace(/-admin$/i, "")
-                                                  .replace(/-parent$/i, "");
+                                                  .replace(/-admin$/i, "");
                                               onProfileClick(idPart);
                                           }
                                         : undefined

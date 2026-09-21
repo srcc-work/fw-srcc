@@ -88,7 +88,7 @@ export async function sendInvite({ headers, cookie, body, set }: any) {
     const admin = await verifyToken(headers["authorization"] || cookie?.auth_token?.value);
     if (!admin.roles.includes("ADMIN")) { set.status = 403; return { success: false, error: "Forbidden" }; }
     // Previously called GoTrue's admin/invite endpoint directly and marked the
-    // log "sent" from the HTTP status alone — GoTrue has no SMTP configured
+    // log "sent" from the HTTP status alone - GoTrue has no SMTP configured
     // (self-hosted, see docker-compose.yml), so it never actually delivered
     // the email. generateAuthLink reads the action_link back and sends it
     // ourselves via Gmail, same as every other auth email in this file.

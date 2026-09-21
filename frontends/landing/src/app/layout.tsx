@@ -1,69 +1,45 @@
 import type { Metadata } from "next";
-import { Poppins, Manrope } from "next/font/google";
-import { MantineProvider } from "@mantine/core";
-import { Notifications } from "@mantine/notifications";
-import TailwindThemeSync from "@/components/TailwindThemeSync";
-import { ColorSchemeInitScript } from "@/components/ColorSchemeInitScript";
+import { Roboto } from "next/font/google";
 import { StructuredData } from "@/components/StructuredData";
 import { FacebookPixel } from "@/components/FacebookPixel";
-import MaintenanceGate from "@/components/MaintenanceGate";
-import { mantineTheme } from "@/theme/mantineTheme";
-import "@mantine/core/styles.css";
-import "@mantine/notifications/styles.css";
-import "@mantine/carousel/styles.css";
 import "./globals.css";
 
-const poppins = Poppins({
+// Brand typography per theme/tokens.ts - Roboto everywhere, no separate
+// display face.
+const roboto = Roboto({
     subsets: ["latin"],
-    weight: ["400", "500", "600"],
+    weight: ["400", "500", "700", "900"],
     display: "swap",
-    variable: "--font-poppins",
+    variable: "--font-roboto",
 });
 
-// Display face for landing's hero/section headlines only — everything else
-// (H2 down, and every other app) stays Poppins. See design.md.
-const manrope = Manrope({
-    subsets: ["latin"],
-    weight: ["700", "800"],
-    display: "swap",
-    variable: "--font-manrope",
-});
-
+// Placeholder copy - branding/domain not finalized yet, see CLAUDE.md.
 const SITE_DESCRIPTION =
-    "Book a free live demo class with a real teacher - solo, duo, or squad batches. Live 1:1 and group online tutoring across all subjects and grades.";
+    "Run your coaching institute's classes, recordings, scheduling, and fees from one place.";
 
-const SITE_URL = "https://www.flextudy.in";
+const SITE_URL = "https://www.srcc.example";
 
 export const metadata: Metadata = {
     // Required for OG/Twitter image + canonical URLs to resolve to absolute
-    // URLs — without this Next emits them relative, which crawlers/social
+    // URLs - without this Next emits them relative, which crawlers/social
     // scrapers can't reliably resolve.
     metadataBase: new URL(SITE_URL),
-    title: { default: "Flextudy | Live Online Tutoring", template: "%s | Flextudy" },
+    title: { default: "SRCC | Coaching Institute", template: "%s | SRCC" },
     description: SITE_DESCRIPTION,
-    keywords: [
-        "online tutoring",
-        "live classes",
-        "home tutor online",
-        "1:1 tutoring",
-        "group tutoring",
-        "demo class",
-        "Flextudy",
-    ],
+    keywords: ["coaching institute", "live classes", "batch management", "SRCC"],
     robots: { index: true, follow: true },
     alternates: { canonical: "/" },
     openGraph: {
         type: "website",
-        siteName: "Flextudy",
-        title: "Flextudy | Live Online Tutoring",
+        siteName: "SRCC",
+        title: "SRCC | Coaching Institute",
         description: SITE_DESCRIPTION,
         url: SITE_URL,
         images: ["/logo.png"],
     },
     twitter: {
         card: "summary",
-        site: "@tweetflextudy",
-        title: "Flextudy | Live Online Tutoring",
+        title: "SRCC | Coaching Institute",
         description: SITE_DESCRIPTION,
         images: ["/logo.png"],
     },
@@ -75,21 +51,13 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" suppressHydrationWarning className={`${poppins.variable} ${manrope.variable}`}>
+        <html lang="en" suppressHydrationWarning className={roboto.variable}>
             <head suppressHydrationWarning>
-                <ColorSchemeInitScript />
                 <StructuredData />
             </head>
-            <body style={{ fontFamily: "Poppins, sans-serif", margin: 0 }}>
+            <body style={{ fontFamily: "Roboto, sans-serif", margin: 0 }}>
                 <FacebookPixel />
-                <MantineProvider
-                    theme={mantineTheme}
-                    defaultColorScheme="light"
-                >
-                    <TailwindThemeSync />
-                    <Notifications position="top-right" zIndex={9999} />
-                    <MaintenanceGate>{children}</MaintenanceGate>
-                </MantineProvider>
+                {children}
             </body>
         </html>
     );

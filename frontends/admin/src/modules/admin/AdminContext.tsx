@@ -25,7 +25,7 @@ interface AdminContextProps {
     session: PortalSession | null;
     user: PortalUser | undefined;
     // Live DB-backed name (see /auth/me -> authMiddleware.verifyToken, which
-    // always re-reads users.fullName fresh) — session.user.user_metadata.full_name
+    // always re-reads users.fullName fresh) - session.user.user_metadata.full_name
     // is a JWT claim baked in at token-mint time and goes stale the moment an
     // admin renames this user elsewhere, until the JWT itself refreshes.
     fullName: string | undefined;
@@ -62,7 +62,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
     // This must be declared (and therefore run, React fires effects in
     // declaration order) BEFORE the defensive re-strip effect further down.
-    // That effect unconditionally clears any hash containing "access_token" —
+    // That effect unconditionally clears any hash containing "access_token" -
     // if it ran first on the very first mount, it would wipe out a fresh
     // login's hash before this effect ever got to read it, silently falling
     // through to "no session found" and bouncing straight back to login. This
@@ -84,7 +84,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                 const rt = hashParams.get("refresh_token");
                 if (at && rt) {
                     // Clear the hash immediately. (Next's router.replace was tried
-                    // here instead of the raw History API — it turned out to actively
+                    // here instead of the raw History API - it turned out to actively
                     // preserve the existing hash fragment across the navigation
                     // instead of clearing it, presumably for anchor-scroll support,
                     // making things worse. The raw API is the one that reliably
@@ -102,13 +102,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                     if (error) console.error("setSession error:", error);
                     if (data?.session && mounted) {
                         // Same activate-portal + refresh step the normal session-fetch
-                        // path below always does — this was missing here, which meant
+                        // path below always does - this was missing here, which meant
                         // a fresh hash-token landing (right after auth's handoff) never
                         // got the admin_role claim stamped into its JWT before
                         // verify-admin ran. verify-admin itself only checks the real DB
                         // role so it didn't actually fail because of that, but skipping
                         // it left this path meaningfully different from the normal one
-                        // for no reason — matching it removes a class of bugs here.
+                        // for no reason - matching it removes a class of bugs here.
                         let s = data.session;
                         try {
                             await apiFetch(
@@ -187,14 +187,14 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         } = supabase.onAuthStateChange(async (event, s) => {
             if (!mounted) return;
             // Skip ALL events while initializeAuth is still running, not just
-            // INITIAL_SESSION — supabase.setSession() inside the hash-token
+            // INITIAL_SESSION - supabase.setSession() inside the hash-token
             // path above fires its own SIGNED_IN event, which this listener was
             // already subscribed to by the time it fired, so it was independently
             // racing initializeAuth's own continuation: both calling
             // verifyAdminSession/setSession for the same login, with whichever
             // one settled last (nondeterministically) able to send the user back
             // to login even after the other branch had already confirmed a valid
-            // admin session — the actual mechanism behind the "admin bounces back
+            // admin session - the actual mechanism behind the "admin bounces back
             // to auth" loop. initializeAuth already handles every outcome of its
             // own auth changes itself; this listener only needs to react to auth
             // changes that happen AFTER initialization has settled.
@@ -224,12 +224,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     // Next's App Router client-side navigation (router.push, <Link>, including the
     // sidebar logo/nav clicks) can reintroduce a stale access_token/refresh_token
     // hash that was already stripped from the URL bar with the raw History API
-    // above — its own cached copy of the URL still had the hash, and it gets
+    // above - its own cached copy of the URL still had the hash, and it gets
     // reapplied on the next navigation. Defensively strip it again after every
     // route change so a live session token never lingers visible in the address
     // bar, browser history, or referrer headers. Declared AFTER the effect above
     // so it can never run before that effect's synchronous hash-read on first
-    // mount — see the comment up there for why that ordering matters.
+    // mount - see the comment up there for why that ordering matters.
     useEffect(() => {
         if (typeof window !== "undefined" && window.location.hash.includes("access_token")) {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);

@@ -1,31 +1,26 @@
 "use client";
 import { useMemo, useState, useEffect } from "react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { InfoCircle, Pencil1, Locked3, Video } from "@tailgrids/icons";
+import useSWR from "swr";
+import { apiFetch } from "@/lib/portal";
+import { shortId } from "@/lib/shortId";
+import { colors } from "@/theme/tokens";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { useNotifications } from "@/lib/toast";
+import { useForm } from "@/lib/useForm";
 import {
-    Modal,
     TextInput,
     Textarea,
     MultiSelect,
     NumberInput,
-    Stack,
-    Group,
-    Button,
-    Text,
-    Divider,
-    Badge,
-    Paper,
     Switch,
+    Divider,
     SegmentedControl,
-    useMantineColorScheme,
-} from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
-import { IconCheck, IconInfoCircle, IconPencil, IconLock, IconVideo } from "@tabler/icons-react";
-import { ActionIcon, Loader, Tooltip } from "@mantine/core";
-import useSWR from "swr";
-import { apiFetch } from "@/lib/portal";
-import { shortId } from "@/lib/shortId";
-import { colors, radii, spacing } from "@/theme/tokens";
+    DateInput,
+} from "@/components/ui/FormFields";
 import { EditClassModal, EditableClassEntry } from "@/components/EditClassModal";
 import {
     SlotScheduleEditor,
@@ -35,7 +30,7 @@ import {
     makeManualSlot,
     ScheduleSlotDef,
 } from "./SlotScheduleEditor";
-import { StudentDirectoryEntry, TeacherDirectoryEntry, Batch } from "../types";
+import { StudentDirectoryEntry, TeacherDirectoryEntry, Batch, Cohort } from "../types";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -55,7 +50,6 @@ interface FormValues {
     studentIds: string[];
     startDate: Date | null;
     endDate: Date | null;
-    parentsCanJoin: boolean;
     studentCamEnabled: boolean;
     studentMicEnabled: boolean;
     studentScreenshareEnabled: boolean;
@@ -65,18 +59,27 @@ interface FormValues {
     teacherPaymentRate: number | "";
 }
 
+function StatusBadge({ status }: { status: string }) {
+    const color = status === "COMPLETED" ? "#0891B2" : status === "ACTIVE" ? colors.success : "#64748B";
+    return (
+        <span className="text-[10px] font-medium rounded-full px-1.5 py-0.5 shrink-0 text-white" style={{ backgroundColor: color }}>
+            {status}
+        </span>
+    );
+}
+
 export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditBatchModalProps) {
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
+    const notifications = useNotifications();
     const [submitting, setSubmitting] = useState(false);
     const [slotTeachers, setSlotTeachers] = useState<Record<string, string>>({});
     const [scheduleSlots, setScheduleSlots] = useState<ScheduleSlotDef[]>([]);
 
     const [editClassTarget, setEditClassTarget] = useState<EditableClassEntry | null>(null);
 
-    // One combined request for students+teachers (see CreateBatchModal/
-    // ApproveBatchModal — all three fetch this same cluster) instead of two
-    // separate concurrent requests.
+    // One combined request for students+teachers (see CreateBatchModal -
+    // both fetch this same cluster) instead of two separate concurrent requests.
     const { data: formData } = useSWR(opened && token ? ["/admin/batch-form-data", token] : null, swrFetcher);
     const { data: timetableData, isLoading: timetableLoading, mutate: mutateTimetable } = useSWR(
         opened && token && batch ? [`/admin/batches/${batch.id}/timetable`, token] : null,
@@ -86,11 +89,14 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
 
     const students: StudentDirectoryEntry[] = formData?.students || [];
     const teachers: TeacherDirectoryEntry[] = formData?.teachers || [];
+    const cohortList: Cohort[] = formData?.cohorts || [];
 
     const studentsById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
     const teachersById = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
+    const cohortsById = useMemo(() => new Map(cohortList.map((c) => [c.id, c])), [cohortList]);
+    const cohortLabel = (batch && cohortsById.get(batch.cohortId)?.name) || "-";
 
-    // The batch's own subject(s) — offered in each slot's Subject picker, same
+    // The batch's own subject(s) - offered in each slot's Subject picker, same
     // set new manually-added slots default into.
     const subjectOptions = useMemo(
         () => (batch?.subject ? batch.subject.split(", ").filter(Boolean) : []),
@@ -102,12 +108,12 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
     };
 
     const form = useForm<FormValues>({
-        initialValues: { name: "", description: "", maxStudents: 1, teacherIds: [], studentIds: [], startDate: null, endDate: null, parentsCanJoin: false, studentCamEnabled: true, studentMicEnabled: true, studentScreenshareEnabled: true, recordingEnabled: true, recordingMode: "client", whiteboardMode: "whiteboard", teacherPaymentRate: "" },
+        initialValues: { name: "", description: "", maxStudents: 1, teacherIds: [], studentIds: [], startDate: null, endDate: null, studentCamEnabled: true, studentMicEnabled: true, studentScreenshareEnabled: true, recordingEnabled: true, recordingMode: "client", whiteboardMode: "whiteboard", teacherPaymentRate: "" },
         validate: {
             name: (v) => (v.trim().length < 2 ? "Batch name is required" : null),
             teacherIds: (v) => (v.length === 0 ? "At least one teacher is required" : null),
             studentIds: (v) => (v.length === 0 ? "At least one student must remain in the batch" : null),
-            teacherPaymentRate: (v) => (!batch?.isDemo && (v === "" || v === null || Number(v) < 0) ? "Teacher pay rate is required" : null),
+            teacherPaymentRate: (v) => (v === "" || v === null || Number(v) < 0 ? "Teacher pay rate is required" : null),
         },
     });
 
@@ -126,7 +132,6 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
             studentIds: batch.students?.map((s) => s.id) || [],
             startDate: batch.startDate ? new Date(batch.startDate) : null,
             endDate: batch.endDate ? new Date(batch.endDate) : null,
-            parentsCanJoin: !!batch.parentsCanJoin,
             studentCamEnabled: batch.studentCamEnabled ?? true,
             studentMicEnabled: batch.studentMicEnabled ?? true,
             studentScreenshareEnabled: batch.studentScreenshareEnabled ?? true,
@@ -170,7 +175,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
 
     const studentOptions = students.map((s) => ({
         value: s.id,
-        label: `${s.fullName} [${shortId(s.id)}] - ${s.grade || "no grade"} - wants ${s.batchSizePreference || "?"}`,
+        label: `${s.fullName} [${shortId(s.id)}] - ${s.batchCount} batch(es)`,
     }));
     const teacherOptions = teachers.map((t) => {
         const subjectsTaught = Array.from(new Set(t.existingBatches.map((b) => b.subject).flatMap((s) => s.split(", "))));
@@ -198,7 +203,6 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                 maxStudents: values.maxStudents,
                 teacherIds: values.teacherIds,
                 studentIds: values.studentIds,
-                parentsCanJoin: values.parentsCanJoin,
                 studentCamEnabled: values.studentCamEnabled,
                 studentMicEnabled: values.studentMicEnabled,
                 studentScreenshareEnabled: values.studentScreenshareEnabled,
@@ -214,7 +218,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                 const end = values.endDate instanceof Date ? values.endDate : new Date(values.endDate as any);
                 payload.endDate = end.toISOString();
             }
-            // Only send the schedule when there's one to regenerate from — old
+            // Only send the schedule when there's one to regenerate from - old
             // batches with no stored slots keep their existing classes untouched.
             if (scheduleSlots.length > 0) {
                 payload.schedule = buildAvailabilityFromSlots(scheduleSlots, slotTeachers);
@@ -225,7 +229,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
             });
             // editBatch's own payload doesn't carry a rate field (predates
             // per-batch rates) -- same separate PATCH CreateBatchModal uses.
-            if (!batch.isDemo && values.teacherPaymentRate !== "") {
+            if (values.teacherPaymentRate !== "") {
                 await apiFetch(`/admin/batches/${batch.id}/teacher-payment-rate`, token, {
                     method: "PATCH",
                     body: JSON.stringify({ rate: Number(values.teacherPaymentRate) }),
@@ -235,7 +239,6 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                 title: "Batch updated",
                 message: `"${values.name}" was saved${scheduleSlots.length > 0 ? " and upcoming classes were regenerated" : ""}.`,
                 color: "teal",
-                icon: <IconCheck size={16} />,
             });
             onSaved();
         } catch (err: any) {
@@ -252,292 +255,259 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
             opened={opened}
             onClose={onClose}
             title={
-                <Stack gap={0}>
-                    <Text size="xl" fw={700} style={{ color: c.textPrimary }}>Edit Batch</Text>
-                    <Text size="xs" c="dimmed">{batch.subject} · {batch.grade}</Text>
-                </Stack>
+                <>
+                    Edit Batch
+                    <span className="block text-xs font-normal mt-0.5" style={{ color: c.textMuted }}>{batch.subject} · {batch.grade}</span>
+                </>
             }
-            size="90%"
-            radius={radii.xl}
-            centered
-            styles={{
-                content: {
-                    display: "flex",
-                    flexDirection: "column",
-                    maxHeight: "calc(100vh - 60px)",
-                    backgroundColor: c.surfaceCard,
-                    borderColor: c.border,
-                    borderWidth: 1,
-                    borderStyle: "solid",
-                },
-                header: { backgroundColor: c.surfaceCard, borderBottom: `1px solid ${c.border}` },
-                body: { padding: 0, flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" },
-            }}
+            size="1100px"
+            noPadding
         >
-            <form onSubmit={form.onSubmit(handleSubmit)} style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-                <div style={{ flex: 1, overflowY: "auto", padding: spacing[6] }}>
-                    <Stack gap="md">
-                        <Group grow align="flex-end">
-                            <TextInput label="Batch Name" required {...form.getInputProps("name")} />
-                            <NumberInput label="Max students" min={1} {...form.getInputProps("maxStudents")} />
-                        </Group>
+            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col" style={{ maxHeight: "calc(100vh - 120px)" }}>
+                <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+                    <div className="grid grid-cols-2 gap-3 items-end">
+                        <TextInput label="Batch Name" required {...form.getInputProps("name")} />
+                        <NumberInput label="Max students" min={1} {...form.getInputProps("maxStudents")} />
+                    </div>
 
-                        {!batch?.isDemo && (
-                            <NumberInput
-                                label="Teacher pay rate (₹/month)"
-                                description="What shows on the teacher's billing page for this batch."
-                                min={0}
-                                required
-                                {...form.getInputProps("teacherPaymentRate")}
-                            />
-                        )}
+                    <NumberInput
+                        label="Teacher pay rate (₹/month)"
+                        description="What shows on the teacher's billing page for this batch."
+                        min={0}
+                        required
+                        {...form.getInputProps("teacherPaymentRate")}
+                    />
 
-                        <Textarea
-                            label="Description"
-                            placeholder="Optional notes visible to the teacher and students in this batch"
-                            autosize
-                            minRows={2}
-                            {...form.getInputProps("description")}
-                        />
+                    <div className="grid grid-cols-2 gap-3">
+                        <TextInput label="Cohort" value={cohortLabel} readOnly disabled />
+                        <TextInput label="Section" value={batch.sectionName || "-"} readOnly disabled />
+                    </div>
+                    <p className="text-xs -mt-2" style={{ color: c.textMuted }}>
+                        Cohort and section can&apos;t be changed after creation - delete and recreate the batch
+                        if it was assigned to the wrong cohort.
+                    </p>
 
-                        <DatePickerInput
-                            label="Start date"
-                            placeholder="Batch start date"
-                            clearable
-                            {...form.getInputProps("startDate")}
-                        />
+                    <Textarea
+                        label="Description"
+                        placeholder="Optional notes visible to the teacher and students in this batch"
+                        minRows={2}
+                        {...form.getInputProps("description")}
+                    />
 
-                        <DatePickerInput
-                            label="End date"
-                            description="Drives both the teacher's withdraw-eligibility countdown and how many weekly classes get (re)generated when the schedule changes."
-                            placeholder="Batch end date"
-                            clearable
-                            {...form.getInputProps("endDate")}
-                        />
+                    <DateInput label="Start date" placeholder="Batch start date" {...form.getInputProps("startDate")} />
 
-                        <Switch
-                            label="Allow parents to join this batch's live classes"
-                            description="Off by default. When on, a linked parent can watch (read-only - no mic/cam/whiteboard) while a class is live."
-                            checked={form.values.parentsCanJoin}
-                            onChange={(e) => form.setFieldValue("parentsCanJoin", e.currentTarget.checked)}
-                        />
+                    <DateInput
+                        label="End date"
+                        description="Drives both the teacher's withdraw-eligibility countdown and how many weekly classes get (re)generated when the schedule changes."
+                        placeholder="Batch end date"
+                        {...form.getInputProps("endDate")}
+                    />
 
-                        <Switch
-                            label="Record classes in this batch"
-                            description="On by default. Only affects classes scheduled from now on - already-scheduled or completed classes keep whatever setting they were created with."
-                            checked={form.values.recordingEnabled}
-                            onChange={(e) => form.setFieldValue("recordingEnabled", e.currentTarget.checked)}
-                        />
+                    <Switch
+                        label="Record classes in this batch"
+                        checked={form.values.recordingEnabled}
+                        onChange={(v) => form.setFieldValue("recordingEnabled", v)}
+                    />
+                    <p className="text-xs -mt-3" style={{ color: c.textMuted }}>
+                        On by default. Only affects classes scheduled from now on - already-scheduled or completed classes keep whatever setting they were created with.
+                    </p>
 
-                        {form.values.recordingEnabled && (
-                            <div>
-                                <Text size="sm" fw={500} mb={4}>Recording Mode</Text>
-                                <Text size="xs" c="dimmed" mb="xs">
-                                    Client-side captures via the teacher&apos;s browser (no LiveKit egress cost).
-                                    LiveKit egress records server-side regardless of the teacher&apos;s
-                                    connection. Only affects classes scheduled from now on.
-                                </Text>
-                                <SegmentedControl
-                                    fullWidth
-                                    value={form.values.recordingMode}
-                                    onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client")}
-                                    data={[
-                                        { label: "Client-side (browser)", value: "client" },
-                                        { label: "LiveKit egress", value: "livekit" },
-                                    ]}
-                                />
-                            </div>
-                        )}
-
+                    {form.values.recordingEnabled && (
                         <div>
-                            <Text size="sm" fw={500} mb={4}>Whiteboard Mode</Text>
-                            <Text size="xs" c="dimmed" mb="xs">
-                                Screenshare: teacher&apos;s whiteboard reaches students only via a real
-                                screenshare. Whiteboard: today&apos;s live-synced Excalidraw board, mirrored on
-                                every student&apos;s screen. Applies to this batch&apos;s upcoming classes right
-                                away, including already-scheduled ones - already-completed classes keep
-                                whatever setting they were taught with.
-                            </Text>
+                            <p className="text-sm font-medium mb-1" style={{ color: c.textPrimary }}>Recording Mode</p>
+                            <p className="text-xs mb-2" style={{ color: c.textMuted }}>
+                                Client-side captures via the teacher&apos;s browser (no LiveKit egress cost).
+                                LiveKit egress records server-side regardless of the teacher&apos;s
+                                connection. Only affects classes scheduled from now on.
+                            </p>
                             <SegmentedControl
                                 fullWidth
-                                value={form.values.whiteboardMode}
-                                onChange={(v) => form.setFieldValue("whiteboardMode", v as "whiteboard" | "screenshare")}
+                                value={form.values.recordingMode}
+                                onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client")}
                                 data={[
-                                    { label: "Screenshare", value: "screenshare" },
-                                    { label: "Whiteboard (live sync)", value: "whiteboard" },
+                                    { label: "Client-side (browser)", value: "client" },
+                                    { label: "LiveKit egress", value: "livekit" },
                                 ]}
                             />
                         </div>
+                    )}
 
-                        <Text size="sm" fw={500} mt="sm" mb={4}>Student device permissions</Text>
-                        <Text size="xs" c="dimmed" mb="xs">
-                            All on by default. Turning one off is enforced server-side - students can't just
-                            re-enable it themselves.
-                        </Text>
-                        <Group grow mb="md">
-                            <Switch
-                                label="Camera"
-                                checked={form.values.studentCamEnabled}
-                                onChange={(e) => form.setFieldValue("studentCamEnabled", e.currentTarget.checked)}
-                            />
-                            <Switch
-                                label="Microphone"
-                                checked={form.values.studentMicEnabled}
-                                onChange={(e) => form.setFieldValue("studentMicEnabled", e.currentTarget.checked)}
-                            />
-                            <Switch
-                                label="Screen share"
-                                checked={form.values.studentScreenshareEnabled}
-                                onChange={(e) => form.setFieldValue("studentScreenshareEnabled", e.currentTarget.checked)}
-                            />
-                        </Group>
-
-                        <Divider label="Teachers" labelPosition="left" />
-                        <MultiSelect
-                            label="Assign teachers"
-                            placeholder="Search teachers"
-                            description="Pick every teacher involved - assign one per weekly slot below."
-                            data={teacherOptions}
-                            searchable
-                            required
-                            {...form.getInputProps("teacherIds")}
+                    <div>
+                        <p className="text-sm font-medium mb-1" style={{ color: c.textPrimary }}>Whiteboard Mode</p>
+                        <p className="text-xs mb-2" style={{ color: c.textMuted }}>
+                            Screenshare: teacher&apos;s whiteboard reaches students only via a real
+                            screenshare. Whiteboard: today&apos;s live-synced Excalidraw board, mirrored on
+                            every student&apos;s screen. Applies to this batch&apos;s upcoming classes right
+                            away, including already-scheduled ones - already-completed classes keep
+                            whatever setting they were taught with.
+                        </p>
+                        <SegmentedControl
+                            fullWidth
+                            value={form.values.whiteboardMode}
+                            onChange={(v) => form.setFieldValue("whiteboardMode", v as "whiteboard" | "screenshare")}
+                            data={[
+                                { label: "Screenshare", value: "screenshare" },
+                                { label: "Whiteboard (live sync)", value: "whiteboard" },
+                            ]}
                         />
-                        <SelectedTeachersPanel teachers={selectedTeachers} />
+                    </div>
 
-                        <Divider label="Students" labelPosition="left" />
-                        <MultiSelect
-                            label="Allocated students"
-                            placeholder="Search students"
-                            data={studentOptions}
-                            searchable
-                            required
-                            {...form.getInputProps("studentIds")}
+                    <p className="text-sm font-medium mt-2 mb-0.5" style={{ color: c.textPrimary }}>Student device permissions</p>
+                    <p className="text-xs -mt-2 mb-1" style={{ color: c.textMuted }}>
+                        All on by default. Turning one off is enforced server-side - students can&apos;t just re-enable it themselves.
+                    </p>
+                    <div className="grid grid-cols-3 gap-3 mb-2">
+                        <Switch
+                            label="Camera"
+                            checked={form.values.studentCamEnabled}
+                            onChange={(v) => form.setFieldValue("studentCamEnabled", v)}
                         />
-
-                        <Divider label="Weekly schedule" labelPosition="left" />
-                        <Paper withBorder p="sm" radius={radii.md} style={{ borderColor: c.border, backgroundColor: c.surface }}>
-                            <Group gap={6} wrap="nowrap" align="flex-start">
-                                <IconInfoCircle size={14} color={c.textMuted} style={{ marginTop: 2, flexShrink: 0 }} />
-                                <Text size="xs" c="dimmed">
-                                    {scheduleSlots.length > 0
-                                        ? "Adjust day, timing, subject or teacher for any slot, or add more. Saving regenerates all upcoming classes - classes already taught are untouched."
-                                        : "This batch has no stored weekly schedule yet - add a slot below to give it one, or leave empty to keep its existing classes as they are."}
-                                </Text>
-                            </Group>
-                        </Paper>
-                        <SlotScheduleEditor
-                            slots={scheduleSlots}
-                            slotTeachers={slotTeachers}
-                            onAssignTeacher={(id, teacherId) =>
-                                setSlotTeachers((prev) => {
-                                    const next = { ...prev };
-                                    if (teacherId) next[id] = teacherId;
-                                    else delete next[id];
-                                    return next;
-                                })
-                            }
-                            onTimeChange={handleSlotTimeChange}
-                            onDayChange={(id, day) =>
-                                setScheduleSlots((prev) => prev.map((s) => (s.id === id ? { ...s, day } : s)))
-                            }
-                            onSubjectChange={(id, subject) =>
-                                setScheduleSlots((prev) => prev.map((s) => (s.id === id ? { ...s, subject } : s)))
-                            }
-                            onRemoveSlot={(id) => {
-                                setScheduleSlots((prev) => prev.filter((s) => s.id !== id));
-                                setSlotTeachers((prev) => {
-                                    const next = { ...prev };
-                                    delete next[id];
-                                    return next;
-                                });
-                            }}
-                            onAddSlot={() => setScheduleSlots((prev) => [...prev, makeManualSlot(subjectOptions)])}
-                            subjectOptions={subjectOptions}
-                            selectedTeachers={selectedTeachers}
-                            ready={slotsReady}
-                            excludeBatchId={batch.id}
+                        <Switch
+                            label="Microphone"
+                            checked={form.values.studentMicEnabled}
+                            onChange={(v) => form.setFieldValue("studentMicEnabled", v)}
                         />
+                        <Switch
+                            label="Screen share"
+                            checked={form.values.studentScreenshareEnabled}
+                            onChange={(v) => form.setFieldValue("studentScreenshareEnabled", v)}
+                        />
+                    </div>
 
-                        {batch.isDemo && (
-                            <Badge variant="light" color="grape" radius="xl" size="sm" style={{ alignSelf: "flex-start" }}>
-                                Demo batch - single free class
-                            </Badge>
-                        )}
+                    <Divider label="Teachers" />
+                    <MultiSelect
+                        label="Assign teachers"
+                        placeholder="Search teachers"
+                        description="Pick every teacher involved - assign one per weekly slot below."
+                        data={teacherOptions}
+                        searchable
+                        required
+                        {...form.getInputProps("teacherIds")}
+                    />
+                    <SelectedTeachersPanel teachers={selectedTeachers} />
 
-                        <Divider label="Produced timetable" labelPosition="left" />
-                        <Paper withBorder p="sm" radius={radii.md} style={{ borderColor: c.border, backgroundColor: c.surface }}>
-                            <Group gap={6} wrap="nowrap" align="flex-start">
-                                <IconInfoCircle size={14} color={c.textMuted} style={{ marginTop: 2, flexShrink: 0 }} />
-                                <Text size="xs" c="dimmed">
-                                    Every class generated for this batch. Edit any single occurrence with the pen -
-                                    classes that already ran or have recordings are locked (only title/agenda editable)
-                                    so their recordings stay attached.
-                                </Text>
-                            </Group>
-                        </Paper>
-                        {timetableLoading && <Loader size="sm" />}
-                        {!timetableLoading && timetableEntries.length === 0 && (
-                            <Text size="sm" c="dimmed">No classes have been generated for this batch yet.</Text>
-                        )}
-                        {timetableEntries.length > 0 && (
-                            <Stack gap={6}>
-                                {timetableEntries.map((e) => {
-                                    const when = e.scheduledDate
-                                        ? new Date(new Date(e.scheduledDate).getTime() + 5.5 * 60 * 60 * 1000)
-                                        : null;
-                                    return (
-                                        <Paper
-                                            key={e.timetableId || e.classId}
-                                            withBorder
-                                            p="xs"
-                                            radius={radii.md}
-                                            style={{ borderColor: c.border, backgroundColor: c.surfaceCard }}
-                                        >
-                                            <Group justify="space-between" wrap="nowrap" gap="sm">
-                                                <Group gap="sm" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-                                                    <Text size="xs" c="dimmed" style={{ width: 120, flexShrink: 0 }}>
-                                                        {when ? when.toISOString().substring(0, 10) : "-"}
-                                                        {e.startTime ? ` · ${e.startTime.substring(0, 5)}–${(e.endTime || "").substring(0, 5)}` : ""}
-                                                    </Text>
-                                                    <Text size="sm" fw={500} truncate style={{ color: c.textPrimary, minWidth: 0 }}>
-                                                        {e.title || "Untitled class"}
-                                                    </Text>
-                                                </Group>
-                                                <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
-                                                    {e.teacherName && <Text size="xs" c="dimmed">{e.teacherName}</Text>}
-                                                    {e.hasRecording && (
-                                                        <Tooltip label="Has recording">
-                                                            <IconVideo size={14} color={c.textMuted} />
-                                                        </Tooltip>
-                                                    )}
-                                                    <Badge size="xs" variant="light" color={e.status === "COMPLETED" ? "cyan" : e.status === "ACTIVE" ? "teal" : "gray"}>
-                                                        {e.status}
-                                                    </Badge>
-                                                    <Tooltip label={e.editable === false ? "Locked - only title/agenda editable" : "Edit this class"}>
-                                                        <ActionIcon
-                                                            variant="light"
-                                                            color="gray"
-                                                            aria-label="Edit class"
-                                                            disabled={!e.classId}
-                                                            onClick={() => setEditClassTarget(e)}
-                                                        >
-                                                            {e.editable === false ? <IconLock size={14} /> : <IconPencil size={14} />}
-                                                        </ActionIcon>
+                    <Divider label="Students" />
+                    <MultiSelect
+                        label="Allocated students"
+                        placeholder="Search students"
+                        data={studentOptions}
+                        searchable
+                        required
+                        {...form.getInputProps("studentIds")}
+                    />
+
+                    <Divider label="Weekly schedule" />
+                    <div className="rounded-lg p-3 flex items-start gap-1.5" style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface }}>
+                        <InfoCircle size={14} color={c.textMuted} style={{ marginTop: 2, flexShrink: 0 }} />
+                        <p className="text-xs" style={{ color: c.textMuted }}>
+                            {scheduleSlots.length > 0
+                                ? "Adjust day, timing, subject or teacher for any slot, or add more. Saving regenerates all upcoming classes - classes already taught are untouched."
+                                : "This batch has no stored weekly schedule yet - add a slot below to give it one, or leave empty to keep its existing classes as they are."}
+                        </p>
+                    </div>
+                    <SlotScheduleEditor
+                        slots={scheduleSlots}
+                        slotTeachers={slotTeachers}
+                        onAssignTeacher={(id, teacherId) =>
+                            setSlotTeachers((prev) => {
+                                const next = { ...prev };
+                                if (teacherId) next[id] = teacherId;
+                                else delete next[id];
+                                return next;
+                            })
+                        }
+                        onTimeChange={handleSlotTimeChange}
+                        onDayChange={(id, day) =>
+                            setScheduleSlots((prev) => prev.map((s) => (s.id === id ? { ...s, day } : s)))
+                        }
+                        onSubjectChange={(id, subject) =>
+                            setScheduleSlots((prev) => prev.map((s) => (s.id === id ? { ...s, subject } : s)))
+                        }
+                        onRemoveSlot={(id) => {
+                            setScheduleSlots((prev) => prev.filter((s) => s.id !== id));
+                            setSlotTeachers((prev) => {
+                                const next = { ...prev };
+                                delete next[id];
+                                return next;
+                            });
+                        }}
+                        onAddSlot={() => setScheduleSlots((prev) => [...prev, makeManualSlot(subjectOptions)])}
+                        subjectOptions={subjectOptions}
+                        selectedTeachers={selectedTeachers}
+                        ready={slotsReady}
+                        excludeBatchId={batch.id}
+                    />
+
+                    <Divider label="Produced timetable" />
+                    <div className="rounded-lg p-3 flex items-start gap-1.5" style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface }}>
+                        <InfoCircle size={14} color={c.textMuted} style={{ marginTop: 2, flexShrink: 0 }} />
+                        <p className="text-xs" style={{ color: c.textMuted }}>
+                            Every class generated for this batch. Edit any single occurrence with the pen -
+                            classes that already ran or have recordings are locked (only title/agenda editable)
+                            so their recordings stay attached.
+                        </p>
+                    </div>
+                    {timetableLoading && (
+                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    )}
+                    {!timetableLoading && timetableEntries.length === 0 && (
+                        <p className="text-sm" style={{ color: c.textMuted }}>No classes have been generated for this batch yet.</p>
+                    )}
+                    {timetableEntries.length > 0 && (
+                        <div className="flex flex-col gap-1.5">
+                            {timetableEntries.map((e) => {
+                                const when = e.scheduledDate
+                                    ? new Date(new Date(e.scheduledDate).getTime() + 5.5 * 60 * 60 * 1000)
+                                    : null;
+                                return (
+                                    <div
+                                        key={e.timetableId || e.classId}
+                                        className="rounded-lg px-3 py-2"
+                                        style={{ border: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                <span className="text-xs shrink-0" style={{ width: 120, color: c.textMuted }}>
+                                                    {when ? when.toISOString().substring(0, 10) : "-"}
+                                                    {e.startTime ? ` · ${e.startTime.substring(0, 5)}-${(e.endTime || "").substring(0, 5)}` : ""}
+                                                </span>
+                                                <span className="text-sm font-medium truncate min-w-0" style={{ color: c.textPrimary }}>
+                                                    {e.title || "Untitled class"}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                {e.teacherName && <span className="text-xs" style={{ color: c.textMuted }}>{e.teacherName}</span>}
+                                                {e.hasRecording && (
+                                                    <Tooltip label="Has recording">
+                                                        <Video size={14} color={c.textMuted} />
                                                     </Tooltip>
-                                                </Group>
-                                            </Group>
-                                        </Paper>
-                                    );
-                                })}
-                            </Stack>
-                        )}
-                    </Stack>
+                                                )}
+                                                <StatusBadge status={e.status} />
+                                                <Tooltip label={e.editable === false ? "Locked - only title/agenda editable" : "Edit this class"}>
+                                                    <button
+                                                        type="button"
+                                                        disabled={!e.classId}
+                                                        onClick={() => setEditClassTarget(e)}
+                                                        className="rounded-md p-1.5 disabled:opacity-40 hover:opacity-75"
+                                                        style={{ backgroundColor: `${c.textMuted}1A`, color: c.textMuted }}
+                                                        aria-label="Edit class"
+                                                    >
+                                                        {e.editable === false ? <Locked3 size={14} /> : <Pencil1 size={14} />}
+                                                    </button>
+                                                </Tooltip>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
 
-                <Group justify="flex-end" p="md" style={{ borderTop: `1px solid ${c.border}`, backgroundColor: c.surfaceCard, flexShrink: 0 }}>
-                    <Button variant="light" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
-                    <Button type="submit" color="var(--primary)" loading={submitting}>Save Changes</Button>
-                </Group>
+                <div className="flex items-center justify-end gap-2 p-4 shrink-0" style={{ borderTop: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}>
+                    <Button type="button" variant="outline" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
+                    <Button type="submit" color="primary" loading={submitting}>Save Changes</Button>
+                </div>
             </form>
 
             <EditClassModal
@@ -546,7 +516,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                 token={token}
                 entry={editClassTarget}
                 onSaved={() => {
-                    // Refresh only the timetable list — parent onSaved would close
+                    // Refresh only the timetable list - parent onSaved would close
                     // the whole batch modal, which a single-class edit shouldn't do.
                     mutateTimetable();
                 }}

@@ -1,6 +1,18 @@
 "use client";
 
-import { Badge, Tooltip } from "@mantine/core";
+import { colors } from "@/theme/tokens";
+import { Tooltip } from "@/components/ui/Tooltip";
+
+function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 text-white"
+            style={{ backgroundColor: color }}
+        >
+            {children}
+        </span>
+    );
+}
 
 export function AccountStatusBadge({
     isBanned,
@@ -10,24 +22,14 @@ export function AccountStatusBadge({
     suspendedUntil?: string | null;
 }) {
     if (isBanned) {
-        return (
-            <Badge color="red" variant="light" size="sm">
-                Banned
-            </Badge>
-        );
+        return <Badge color={colors.danger}>Banned</Badge>;
     }
     if (suspendedUntil && new Date(suspendedUntil).getTime() > Date.now()) {
         return (
             <Tooltip label={`Until ${new Date(suspendedUntil).toLocaleString()}`}>
-                <Badge color="yellow" variant="light" size="sm">
-                    Suspended
-                </Badge>
+                <Badge color="#CA8A04">Suspended</Badge>
             </Tooltip>
         );
     }
-    return (
-        <Badge color="teal" variant="light" size="sm">
-            Active
-        </Badge>
-    );
+    return <Badge color={colors.success}>Active</Badge>;
 }

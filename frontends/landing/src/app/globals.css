@@ -1,10 +1,78 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* Badge tokens for src/components/tailgrids/core/badge.tsx - solid
+     saturated bg + white text/icon for every color, never a tint+matching
+     hue pair (locked "no duotone" rule). */
+  --color-badge-neutral-background: #64748b;
+  --color-badge-neutral-text: #ffffff;
+  --color-badge-neutral-icon-color: #ffffff;
+  --color-badge-primary-background: #f87b1b;
+  --color-badge-primary-text: #ffffff;
+  --color-badge-primary-icon-color: #ffffff;
+  --color-badge-error-background: #e11d48;
+  --color-badge-error-text: #ffffff;
+  --color-badge-error-icon-color: #ffffff;
+  --color-badge-warning-background: #f59e0b;
+  --color-badge-warning-text: #ffffff;
+  --color-badge-warning-icon-color: #ffffff;
+  --color-badge-success-background: #059669;
+  --color-badge-success-text: #ffffff;
+  --color-badge-success-icon-color: #ffffff;
+  --color-badge-cyan-background: #0891b2;
+  --color-badge-cyan-text: #ffffff;
+  --color-badge-cyan-icon-color: #ffffff;
+  --color-badge-sky-background: #0284c7;
+  --color-badge-sky-text: #ffffff;
+  --color-badge-sky-icon-color: #ffffff;
+  --color-badge-blue-background: #11224e;
+  --color-badge-blue-text: #ffffff;
+  --color-badge-blue-icon-color: #ffffff;
+  --color-badge-violet-background: #7c3aed;
+  --color-badge-violet-text: #ffffff;
+  --color-badge-violet-icon-color: #ffffff;
+  --color-badge-purple-background: #9333ea;
+  --color-badge-purple-text: #ffffff;
+  --color-badge-purple-icon-color: #ffffff;
+  --color-badge-pink-background: #db2777;
+  --color-badge-pink-text: #ffffff;
+  --color-badge-pink-icon-color: #ffffff;
+  --color-badge-rose-background: #e11d48;
+  --color-badge-rose-text: #ffffff;
+  --color-badge-rose-icon-color: #ffffff;
+  --color-badge-orange-background: #f87b1b;
+  --color-badge-orange-text: #ffffff;
+  --color-badge-orange-icon-color: #ffffff;
+
+  /* Alert tokens for src/components/tailgrids/core/alert.tsx - kept
+     TailGrid's stock light-tint-banner convention (border + light bg,
+     saturated icon chip) rather than the badge/chip solid-bg rule above;
+     a status banner reads fine tinted, it's icon-tiles/badges/chips the
+     no-duotone rule targets. Same judgment made for admin/teach/class. */
+  --color-alert-default-border: #e2e8f0;
+  --color-alert-default-background: #f8fafc;
+  --color-alert-default-icon-background: #11224e;
+  --color-alert-default-title: #11224e;
+  --color-alert-success-border: #a7f3d0;
+  --color-alert-success-background: #ecfdf5;
+  --color-alert-success-icon-background: #059669;
+  --color-alert-success-title: #065f46;
+  --color-alert-warning-border: #fde68a;
+  --color-alert-warning-background: #fffbeb;
+  --color-alert-warning-icon-background: #f59e0b;
+  --color-alert-warning-title: #92400e;
+  --color-alert-danger-border: #fecdd3;
+  --color-alert-danger-background: #fff1f2;
+  --color-alert-danger-icon-background: #e11d48;
+  --color-alert-danger-title: #9f1239;
+  --color-alert-info-border: #bfdbfe;
+  --color-alert-info-background: #eff6ff;
+  --color-alert-info-icon-background: #11224e;
+  --color-alert-info-title: #11224e;
+  --color-text-100: #334155;
 }
 
 @layer base {
@@ -18,54 +86,14 @@
 }
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #ffffff;
+  --foreground: #11224e;
 }
 
-.dark {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-}
-
-/* Reserve the scrollbar gutter on the real scrolling element (html/body) up
-   front. Without this, the fixed navbar (position: fixed, width 100vw) and
-   the page's own scrollbar compete for the same edge pixels as content
-   height changes — reading as "the scrollbar renders through the navbar"
-   instead of a single clean body scrollbar. */
-html {
-  /* Scroll-snap was removed here (v11) — it fights continuous scroll-linked
-     parallax (useScroll/useTransform need to read free-flowing scroll
-     position, not have the browser reassert a snap boundary mid-gesture),
-     and it isn't free itself (the browser evaluates snap targets every
-     scroll frame). See src/hooks/useScrollReveal.ts for the replacement
-     scroll-driven choreography. */
-  height: 100%;
-  overflow: hidden;
-}
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  height: 100%;
-  overflow: hidden;
-}
-
-/* The real scrolling element for every landing page (see LandingShell.tsx /
-   ScrollContainerContext.tsx) — html/body deliberately don't scroll above,
-   so this element's own scrollbar starts below the fixed header instead of
-   a document-level scrollbar drawing across it (which native OS overlay
-   scrollbars do, since they render on top of whatever box scrolls). */
-.landing-scroll-root {
-  /* margin-top (not padding) so the box itself — and therefore its own
-     scrollbar's track — starts below the fixed 4rem header, instead of
-     spanning the full viewport with the header merely floating on top of
-     the top 4rem of it. */
-  margin-top: 4rem;
-  height: calc(100dvh - 4rem);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  scroll-behavior: smooth;
 }
 
 @layer utilities {
@@ -75,5 +103,86 @@ body {
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@keyframes srcc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes srcc-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes srcc-float-slow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-11px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-srcc-fade-up {
+    animation: srcc-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-srcc-float {
+    animation: srcc-float 4.5s ease-in-out infinite;
+  }
+  .animate-srcc-float-slow {
+    animation: srcc-float-slow 6s ease-in-out infinite;
+  }
+}
+
+@keyframes srcc-owl-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes srcc-owl-wing-left {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+@keyframes srcc-owl-wing-right {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes srcc-owl-cap-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-3deg); }
+}
+
+@keyframes srcc-owl-blink {
+  0%, 88%, 96%, 100% { transform: scaleY(1); }
+  92% { transform: scaleY(0.1); }
+}
+
+@keyframes srcc-owl-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.srcc-mascot-part {
+  transform-box: view-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srcc-mascot-part {
+    animation: none !important;
   }
 }

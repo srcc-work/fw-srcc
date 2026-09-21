@@ -1,0 +1,113 @@
+import type { ComponentType, SVGProps } from "react";
+import {
+    DashboardSquare1,
+    Book4,
+    CalendarTime,
+    Pencil1,
+    Video,
+    Message1,
+    QuestionMarkCircle,
+    Wallet2,
+    OpenBook,
+    CertificateBadge1,
+    UserMultiple1,
+    StarFat,
+    TrendUp2,
+} from "@tailgrids/icons";
+
+type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
+
+export type NavItem = { href: string; label: string; icon: IconComponent; badgeKey?: "chat"; description?: string };
+export type NavSubgroup = { label: string; items: NavItem[] };
+export type NavGroup = { key: string; label: string; icon: IconComponent; items?: NavItem[]; subgroups?: NavSubgroup[] };
+
+// Grouped top-navbar IA for the student app - see CLAUDE.md "Navigation
+// paradigm". Redesigned 2026-09-13: was a flat 7-item bar + a 9-item
+// click-only "More" overflow list (16 items total, single level) - merged
+// into 6 hover-opening domain clusters, two of them subgrouped, matching
+// the mega-panel pattern admin/teach now use for a consistent feel across
+// all 3 dashboard apps.
+export const CLASS_NAV: NavGroup[] = [
+    {
+        key: "dashboard",
+        label: "Dashboard",
+        icon: DashboardSquare1,
+        items: [{ href: "/", label: "Dashboard", icon: DashboardSquare1, description: "Today at a glance" }],
+    },
+    {
+        // Was: Dashboard/My Batches/Schedule/Exercises/Doubt Desk/Recordings
+        // spread flat across the primary bar - split by intent (attending
+        // class vs. working through assigned material).
+        key: "classroom",
+        label: "Classroom",
+        icon: CalendarTime,
+        subgroups: [
+            {
+                label: "Live & Recorded",
+                items: [
+                    { href: "/schedule", label: "Schedule", icon: CalendarTime, description: "Upcoming & live classes" },
+                    { href: "/batches", label: "My Batches", icon: Book4, description: "Your enrolled cohorts" },
+                    { href: "/recordings", label: "Recordings", icon: Video, description: "Replay past sessions" },
+                ],
+            },
+            {
+                label: "Coursework",
+                items: [
+                    { href: "/exercises", label: "Exercises", icon: Pencil1, description: "Tests & assignments" },
+                    { href: "/assignments", label: "Assignments", icon: Pencil1, description: "Homework to submit" },
+                    { href: "/doubts", label: "Doubt Desk", icon: QuestionMarkCircle, description: "Ask & track questions" },
+                ],
+            },
+        ],
+    },
+    {
+        // Was scattered across "More": My Courses/Library/Performance/
+        // Certificates - grouped as one learning-progress cluster.
+        key: "learning",
+        label: "Learning Hub",
+        icon: OpenBook,
+        subgroups: [
+            {
+                label: "Content",
+                items: [
+                    { href: "/courses", label: "My Courses", icon: OpenBook, description: "Modules & episodes" },
+                    { href: "/library", label: "Library", icon: Book4, description: "Physical book issue/return" },
+                ],
+            },
+            {
+                label: "Progress",
+                items: [
+                    { href: "/performance", label: "Performance", icon: TrendUp2, description: "Weak-point analysis" },
+                    { href: "/certificates", label: "Certificates", icon: CertificateBadge1, description: "Earned certificates" },
+                ],
+            },
+        ],
+    },
+    {
+        key: "chat",
+        label: "Chat",
+        icon: Message1,
+        items: [{ href: "/chat", label: "Chat", icon: Message1, badgeKey: "chat", description: "Message teachers & peers" }],
+    },
+    {
+        key: "fees",
+        label: "Fees",
+        icon: Wallet2,
+        items: [{ href: "/fees", label: "Fees", icon: Wallet2, description: "Dues & payment history" }],
+    },
+    {
+        // Was: Referral/Feedback/Support, thin tail-end items in the old
+        // "More" list - grouped as one lightweight "extras" cluster.
+        key: "community",
+        label: "Community",
+        icon: UserMultiple1,
+        items: [
+            { href: "/referral", label: "Referral", icon: UserMultiple1, description: "Track who you referred" },
+            { href: "/feedback", label: "Feedback", icon: StarFat, description: "Rate your classes" },
+        ],
+    },
+];
+
+export function groupItems(group: NavGroup): NavItem[] {
+    return group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
+}

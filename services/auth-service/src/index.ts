@@ -1,20 +1,32 @@
 import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
-import { registerStudentViaDemo, getMe, completeProfile, updateProfile, getUserById, getAuditLogs, verifyAdmin, activatePortalSession, submitTeacherApplication, getTeacherApplications, approveTeacherApplication, rejectTeacherApplication, suspendUser, banUser, reinstateUser, getParentsDirectory, linkParentToStudent, unlinkParentFromStudent, generateAvatarUploadUrl, setAvatar, createEvaluationBatch, createEvaluationSession, getEvaluationInfo, forgotPassword } from './controllers';
+import { getMe, completeProfile, updateProfile, getUserById, getAuditLogs, verifyAdmin, activatePortalSession, suspendUser, banUser, reinstateUser, generateAvatarUploadUrl, setAvatar, forgotPassword } from './controllers';
 import { listAuthUsers, deleteAuthUser, confirmAuthUserEmail, deleteUser } from './adminUsersControllers';
-import { getOrCreateParentConnectToken, getParentConnectStatus, previewParentConnectToken, completeParentConnect, registerParent } from './parentConnectControllers';
 import { getEmailSettings, updateEmailSettings, getEmailLogs, resendConfirmation, sendPasswordReset, sendInvite, bulkResendTeacherConfirmation } from './emailSettingsControllers';
+import { generateTeacherApplicationUploadUrl, submitTeacherApplication, getTeacherApplications, updateTeacherApplication } from './teacherApplicationControllers';
 import { workerData } from 'worker_threads';
 
-const port = workerData?.port || process.env.PORT || 3001;
+const port = workerData?.port || process.env.PORT || 3101;
 
 if (!process.env.DATABASE_URL) throw new Error('Startup error: DATABASE_URL is missing.');
 if (!process.env.SUPABASE_URL) throw new Error('Startup error: SUPABASE_URL is missing.');
 if (!process.env.SUPABASE_ANON_KEY) throw new Error('Startup error: SUPABASE_ANON_KEY is missing.');
 if (!process.env.SUPABASE_JWT_SECRET) throw new Error('Startup error: SUPABASE_JWT_SECRET is missing.');
 
+// This endpoint sets httpOnly session cookies (see /auth/session below), so
+// `credentials: true` + a wide-open origin would let any external site read
+// cookie-authenticated responses via CORS. Allow-list the 5 known frontends
+// (dev ports + CORS_ALLOWED_ORIGINS-configured prod domains) instead of
+// reflecting every Origin.
+const devOriginPattern = /^http:\/\/(localhost|127\.0\.0\.1):(3106|3107|3108|3109|3110)$/;
+const prodOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+const allowedOrigins: (string | RegExp)[] = [devOriginPattern, ...prodOrigins];
+
 const app = new Elysia()
-  .use(cors({ origin: true, credentials: true }))
+  .use(cors({ origin: allowedOrigins, credentials: true }))
   .onError(({ code, error, set }: any) => {
     if (code === 'NOT_FOUND') {
       set.status = 404;
@@ -27,51 +39,12 @@ const app = new Elysia()
     }
     return { success: false, error: error.message };
   })
-  .post('/auth/register', registerStudentViaDemo, {
-    body: t.Object({
-      email: t.String({ format: 'email' }),
-      password: t.String({ minLength: 6 }),
-      fullName: t.String({ minLength: 2 }),
-      gender: t.Optional(t.String()),
-      grade: t.String({ minLength: 1 }),
-      boardPreferred: t.Optional(t.String()),
-      city: t.Optional(t.String()),
-      studentContact: t.Optional(t.String()),
-      parentName: t.Optional(t.String()),
-      parentPhone: t.Optional(t.String()),
-      subjects: t.Array(t.String(), { minItems: 1 }),
-      demoTimeSlot: t.Optional(t.String()),
-      batchSize: t.Optional(t.Union([t.Literal('solo'), t.Literal('duo'), t.Literal('squad')])),
-      captchaToken: t.String({ minLength: 1 }),
-    })
-  })
-  .post('/auth/teacher-application', submitTeacherApplication, {
-    body: t.Object({
-      fullName: t.String({ minLength: 2 }),
-      gender: t.Optional(t.String()),
-      qualification: t.Optional(t.Array(t.String())),
-      city: t.Optional(t.String()),
-      contact: t.String({ minLength: 1 }),
-      teachingExperience: t.Optional(t.String()),
-      subjects: t.Optional(t.Array(t.String())),
-      gradeRange: t.Optional(t.Array(t.String())),
-      flexibleHours: t.Optional(t.Boolean()),
-      preferredTimeSlots: t.Optional(t.Array(t.String())),
-      boards: t.Optional(t.Array(t.String())),
-      medium: t.Optional(t.Array(t.String())),
-      language: t.Optional(t.Array(t.String())),
-      address: t.Optional(t.String()),
-      email: t.String({ format: 'email' }),
-      captchaToken: t.String({ minLength: 1 }),
-    })
-  })
   .post('/auth/complete-profile', completeProfile, {
     body: t.Object({
       role: t.Union([
         t.Literal('ADMIN'),
         t.Literal('TEACHER'),
         t.Literal('STUDENT'),
-        t.Literal('PARENT')
       ]),
       phone: t.Optional(t.String()),
       location: t.Optional(t.String()),
@@ -108,12 +81,6 @@ const app = new Elysia()
     }),
   })
   .get('/admin/audit-logs', getAuditLogs)
-  .get('/admin/teacher-applications', getTeacherApplications)
-  .post('/admin/teacher-applications/:id/approve', approveTeacherApplication)
-  .post('/admin/teacher-applications/:id/reject', rejectTeacherApplication)
-  .post('/admin/teacher-applications/:id/evaluation-batch', createEvaluationBatch)
-  .get('/auth/evaluation-info', getEvaluationInfo)
-  .post('/auth/evaluation/session', createEvaluationSession)
   .post('/admin/users/:id/suspend', suspendUser)
   .post('/admin/users/:id/ban', banUser)
   .post('/admin/users/:id/reinstate', reinstateUser)
@@ -121,27 +88,6 @@ const app = new Elysia()
   .delete('/admin/auth-users/:id', deleteAuthUser)
   .delete('/admin/users/:id', deleteUser)
   .post('/admin/auth-users/:id/confirm-email', confirmAuthUserEmail)
-  .get('/admin/parents-directory', getParentsDirectory)
-  .post('/admin/parent-links', linkParentToStudent)
-  .delete('/admin/parent-links', unlinkParentFromStudent)
-  .post('/student/parent-connect/token', getOrCreateParentConnectToken)
-  .get('/student/parent-connect/status', getParentConnectStatus)
-  .get('/parent-connect/preview', previewParentConnectToken)
-  .post('/parent-connect/complete', completeParentConnect, {
-    body: t.Object({
-      token: t.String({ minLength: 1 }),
-      relationship: t.Optional(t.String()),
-    })
-  })
-  .post('/auth/register-parent', registerParent, {
-    body: t.Object({
-      email: t.String({ format: 'email' }),
-      password: t.String({ minLength: 6 }),
-      fullName: t.String({ minLength: 2 }),
-      phone: t.Optional(t.String()),
-      captchaToken: t.String({ minLength: 1 }),
-    })
-  })
   .post('/auth/session', ({ body, set, cookie: { auth_token, refresh_token } }: any) => {
     if (!body.access_token || !body.refresh_token) {
       set.status = 400;
@@ -200,7 +146,11 @@ const app = new Elysia()
   .post('/admin/email/invite', sendInvite, {
     body: t.Object({ email: t.String({ format: 'email' }), data: t.Optional(t.Any()) })
   })
-  .post('/admin/email/bulk-resend-teacher-confirmation', bulkResendTeacherConfirmation);
+  .post('/admin/email/bulk-resend-teacher-confirmation', bulkResendTeacherConfirmation)
+  .post('/public/teacher-applications/upload-url', generateTeacherApplicationUploadUrl)
+  .post('/public/teacher-applications', submitTeacherApplication)
+  .get('/admin/teacher-applications', getTeacherApplications)
+  .patch('/admin/teacher-applications/:applicationId', updateTeacherApplication);
 
 app.listen({
   port: Number(port),

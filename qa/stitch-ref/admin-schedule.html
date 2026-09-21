@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRCC Admin - Live Schedule & Master Timetable Command</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#11224E',
+              navyDark: '#0B1736',
+              navyLight: '#1B357A',
+              orange: '#F87B1B',
+              orangeHover: '#E06B12',
+              bgLight: '#F8FAFC',
+              border: '#E2E8F0',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      display: inline-block;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Custom scrollbars for dense ERP grids */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 1; }
+      50% { transform: scale(1.18); opacity: 0.6; }
+      100% { transform: scale(0.95); opacity: 1; }
+    }
+    .live-pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-brand-orange selection:text-white">
+
+  <!-- 1. STICKY NAVY TOP NAVBAR (Grouped SaaS Navigation) -->
+  <header class="sticky top-0 z-50 bg-[#11224E] border-b border-slate-700/80 text-white shadow-md">
+    <div class="w-full px-5 py-2.5 flex items-center justify-between gap-4">
+      
+      <!-- Brand & Title Block -->
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <!-- Text Brand Wordmark, never boxed -->
+          <span class="text-xl font-black tracking-wider text-white">SRCC</span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-[#F87B1B] pl-2 border-l border-white/20">Admin ERP</span>
+        </div>
+
+        <!-- Primary Grouped Nav Items -->
+        <nav class="hidden xl:flex items-center gap-1 text-sm font-medium">
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Dashboard</a>
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Enrollment</a>
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">People</a>
+          <!-- Active Academics Branch -->
+          <a href="#" class="px-3 py-1.5 rounded-lg bg-white/15 text-white font-bold border-b-2 border-[#F87B1B] transition-colors flex items-center gap-1.5">
+            <span>Academics</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#F87B1B]"></span>
+          </a>
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Finance</a>
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Content</a>
+          <a href="#" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors">Reports</a>
+        </nav>
+      </div>
+
+      <!-- Center-Right Quick Search & Node Sync Status -->
+      <div class="flex items-center gap-3">
+        <!-- Live Node Telemetry Indicator -->
+        <div class="hidden lg:flex items-center gap-2 px-3 py-1 bg-white/10 rounded-lg text-xs font-medium text-slate-200 border border-white/15">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Camera & SmartBoard Sync: <strong class="text-white">Active (8 Halls)</strong></span>
+        </div>
+
+        <!-- Global Search Field -->
+        <div class="relative hidden sm:block w-64">
+          <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+          <input type="text" placeholder="Search teacher, batch, room..." class="w-full bg-white/10 border border-white/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#F87B1B] focus:border-[#F87B1B]" />
+        </div>
+
+        <!-- Quick Notifications Icon Action -->
+        <button class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors" title="Notifications">
+          <span class="material-symbols-outlined text-xl">notifications</span>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F87B1B]"></span>
+        </button>
+
+        <!-- Profile Tile -->
+        <div class="flex items-center gap-2 pl-2 border-l border-white/20">
+          <div class="w-8 h-8 rounded-full bg-[#F87B1B] text-white flex items-center justify-center font-bold text-xs">
+            VS
+          </div>
+          <div class="hidden md:block text-left leading-tight">
+            <div class="text-xs font-bold text-white">Dr. V. Sen</div>
+            <div class="text-[10px] text-slate-300">Lead Academic Provost</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- 2. CONTEXTUAL SUB-TAB STRIP (Academics Domain Navigation) -->
+  <nav class="sticky top-[53px] z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="w-full px-5 flex items-center justify-between overflow-x-auto text-xs font-medium">
+      <div class="flex items-center gap-1 py-1">
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Academics Overview</a>
+        <a href="#" class="px-3.5 py-2 text-[#11224E] font-bold border-b-2 border-[#F87B1B] bg-slate-50 text-slate-900 rounded-t-lg transition-colors flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-base text-[#F87B1B]">schedule</span>
+          <span>Live Schedule Viewer</span>
+        </a>
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Batches & Sections</a>
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Attendance & Turnstiles</a>
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Test Series Command</a>
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Curricula Pacing</a>
+        <a href="#" class="px-3.5 py-2 text-slate-600 hover:text-[#11224E] hover:bg-slate-100 rounded-lg transition-colors">Faculty Directory</a>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-3 text-xs text-slate-500 py-1">
+        <span class="flex items-center gap-1 font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
+          <span class="material-symbols-outlined text-xs text-slate-600">access_time</span>
+          IST 10:48 AM &bull; Term 2 Session 2024-25
+        </span>
+        <button class="flex items-center gap-1 text-[#11224E] font-semibold hover:text-[#F87B1B] transition-colors">
+          <span class="material-symbols-outlined text-sm">download</span>
+          <span>Export Master Roster (CSV)</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 3. PAGE HEADER & ADVANCED FILTER TOOLBAR -->
+  <section class="w-full px-5 pt-4 pb-3 bg-white border-b border-slate-200">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      
+      <!-- Title & Live Counter Subtitle -->
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="text-xl font-black tracking-tight text-[#11224E]">Live Schedule & Timetable Command</h1>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 live-pulse-ring"></span>
+            <span>6 Classes In Progress</span>
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Real-time cross-batch master timetable: <strong>28 scheduled lectures</strong> today across <strong>8 flagship batches</strong> &bull; <strong>12 faculty chairs on duty</strong> &bull; North Campus Academic Hub
+        </p>
+      </div>
+
+      <!-- Action & View Controls Bar -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        
+        <!-- View Toggle (Day / Week / Master Grid) -->
+        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-xs font-medium text-slate-700">
+          <button class="px-3 py-1 rounded-md bg-white font-bold text-[#11224E] shadow-sm flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">grid_view</span>
+            <span>Master Grid</span>
+          </button>
+          <button class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">view_day</span>
+            <span>Day View</span>
+          </button>
+          <button class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">calendar_view_week</span>
+            <span>Week</span>
+          </button>
+        </div>
+
+        <!-- Date Range Picker / Date Selector -->
+        <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-700 font-medium hover:border-slate-400 transition-colors">
+          <span class="material-symbols-outlined text-sm text-[#11224E]">calendar_today</span>
+          <span class="font-bold text-[#11224E]">Today:</span>
+          <span>Thu, 24 Oct 2024</span>
+          <span class="material-symbols-outlined text-sm text-slate-400 ml-1">arrow_drop_down</span>
+        </div>
+
+        <!-- Batch Filter Dropdown -->
+        <div class="relative">
+          <select class="appearance-none bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1 text-xs text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#11224E] cursor-pointer">
+            <option>All Batches (8 Cohorts)</option>
+            <option>Achiever XI-A (JEE Adv 2026)</option>
+            <option>Achiever XI-B (Rankers)</option>
+            <option>Achiever XII (Super 30)</option>
+            <option>Pace XI (CBSE + JEE)</option>
+            <option>Pace XII (NEET BioElite)</option>
+            <option>Foundation X (Olympiad)</option>
+          </select>
+          <span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 pointer-events-none">expand_more</span>
+        </div>
+
+        <!-- Teacher Filter Dropdown -->
+        <div class="relative">
+          <select class="appearance-none bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1 text-xs text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#11224E] cursor-pointer">
+            <option>All Faculty Chairs (12)</option>
+            <option>Dr. A. Kapoor (Physics Chair)</option>
+            <option>Prof. Amitava Roy (Organic Chem)</option>
+            <option>Dr. Sandeep Rao (Math Chair)</option>
+            <option>Dr. Meenakshi Nair (NEET Bio)</option>
+            <option>Prof. K. Singhal (Calculus)</option>
+            <option>Dr. R. Sengupta (Modern Physics)</option>
+          </select>
+          <span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 pointer-events-none">expand_more</span>
+        </div>
+
+        <!-- Primary Emergency Broadcast or Quick Reschedule Button -->
+        <button class="flex items-center gap-1.5 bg-[#11224E] hover:bg-slate-800 text-white px-3 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+          <span class="material-symbols-outlined text-sm text-[#F87B1B]">add</span>
+          <span>Assign Substitute</span>
+        </button>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. FULL-WIDTH DENSE MAIN CONTENT GRID (3/4 Master Timetable + 1/4 Right Sidebar) -->
+  <main class="w-full flex-1 px-5 py-4">
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-4 items-start">
+      
+      <!-- LEFT COLUMN (3/4 width): MASTER TIMETABLE GRID + LIVE RIGHT NOW DESK -->
+      <div class="xl:col-span-3 space-y-4">
+        
+        <!-- A. MASTER HOURLY SCHEDULE GRID (Teacher/Batch by Time Slots) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          
+          <!-- Master Grid Header Bar -->
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/75">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-[#11224E] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-base">calendar_view_day</span>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-[#11224E]">Master Class Timetable Grid &bull; North Campus Schedule</h2>
+                <div class="text-[11px] text-slate-500">Timeline slots 08:00 AM &ndash; 06:00 PM &bull; Red line indicates current time (10:48 AM)</div>
+              </div>
+            </div>
+
+            <!-- Legend items -->
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5 text-slate-700 font-medium">
+                <span class="w-3 h-3 rounded bg-white border-2 border-[#F87B1B] shadow-sm"></span>
+                <span>Live Right Now</span>
+              </span>
+              <span class="flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span>
+                <span>Completed</span>
+              </span>
+              <span class="flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-3 rounded bg-blue-50 border border-blue-200"></span>
+                <span>Upcoming</span>
+              </span>
+              <span class="flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-3 rounded bg-amber-50 border border-amber-300"></span>
+                <span>Doubt/Lab Clinic</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- The Master Timeline Table Scrollable Container -->
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left min-w-[980px]">
+              <thead>
+                <tr class="bg-slate-100/80 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-2.5 px-3 w-48 sticky left-0 z-20 bg-slate-100 border-r border-slate-200">
+                    Faculty Chair / Stream
+                  </th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-28">08:00 - 09:30</th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-28 bg-amber-50/50 text-[#11224E]">
+                    <div class="flex items-center justify-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#F87B1B]"></span>
+                      <span>09:30 - 11:00</span>
+                    </div>
+                  </th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-28">11:00 - 12:30</th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-24 bg-slate-50">12:30 - 01:30</th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-28">01:30 - 03:00</th>
+                  <th class="py-2.5 px-2 text-center border-r border-slate-200 w-28">03:00 - 04:30</th>
+                  <th class="py-2.5 px-2 text-center w-28">04:30 - 06:00</th>
+                </tr>
+              </thead>
+              <tbody class="text-xs divide-y divide-slate-200">
+                
+                <!-- ROW 1: Dr. A. Kapoor -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">AK</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Dr. A. Kapoor</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Physics Chair &bull; JEE Adv</div>
+                      </div>
+                    </div>
+                  </td>
+                  
+                  <!-- 08:00 - 09:30 (Completed) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-slate-100 border border-slate-300 rounded-lg p-2 text-[11px] text-slate-600 opacity-90">
+                      <div class="font-bold text-slate-800 truncate">Rotational Dynamics I</div>
+                      <div class="text-[10px] text-slate-500 truncate">Achiever XI-A &bull; Hall B-101</div>
+                      <div class="mt-1 flex items-center justify-between text-[10px] text-emerald-600 font-semibold">
+                        <span>Done (58/65)</span>
+                        <span class="material-symbols-outlined text-xs">check_circle</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Rotational Tensor II</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Achiever XI-A &bull; Hall B-101</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">59 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 (Upcoming) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Irodov Problem Clinic</div>
+                      <div class="text-[10px] text-slate-600 truncate">Achiever XII (Super 30)</div>
+                      <div class="text-[10px] text-slate-500 truncate">Room 204 &bull; SmartBoard</div>
+                      <div class="mt-1 text-[10px] text-blue-700 font-semibold">Starts 11:30 AM</div>
+                    </div>
+                  </td>
+
+                  <!-- 12:30 - 01:30 (Break / Academic Office) -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Faculty Lunch / Rest</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 (Empty/Preparation) -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Research & Curriculum</span>
+                  </td>
+
+                  <!-- 03:00 - 04:30 (Scheduled Lecture) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Momentum Conservation</div>
+                      <div class="text-[10px] text-slate-600 truncate">Pace XI Foundation</div>
+                      <div class="text-[10px] text-slate-500 truncate">Physics Lab Suite 3</div>
+                    </div>
+                  </td>
+
+                  <!-- 04:30 - 06:00 (1:1 Doubt Desk) -->
+                  <td class="p-1.5 align-top">
+                    <div class="bg-amber-50 border border-amber-300 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-amber-900 truncate">1:1 Doubt Marathon</div>
+                      <div class="text-[10px] text-amber-800 truncate">Chamber B-12 &bull; 8 Slotted</div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ROW 2: Dr. Sandeep Rao (Math) -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">SR</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Dr. Sandeep Rao</div>
+                        <div class="text-[10px] text-slate-500 font-normal">HOD Mathematics &bull; Olympiad</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 08:00 - 09:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Problem Set Drafting</span>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Integral Calculus III</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Achiever XII &bull; Room 204</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">54 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 (Scheduled) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Complex Numbers & Proofs</div>
+                      <div class="text-[10px] text-slate-600 truncate">Achiever XI-A (Rankers)</div>
+                      <div class="text-[10px] text-slate-500 truncate">Room 204 &bull; In-Person</div>
+                    </div>
+                  </td>
+
+                  <!-- 12:30 - 01:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Break</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Definite Integrals Drill</div>
+                      <div class="text-[10px] text-slate-600 truncate">Pace XII &bull; Room 202</div>
+                    </div>
+                  </td>
+
+                  <!-- 03:00 - 04:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Office Walk-Ins</span>
+                  </td>
+
+                  <!-- 04:30 - 06:00 -->
+                  <td class="p-1.5 align-top">
+                    <div class="bg-amber-50 border border-amber-300 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-amber-900 truncate">INMO Olympiad Sprint</div>
+                      <div class="text-[10px] text-amber-800 truncate">Digital Studio 02</div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ROW 3: Prof. Amitava Roy (Chemistry) -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">AR</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Prof. Amitava Roy</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Dean of Chemistry &bull; Organic</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 08:00 - 09:30 (Completed) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-slate-100 border border-slate-300 rounded-lg p-2 text-[11px] text-slate-600 opacity-90">
+                      <div class="font-bold text-slate-800 truncate">Aldol Condensations</div>
+                      <div class="text-[10px] text-slate-500 truncate">Achiever XII &bull; Room 104</div>
+                      <div class="mt-1 flex items-center justify-between text-[10px] text-emerald-600 font-semibold">
+                        <span>Done (51/54)</span>
+                        <span class="material-symbols-outlined text-xs">check_circle</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Coordination Theory</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Pace XII BioElite &bull; Lab 2</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">47 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Practical Demonstration Setup</span>
+                  </td>
+
+                  <!-- 12:30 - 01:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Lunch Break</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Reaction Mechanisms Review</div>
+                      <div class="text-[10px] text-slate-600 truncate">Achiever XI-B &bull; Room 104</div>
+                    </div>
+                  </td>
+
+                  <!-- 03:00 - 04:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Chemical Thermodynamics</div>
+                      <div class="text-[10px] text-slate-600 truncate">Achiever XI-A &bull; Virtual Lab</div>
+                    </div>
+                  </td>
+
+                  <!-- 04:30 - 06:00 -->
+                  <td class="p-1.5 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Grading & DPP Proofing</span>
+                  </td>
+                </tr>
+
+                <!-- ROW 4: Dr. Meenakshi Nair (Biology) -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">MN</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Dr. Meenakshi Nair</div>
+                        <div class="text-[10px] text-slate-500 font-normal">NEET Bio &bull; AIIMS Alum</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 08:00 - 09:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Microscopy Prep</span>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Neural Control & Eye</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Pace XII BioElite &bull; Bio Lab 1</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">48 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 (LIVE OVERLAP / NEXT) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Endocrine Coordination</div>
+                      <div class="text-[10px] text-slate-600 truncate">Pace XI &bull; Room 102</div>
+                      <div class="text-[10px] text-slate-500 truncate">NCERT Exemplar Line-by-Line</div>
+                    </div>
+                  </td>
+
+                  <!-- 12:30 - 01:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Lunch Break</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-amber-50 border border-amber-300 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-amber-900 truncate">NEET Speed Drill (360 Qs)</div>
+                      <div class="text-[10px] text-amber-800 truncate">Hall B-101 &bull; 72 Aspirants</div>
+                    </div>
+                  </td>
+
+                  <!-- 03:00 - 04:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Parent Consultations</span>
+                  </td>
+
+                  <!-- 04:30 - 06:00 -->
+                  <td class="p-1.5 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Curriculum Meeting</span>
+                  </td>
+                </tr>
+
+                <!-- ROW 5: Dr. Rajeshwari Sengupta (Physics) -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">RS</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Dr. R. Sengupta</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Modern Physics &bull; IIT-D</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 08:00 - 09:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Simulation Setup</span>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Wave Optics & Laser</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Achiever XI-B &bull; Physics Lab 1</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">41 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Photoelectric Effect</div>
+                      <div class="text-[10px] text-slate-600 truncate">Foundation X &bull; Room 105</div>
+                    </div>
+                  </td>
+
+                  <!-- 12:30 - 01:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Lunch Break</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Exam Paper Authoring</span>
+                  </td>
+
+                  <!-- 03:00 - 04:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">Brewster's Law & Thin Films</div>
+                      <div class="text-[10px] text-slate-600 truncate">Achiever XII &bull; Room 204</div>
+                    </div>
+                  </td>
+
+                  <!-- 04:30 - 06:00 -->
+                  <td class="p-1.5 align-top">
+                    <div class="bg-amber-50 border border-amber-300 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-amber-900 truncate">Doubt Escalation Desk</div>
+                      <div class="text-[10px] text-amber-800 truncate">Faculty Lounge 03</div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- ROW 6: Tanmay Bhargava (Foundation Lead) -->
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                    <div class="flex items-center gap-2">
+                      <div class="w-6 h-6 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[10px] font-bold">TB</div>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Tanmay Bhargava</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Foundation Lead &bull; NTSE Chair</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 08:00 - 09:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Class 9/10 Bridge Modules</span>
+                  </td>
+
+                  <!-- 09:30 - 11:00 (LIVE RIGHT NOW) -->
+                  <td class="p-1.5 border-r border-slate-200 align-top bg-orange-50/30">
+                    <div class="bg-white border-2 border-[#F87B1B] rounded-lg p-2 text-[11px] shadow-sm relative">
+                      <span class="absolute -top-1.5 -right-1.5 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F87B1B] opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-[#F87B1B]"></span>
+                      </span>
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-[#11224E] truncate">Kinematics & Graph Calculus</span>
+                        <span class="text-[9px] font-bold uppercase bg-[#F87B1B] text-white px-1 rounded">LIVE</span>
+                      </div>
+                      <div class="text-[10px] text-slate-600 truncate mt-0.5">Foundation X &bull; Room 101</div>
+                      <div class="mt-1.5 flex items-center justify-between text-[10px]">
+                        <span class="text-emerald-700 font-bold">39 Present</span>
+                        <a href="#" class="text-[#11224E] font-bold underline hover:text-[#F87B1B]">Audit Cam</a>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- 11:00 - 12:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Olympiad Screening Review</span>
+                  </td>
+
+                  <!-- 12:30 - 01:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center bg-slate-50/80">
+                    <span class="text-[11px] text-slate-400 font-medium italic">Lunch Break</span>
+                  </td>
+
+                  <!-- 01:30 - 03:00 -->
+                  <td class="p-1.5 border-r border-slate-200 align-top">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2 text-[11px]">
+                      <div class="font-bold text-slate-900 truncate">NSEJS Stage 1 Mock #04</div>
+                      <div class="text-[10px] text-slate-600 truncate">Foundation IX &bull; Room 101</div>
+                    </div>
+                  </td>
+
+                  <!-- 03:00 - 04:30 -->
+                  <td class="p-1.5 border-r border-slate-200 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Parent Progress Reports</span>
+                  </td>
+
+                  <!-- 04:30 - 06:00 -->
+                  <td class="p-1.5 align-middle text-center">
+                    <span class="text-[10px] text-slate-400">Staff Pacing Sync</span>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Master Grid Footer Bar -->
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-sm text-emerald-600">sensors</span>
+              <span>All 8 physical smart-boards streaming at 1080p60 to Admin CDN with latency <strong class="text-slate-700">18ms</strong>.</span>
+            </div>
+            <div class="flex items-center gap-4 font-medium">
+              <a href="#" class="text-[#11224E] hover:underline flex items-center gap-1">
+                <span class="material-symbols-outlined text-xs">tune</span>
+                <span>Configure Grid Rows</span>
+              </a>
+              <a href="#" class="text-[#11224E] hover:underline flex items-center gap-1">
+                <span class="material-symbols-outlined text-xs">print</span>
+                <span>Print Day Timetable</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. "LIVE RIGHT NOW" DENSE AUDIT & MONITORING TABLE -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/75">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-[#F87B1B] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-base">videocam</span>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-[#11224E]">Live Right Now &bull; Active Classroom Telemetry & Audio/Video Feeds</h2>
+                <div class="text-[11px] text-slate-500">Admins can tap "Monitor Live" to inspect classroom video, biometric turnstile count, and live whiteboard notes</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 font-bold rounded-lg border border-emerald-200 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>6 Active Sessions</span>
+              </span>
+              <button class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-xs">refresh</span>
+                <span>Refresh Feeds</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dense Live List Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100/80 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-2.5 px-3">Session & Subject</th>
+                  <th class="py-2.5 px-3">Batch & Program</th>
+                  <th class="py-2.5 px-3">Senior Faculty</th>
+                  <th class="py-2.5 px-3">Room / Studio</th>
+                  <th class="py-2.5 px-3 text-center">Turnstile Attendance</th>
+                  <th class="py-2.5 px-3 text-center">Remaining Time</th>
+                  <th class="py-2.5 px-3 text-right">Admin Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                
+                <!-- Live Class 1 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Physics: Moment of Inertia Tensor</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Derivation of hollow cone & apical axis theorem</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold text-[11px] border border-blue-200">Achiever XI-A</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Rankers JEE Adv 2026</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">AK</div>
+                      <span class="font-medium text-slate-800">Dr. A. Kapoor</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">meeting_room</span>
+                      <span>Hall B-101 (Tiered)</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      59 / 65 (90.7%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Live Class 2 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Mathematics: Integral Calculus III</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Dirichlet discontinuity conditions & step functions</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold text-[11px] border border-indigo-200">Achiever XII</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Super 30 Ranker Batch</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">SR</div>
+                      <span class="font-medium text-slate-800">Dr. Sandeep Rao</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">meeting_room</span>
+                      <span>Room 204 Main Wing</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      54 / 54 (100%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Live Class 3 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Chemistry: Coordination Complexes</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Crystal field splitting energy & magnetic moments</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[11px] border border-emerald-200">Pace XII</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">NEET BioElite Target</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">AR</div>
+                      <span class="font-medium text-slate-800">Prof. Amitava Roy</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">biotech</span>
+                      <span>Chemistry Lab Suite 2</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      47 / 48 (97.9%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Live Class 4 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Biology: Neural System Synapses</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Resting & action potential ionic gradients</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[11px] border border-emerald-200">Pace XII</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">NEET Medical Cohort</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">MN</div>
+                      <span class="font-medium text-slate-800">Dr. Meenakshi Nair</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">science</span>
+                      <span>Bio Lab 1</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      48 / 50 (96.0%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Live Class 5 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Physics: Wave Optics & Laser Bench</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Fresnel biprism experiment and fringe shift audit</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold text-[11px] border border-blue-200">Achiever XI-B</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Rankers Evening Shift</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">RS</div>
+                      <span class="font-medium text-slate-800">Dr. R. Sengupta</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">meeting_room</span>
+                      <span>Physics Lab Suite 1</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      41 / 44 (93.1%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Live Class 6 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3 px-3 font-semibold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+                      <div>
+                        <div class="text-xs font-bold text-[#11224E]">Foundation: Kinematics & Graph Slopes</div>
+                        <div class="text-[10px] text-slate-500 font-normal">Calculus foundation for IIT JEE prep (Class 10)</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <span class="px-2 py-0.5 rounded bg-purple-50 text-purple-800 font-bold text-[11px] border border-purple-200">Foundation X</span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Olympiad & NTSE Track</div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-1.5">
+                      <div class="w-5 h-5 rounded-full bg-[#11224E] text-white flex items-center justify-center text-[9px] font-bold">TB</div>
+                      <span class="font-medium text-slate-800">Tanmay Bhargava</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-slate-700 font-medium">
+                    <span class="flex items-center gap-1">
+                      <span class="material-symbols-outlined text-xs text-slate-400">meeting_room</span>
+                      <span>Room 101 Ground Floor</span>
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                      39 / 40 (97.5%)
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-center font-mono text-slate-600 font-medium">
+                    12m 40s left
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button class="inline-flex items-center gap-1 bg-[#11224E] hover:bg-[#F87B1B] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all shadow-sm">
+                      <span class="material-symbols-outlined text-xs">visibility</span>
+                      <span>Monitor Live</span>
+                    </button>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Bottom Broadcast Alert Bar -->
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 text-slate-600">
+              <span class="material-symbols-outlined text-sm text-[#F87B1B]">podcasts</span>
+              <span>Need to dispatch an urgent broadcast to in-session lecture halls?</span>
+            </div>
+            <button class="text-[#11224E] font-bold hover:text-[#F87B1B] transition-colors flex items-center gap-1">
+              <span>Send Classroom Bell / Overlay Notice</span>
+              <span class="material-symbols-outlined text-xs">arrow_forward</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- RIGHT SIDEBAR (1/4 width, DENSE ERP STATS & ALERTS) -->
+      <aside class="space-y-4">
+        
+        <!-- CARD 1: TODAY'S COVERAGE STATS -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-sm">pie_chart</span>
+              </span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#11224E]">Today's Coverage</h3>
+            </div>
+            <span class="text-[11px] font-bold text-slate-500 font-mono">28 Total</span>
+          </div>
+
+          <!-- Mini Stats Grid -->
+          <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+            
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] uppercase font-bold text-slate-500">Live In-Session</div>
+              <div class="text-xl font-black text-[#F87B1B] mt-0.5 flex items-center gap-1">
+                <span>06</span>
+                <span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-ping"></span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1">288 students seated</div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] uppercase font-bold text-slate-500">Completed</div>
+              <div class="text-xl font-black text-slate-800 mt-0.5">04</div>
+              <div class="text-[10px] text-emerald-600 font-medium mt-1">Attendance finalized</div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] uppercase font-bold text-slate-500">Upcoming</div>
+              <div class="text-xl font-black text-blue-700 mt-0.5">17</div>
+              <div class="text-[10px] text-slate-500 mt-1">Next bell at 11:30 AM</div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] uppercase font-bold text-slate-500">Cancelled / Moved</div>
+              <div class="text-xl font-black text-slate-600 mt-0.5">01</div>
+              <div class="text-[10px] text-amber-600 font-medium mt-1">Auditorium AC fix</div>
+            </div>
+
+          </div>
+
+          <!-- Overall Completion Pacing Bar -->
+          <div class="mt-4 pt-3 border-t border-slate-200">
+            <div class="flex items-center justify-between text-[11px] mb-1.5">
+              <span class="font-medium text-slate-600">Daily Pacing Realization:</span>
+              <span class="font-bold text-[#11224E]">35.7% (10 of 28 completed/live)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
+              <div class="bg-slate-400 h-full" style="width: 14.3%"></div>
+              <div class="bg-[#F87B1B] h-full" style="width: 21.4%"></div>
+              <div class="bg-slate-200 h-full" style="width: 64.3%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-400 mt-1">
+              <span>08:00 AM Genesis</span>
+              <span>10:48 AM Live</span>
+              <span>06:00 PM Close</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: ROOM & RESOURCE UTILIZATION -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded bg-[#11224E] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-sm">meeting_room</span>
+              </span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#11224E]">Room / Lab Utilization</h3>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">88% Capacity</span>
+          </div>
+
+          <div class="space-y-2.5 mt-3 text-xs">
+            
+            <!-- Hall B-101 -->
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#11224E]">Hall B-101 (Tiered Theatre)</span>
+                <span class="text-[10px] font-bold text-white bg-[#F87B1B] px-1.5 py-0.2 rounded">OCCUPIED</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Achiever XI-A &bull; Dr. A. Kapoor (Physics)</div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200">
+                <span>59/65 Seats (90.7%)</span>
+                <span>Next: Achiever XII at 11:30</span>
+              </div>
+            </div>
+
+            <!-- Room 204 -->
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#11224E]">Room 204 (Main Academic)</span>
+                <span class="text-[10px] font-bold text-white bg-[#F87B1B] px-1.5 py-0.2 rounded">OCCUPIED</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Achiever XII &bull; Dr. Sandeep Rao (Math)</div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200">
+                <span>54/54 Seats (100% Full)</span>
+                <span>Next: Complex Numbers at 11:00</span>
+              </div>
+            </div>
+
+            <!-- Chemistry Lab Suite 2 -->
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#11224E]">Chemistry Lab Suite 2</span>
+                <span class="text-[10px] font-bold text-white bg-[#F87B1B] px-1.5 py-0.2 rounded">OCCUPIED</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Pace XII &bull; Prof. Amitava Roy (Coord. Chem)</div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200">
+                <span>47/48 Seats (97.9%)</span>
+                <span>Next: Lab Cleared at 11:00</span>
+              </div>
+            </div>
+
+            <!-- Room 104 (Free) -->
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#11224E]">Room 104 (Lecture Suite)</span>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">VACANT (45m)</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Turnstile sanitized &bull; SmartBoard synced</div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200">
+                <span>Ready for Allocation</span>
+                <span>Next: Pace XI at 11:30 AM</span>
+              </div>
+            </div>
+
+            <!-- Auditorium 2 (Maintenance) -->
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#11224E]">Auditorium 2 (West Wing)</span>
+                <span class="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded">HVAC SERVICE</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Lectures moved to Hall B-101 &amp; Room 204</div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- CARD 3: CONFLICTS & TIMETABLE ALERTS -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded bg-[#F87B1B] text-white flex items-center justify-center">
+                <span class="material-symbols-outlined text-sm">warning</span>
+              </span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#11224E]">Conflicts &amp; Overlap Alerts</h3>
+            </div>
+            <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">2 Action Items</span>
+          </div>
+
+          <div class="space-y-2.5 mt-3 text-xs">
+            
+            <!-- Alert 1: Overlap warning -->
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-300">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-base text-amber-600 mt-0.5">error</span>
+                <div class="flex-1">
+                  <div class="font-bold text-amber-900">Room 204 Overlap Window (11:30 AM)</div>
+                  <p class="text-[11px] text-amber-800 mt-0.5">
+                    Achiever XII extension session overlaps with Achiever XI-A Complex Numbers by 15 mins.
+                  </p>
+                  <div class="mt-2 flex items-center gap-2">
+                    <button class="bg-[#11224E] text-white px-2 py-0.5 rounded text-[10px] font-bold hover:bg-slate-800 transition-colors">
+                      Reallocate Room 104
+                    </button>
+                    <button class="text-slate-600 hover:text-slate-900 text-[10px] font-medium underline">
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alert 2: Faculty Coverage SLA -->
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-300">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-base text-blue-600 mt-0.5">info</span>
+                <div class="flex-1">
+                  <div class="font-bold text-slate-900">Substitute Faculty Sign-off Needed</div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">
+                    Dr. V. Iyer assigned for Chemistry afternoon practicals in place of Dr. K. N. Swamy.
+                  </p>
+                  <div class="mt-2 flex items-center gap-2">
+                    <button class="bg-emerald-700 text-white px-2 py-0.5 rounded text-[10px] font-bold hover:bg-emerald-800 transition-colors">
+                      Confirm Assignment
+                    </button>
+                    <span class="text-[10px] text-slate-500">Auto-locks 12:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-time Turnstile Biometric SLA Notice -->
+            <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
+              <span class="material-symbols-outlined text-sm text-[#11224E]">fingerprint</span>
+              <span>Biometric RFID Turnstiles synced with Registrar Database at 10:45 AM.</span>
+            </div>
+
+          </div>
+        </div>
+
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- 5. ENTERPRISE FOOTER -->
+  <footer class="w-full bg-white border-t border-slate-200 py-3 px-5 text-xs text-slate-500 mt-auto">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <span class="font-bold text-[#11224E]">SRCC Institutional ERP v4.8</span>
+        <span>&bull;</span>
+        <span>North Campus Academic Scheduling Engine</span>
+        <span>&bull;</span>
+        <span class="flex items-center gap-1 text-emerald-600 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>WebSocket Realtime Grid Feed: Connected</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-4 text-slate-500">
+        <a href="#" class="hover:text-[#11224E] transition-colors">Timetable Governance Policy</a>
+        <a href="#" class="hover:text-[#11224E] transition-colors">Turnstile Turnout Audits</a>
+        <a href="#" class="hover:text-[#11224E] transition-colors">IT Master Helpdesk</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

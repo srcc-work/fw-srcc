@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { Avatar, Badge, Group, Paper, Stack, Text, ThemeIcon } from "@mantine/core";
-import { IconCalendarOff } from "@tabler/icons-react";
+import { Calendar } from "@tailgrids/icons";
 import { shortId } from "@/lib/shortId";
+import { resolveChartColor } from "@/lib/chartColors";
 
 export interface TimelineClass {
     id: string;
@@ -107,26 +107,24 @@ export function OperationsTimeline({
 
     if (rows.length === 0) {
         return (
-            <Paper
-                withBorder
-                radius="lg"
-                p="xl"
-                style={{ borderColor: "var(--border)", textAlign: "center" }}
+            <div
+                className="rounded-2xl border p-8 text-center"
+                style={{ borderColor: "var(--border)" }}
             >
-                <Stack align="center" gap="xs">
-                    <ThemeIcon size={48} variant="light" color="gray" radius="xl">
-                        <IconCalendarOff size={24} />
-                    </ThemeIcon>
-                    <Text size="sm" c="dimmed">
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: "#F1F5F9", color: "#64748B" }}>
+                        <Calendar size={24} />
+                    </div>
+                    <p className="text-sm text-slate-500">
                         No classes scheduled for this date.
-                    </Text>
-                </Stack>
-            </Paper>
+                    </p>
+                </div>
+            </div>
         );
     }
 
     return (
-        <Paper withBorder radius="lg" style={{ borderColor: "var(--border)", overflow: "hidden" }}>
+        <div className="rounded-2xl border" style={{ borderColor: "var(--border)", overflow: "hidden" }}>
             <style jsx global>{`
                 @keyframes opsLivePulse {
                     0%,
@@ -152,22 +150,22 @@ export function OperationsTimeline({
                             className={`flex items-center gap-3 px-4 ${i !== 0 ? "border-t border-[var(--border)]" : ""}`}
                             style={{ height: ROW_H }}
                         >
-                            <Avatar size="sm" radius="xl" color="ocean">
+                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0" style={{ backgroundColor: "#11224E", color: "#fff" }}>
                                 {(row.teacherName || "?")[0].toUpperCase()}
-                            </Avatar>
+                            </div>
                             <div style={{ minWidth: 0 }}>
-                                <Group gap={4} wrap="nowrap">
-                                    <Text size="sm" fw={600} lineClamp={1}>
+                                <div className="flex items-center gap-1">
+                                    <p className="text-sm font-semibold truncate">
                                         {row.teacherName}
-                                    </Text>
-                                    <Badge variant="outline" color="gray" size="xs" style={{ fontFamily: "monospace", flexShrink: 0 }}>
+                                    </p>
+                                    <span className="text-xs font-mono rounded-full px-1.5 py-0.5 border border-slate-300 text-slate-500 shrink-0">
                                         {shortId(row.teacherId)}
-                                    </Badge>
-                                </Group>
+                                    </span>
+                                </div>
                                 {row.subject && (
-                                    <Text size="xs" c="dimmed" lineClamp={1}>
+                                    <p className="text-xs text-slate-500 truncate">
                                         {row.subject}
-                                    </Text>
+                                    </p>
                                 )}
                             </div>
                         </div>
@@ -178,11 +176,11 @@ export function OperationsTimeline({
                     {nowOffset !== null && nowOffset >= 0 && nowOffset <= 100 && (
                         <div
                             className="absolute top-0 bottom-0 w-px z-20 pointer-events-none"
-                            style={{ left: `${nowOffset}%`, background: "var(--mantine-color-red-6)" }}
+                            style={{ left: `${nowOffset}%`, background: resolveChartColor("red.6") }}
                         >
                             <div
                                 className="absolute -top-1 -left-1 w-2 h-2 rounded-full"
-                                style={{ background: "var(--mantine-color-red-6)" }}
+                                style={{ background: resolveChartColor("red.6") }}
                             />
                         </div>
                     )}
@@ -192,9 +190,9 @@ export function OperationsTimeline({
                         style={{ height: HEADER_H }}
                     >
                         {hourMarks.map((m) => (
-                            <Text key={m} size="xs" c="dimmed" fw={600} style={{ alignSelf: "center" }}>
+                            <span key={m} className="text-xs font-semibold text-slate-500" style={{ alignSelf: "center" }}>
                                 {fmtHour(m)}
-                            </Text>
+                            </span>
                         ))}
                     </div>
 
@@ -226,33 +224,24 @@ export function OperationsTimeline({
                                             left: `${left}%`,
                                             width: `${width}%`,
                                             minWidth: 92,
-                                            background: `var(--mantine-color-${meta.color}-1)`,
-                                            border: `1px solid var(--mantine-color-${meta.color}-4)`,
+                                            background: resolveChartColor(`${meta.color}.6`),
                                         }}
                                         title={c.title}
                                     >
                                         {c.status === "ACTIVE" && (
-                                            <Badge
-                                                size="xs"
-                                                color="red"
-                                                variant="filled"
-                                                mb={2}
-                                                style={{ animation: "opsLivePulse 1.8s ease-in-out infinite" }}
+                                            <span
+                                                className="inline-block text-[10px] font-bold text-white rounded px-1.5 py-0.5 mb-0.5"
+                                                style={{ backgroundColor: "#E11D48", animation: "opsLivePulse 1.8s ease-in-out infinite" }}
                                             >
                                                 LIVE
-                                            </Badge>
+                                            </span>
                                         )}
-                                        <Text
-                                            size="xs"
-                                            fw={700}
-                                            lineClamp={1}
-                                            style={{ color: `var(--mantine-color-${meta.color}-9)` }}
-                                        >
+                                        <p className="text-xs font-bold truncate text-white">
                                             {c.batchName || c.title}
-                                        </Text>
-                                        <Text size="xs" c="dimmed" lineClamp={1}>
+                                        </p>
+                                        <p className="text-xs text-white/75 truncate">
                                             {c.title}
-                                        </Text>
+                                        </p>
                                     </div>
                                 );
                             })}
@@ -261,35 +250,35 @@ export function OperationsTimeline({
                 </div>
             </div>
 
-            <Group gap="lg" px="md" py="sm" className="border-t border-[var(--border)]">
-                <Group gap={6}>
+            <div className="flex items-center gap-5 px-4 py-2.5 border-t border-[var(--border)]">
+                <div className="flex items-center gap-1.5">
                     <span
                         className="w-2 h-2 rounded-full inline-block"
-                        style={{ background: "var(--mantine-color-red-6)" }}
+                        style={{ background: resolveChartColor("red.6") }}
                     />
-                    <Text size="xs" c="dimmed">
+                    <span className="text-xs text-slate-500">
                         Live Sessions
-                    </Text>
-                </Group>
-                <Group gap={6}>
+                    </span>
+                </div>
+                <div className="flex items-center gap-1.5">
                     <span
                         className="w-2 h-2 rounded-full inline-block"
-                        style={{ background: "var(--mantine-color-ocean-6)" }}
+                        style={{ background: resolveChartColor("ocean.6") }}
                     />
-                    <Text size="xs" c="dimmed">
+                    <span className="text-xs text-slate-500">
                         Scheduled
-                    </Text>
-                </Group>
-                <Group gap={6}>
+                    </span>
+                </div>
+                <div className="flex items-center gap-1.5">
                     <span
                         className="w-2 h-2 rounded-full inline-block"
-                        style={{ background: "var(--mantine-color-gray-5)" }}
+                        style={{ background: resolveChartColor("gray.5") }}
                     />
-                    <Text size="xs" c="dimmed">
+                    <span className="text-xs text-slate-500">
                         Completed
-                    </Text>
-                </Group>
-            </Group>
-        </Paper>
+                    </span>
+                </div>
+            </div>
+        </div>
     );
 }

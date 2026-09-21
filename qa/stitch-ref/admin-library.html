@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC Admin - Library &amp; Circulation Console</title>
+<!-- Google Fonts: Public Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#11224E',
+              'navy-light': '#1A3375',
+              'navy-dark': '#0B1633',
+              orange: '#F87B1B',
+              'orange-hover': '#E06709',
+              'orange-light': '#FFF3E8',
+              surface: '#F8FAFC',
+              border: '#E2E8F0',
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-[#F4F6F9] text-[#11224E] font-body min-h-screen antialiased flex flex-col">
+<!-- ================= TOP APP BAR (Shared Component JSON) ================= -->
+<header class="w-full border-b border-slate-200 bg-white px-6 max-w-full flex items-center justify-between sticky top-0 z-50 shadow-sm">
+<div class="flex items-center space-x-8">
+<!-- Brand Logo -->
+<div class="flex items-center gap-3 py-3.5">
+<div class="h-9 w-9 rounded-lg bg-[#11224E] flex items-center justify-center text-white font-black text-xl tracking-wider shadow-sm">
+          S
+        </div>
+<div>
+<span class="font-headline font-black text-xl tracking-tight text-[#11224E] block leading-none">SRCC Admin</span>
+<span class="text-[10px] font-semibold tracking-wider uppercase text-slate-400">Coaching LMS &amp; Ops</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center space-x-6 text-[13px]">
+<!-- Dashboard -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">Dashboard</a>
+<!-- Academics -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">Academics</a>
+<!-- People -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">People</a>
+<!-- Finance -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">Finance</a>
+<!-- Content -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">Content</a>
+<!-- Library (ACTIVE as per task intent) -->
+<a class="text-[#11224E] font-bold border-b-2 border-[#11224E] pb-3.5 pt-4 transition-colors flex items-center gap-1.5" href="#">
+<span>Library</span>
+<span class="h-2 w-2 rounded-full bg-[#F87B1B]"></span>
+</a>
+<!-- Reports -->
+<a class="text-slate-500 hover:text-slate-900 font-medium pb-3.5 pt-4 transition-colors" href="#">Reports</a>
+</nav>
+</div>
+<!-- Top Right Utilities -->
+<div class="flex items-center space-x-3.5">
+<!-- Search Bar on Right -->
+<div class="relative hidden lg:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-lg">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#11224E] focus:bg-white transition-all" placeholder="Global Search (Ctrl + K)..." type="text"/>
+</div>
+<!-- Trailing Icon Actions -->
+<button class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#F87B1B] ring-2 ring-white"></span>
+</button>
+<button class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Help &amp; Guides">
+<span class="material-symbols-outlined text-xl">help_outline</span>
+</button>
+<!-- Trailing Primary Action -->
+<button class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#11224E] hover:bg-[#1A3375] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95">
+<span class="material-symbols-outlined text-base">add_circle</span>
+<span>New Transaction</span>
+</button>
+<div class="h-6 w-px bg-slate-200 mx-1"></div>
+<!-- User Avatar -->
+<div class="flex items-center gap-2.5 pl-1">
+<img class="h-8 w-8 rounded-full border border-slate-200 object-cover shadow-sm" data-alt="High-resolution administrative profile photograph of a confident Indian male campus registrar wearing a sharp navy blue blazer, captured against a clean, modern academic office backdrop with natural daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYQGCWpVsG1-e9tUE6T51x4c5j2YfZqWyFi4vd7d-TfxBIigQkObc8nFHqgaBVzPQkH8d2H7sONxhPsgKxdiuwth-b5C6XQEr084p2MyzLdh7gPRqHxHHMkmI2bo6LbTF9oY7_KnHCspUqcS4HHVw-9GIc3JgQ6kzoyHtq_Z1eyqiLcosLc9Kcn4ckXUG4IjVhhlVJUNAv85-pla0o8jItqB_oQyEFNNhoGVipGrfNG0mMzjjDvI--0dZtqMkzUiQBNQW-nIDVKhK4"/>
+<div class="hidden xl:block text-left">
+<p class="text-xs font-bold text-[#11224E] leading-tight">Dr. V. Raman</p>
+<p class="text-[10px] text-slate-400 font-medium">Head Librarian</p>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= SUB-NAVIGATION BAR ================= -->
+<section class="bg-white border-b border-slate-200 sticky top-[57px] z-40 px-6 py-2 shadow-xs">
+<div class="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+<!-- Sub-tabs -->
+<div class="flex items-center gap-1 overflow-x-auto text-xs font-medium text-slate-600 py-1">
+<button class="px-3.5 py-1.5 rounded-md bg-[#11224E] text-white font-semibold flex items-center gap-2 shadow-xs">
+<span class="material-symbols-outlined text-base">menu_book</span>
+<span>Inventory Directory</span>
+<span class="ml-1 bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">14.8k</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">swap_horiz</span>
+<span>Circulation Desk</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base text-rose-600">warning</span>
+<span>Overdue &amp; Penalties</span>
+<span class="px-1.5 py-0.2 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">42</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">devices</span>
+<span>Digital Catalog</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700 transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">shopping_cart_checkout</span>
+<span>Procurement Requests</span>
+</button>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-2 self-end md:self-auto">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors">
+<span class="material-symbols-outlined text-sm text-[#11224E]">document_scanner</span>
+<span>Scan Barcode / RFID</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#F87B1B] hover:bg-[#E06709] rounded-lg shadow-sm transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm font-bold">add</span>
+<span>+ Add New Book</span>
+</button>
+</div>
+</div>
+</section>
+<!-- ================= MAIN CONTAINER ================= -->
+<main class="flex-1 max-w-[1600px] w-full mx-auto px-6 py-5 space-y-6">
+<!-- Screen Title & Context -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h1 class="text-2xl font-black tracking-tight text-[#11224E] font-headline">Library &amp; Circulation Console</h1>
+<p class="text-xs text-slate-500 mt-0.5">Central Physical Repository · Kota Academic Campus B-Block · Term II 2024–25</p>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<span class="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full font-medium">
+<span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          RFID Gates: Online (B-1 to B-4)
+        </span>
+<span class="text-slate-400">|</span>
+<span class="text-slate-600 font-medium">Sync: Just now</span>
+</div>
+</div>
+<!-- ================= EXECUTIVE STAT CARDS (4 CARDS) ================= -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Stat 1 -->
+<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Physical Volumes</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-black text-[#11224E]">14,820</span>
+<span class="text-xs font-semibold text-slate-500">Copies</span>
+</div>
+</div>
+<div class="p-2.5 bg-blue-50 text-[#11224E] rounded-lg">
+<span class="material-symbols-outlined text-xl">auto_stories</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="text-slate-600">3,450 Distinct Titles</span>
+<span class="inline-flex items-center text-emerald-700 font-bold text-[11px] bg-emerald-50 px-1.5 py-0.5 rounded">94.2% Cataloged</span>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Books in Circulation</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-black text-[#11224E]">1,480</span>
+<span class="text-xs font-semibold text-slate-500">Active Loans</span>
+</div>
+</div>
+<div class="p-2.5 bg-amber-50 text-[#F87B1B] rounded-lg">
+<span class="material-symbols-outlined text-xl">sync_alt</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-slate-100">
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="text-slate-600">Aspirant Quota Utilization</span>
+<span class="font-bold text-[#11224E]">62%</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-[#F87B1B] h-full rounded-full" style="width: 62%"></div>
+</div>
+</div>
+</div>
+<!-- Stat 3 -->
+<div class="bg-white rounded-xl border border-rose-200/80 bg-gradient-to-br from-white to-rose-50/20 p-4 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Overdue Returns &amp; Fines</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-black text-rose-700">42</span>
+<span class="text-xs font-semibold text-rose-600">Delinquent Loans</span>
+</div>
+</div>
+<div class="p-2.5 bg-rose-100 text-rose-700 rounded-lg">
+<span class="material-symbols-outlined text-xl">error_outline</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-rose-100 flex items-center justify-between text-xs">
+<span class="text-slate-600">Pending Penalties</span>
+<span class="font-bold text-rose-700 bg-rose-100/70 px-2 py-0.5 rounded text-[11px]">₹14,250 Total</span>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Today's Transactions</span>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="text-xl font-bold text-emerald-700">98 <span class="text-xs font-medium">Out</span></span>
+<span class="text-slate-300 font-light">/</span>
+<span class="text-xl font-bold text-[#11224E]">74 <span class="text-xs font-medium">In</span></span>
+</div>
+</div>
+<div class="p-2.5 bg-slate-100 text-slate-700 rounded-lg">
+<span class="material-symbols-outlined text-xl">query_builder</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="text-slate-500">Peak Rush</span>
+<span class="text-[#11224E] font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-[#F87B1B]">trending_up</span>
+            11:30 AM Post-Class
+          </span>
+</div>
+</div>
+</div>
+<!-- ================= MAIN WORKSPACE (SPLIT GRID 65 / 35) ================= -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- LEFT COLUMN: PHYSICAL BOOK INVENTORY TABLE (approx 65% ~ 8 cols) -->
+<div class="lg:col-span-8 flex flex-col space-y-4">
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+<!-- Table Header / Controls -->
+<div class="p-4 border-b border-slate-200 space-y-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-base font-bold text-[#11224E]">Physical Book Inventory</h2>
+<p class="text-xs text-slate-500">Real-time aisle positioning, active reservation queues, and stock levels</p>
+</div>
+<!-- Export and View Options -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-sm">download</span>
+<span>Export CSV</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-sm">filter_list</span>
+<span>Filters</span>
+</button>
+</div>
+</div>
+<!-- Search + Track Filter Pills -->
+<div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1">
+<!-- Search Bar -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-2 text-slate-400 text-lg">search</span>
+<input class="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:ring-1 focus:ring-[#11224E] focus:outline-none" placeholder="Search by Title, Author, ISBN, or Accession ID (e.g., Irodov, ACC-889)..." type="text"/>
+</div>
+<!-- Subject Tabs -->
+<div class="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 text-xs text-slate-600">
+<button class="px-2.5 py-1 bg-slate-100 text-[#11224E] font-bold rounded-md whitespace-nowrap">All (3,450)</button>
+<button class="px-2.5 py-1 hover:bg-slate-100 text-slate-600 rounded-md whitespace-nowrap">JEE Physics</button>
+<button class="px-2.5 py-1 hover:bg-slate-100 text-slate-600 rounded-md whitespace-nowrap">Chemistry &amp; NEET</button>
+<button class="px-2.5 py-1 hover:bg-slate-100 text-slate-600 rounded-md whitespace-nowrap">Calculus</button>
+<button class="px-2.5 py-1 hover:bg-slate-100 text-slate-600 rounded-md whitespace-nowrap">Olympiad</button>
+<button class="px-2.5 py-1 hover:bg-slate-100 text-slate-600 rounded-md whitespace-nowrap">10-Yr Papers</button>
+</div>
+</div>
+</div>
+<!-- Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50/75 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-4">Book Details</th>
+<th class="py-3 px-3">Accession / ISBN</th>
+<th class="py-3 px-3">Category &amp; Track</th>
+<th class="py-3 px-3">Shelf / Bay</th>
+<th class="py-3 px-3 text-center">Availability</th>
+<th class="py-3 px-3">Status</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-200 text-xs">
+<!-- ROW 1: Irodov -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Problems in General Physics</a>
+<p class="text-[11px] text-slate-500">I.E. Irodov · Mir Publishers (4th Ed)</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-PHY-0412</span>
+<p class="text-[10px] text-slate-400 font-mono">978-8123908848</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">JEE Advanced Phy</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 3 · Rack B-12</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-[#11224E] mb-1">
+<span>18</span>
+<span class="text-slate-400 font-normal">/ 24</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-600 h-full rounded-full" style="width: 75%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 hover:bg-[#11224E] hover:text-white text-slate-700 rounded text-[11px] font-semibold transition-colors">
+                        Quick Issue
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded" title="View History">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded" title="Edit Record">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 2: HC Verma -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Concepts of Physics (Vol 1 &amp; 2)</a>
+<p class="text-[11px] text-slate-500">Dr. H.C. Verma · Bharati Bhawan</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-PHY-0108</span>
+<p class="text-[10px] text-slate-400 font-mono">978-8177091878</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Core JEE/NEET</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 1 · Rack A-02</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-amber-700 mb-1">
+<span>4</span>
+<span class="text-slate-400 font-normal">/ 45</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-[#F87B1B] h-full rounded-full" style="width: 10%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+<span class="h-1.5 w-1.5 rounded-full bg-[#F87B1B]"></span>
+                      Low Stock
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 hover:bg-[#11224E] hover:text-white text-slate-700 rounded text-[11px] font-semibold transition-colors">
+                        Quick Issue
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 3: MS Chouhan -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Advanced Problems in Organic Chemistry</a>
+<p class="text-[11px] text-slate-500">M.S. Chouhan · Shri Balaji Pub (15th Ed)</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-CHM-0943</span>
+<p class="text-[10px] text-slate-400 font-mono">978-9388301572</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">JEE Chemistry</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 4 · Rack C-07</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-[#11224E] mb-1">
+<span>12</span>
+<span class="text-slate-400 font-normal">/ 16</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-600 h-full rounded-full" style="width: 75%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 hover:bg-[#11224E] hover:text-white text-slate-700 rounded text-[11px] font-semibold transition-colors">
+                        Quick Issue
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 4: SL Loney -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Plane Trig &amp; Coordinate Geometry</a>
+<p class="text-[11px] text-slate-500">S.L. Loney · Arihant Classic Reprint</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-MTH-0219</span>
+<p class="text-[10px] text-slate-400 font-mono">978-9351762140</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Pure Math</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 2 · Rack M-04</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-1">
+<span>0</span>
+<span class="text-slate-400 font-normal">/ 10</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-rose-500 h-full rounded-full" style="width: 0%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/70 text-amber-900 border border-amber-300">
+<span class="h-1.5 w-1.5 rounded-full bg-amber-600"></span>
+                      All Reserved
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 text-slate-400 cursor-not-allowed rounded text-[11px] font-medium" disabled="">
+                        Waitlist (3)
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 5: Biology for NEET -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Biology for NEET (Vol 1 &amp; 2)</a>
+<p class="text-[11px] text-slate-500">Trueman / NCERT Exemplar · Trueman Pub</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-BIO-1102</span>
+<p class="text-[10px] text-slate-400 font-mono">978-8187223658</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">NEET Medical</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 5 · Rack D-01</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-[#11224E] mb-1">
+<span>22</span>
+<span class="text-slate-400 font-normal">/ 30</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-600 h-full rounded-full" style="width: 73%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 hover:bg-[#11224E] hover:text-white text-slate-700 rounded text-[11px] font-semibold transition-colors">
+                        Quick Issue
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 6: Russian Olympiad Physics -->
+<tr class="hover:bg-slate-50/80 transition-colors group">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="h-10 w-8 rounded bg-slate-100 border border-slate-200 flex-shrink-0 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-lg">book</span>
+</div>
+<div>
+<a class="font-bold text-[#11224E] hover:text-[#F87B1B] transition-colors leading-snug block" href="#">Aptitude Test in Physics (Russian Olympiad)</a>
+<p class="text-[11px] text-slate-500">S.S. Krotov · CBS Publishers</p>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="font-mono text-[11px] font-semibold text-[#11224E]">ACC-OLY-0034</span>
+<p class="text-[10px] text-slate-400 font-mono">978-8123904949</p>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">INPhO / IPhO</span>
+</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-1.5 text-slate-700 font-medium">
+<span class="material-symbols-outlined text-xs text-slate-400">shelves</span>
+<span>Bay 3 · Rack S-01</span>
+</div>
+</td>
+<td class="py-3.5 px-3 text-center">
+<div class="inline-block text-left w-20">
+<div class="flex items-center justify-between text-[11px] font-bold text-[#11224E] mb-1">
+<span>5</span>
+<span class="text-slate-400 font-normal">/ 8</span>
+</div>
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-600 h-full rounded-full" style="width: 62%"></div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      Available
+                    </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-slate-100 hover:bg-[#11224E] hover:text-white text-slate-700 rounded text-[11px] font-semibold transition-colors">
+                        Quick Issue
+                      </button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">history</span>
+</button>
+<button class="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Bar -->
+<div class="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+<div class="text-slate-500">
+              Showing <span class="font-bold text-[#11224E]">1–6</span> of <span class="font-bold text-[#11224E]">3,450</span> titles (Page 1 of 575)
+            </div>
+<div class="flex items-center space-x-1.5">
+<button class="px-2.5 py-1 border border-slate-200 rounded bg-white text-slate-400 cursor-not-allowed" disabled="">
+                Previous
+              </button>
+<button class="px-2.5 py-1 border border-[#11224E] bg-[#11224E] text-white font-semibold rounded">1</button>
+<button class="px-2.5 py-1 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded font-medium">2</button>
+<button class="px-2.5 py-1 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded font-medium">3</button>
+<span class="px-1 text-slate-400">...</span>
+<button class="px-2.5 py-1 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded font-medium">575</button>
+<button class="px-2.5 py-1 border border-slate-200 rounded bg-white hover:bg-slate-50 text-slate-700 font-medium">
+                Next
+              </button>
+</div>
+</div>
+</div>
+<!-- Shelf Analytics / Micro Quick View Bento Row -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+<div class="h-10 w-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
+<span class="material-symbols-outlined">shelves</span>
+</div>
+<div>
+<p class="text-[11px] font-bold text-slate-400 uppercase">Aisle Capacity</p>
+<p class="text-sm font-bold text-[#11224E]">Bay 3 (Physics) at 89%</p>
+<p class="text-[10px] text-slate-500">Scheduled re-stacking 6:00 PM</p>
+</div>
+</div>
+<div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+<div class="h-10 w-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+<span class="material-symbols-outlined">nfc</span>
+</div>
+<div>
+<p class="text-[11px] font-bold text-slate-400 uppercase">RFID Tag Health</p>
+<p class="text-sm font-bold text-emerald-700">99.4% Responsive</p>
+<p class="text-[10px] text-slate-500">12 tags marked for rewrite</p>
+</div>
+</div>
+<div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+<div class="h-10 w-10 rounded-lg bg-amber-50 text-[#F87B1B] flex items-center justify-center font-bold">
+<span class="material-symbols-outlined">bookmark_added</span>
+</div>
+<div>
+<p class="text-[11px] font-bold text-slate-400 uppercase">Hold Shelf Pickups</p>
+<p class="text-sm font-bold text-[#11224E]">28 Awaiting Students</p>
+<p class="text-[10px] text-slate-500">48h release policy active</p>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: CIRCULATION DESK & OVERDUE QUEUE (approx 35% ~ 4 cols) -->
+<div class="lg:col-span-4 flex flex-col space-y-6">
+<!-- CARD 1: QUICK ISSUE & CIRCULATION STATION -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+<!-- Station Header with Toggle -->
+<div class="bg-slate-50 border-b border-slate-200 p-3 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="text-xs font-bold text-[#11224E] tracking-tight uppercase">Circulation Terminal #02</span>
+</div>
+<div class="bg-white border border-slate-200 p-0.5 rounded-lg flex text-[11px] font-semibold">
+<button class="px-2 py-0.5 bg-[#11224E] text-white rounded shadow-xs">Fast Issue</button>
+<button class="px-2 py-0.5 text-slate-500 hover:text-slate-800">Check-in</button>
+</div>
+</div>
+<div class="p-4 space-y-4">
+<!-- Step 1: Student / Aspirant -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-xs font-bold text-[#11224E] flex items-center gap-1.5">
+<span class="h-4 w-4 rounded-full bg-[#11224E] text-white text-[10px] flex items-center justify-center font-black">1</span>
+<span>Aspirant Identification</span>
+</label>
+<span class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">verified</span> Verified Active
+                </span>
+</div>
+<!-- Identified Student Card -->
+<div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex items-start gap-3">
+<img class="h-10 w-10 rounded-full border border-slate-300 object-cover mt-0.5" data-alt="Close up student portrait photo of a young Indian male aspirant wearing a gray SRCC coaching institute polo tee, bright studio lighting with sharp depth of field." src="https://lh3.googleusercontent.com/aida-public/AB6AXuClZmOB2oBoV4b6yciGXuYNuvQeF5YnX3qkZH6pbHg0F2_dDVNF1MGPRgmrKZkTQeHqqJsMbimP36dQcv65jTP91sm-sJR5kt4305OY4WkY0G9noFhaZqUCdA8ImZhFIHGSVtSSxu5HNe_Hmjp7t-k4927QnF2pDJgcL0ecRNC1_3bWvHO4qWY08TCr8_8ubcx9SMh9mZ-eSFcutfbEAGdy_q2WgtK0m_iBO0BLHIPab342m6YPgVmXv8u7wiAbBX4ZTzjCYH64ffWJ"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<p class="text-xs font-bold text-[#11224E] truncate">Rohan Sharma</p>
+<span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded">Achiever XI-A</span>
+</div>
+<p class="text-[11px] text-slate-500 font-mono">STU-2024-0891 · Roll #42</p>
+<div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/70 text-[10px]">
+<span class="text-slate-500">Active Loans: <strong class="text-[#11224E]">2 of 3 Limit</strong></span>
+<span class="text-emerald-700 font-bold">₹0 Dues Pending</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Step 2: Book Barcode Scan -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-xs font-bold text-[#11224E] flex items-center gap-1.5">
+<span class="h-4 w-4 rounded-full bg-[#11224E] text-white text-[10px] flex items-center justify-center font-black">2</span>
+<span>Book Barcode / RFID Tag</span>
+</label>
+<button class="text-[10px] font-bold text-[#F87B1B] hover:underline flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs">qr_code_scanner</span> Rescan
+                </button>
+</div>
+<!-- Selected Scanned Item -->
+<div class="bg-amber-50/50 border border-amber-200 rounded-lg p-2.5 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-bold text-[#11224E]">Irodov · General Physics</span>
+<span class="font-mono text-[10px] font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded">Copy #08</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+<span>RFID: 8F:9A:02:11:BC</span>
+<span class="text-emerald-700 font-semibold">Condition: Pristine</span>
+</div>
+</div>
+</div>
+<!-- Step 3: Loan Tenure & Terms -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-xs font-bold text-[#11224E] flex items-center gap-1.5">
+<span class="h-4 w-4 rounded-full bg-[#11224E] text-white text-[10px] flex items-center justify-center font-black">3</span>
+<span>Tenure &amp; Due Date</span>
+</label>
+<span class="text-[11px] text-slate-500">Standard Issue</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<div class="p-2 border border-slate-200 rounded-lg bg-slate-50">
+<span class="text-[10px] text-slate-400 uppercase font-bold block">Issue Date</span>
+<span class="font-bold text-[#11224E] mt-0.5 block">24 Oct 2024</span>
+</div>
+<div class="p-2 border border-slate-200 rounded-lg bg-blue-50/50">
+<span class="text-[10px] text-blue-600 uppercase font-bold block">Return Due (14 Days)</span>
+<span class="font-bold text-blue-900 mt-0.5 block">07 Nov 2024</span>
+</div>
+</div>
+</div>
+<!-- CTA Button -->
+<button class="w-full py-2.5 px-4 bg-[#F87B1B] hover:bg-[#E06709] text-white font-bold text-xs rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all active:scale-98">
+<span class="material-symbols-outlined text-base font-bold">check_circle</span>
+<span>Issue Book to Aspirant</span>
+</button>
+<!-- Bottom micro notice -->
+<div class="flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+<span class="material-symbols-outlined text-xs text-emerald-600">contactless</span>
+<span>High-speed RFID auto-sync to student LMS portal active</span>
+</div>
+</div>
+</div>
+<!-- CARD 2: OVERDUE BOOKS & FINE RECOVERY QUEUE -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+<!-- Header -->
+<div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-xs font-bold uppercase tracking-wider text-[#11224E]">Overdue Books &amp; Fines</h3>
+<span class="bg-rose-100 text-rose-700 font-black text-[10px] px-1.5 py-0.2 rounded-full">42 Late</span>
+</div>
+<p class="text-[10px] text-slate-500 mt-0.5">Automated penalty rate: ₹50 / day after 14-day tenure</p>
+</div>
+<button class="text-xs text-[#11224E] hover:text-[#F87B1B] font-bold transition-colors">View All</button>
+</div>
+<!-- List of delinquent items -->
+<div class="divide-y divide-slate-100 p-2 space-y-1">
+<!-- Delinquent Item 1 -->
+<div class="p-2.5 rounded-lg hover:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2">
+<img class="h-8 w-8 rounded-full border border-slate-200 object-cover" data-alt="Editorial portrait photo of a young female Indian student with braided hair and spectacles, wearing a maroon jacket, soft indoor campus library lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3njXQf7Hss_zKdVQomcU4ajYI-wONQ_FEL5TtNSZihatFsiMWWehXoSt-wf-hs7WXIo96JEoRlAldknexRUZiqGnIQgM1KLrckQNtxt9GM7hs_KhVCfMzlE-kff14tfzpGZgC0qgfys9vi_v4_lHUUwkKnscJIlYaHSX9mZYOKd0raelUeBbIXd4EWDL7uoE5ZuPwt82XPw6Tk31yClhp8Dc3DuwnpJloyUeY8fdFtQ_16Th2z4gZRmKNzHiuSzPxOkbzDHmNYj_L"/>
+<div>
+<p class="text-xs font-bold text-[#11224E] leading-tight">Ananya Verma</p>
+<p class="text-[10px] text-slate-400">STU-2024-0312 · <span class="text-slate-600 font-semibold">Pace XII-B</span></p>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-black text-rose-600">₹400 Fine</span>
+<p class="text-[10px] text-rose-500 font-semibold">8 days late</p>
+</div>
+</div>
+<div class="mt-2 bg-slate-100/70 p-2 rounded text-[11px] flex items-center justify-between">
+<span class="text-slate-700 font-medium truncate">Concepts of Physics Vol 1 (Copy #14)</span>
+<span class="font-mono text-[10px] text-slate-400">Due: 16 Oct</span>
+</div>
+<div class="mt-2 flex items-center gap-1.5 justify-end">
+<button class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded flex items-center gap-1 border border-emerald-200">
+<span class="material-symbols-outlined text-xs">chat</span> WhatsApp Alert
+                </button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-[#1A3375] text-white text-[10px] font-bold rounded">
+                  Settle &amp; Return
+                </button>
+</div>
+</div>
+<!-- Delinquent Item 2 -->
+<div class="p-2.5 rounded-lg hover:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2">
+<img class="h-8 w-8 rounded-full border border-slate-200 object-cover" data-alt="Headshot of a focused Indian male teen student wearing headphones around neck and an olive green hoodie, natural soft daylight illumination." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASFMqBKpadNmcTHHt2pJVUXGi61zFWitsyiBgyI10SDyvxh9BaBwIEqndfw8_WFUmZ66JYa_GSM5HdJQ5sVhQIOLLiqSR6_HFrws9yLnpXl9HL_-o3urHRVwavqSBf09OVzDwCq7qwo7Jn-BKC5gtWuC1U-D85aFg3-me6engZmTpqcwv3YpOU1-qXzATgVsbueJfPslUTSWLVJOBgh1Ekp4sHIfLpNemdlJPUlkhPY-cujj-fiOfpHI9AFc_hb8H5USgT74PwCaKb"/>
+<div>
+<p class="text-xs font-bold text-[#11224E] leading-tight">Kabir Mehta</p>
+<p class="text-[10px] text-slate-400">STU-2023-1490 · <span class="text-slate-600 font-semibold">Ranker JEE-A</span></p>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-black text-rose-600">₹250 Fine</span>
+<p class="text-[10px] text-rose-500 font-semibold">5 days late</p>
+</div>
+</div>
+<div class="mt-2 bg-slate-100/70 p-2 rounded text-[11px] flex items-center justify-between">
+<span class="text-slate-700 font-medium truncate">Advanced Organic Chem (Copy #03)</span>
+<span class="font-mono text-[10px] text-slate-400">Due: 19 Oct</span>
+</div>
+<div class="mt-2 flex items-center gap-1.5 justify-end">
+<button class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded flex items-center gap-1 border border-emerald-200">
+<span class="material-symbols-outlined text-xs">chat</span> WhatsApp Alert
+                </button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-[#1A3375] text-white text-[10px] font-bold rounded">
+                  Settle &amp; Return
+                </button>
+</div>
+</div>
+<!-- Delinquent Item 3 -->
+<div class="p-2.5 rounded-lg hover:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2">
+<img class="h-8 w-8 rounded-full border border-slate-200 object-cover" data-alt="Bright smiling high school student girl from India in formal navy blue school uniform, captured in daylight portrait orientation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpDb4x-xZo43y8Bvr3f0AZJHrSI0UDBanLPHB7OA0m6nMSh7e5xaEbdyMcMfl9YML8OQ0dyDPio9cKekNVBlwEZ2JvKeN4jnE11XI1W9ibwQmNhQr-4jvUGHozCKHDEu0-BeGIiBVnUC8TQjX2L-lja168u3hQWe1LzXdTBexxE5CuEba9gPG4chkGi8AIPSIwzWLmX-C2_v7dXenGdb3ewoZKGr3Qk1veH8X9BItV618iMa3CAyvxZgyVrYEWpSzUn3pH2qaI0X0S"/>
+<div>
+<p class="text-xs font-bold text-[#11224E] leading-tight">Diya Nair</p>
+<p class="text-[10px] text-slate-400">STU-2024-0044 · <span class="text-slate-600 font-semibold">NEET Target-1</span></p>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-black text-rose-600">₹150 Fine</span>
+<p class="text-[10px] text-rose-500 font-semibold">3 days late</p>
+</div>
+</div>
+<div class="mt-2 bg-slate-100/70 p-2 rounded text-[11px] flex items-center justify-between">
+<span class="text-slate-700 font-medium truncate">Trueman Biology NEET Vol 2 (Copy #19)</span>
+<span class="font-mono text-[10px] text-slate-400">Due: 21 Oct</span>
+</div>
+<div class="mt-2 flex items-center gap-1.5 justify-end">
+<button class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded flex items-center gap-1 border border-emerald-200">
+<span class="material-symbols-outlined text-xs">chat</span> WhatsApp Alert
+                </button>
+<button class="px-2 py-1 bg-[#11224E] hover:bg-[#1A3375] text-white text-[10px] font-bold rounded">
+                  Settle &amp; Return
+                </button>
+</div>
+</div>
+</div>
+<!-- Bottom Action Bar -->
+<div class="p-3 bg-slate-50 border-t border-slate-200 text-center">
+<button class="text-xs font-bold text-rose-700 hover:text-rose-900 inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">send</span>
+<span>Broadcast Batch WhatsApp Reminders (39 Remaining)</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- ================= FOOTER / METRICS STRIP ================= -->
+<footer class="bg-white border-t border-slate-200 px-6 py-3 mt-auto text-xs text-slate-500">
+<div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
+<div class="flex items-center gap-4">
+<span class="font-bold text-[#11224E]">SRCC Central Library System v4.12</span>
+<span>•</span>
+<span>Barcode DB: Local Cache Hot</span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 text-emerald-700 font-medium">
+<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          Koha LMS Gateway Active
+        </span>
+</div>
+<div class="flex items-center gap-3">
+<span>Security Check: Pass (0 unreturned alarms today)</span>
+<span>•</span>
+<a class="text-[#F87B1B] hover:underline font-medium" href="#">Download Daily Audit Log</a>
+</div>
+</div>
+</footer>
+</body></html>

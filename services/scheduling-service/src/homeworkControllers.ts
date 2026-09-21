@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { homeworkAssignments, homeworkSubmissions, classes, classEnrollments, batchStudents, timetables, students, parentStudentLink } from '../../shared/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { homeworkAssignments, homeworkSubmissions, classes, classEnrollments, batchStudents, timetables, students, users } from '../../shared/schema';
+import { eq, and, inArray, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
 import { createBulkNotifications } from '../../shared/notificationHelper';
@@ -105,8 +105,7 @@ export const createHomework = async ({ headers, params, body, set }: any) => {
     dueAt: dueDate,
   }).returning();
 
-  // Notify enrolled students + their linked parents, same fan-out shape as
-  // createClassNote's notifications.
+  // Notify enrolled students, same fan-out shape as createClassNote's notifications.
   try {
     const className = classRecord[0].title || 'your class';
     const enrollments = await db.select().from(classEnrollments).where(eq(classEnrollments.classId, classId));
@@ -125,17 +124,6 @@ export const createHomework = async ({ headers, params, body, set }: any) => {
         message: `"${title}" was assigned for ${className}, due ${dueDate.toLocaleDateString()}.`,
         metadata: { classId, homeworkId: homework.id, action: 'OPEN_HOMEWORK' },
       });
-      const parents = await db.select().from(parentStudentLink).where(inArray(parentStudentLink.studentId, studentIds));
-      const parentIds = [...new Set(parents.map((p) => p.parentId))];
-      if (parentIds.length > 0) {
-        await createBulkNotifications(parentIds, {
-          category: 'CLASS',
-          type: 'NEW_HOMEWORK_PARENT',
-          title: 'New Homework Assigned',
-          message: `"${title}" was assigned for your child's class ${className}, due ${dueDate.toLocaleDateString()}.`,
-          metadata: { classId, homeworkId: homework.id, action: 'OPEN_HOMEWORK' },
-        });
-      }
     }
   } catch (err) {
     console.error('Error sending homework notifications:', err);
@@ -155,10 +143,10 @@ export const deleteHomework = async ({ headers, params, set }: any) => {
   return { success: true };
 };
 
-// ── Shared read: teacher (own class), enrolled student, or linked parent ────
+// ── Shared read: teacher (own class) or enrolled student ────────────────────
 // Returns the assignment(s) for a class plus, for a student caller, their
-// own submission (if any) with a freshly-signed download URL — this is the
-// one endpoint host/learn/parents all read from.
+// own submission (if any) with a freshly-signed download URL - this is the
+// one endpoint host/learn both read from.
 
 export const getClassHomework = async ({ headers, params, set }: any) => {
   const user = await verifyToken(headers['authorization']);
@@ -180,14 +168,6 @@ export const getClassHomework = async ({ headers, params, set }: any) => {
   if (!isTeacherOwner && !isAdmin) {
     if (user.roles.includes('STUDENT') && await isStudentEnrolledInClass(classId, user.id)) {
       requestingStudentId = user.id;
-    } else if (user.roles.includes('PARENT')) {
-      const children = await db.select({ studentId: parentStudentLink.studentId }).from(parentStudentLink).where(eq(parentStudentLink.parentId, user.id));
-      const enrolledChild = (await Promise.all(children.map(async (c) => (await isStudentEnrolledInClass(classId, c.studentId)) ? c.studentId : null))).find(Boolean);
-      if (!enrolledChild) {
-        set.status = 403;
-        return { success: false, error: 'Forbidden: no linked child is enrolled in this class.' };
-      }
-      requestingStudentId = enrolledChild;
     } else {
       set.status = 403;
       return { success: false, error: 'Forbidden.' };
@@ -208,6 +188,9 @@ export const getClassHomework = async ({ headers, params, set }: any) => {
           fileName: subRows[0].fileName,
           fileUrl: await signRecordingUrl(subRows[0].filePath),
           submittedAt: subRows[0].submittedAt,
+          score: subRows[0].score,
+          feedback: subRows[0].feedback,
+          gradedAt: subRows[0].gradedAt,
         };
       }
     }
@@ -223,7 +206,7 @@ export const getClassHomework = async ({ headers, params, set }: any) => {
       isPastDue: new Date() > new Date(hw.dueAt),
       ownSubmission,
       // Only the owning teacher/admin gets the full roster's submission
-      // status — never leak who-submitted-what to other students/parents.
+      // status - never leak who-submitted-what to other students.
       submissionCount: isTeacherOwner || isAdmin
         ? (await db.select().from(homeworkSubmissions).where(eq(homeworkSubmissions.homeworkId, hw.id))).length
         : undefined,
@@ -231,6 +214,139 @@ export const getClassHomework = async ({ headers, params, set }: any) => {
   }));
 
   return { success: true, homework: out };
+};
+
+// ── Teacher: flat "Assignments" tab across every class they teach ───────────
+// Same aggregation shape as getStudentAllHomework, but scoped to classes the
+// caller owns (or every class for admin), plus per-assignment submission
+// counts so the Assignments tab can show a "3/12 graded" style summary
+// without a second round-trip per row.
+
+export const getTeacherAllHomework = async ({ headers, set }: any) => {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || (!user.roles.includes('TEACHER') && !user.roles.includes('ADMIN'))) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+  const isAdmin = user.roles.includes('ADMIN');
+
+  const classRows = isAdmin
+    ? await db.select({ id: classes.id, title: classes.title, teacherId: classes.teacherId }).from(classes)
+    : await db.select({ id: classes.id, title: classes.title, teacherId: classes.teacherId }).from(classes).where(eq(classes.teacherId, user.id));
+  const classIds = classRows.map((c) => c.id);
+  if (classIds.length === 0) return { success: true, homework: [] };
+  const classTitleById = new Map(classRows.map((c) => [c.id, c.title]));
+
+  const assignments = await db.select().from(homeworkAssignments)
+    .where(inArray(homeworkAssignments.classId, classIds))
+    .orderBy(desc(homeworkAssignments.dueAt));
+
+  const out = await Promise.all(assignments.map(async (hw) => {
+    const subs = await db.select().from(homeworkSubmissions).where(eq(homeworkSubmissions.homeworkId, hw.id));
+    return {
+      id: hw.id,
+      classId: hw.classId,
+      classTitle: classTitleById.get(hw.classId) || 'Class',
+      title: hw.title,
+      description: hw.description,
+      dueAt: hw.dueAt,
+      createdAt: hw.createdAt,
+      isPastDue: new Date() > new Date(hw.dueAt),
+      submissionCount: subs.length,
+      gradedCount: subs.filter((s) => s.score !== null).length,
+    };
+  }));
+
+  return { success: true, homework: out };
+};
+
+// ── Teacher: list submissions for one assignment, to grade ──────────────────
+
+export const getHomeworkSubmissions = async ({ headers, params, set }: any) => {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || (!user.roles.includes('TEACHER') && !user.roles.includes('ADMIN'))) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+  const { homeworkId } = params;
+  const hwRows = await db.select().from(homeworkAssignments).where(eq(homeworkAssignments.id, homeworkId)).limit(1);
+  if (hwRows.length === 0) {
+    set.status = 404;
+    return { success: false, error: 'Homework not found.' };
+  }
+  const hw = hwRows[0];
+  if (hw.teacherId !== user.id && !user.roles.includes('ADMIN')) {
+    set.status = 403;
+    return { success: false, error: 'Forbidden: not your assignment.' };
+  }
+
+  const subs = await db.select({
+    id: homeworkSubmissions.id,
+    studentId: homeworkSubmissions.studentId,
+    fileName: homeworkSubmissions.fileName,
+    filePath: homeworkSubmissions.filePath,
+    submittedAt: homeworkSubmissions.submittedAt,
+    score: homeworkSubmissions.score,
+    feedback: homeworkSubmissions.feedback,
+    gradedAt: homeworkSubmissions.gradedAt,
+    studentName: users.fullName,
+  }).from(homeworkSubmissions)
+    .innerJoin(users, eq(homeworkSubmissions.studentId, users.id))
+    .where(eq(homeworkSubmissions.homeworkId, homeworkId))
+    .orderBy(desc(homeworkSubmissions.submittedAt));
+
+  const out = await Promise.all(subs.map(async (s) => ({
+    ...s,
+    fileUrl: await signRecordingUrl(s.filePath),
+  })));
+
+  return { success: true, homework: { id: hw.id, title: hw.title, dueAt: hw.dueAt }, submissions: out };
+};
+
+// ── Teacher: grade one submission ────────────────────────────────────────────
+
+export const gradeHomeworkSubmission = async ({ headers, params, body, set }: any) => {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || (!user.roles.includes('TEACHER') && !user.roles.includes('ADMIN'))) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+  const { submissionId } = params;
+  const { score, feedback } = body;
+  if (score === undefined || score === null || Number.isNaN(Number(score))) {
+    set.status = 400;
+    return { success: false, error: 'A numeric score is required.' };
+  }
+
+  const subRows = await db.select().from(homeworkSubmissions).where(eq(homeworkSubmissions.id, submissionId)).limit(1);
+  if (subRows.length === 0) {
+    set.status = 404;
+    return { success: false, error: 'Submission not found.' };
+  }
+  const hwRows2 = await db.select().from(homeworkAssignments).where(eq(homeworkAssignments.id, subRows[0].homeworkId)).limit(1);
+  if (hwRows2.length === 0 || (hwRows2[0].teacherId !== user.id && !user.roles.includes('ADMIN'))) {
+    set.status = 403;
+    return { success: false, error: 'Forbidden: not your assignment.' };
+  }
+
+  const [updated] = await db.update(homeworkSubmissions)
+    .set({ score: Number(score), feedback: feedback || null, gradedAt: new Date() })
+    .where(eq(homeworkSubmissions.id, submissionId))
+    .returning();
+
+  try {
+    await createBulkNotifications([subRows[0].studentId], {
+      category: 'CLASS',
+      type: 'HOMEWORK_GRADED',
+      title: 'Homework Graded',
+      message: `Your submission for "${hwRows2[0].title}" was graded: ${score}.`,
+      metadata: { homeworkId: hwRows2[0].id, action: 'OPEN_HOMEWORK' },
+    });
+  } catch (err) {
+    console.error('Error sending homework-graded notification:', err);
+  }
+
+  return { success: true, submission: updated };
 };
 
 // ── Student: submit (upload URL + create record), and redownload own file ──
@@ -264,7 +380,7 @@ export const generateHomeworkSubmissionUploadUrl = async ({ headers, params, bod
     set.status = 403;
     return { success: false, error: 'Forbidden: you are not enrolled in this class.' };
   }
-  // Server-enforced deadline — a client-side countdown can drift or be
+  // Server-enforced deadline - a client-side countdown can drift or be
   // bypassed entirely.
   if (new Date() > new Date(hw.dueAt)) {
     set.status = 400;
@@ -335,65 +451,72 @@ export const submitHomework = async ({ headers, params, body, set }: any) => {
   }
 };
 
-// ── Parent insights ──────────────────────────────────────────────────────
+// ── Student: flat "Assignments" page across every enrolled class/batch ──────
+// homeworkAssignments is per-class; the student-facing Assignments nav item
+// needs one flat list across all of a student's classes, so this aggregates
+// getClassHomework's per-class logic across the student's full roster
+// instead of the caller having to loop per-class themselves.
 
-export const getHomeworkInsights = async ({ headers, params, set }: any) => {
+export const getStudentAllHomework = async ({ headers, set }: any) => {
   const user = await verifyToken(headers['authorization']);
-  if (!user || !user.roles.includes('PARENT')) {
-    set.status = 403;
-    return { success: false, error: 'Unauthorized.' };
-  }
-  const { studentId } = params;
-  const link = await db.select().from(parentStudentLink)
-    .where(and(eq(parentStudentLink.parentId, user.id), eq(parentStudentLink.studentId, studentId))).limit(1);
-  if (link.length === 0) {
-    set.status = 403;
-    return { success: false, error: 'Forbidden: not your linked child.' };
+  if (!user) {
+    set.status = 401;
+    return { success: false, error: 'Unauthorized' };
   }
 
-  // Every class this child is enrolled in (direct or via batch), then every
-  // homework assignment tied to those classes — same batch-then-direct
-  // enrollment shape used everywhere else in this file.
-  const directEnrollments = await db.select({ classId: classEnrollments.classId }).from(classEnrollments).where(eq(classEnrollments.studentId, studentId));
-  const batchRows = await db.select({ batchId: batchStudents.batchId }).from(batchStudents).where(eq(batchStudents.studentId, studentId));
-  const batchIds = batchRows.map((b) => b.batchId);
-  const batchClassRows = batchIds.length > 0
-    ? await db.select({ classId: timetables.classId }).from(timetables).where(inArray(timetables.batchId, batchIds))
+  const directClassIds = (await db.select({ classId: classEnrollments.classId }).from(classEnrollments)
+    .where(eq(classEnrollments.studentId, user.id))).map((r) => r.classId);
+  const myBatchIds = (await db.select({ batchId: batchStudents.batchId }).from(batchStudents)
+    .where(eq(batchStudents.studentId, user.id))).map((r) => r.batchId);
+  const batchClassIds = myBatchIds.length > 0
+    ? (await db.select({ classId: timetables.classId }).from(timetables).where(inArray(timetables.batchId, myBatchIds))).map((r) => r.classId).filter((id): id is string => !!id)
     : [];
-  const classIds = [...new Set([...directEnrollments.map((e) => e.classId), ...batchClassRows.map((c) => c.classId).filter((id): id is string => !!id)])];
+  const classIds = [...new Set([...directClassIds, ...batchClassIds])];
+  if (classIds.length === 0) return { success: true, homework: [] };
 
-  const assignments = classIds.length > 0
-    ? await db.select().from(homeworkAssignments).where(inArray(homeworkAssignments.classId, classIds))
-    : [];
+  const assignments = await db.select({
+    id: homeworkAssignments.id,
+    classId: homeworkAssignments.classId,
+    title: homeworkAssignments.title,
+    description: homeworkAssignments.description,
+    fileName: homeworkAssignments.fileName,
+    filePath: homeworkAssignments.filePath,
+    dueAt: homeworkAssignments.dueAt,
+    createdAt: homeworkAssignments.createdAt,
+    classTitle: classes.title,
+  }).from(homeworkAssignments)
+    .innerJoin(classes, eq(homeworkAssignments.classId, classes.id))
+    .where(inArray(homeworkAssignments.classId, classIds))
+    .orderBy(desc(homeworkAssignments.dueAt));
 
-  const list = await Promise.all(assignments.map(async (hw) => {
+  const out = await Promise.all(assignments.map(async (hw) => {
+    const fileUrl = hw.filePath ? await signRecordingUrl(hw.filePath) : null;
     const subRows = await db.select().from(homeworkSubmissions)
-      .where(and(eq(homeworkSubmissions.homeworkId, hw.id), eq(homeworkSubmissions.studentId, studentId))).limit(1);
-    const isPastDue = new Date() > new Date(hw.dueAt);
-    const submitted = subRows.length > 0;
+      .where(and(eq(homeworkSubmissions.homeworkId, hw.id), eq(homeworkSubmissions.studentId, user.id))).limit(1);
+    const ownSubmission = subRows.length > 0 ? {
+      id: subRows[0].id,
+      fileName: subRows[0].fileName,
+      fileUrl: await signRecordingUrl(subRows[0].filePath),
+      submittedAt: subRows[0].submittedAt,
+      score: subRows[0].score,
+      feedback: subRows[0].feedback,
+      gradedAt: subRows[0].gradedAt,
+    } : null;
     return {
       id: hw.id,
       classId: hw.classId,
+      classTitle: hw.classTitle,
       title: hw.title,
+      description: hw.description,
+      fileName: hw.fileName,
+      fileUrl,
       dueAt: hw.dueAt,
-      submitted,
-      submittedAt: submitted ? subRows[0].submittedAt : null,
-      status: submitted ? 'SUBMITTED' : isPastDue ? 'MISSED' : 'PENDING',
+      createdAt: hw.createdAt,
+      isPastDue: new Date() > new Date(hw.dueAt),
+      ownSubmission,
     };
   }));
 
-  const totalAssigned = list.length;
-  const submittedCount = list.filter((h) => h.submitted).length;
-  const missedCount = list.filter((h) => h.status === 'MISSED').length;
-  const pendingCount = list.filter((h) => h.status === 'PENDING').length;
-
-  return {
-    success: true,
-    totalAssigned,
-    submittedCount,
-    missedCount,
-    pendingCount,
-    submissionRatePct: totalAssigned > 0 ? Math.round((submittedCount / totalAssigned) * 100) : null,
-    recent: list.sort((a, b) => new Date(b.dueAt).getTime() - new Date(a.dueAt).getTime()).slice(0, 10),
-  };
+  return { success: true, homework: out };
 };
+

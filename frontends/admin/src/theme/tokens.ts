@@ -1,57 +1,79 @@
 /**
- * Ocean Depth Design Tokens — Single Source of Truth
+ * Ocean Depth Design Tokens - Single Source of Truth
  * All colors, typography, spacing, and radii for the Flextudy platform.
- * Never hardcode these values anywhere else — always import from here.
+ * Never hardcode these values anywhere else - always import from here.
  */
 
 // ─── Color Palette ────────────────────────────────────────────────────────────
 export const colors = {
-  // Brand
-  primary: "#0369A1", // Ocean Blue — CTAs, active nav, brand
-  secondary: "#06B6D4", // Cyan — progress, charts, secondary actions
-  accent: "#38BDF8", // Sky — highlights, hover states, badges
+  // Brand - SRCC palette (navy / orange / white), set 2026-09-06
+  primary: "#11224E", // SRCC Navy - headings, active nav, brand
+  secondary: "#F87B1B", // SRCC Orange - CTAs, highlights, secondary actions
+  accent: "#FA9B4D", // Orange tint - hover states, badges (derived, adjust if given)
 
   // Surfaces
-  surface: "#F0F9FF", // Sky-50 — page background
-  surfaceCard: "#FFFFFF", // White — card background
+  surface: "#F4F6FB", // pale navy tint - page background
+  surfaceCard: "#FFFFFF", // White - card background
 
   // Text
-  textPrimary: "#0C2D48", // Navy — headings, body
-  textMuted: "#64748B", // Slate-500 — labels, captions, placeholders
+  textPrimary: "#11224E", // Navy - headings, body
+  textMuted: "#5C6B85", // derived slate-navy - labels, captions, placeholders
 
   // Border
-  border: "#BAE6FD", // Sky-200
+  border: "#D9DEEA", // pale navy tint
 
-  // Semantic
+  // Semantic (unrelated to brand palette, kept as-is)
   success: "#059669", // Emerald-600
   warning: "#F59E0B", // Amber-500
   danger: "#E11D48", // Rose-600
 
-  // Decorative accent — sparing use only, "human moment" touches (a live-now
+  // Decorative accent - sparing use only, "human moment" touches (a live-now
   // indicator, a streak badge, one highlighted landing stat). Not semantic:
   // don't reach for this where success/warning/danger already fits. No dark
-  // variant, same as success/warning/danger — used as-is in both modes.
+  // variant, same as success/warning/danger - used as-is in both modes.
   coral: "#FB7185", // Rose-400
 
   // Dark mode parallels
   dark: {
-    surface: "#0C1A27",
-    surfaceCard: "#112233",
-    border: "#1E3A4F",
-    textPrimary: "#E0F2FE",
-    textMuted: "#7FAECC",
-    primary: "#38BDF8",
-    secondary: "#22D3EE",
+    surface: "#0A1836", // darker navy
+    surfaceCard: "#11224E", // navy as card surface
+    border: "#1D3163",
+    textPrimary: "#F4F6FB",
+    textMuted: "#9AA8C7",
+    primary: "#F87B1B", // orange pops on dark navy
+    secondary: "#FA9B4D",
   },
 } as const;
 
 // ─── Typography ───────────────────────────────────────────────────────────────
 export const typography = {
-  fontFamily: "Poppins, sans-serif",
+  fontFamily: "Roboto, sans-serif", // SRCC: system font, Mantine default for Windows/Android
   weights: {
     regular: 400,
     medium: 500,
     semibold: 600,
+    bold: 700,
+  },
+  // Exact spec from Mantine typography reference (2026-09-06): headings base
+  // 16px, scale 1.250 (Major Third); text base 16px, scale 1.125 (Major
+  // Second). Authoritative for new work. `scale`/`lineHeight` below are the
+  // legacy project scale still wired into existing components - don't delete
+  // until those call sites are migrated to headingsScale/textScale.
+  headingsScale: {
+    h6: { size: 12, lineHeight: 16 },
+    h5: { size: 16, lineHeight: 20 },
+    h4: { size: 18, lineHeight: 24 },
+    h3: { size: 24, lineHeight: 32 },
+    h2: { size: 32, lineHeight: 40 },
+    h1: { size: 40, lineHeight: 48 },
+  },
+  textScale: {
+    xxs: { size: 10, lineHeight: 12 },
+    xs: { size: 12, lineHeight: 14 },
+    sm: { size: 14, lineHeight: 16 },
+    md: { size: 16, lineHeight: 18 },
+    lg: { size: 18, lineHeight: 20 },
+    xl: { size: 20, lineHeight: 24 },
   },
   scale: {
     xs: 12,
@@ -129,17 +151,19 @@ export const animation = {
 // Mantine requires a 10-shade array per color.
 // We derive a full scale from our brand color.
 export const mantineColors = {
+  // key stays "ocean" so mantineTheme.ts's primaryColor wiring doesn't need
+  // touching - values are the new SRCC navy scale, not actually ocean-themed
   ocean: [
-    "#E0F2FE", // 0 - lightest
-    "#BAE6FD", // 1
-    "#7DD3FC", // 2
-    "#38BDF8", // 3 - accent
-    "#0EA5E9", // 4
-    "#0369A1", // 5 - primary (index 6 is Mantine"filled"default)
-    "#0369A1", // 6 - primary
-    "#075985", // 7
-    "#0C4A6E", // 8
-    "#0C2D48", // 9 - darkest / text-primary
+    "#EEF1F8", // 0 - lightest
+    "#D9DEEA", // 1
+    "#B7C1DC", // 2
+    "#8393BE", // 3
+    "#4C5F96", // 4
+    "#11224E", // 5 - primary (index 6 is Mantine "filled" default)
+    "#11224E", // 6 - primary
+    "#0D1B3E", // 7
+    "#0A152F", // 8
+    "#060D1E", // 9 - darkest
   ] as [
     string,
     string,
@@ -153,17 +177,18 @@ export const mantineColors = {
     string,
   ],
 
+  // key stays "cyan", values are the new SRCC orange scale (secondary brand color)
   cyan: [
-    "#ECFEFF",
-    "#CFFAFE",
-    "#A5F3FC",
-    "#67E8F9",
-    "#22D3EE",
-    "#06B6D4",
-    "#06B6D4",
-    "#0E7490",
-    "#155E75",
-    "#164E63",
+    "#FFF3E7",
+    "#FEE0C2",
+    "#FDC98D",
+    "#FCAE57",
+    "#FA9B4D",
+    "#F87B1B",
+    "#F87B1B",
+    "#D9660F",
+    "#B0530D",
+    "#7A3A09",
   ] as [
     string,
     string,

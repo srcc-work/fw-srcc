@@ -23,7 +23,7 @@ if (!databaseUrl) {
 // behavior as before, now against RDS instead of the pooler.
 //
 // RDS's default parameter group has rds.force_ssl=1, so the server rejects
-// any plaintext connection outright ("no encryption" auth error) — ssl must
+// any plaintext connection outright ("no encryption" auth error) - ssl must
 // be requested explicitly, postgres.js does not infer it from the URL.
 const queryClient = postgres(databaseUrl, {
   max: Number(process.env.DB_POOL_MAX ?? 8),

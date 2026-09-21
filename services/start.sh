@@ -2,8 +2,8 @@
 
 echo "Starting all microservices..."
 
-# Save Render's PORT for Nginx, default to 3001 if not set
-export NGINX_PORT=${PORT:-3001}
+# Save Render's PORT for Nginx, default to 3101 if not set
+export NGINX_PORT=${PORT:-3101}
 
 # Per-service DB pool sizes, not one blanket DB_POOL_MAX for all five —
 # scheduling-service owns the admin dashboard/batches/options routes and
@@ -31,16 +31,16 @@ run_service() {
   done &
 }
 
-run_service auth-service        env PORT=3011 DB_POOL_MAX=7  bun run auth-service/src/index.ts
-run_service scheduling-service  env PORT=3012 DB_POOL_MAX=25 bun run scheduling-service/src/index.ts
-run_service chat-webhook-service env PORT=3013 DB_POOL_MAX=7 bun run chat-webhook-service/src/index.ts
-run_service exam-service        env PORT=3014 DB_POOL_MAX=7  bun run exam-service/src/index.ts
-run_service recording-service   env PORT=3015 DB_POOL_MAX=7  bun run recording-service/src/index.ts
+run_service auth-service        env PORT=3111 DB_POOL_MAX=7  bun run auth-service/src/index.ts
+run_service scheduling-service  env PORT=3112 DB_POOL_MAX=25 bun run scheduling-service/src/index.ts
+run_service chat-webhook-service env PORT=3113 DB_POOL_MAX=7 bun run chat-webhook-service/src/index.ts
+run_service exam-service        env PORT=3114 DB_POOL_MAX=7  bun run exam-service/src/index.ts
+run_service recording-service   env PORT=3115 DB_POOL_MAX=7  bun run recording-service/src/index.ts
 
 echo "All microservices launched (with auto-restart supervisor). Configuring Nginx to listen on $NGINX_PORT..."
 
 # Replace the hardcoded listen port in Nginx with the Render provided port
-sed -i "s/listen 3001;/listen $NGINX_PORT;/g" /etc/nginx/nginx.conf
+sed -i "s/listen 3101;/listen $NGINX_PORT;/g" /etc/nginx/nginx.conf
 
 echo "Starting Nginx..."
 # Start Nginx in the foreground to keep container alive

@@ -1,8 +1,6 @@
 "use client";
 
-import { IconUser, IconLogout } from "@tabler/icons-react";
-const User = (p: any) => <IconUser {...p} />;
-const LogOut = (p: any) => <IconLogout {...p} />;
+import { User2, Exit } from "@tailgrids/icons";
 import ThemeToggle from "./ThemeToggle";
 import { rewriteAssetUrl } from "@/lib/portal";
 import Image from "next/image";
@@ -20,17 +18,10 @@ export default function Navbar({
 }) {
     return (
         <header className="fixed top-0 left-0 w-full h-16 bg-[var(--surface-card)]/80 backdrop-blur-md border-b border-[var(--border)] flex justify-between items-center px-6 z-50 transition-colors duration-300">
-            <div
-                className={`flex items-center gap-2 text-xl tracking-tight ${poppins.className}`}
-            >
-                <div
-                    className="shrink-0 flex items-center justify-center rounded-lg bg-[#010824] dark:bg-transparent"
-                    style={{ width: 32, height: 32 }}
-                >
-                    <Image src={Logo} alt="Logo" width={26} height={26} />
-                </div>
-                <span className="font-extrabold text-[#0F172A] dark:text-[#E0F2FE] text-[20px]">
-                    Flex<span className="text-[#0369A1]">tudy</span>
+            <div className={`flex items-center gap-2.5 text-xl tracking-tight ${poppins.className}`}>
+                <Image src={Logo} alt="Logo" width={30} height={30} />
+                <span className="font-extrabold text-[#11224E] dark:text-[#E0F2FE] text-[20px]">
+                    SRCC
                     <span className="text-[12px] font-medium text-[var(--text-muted)] ml-2">
                         Admin
                     </span>
@@ -40,7 +31,7 @@ export default function Navbar({
             <div className="flex items-center gap-4">
                 {session && onLogout && (
                     <div className="flex items-center gap-3 bg-[var(--surface)] border border-[var(--border)] py-1.5 px-3 rounded-full">
-                        <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center overflow-hidden">
+                        <div className="w-6 h-6 rounded-full bg-[#11224E] flex items-center justify-center overflow-hidden">
                             {(session.user?.user_metadata as any)
                                 ?.avatar_url ? (
                                 <img
@@ -52,10 +43,7 @@ export default function Navbar({
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <User
-                                    size={14}
-                                    className="text-blue-600 dark:text-blue-400"
-                                />
+                                <User2 size={14} className="text-white" />
                             )}
                         </div>
                         <span className="text-sm font-medium text-[var(--text-primary)] max-w-[120px] truncate hidden sm:inline-block">
@@ -64,11 +52,11 @@ export default function Navbar({
                         </span>
                         <button
                             onClick={onLogout}
-                            className="text-[var(--text-muted)] hover:text-red-500 transition-colors ml-1"
+                            className="text-[var(--text-muted)] hover:text-rose-500 transition-colors ml-1"
                             aria-label="Logout"
                             title="Logout"
                         >
-                            <LogOut size={16} />
+                            <Exit size={16} />
                         </button>
                     </div>
                 )}

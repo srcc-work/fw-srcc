@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { classNotes, classes, classEnrollments, parentStudentLink, batchStudents, timetables } from '../../shared/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { classNotes, classes, classEnrollments, batchStudents, timetables } from '../../shared/schema';
+import { eq, and } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { generateUploadUrl, signRecordingUrl, signRecordingUrls } from '../../shared/storageUrl';
 import { createBulkNotifications } from '../../shared/notificationHelper';
@@ -79,20 +79,6 @@ export const createClassNote = async ({ headers, params, body, set }: any) => {
         message: `Your teacher uploaded a new note "${fileName}" for ${className}.`,
         metadata: { classId, noteId: note.id, action: 'OPEN_NOTES' }
       });
-      
-      // Also notify parents
-      const parents = await db.select().from(parentStudentLink).where(inArray(parentStudentLink.studentId, studentIds));
-      const parentsToNotify = parents.map(p => p.parentId);
-      
-      if (parentsToNotify.length > 0) {
-        await createBulkNotifications(parentsToNotify, {
-          category: 'SYSTEM',
-          type: 'NEW_CLASS_NOTE_PARENT',
-          title: 'New Class Material Available',
-          message: `A new note "${fileName}" was uploaded for your child's class ${className}.`,
-          metadata: { classId, noteId: note.id, action: 'OPEN_NOTES' }
-        });
-      }
     }
   } catch (error) {
     console.error('Error sending note notifications', error);
@@ -113,9 +99,9 @@ export const getClassNotes = async ({ headers, params, set }: any) => {
   const notes = await db.select().from(classNotes).where(eq(classNotes.classId, classId));
 
   // Never return the raw fileUrl column (a private-bucket object path/marker,
-  // or — for rows created before the storage migration — a raw Supabase
+  // or - for rows created before the storage migration - a raw Supabase
   // Storage URL) to the client. Sign a short-lived direct-to-S3 URL per note
-  // instead, same as recordings/homework/avatars — see storageUrl.ts. This
+  // instead, same as recordings/homework/avatars - see storageUrl.ts. This
   // used to proxy bytes through viewClassNote below; that route is left in
   // place (harmless if unused) purely as a fallback for any client build
   // still requesting the old viewPath shape, but nothing here generates that

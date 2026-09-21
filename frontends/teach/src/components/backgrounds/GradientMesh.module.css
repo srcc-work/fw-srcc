@@ -1,0 +1,58 @@
+.mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.16;
+  will-change: transform;
+}
+
+:global(.dark) .blob {
+  opacity: 0.22;
+}
+
+.subtle .blob {
+  opacity: 0.08;
+  filter: blur(110px);
+}
+
+:global(.dark) .subtle .blob {
+  opacity: 0.12;
+}
+
+.blobOne {
+  width: 42vw;
+  height: 42vw;
+  max-width: 640px;
+  max-height: 640px;
+  top: -12%;
+  left: -8%;
+  background: #11224E;
+}
+
+.blobTwo {
+  width: 36vw;
+  height: 36vw;
+  max-width: 560px;
+  max-height: 560px;
+  top: 20%;
+  right: -10%;
+  background: #F87B1B;
+}
+
+.blobThree {
+  width: 30vw;
+  height: 30vw;
+  max-width: 480px;
+  max-height: 480px;
+  bottom: -10%;
+  left: 22%;
+  background: #11224E;
+}

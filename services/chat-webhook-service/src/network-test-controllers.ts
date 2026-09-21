@@ -5,7 +5,7 @@ function getOrigin(headers: any) {
 }
 
 // Fixed-size opaque payload for the client-side download-throughput
-// measurement (NetworkDiagnosis.tsx on host/learn) — generated once and
+// measurement (NetworkDiagnosis.tsx on host/learn) - generated once and
 // reused across requests rather than allocated per-request, since its
 // content is irrelevant (only byte count and transfer time matter).
 const DOWNLOAD_TEST_BYTES = 2 * 1024 * 1024; // 2MB
@@ -27,7 +27,7 @@ export const networkTestDownload = async ({ headers, set }: any) => {
   return getDownloadTestBuffer();
 };
 
-// Reads and discards the body — only the byte count and elapsed time (both
+// Reads and discards the body - only the byte count and elapsed time (both
 // measured client-side) matter for the upload-throughput measurement.
 export const networkTestUpload = async ({ headers, request, set }: any) => {
   try {

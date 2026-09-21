@@ -24,7 +24,7 @@ const livekitApiSecret = process.env.LIVEKIT_API_SECRET || '';
 // Gate for routes that are only ever called service-to-service (by
 // chat-webhook-service's LiveKit webhook handler or scheduling-service's
 // moderation endpoints via shared/liveKitServiceClient.ts) and were never
-// meant to be reachable by a browser — reuses LIVEKIT_API_SECRET as a shared
+// meant to be reachable by a browser - reuses LIVEKIT_API_SECRET as a shared
 // secret (every caller already has it; no new Render env var to provision)
 // rather than trusting Nginx's routing table alone to keep them hidden.
 function assertInternalCaller(headers: any): { ok: true } | { ok: false; status: number; error: string } {
@@ -38,12 +38,12 @@ function assertInternalCaller(headers: any): { ok: true } | { ok: false; status:
 const s3Bucket = process.env.S3_BUCKET || '';
 // When pointed at Supabase Storage's S3-compatible endpoint (forcePathStyle
 // true), this must be "us-east-1" regardless of the Supabase project's real
-// region ("ap-southeast-1") — LiveKit's Go egress worker's AWS SDK rejects
+// region ("ap-southeast-1") - LiveKit's Go egress worker's AWS SDK rejects
 // the real region during SigV4 auth-scheme binding when paired with a custom
 // (non-AWS) endpoint + forcePathStyle, failing every upload with "bind auth
 // scheme params: invalid input region". forcePathStyle bypasses region-based
 // URL construction entirely, so the region value only affects signing there
-// — us-east-1 works universally. Confirmed empirically 2026-07-05. For a real
+// - us-east-1 works universally. Confirmed empirically 2026-07-05. For a real
 // AWS bucket (S3_FORCE_PATH_STYLE=false), use the bucket's actual region.
 const s3Region = process.env.S3_REGION || '';
 const s3Endpoint = process.env.S3_ENDPOINT || '';
@@ -55,7 +55,7 @@ const isLocalS3 = s3Endpoint.includes('localhost') || s3Endpoint.includes('127.0
 const s3AccessKey = isLocalS3 ? 'anonymous' : (process.env.AWS_ACCESS_KEY_ID || '');
 const s3Secret = isLocalS3 ? 'anonymous' : (process.env.AWS_SECRET_ACCESS_KEY || '');
 // Path-style (endpoint/bucket/key) is what Supabase Storage's S3-compatible
-// endpoint and local LocalStack both require — real AWS S3 buckets created
+// endpoint and local LocalStack both require - real AWS S3 buckets created
 // after ~2020 don't reliably support it, so a real-AWS S3_ENDPOINT needs this
 // set to "false" to get virtual-hosted style (bucket.s3.region.amazonaws.com/key)
 // instead. Defaults to true so Supabase/local dev behavior is unchanged unless
@@ -70,7 +70,7 @@ function buildS3PublicUrl(filepath: string): string {
 // Reuses the exact same bucket/region/endpoint/credentials as the LiveKit
 // egress path above (S3Upload just above uses these same values) so a
 // client-mode class's files land in the identical bucket/key convention a
-// livekit-mode class would use — signRecordingUrl (services/shared/storageUrl.ts)
+// livekit-mode class would use - signRecordingUrl (services/shared/storageUrl.ts)
 // then signs reads for both identically, with no branching needed there.
 const clientRecordingS3 = new S3Client({
   region: s3Region,
@@ -80,14 +80,14 @@ const clientRecordingS3 = new S3Client({
 });
 // @aws-sdk/s3-request-presigner ships its own nested @smithy/types that
 // structurally conflicts with the root one purely at the type level
-// (duplicate-version artifact, not a real API mismatch — this exact call
+// (duplicate-version artifact, not a real API mismatch - this exact call
 // shape already works fine at runtime, same as storageUrl.ts's identical
 // getSignedUrl(s3Client, ...) usage elsewhere). Cast once here instead of at
 // every call site.
 const presignS3: (client: any, command: any, opts: { expiresIn: number }) => Promise<string> = getSignedUrl as any;
 
 // Real-user bearer-token gate (not the internal-secret pattern the webhook-only
-// routes use) — these are called directly by the teacher's own browser, same
+// routes use) - these are called directly by the teacher's own browser, same
 // shape as saveRecordingMetadata's ownership check in controllers.ts.
 async function assertTeacherOwnsClass(headers: any, classId: string): Promise<
   { ok: true } | { ok: false; status: number; error: string }
@@ -105,7 +105,7 @@ async function assertTeacherOwnsClass(headers: any, classId: string): Promise<
   return { ok: true };
 }
 
-// How many egress slots are available simultaneously — empirically measured against
+// How many egress slots are available simultaneously - empirically measured against
 // this project's actual LiveKit Cloud account (not assumed from generic Build-plan
 // docs, which say 2): 4 concurrent RoomCompositeEgress starts all succeeded, 8
 // concurrent got exactly 4 accepted + 4 rejected with "concurrent egress sessions
@@ -120,7 +120,7 @@ const MIN_CLIENT_SEGMENT_MS = 4_000;
 // classroom tests seemed to show a stricter per-room ceiling (~2), but that
 // evidence was weak (a synthetic single-room test got 3/4 through, and earlier
 // classroom tracks that got rejected DID eventually succeed given enough retries)
-// — and enforcing an unverified per-room number ourselves is strictly worse than
+// - and enforcing an unverified per-room number ourselves is strictly worse than
 // not enforcing one: it PRE-BLOCKS an attempt that LiveKit's real API might have
 // actually accepted, with zero chance to ever retry-succeed, instead of just
 // trying and letting a real rejection (which we already catch and retry with
@@ -129,15 +129,15 @@ const MIN_CLIENT_SEGMENT_MS = 4_000;
 // How long to wait before force-deleting a room after the teacher ends class (ms).
 // Also gates how long a class stays non-COMPLETED on the schedule after the
 // teacher's connection just drops (see chat-webhook-service webhook.ts's
-// room_finished handler, which only fires once this deletion actually runs) —
+// room_finished handler, which only fires once this deletion actually runs) -
 // was 60s/2min-capped, so a teacher's brief disconnect (network blip, tab
 // reload) made their own class vanish off the schedule as "completed" well
 // before they had a real chance to rejoin via /api/cancel-room-deletion.
 const ROOM_DELETE_DELAY_MS = Number(process.env.ROOM_DELETE_DELAY_MS ?? 600000);
 
 // Shared by the explicit /api/broadcast-class-ending route (teacher End Class /
-// admin Terminate — fires immediately, real end) and schedule-room-deletion's
-// timer (teacher merely disconnected — fires only once the grace period actually
+// admin Terminate - fires immediately, real end) and schedule-room-deletion's
+// timer (teacher merely disconnected - fires only once the grace period actually
 // elapses without the teacher rejoining, right before the room is torn down, so
 // students never see a "class ending" prompt for a teacher who's still coming back).
 async function broadcastClassEnding(room: string, delayMs?: number, reason?: string) {
@@ -156,18 +156,18 @@ const livekitHost = livekitUrl.replace('wss://', 'https://').replace('ws://', 'h
 const egressClient = new EgressClient(livekitHost, livekitApiKey, livekitApiSecret);
 const roomService = new RoomServiceClient(livekitHost, livekitApiKey, livekitApiSecret);
 
-// ── Redis Key Helpers (uses the shared ioredis client — same connection/pub-sub
+// ── Redis Key Helpers (uses the shared ioredis client - same connection/pub-sub
 // channel convention as chat-webhook-service's ws-controllers.ts) ─────────────────
 const QUEUE_KEY = 'recording:queue'; // Sorted set: score=priority, member=JSON job
 const SLOTS_KEY = 'recording:slots'; // Integer counter of active egress sessions
 // Pending `roomService.deleteRoom()` timers scheduled by /api/schedule-room-deletion,
 // keyed by room (classId). A teacher's `participant_left` schedules one of these on
-// ANY disconnect — including a page refresh, a brief network drop, or the app being
-// backgrounded, not just a deliberate "Leave"/"End Class" — because that's the only
+// ANY disconnect - including a page refresh, a brief network drop, or the app being
+// backgrounded, not just a deliberate "Leave"/"End Class" - because that's the only
 // way to reliably prompt students to exit when a teacher's tab just vanishes. Without
 // tracking the handle here, a teacher who reconnects well within the delay window
 // (the common case for a refresh) looks fine to them, but the room still gets force-
-// deleted out from under everyone once the original timer fires — silently ending an
+// deleted out from under everyone once the original timer fires - silently ending an
 // actively-running class and permanently marking it COMPLETED for all roles. See
 // cancelScheduledRoomDeletion, called from chat-webhook-service on the teacher's next
 // participant_joined for this room.
@@ -186,7 +186,7 @@ const activeEgressKey = (egressId: string) => `recording:active:${egressId}`;
 // on the class only means the teacher is *allowed* to record, not that every
 // track is auto-captured. The webhook-driven per-track path checks this flag
 // so late-publishing tracks (camera after mic, a mid-class joiner) still get
-// captured once recording is on — but nothing records until the teacher hits
+// captured once recording is on - but nothing records until the teacher hits
 // Record. TTL is a safety net (one class == one room, so it never needs to
 // outlive the session).
 const roomRecordingActiveKey = (room: string) => `recording:room-active:${room}`;
@@ -199,11 +199,11 @@ const activeCountKey = (room: string, identity: string) => `recording:activecoun
 
 // A room's initial burst of tracks (camera/mic/screen, published moments apart as
 // each device initializes) needs to all land in the queue before any of them can
-// claim a slot — otherwise mic (which initializes faster than camera in every
+// claim a slot - otherwise mic (which initializes faster than camera in every
 // browser) reliably wins both concurrent egress slots despite camera having the
 // higher PRIORITY value. roomGraceKey is refreshed (not just set once) on every
 // enqueue in the room, so the gate holds through the whole burst instead of a
-// single fixed window from the first track — live testing showed camera can take
+// single fixed window from the first track - live testing showed camera can take
 // anywhere from ~2s to ~6s longer than mic to enqueue, well past a fixed 2s
 // window. roomGraceStartKey caps the total wait so a room that will never publish
 // a camera (audio-only participant) doesn't gate indefinitely.
@@ -214,11 +214,11 @@ const MAX_ENQUEUE_GRACE_MS = 10000;
 // Interleaved across participants, not grouped by person: with EGRESS_LIMIT=2 and a
 // teacher+student both needing camera+mic, grouping (teacher_camera=1,
 // teacher_microphone=2, ...) meant the teacher's two tracks alone already filled
-// every slot — the student's tracks then never got a turn for the entire class
+// every slot - the student's tracks then never got a turn for the entire class
 // (confirmed live: queued the whole session, never once processed). Interleaving so
 // both people's cameras rank ahead of either person's microphone means the 2
 // scarcest slots go to one video track per person instead of both tracks of one
-// person — no participant is fully locked out for the whole class.
+// person - no participant is fully locked out for the whole class.
 const PRIORITY = {
   teacher_camera: 1,
   student_camera: 2,
@@ -302,13 +302,13 @@ async function enqueueTrackRecording(job: EgressJob): Promise<{ queued: boolean;
   const jobJson = JSON.stringify(job);
   await redis.zadd(QUEUE_KEY, job.priority, jobJson);
   // This flag now stays set for the track's entire active-recording duration (not
-  // just while briefly queued — see the comment in startTrackEgressFromJob), so a
+  // just while briefly queued - see the comment in startTrackEgressFromJob), so a
   // 1h TTL was too short for classes that run close to or past that; 6h as a
   // generous safety net against orphaned keys, not an expected real duration.
   await redis.set(flagKey, '1', 'EX', 21600);
 
   // Refreshed on every enqueue (not NX) so the gate holds through the whole burst,
-  // not just a fixed window from the first track — see comment at the const decl.
+  // not just a fixed window from the first track - see comment at the const decl.
   await redis.set(roomGraceKey(job.room), '1', 'PX', ENQUEUE_GRACE_MS);
   // Marks when the burst started, once, so processQueue can cap the total wait.
   await redis.set(roomGraceStartKey(job.room), Date.now().toString(), 'PX', MAX_ENQUEUE_GRACE_MS, 'NX');
@@ -324,7 +324,7 @@ async function enqueueTrackRecording(job: EgressJob): Promise<{ queued: boolean;
   return { queued: true };
 }
 
-// ── The core queue processor — runs every 500ms ─────────────────────────────────
+// ── The core queue processor - runs every 500ms ─────────────────────────────────
 let processorRunning = false;
 
 async function processQueue() {
@@ -337,7 +337,7 @@ async function processQueue() {
 
     const openSlots = EGRESS_LIMIT - currentSlots;
     // Lives OUTSIDE the loop and is only ever populated from Redis once per key
-    // (never overwritten) — a claim within one iteration increments the in-memory
+    // (never overwritten) - a claim within one iteration increments the in-memory
     // count immediately so the NEXT iteration of this same tick sees it, even
     // though the real Redis counter won't update until the fire-and-forget
     // startTrackEgressFromJob call actually resolves. Declaring this fresh inside
@@ -347,7 +347,7 @@ async function processQueue() {
     const activeCounts = new Map<string, number>();
     for (let i = 0; i < openSlots; i++) {
       // Look at candidates in priority order (ascending score = highest priority
-      // first) rather than blindly popping the single best one — a candidate whose
+      // first) rather than blindly popping the single best one - a candidate whose
       // room is still within its ENQUEUE_GRACE_MS window gets skipped in favor of
       // the next one, so a room that just started can't have a slot claimed by a
       // lower-priority track (mic) before a higher-priority sibling (camera) has
@@ -362,12 +362,12 @@ async function processQueue() {
 
       // Per-participant fairness cap: don't let one identity claim a 2nd slot in
       // this room while another identity here has zero active slots and something
-      // queued — otherwise, whoever happens to join/publish first (always the
+      // queued - otherwise, whoever happens to join/publish first (always the
       // teacher, since they must start the session) claims every slot before the
       // other person even connects, and the ENQUEUE_GRACE_MS window (which only
       // covers near-simultaneous publishes) can't help since there's nothing to
       // race against yet at that point. Only matters once every identity present
-      // has gotten at least one slot — after that, ordinary priority applies.
+      // has gotten at least one slot - after that, ordinary priority applies.
       for (const job of parsedCandidates) {
         const mapKey = `${job.room}:${job.identity}`;
         if (activeCounts.has(mapKey)) continue;
@@ -387,15 +387,15 @@ async function processQueue() {
           const startStr = await redis.get(roomGraceStartKey(job.room));
           const elapsed = startStr ? Date.now() - parseInt(startStr, 10) : 0;
           if (elapsed < MAX_ENQUEUE_GRACE_MS) continue; // burst still settling, wait
-          // else: capped out (e.g. a track that's simply never coming) — proceed anyway
+          // else: capped out (e.g. a track that's simply never coming) - proceed anyway
         }
 
-        // Teacher's own camera+mic are the hard floor — never deferred for anyone,
+        // Teacher's own camera+mic are the hard floor - never deferred for anyone,
         // regardless of how many slots the teacher already holds. The fairness cap
         // below exists to stop one STUDENT from hogging every slot while another
         // student has zero; it must never apply to the teacher, or the teacher's
         // own 2nd track (typically camera, since mic wins the publish race) can get
-        // starved behind a student's track forever — confirmed live: exactly this
+        // starved behind a student's track forever - confirmed live: exactly this
         // happened once EGRESS_LIMIT was raised past 2, deferring the teacher's
         // camera in favor of a student who still had zero slots.
         const isTeacherJob = /-teacher$/i.test(job.identity);
@@ -420,7 +420,7 @@ async function processQueue() {
       if (!claimedJobJson || !claimedJob) break; // everything queued is gated or deferring to a zero-slot participant
 
       await redis.zrem(QUEUE_KEY, claimedJobJson);
-      // Reflect this claim locally right away — startTrackEgressFromJob below is
+      // Reflect this claim locally right away - startTrackEgressFromJob below is
       // fire-and-forget and won't increment activeCountKey in Redis until its
       // async LiveKit call resolves, so without this a single tick with multiple
       // open slots could claim more than the fairness cap allows for one identity.
@@ -428,7 +428,7 @@ async function processQueue() {
 
       console.log(`[Recording Queue] Processing job: ${claimedJob.trackType} for ${claimedJob.identity} in ${claimedJob.room}`);
 
-      // Start the egress (async, don't wait for the whole thing — just the start)
+      // Start the egress (async, don't wait for the whole thing - just the start)
       startTrackEgressFromJob(claimedJob).catch(err => {
         console.error(`[Recording Queue] Failed to start egress for ${claimedJob!.trackSid}:`, err.message);
       });
@@ -481,7 +481,7 @@ async function startTrackEgressFromJob(job: EgressJob): Promise<void> {
   await redis.incr(SLOTS_KEY);
 
   let egressInfo: any;
-  // Real-world instant LiveKit actually accepted the egress — this is frame 0's
+  // Real-world instant LiveKit actually accepted the egress - this is frame 0's
   // true timestamp, as opposed to job.enqueuedAt which can be much earlier if the
   // job sat queued waiting for a free slot.
   let actualStartedAt: number;
@@ -495,12 +495,12 @@ async function startTrackEgressFromJob(job: EgressJob): Promise<void> {
 
     const msg = String(err?.message ?? err).toLowerCase();
     if (msg.includes('requested room does not exist')) {
-      console.log(`[Recording] Track ${trackSid} aborted — room already closed.`);
+      console.log(`[Recording] Track ${trackSid} aborted - room already closed.`);
       await redis.del(queuedFlagKey(room, trackSid));
       await redis.decr(pendingTracksKey(room, identity));
     } else if (msg.includes('concurrent egress')) {
       // Put back in queue with a slight delay (re-enqueue with same priority).
-      // This job is still legitimately pending — do NOT clear queuedFlagKey or
+      // This job is still legitimately pending - do NOT clear queuedFlagKey or
       // decrement pendingTracksKey here. Doing so previously caused two real bugs:
       // (1) pendingTracksKey could hit 0 and fire a premature all_tracks_confirmed
       // while this track hadn't actually recorded anything yet, and (2) clearing
@@ -529,7 +529,7 @@ async function startTrackEgressFromJob(job: EgressJob): Promise<void> {
     room, trackSid, identity, trackType,
     // Use the track's real publish time (captured server-side the instant the
     // track_published webhook arrived), not the time this particular attempt
-    // finally got past LiveKit's concurrent-egress limit — a track can sit
+    // finally got past LiveKit's concurrent-egress limit - a track can sit
     // queued for many seconds (or longer) waiting for a slot, and using
     // Date.now() here would report a recording start time far later than the
     // participant's camera/mic actually turned on.
@@ -563,7 +563,7 @@ async function startTrackEgressFromJob(job: EgressJob): Promise<void> {
     segmentIndex,
   }).onConflictDoNothing();
 
-  // Do NOT clear the queued/dedup flag here — it stays set while the track is
+  // Do NOT clear the queued/dedup flag here - it stays set while the track is
   // actively recording (cleared only in onEgressEnded, once it genuinely finishes).
   // Clearing it on start used to let the proactive scan's 5-attempt retry loop
   // (which re-enqueues every visible track each pass, on purpose, to catch tracks
@@ -576,7 +576,7 @@ async function startTrackEgressFromJob(job: EgressJob): Promise<void> {
 
   console.log(`[Recording] Egress started: ${egressInfo.egressId} for ${trackType} / ${identity} (segment ${segmentIndex})`);
 
-  // Tell the client this specific track just left the "queued" state — the classroom
+  // Tell the client this specific track just left the "queued" state - the classroom
   // UI uses this to unblock the Leave/End button, which stays disabled while any of
   // the participant's own tracks are still waiting for a turn (so nobody can leave
   // before their track has even had a chance to record).
@@ -599,12 +599,12 @@ async function handleEgressEnded(egressId: string, room: string, endedAt?: numbe
   await onEgressEnded(egressId, room);
 }
 
-// ── Called by the webhook on egress_ended — decrements slot + publishes confirmation ──
+// ── Called by the webhook on egress_ended - decrements slot + publishes confirmation ──
 async function onEgressEnded(egressId: string, room: string): Promise<void> {
   const key = activeEgressKey(egressId);
   const data = await redis.hgetall(key);
   if (!data || Object.keys(data).length === 0) {
-    // egressId not tracked by us — decrement slot anyway conservatively
+    // egressId not tracked by us - decrement slot anyway conservatively
     const cur = parseInt((await redis.get(SLOTS_KEY)) ?? '0', 10);
     if (cur > 0) await redis.decr(SLOTS_KEY);
     return;
@@ -616,7 +616,7 @@ async function onEgressEnded(egressId: string, room: string): Promise<void> {
 
   // Now that this track has genuinely finished, release the dedup flag so a
   // future republish (rejoin, new segment) of the same trackSid could enqueue
-  // again if it ever needed to — kept set while active specifically to stop the
+  // again if it ever needed to - kept set while active specifically to stop the
   // proactive scan from re-enqueueing an already-recording track as a duplicate.
   if (data.trackSid) {
     await redis.del(queuedFlagKey(room, data.trackSid));
@@ -625,7 +625,7 @@ async function onEgressEnded(egressId: string, room: string): Promise<void> {
   const identity = data.identity ?? '';
   // Tracks how many of this identity's OTHER tracks are still actively recording
   // right now (as opposed to pendingTracksKey below, which only tracks jobs that
-  // haven't STARTED yet) — read before the "all tracks confirmed" check further
+  // haven't STARTED yet) - read before the "all tracks confirmed" check further
   // down needs it.
   let activeRemaining = 0;
   if (identity) {
@@ -635,7 +635,7 @@ async function onEgressEnded(egressId: string, room: string): Promise<void> {
   }
   console.log(`[Recording] Egress ended: ${egressId} for ${identity} in ${room}`);
 
-  // Publish recording_confirmed for this participant — rides the same
+  // Publish recording_confirmed for this participant - rides the same
   // classroom:chat:${room} pub/sub channel chat-webhook-service's ws-controllers.ts
   // already relays to connected WS clients, so no new transport is needed.
   await redis.publish(`classroom:chat:${room}`, JSON.stringify({
@@ -646,9 +646,9 @@ async function onEgressEnded(egressId: string, room: string): Promise<void> {
     room,
   }));
 
-  // Check if this identity has any remaining pending tracks — if none, all confirmed.
+  // Check if this identity has any remaining pending tracks - if none, all confirmed.
   // MUST also require activeRemaining <= 0: pendingTracksKey alone only tells us
-  // no queued track is waiting to START — it says nothing about tracks that
+  // no queued track is waiting to START - it says nothing about tracks that
   // already started and are still actively recording. A participant with mic
   // actively recording and camera queued would clear pendingTracksKey the moment
   // camera STARTS (long before either track has actually ended); if mic's egress
@@ -657,7 +657,7 @@ async function onEgressEnded(egressId: string, room: string): Promise<void> {
   // all_tracks_confirmed while camera was still live. The student's own
   // classroom client treats its own identity's all_tracks_confirmed as "recording
   // fully saved, safe to auto-disconnect" (see StudentClassroom.tsx's graceful-exit
-  // flow) — so this alone was silently kicking students out of a still-active
+  // flow) - so this alone was silently kicking students out of a still-active
   // class, most visibly right after a teacher-initiated mute (camera/mic off
   // unpublishes the track, ending its egress) but really any time a track's
   // recording ended while a sibling track was still going.
@@ -699,7 +699,7 @@ async function cancelRoomQueue(room: string): Promise<number> {
   }
   // Unlike cancelParticipantQueue (one identity, called when that person leaves),
   // this cancels jobs belonging to whoever still has one queued when the room ends
-  // — without notifying them, their client's queuedTrackTypes state never clears,
+  // - without notifying them, their client's queuedTrackTypes state never clears,
   // so Leave/End stays permanently disabled on a wait that's already been given up
   // on server-side. Confirmed live: this exact gap left a teacher's Leave button
   // stuck on "Waiting for your camera recording to start" indefinitely.
@@ -715,12 +715,12 @@ async function cancelRoomQueue(room: string): Promise<number> {
 }
 
 // ── Cancel one participant's still-queued (not yet started) jobs ────────────────
-// Called when a participant leaves (webhook's participant_left) — if EGRESS_LIMIT
+// Called when a participant leaves (webhook's participant_left) - if EGRESS_LIMIT
 // is smaller than the number of tracks a class needs (the common case: 2 slots vs.
 // 4 tracks for a 2-person class with camera+mic), a participant's own tracks can
 // still be sitting in the queue, never started, when they disconnect. Left alone,
 // the queue would eventually try to start egress on a trackSid that's already been
-// unpublished — wasting a slot on a track with no media to capture instead of
+// unpublished - wasting a slot on a track with no media to capture instead of
 // giving that slot to someone whose track is still actually live. This also lets
 // their own graceful-exit modal resolve properly instead of always hitting its 30s
 // timeout: if cancelling was the last pending track, publish all_tracks_confirmed
@@ -751,7 +751,7 @@ async function cancelParticipantQueue(room: string, identity: string): Promise<n
 }
 
 // ── Reconciliation: self-heal stuck egress slots ─────────────────────────────────
-// egress_ended only reaches us via LiveKit's webhook — if that webhook is ever
+// egress_ended only reaches us via LiveKit's webhook - if that webhook is ever
 // missed or unreachable (dropped delivery, tunnel down in local dev, etc.) a slot
 // stays "active" in Redis forever, permanently blocking the queue at EGRESS_LIMIT.
 // This runs independently of the webhook: it asks LiveKit directly whether each
@@ -779,9 +779,9 @@ async function reconcileStaleEgresses() {
           stillRunning = !['EGRESS_COMPLETE', 'EGRESS_FAILED', 'EGRESS_ABORTED', '3', '4', '5'].includes(status);
         }
         // If listEgress returns nothing, LiveKit no longer knows about this egress
-        // (purged or never existed from its perspective) — treat as ended.
+        // (purged or never existed from its perspective) - treat as ended.
       } catch {
-        // Lookup failed (LiveKit API hiccup) — leave it for the next reconcile pass
+        // Lookup failed (LiveKit API hiccup) - leave it for the next reconcile pass
         // rather than guessing; a transient API error shouldn't release a real slot.
         continue;
       }
@@ -827,22 +827,22 @@ async function logIncident(
 }
 
 // ── Dead-class watchdog ──────────────────────────────────────────────────────────
-// A class occasionally gets stuck in status ACTIVE forever — the teacher's app
+// A class occasionally gets stuck in status ACTIVE forever - the teacher's app
 // crashes or loses network before ever calling endClass, so the room empties
 // out but the DB row (and the "Live" badge every frontend renders off it)
 // never clears, sometimes for days. This polls every ACTIVE class, tracks how
 // long its LiveKit room has had zero real participants (an "EG_" identity is
 // the recording egress bot, not a real occupant), and force-closes anything
-// empty for DEAD_CLASS_EMPTY_MS straight — same teardown terminateClass does
+// empty for DEAD_CLASS_EMPTY_MS straight - same teardown terminateClass does
 // (controllers.ts), minus the admin-attribution broadcast, since nobody's
-// there to see it. Plain setInterval, not node-cron — see healthCheckJob.ts's
+// there to see it. Plain setInterval, not node-cron - see healthCheckJob.ts's
 // comment on node-cron double-firing unexplained in this container.
 const DEAD_CLASS_EMPTY_MS = 30 * 60 * 1000;
 const DEAD_CLASS_CHECK_INTERVAL_MS = 60 * 1000;
 const emptySinceKey = (classId: string) => `deadclass:emptysince:${classId}`;
 
 // Composite identity stored on classRecordings rows is `${identity}_[${trackType}]`
-// (see startTrackEgressFromJob and /api/client-recording/init) — split back out
+// (see startTrackEgressFromJob and /api/client-recording/init) - split back out
 // so the incident's participantIdentity matches the bare LiveKit identity
 // convention every other incident log already uses.
 function splitCompositeIdentity(composite: string | null): { identity: string; trackType: string | null } {
@@ -851,11 +851,11 @@ function splitCompositeIdentity(composite: string | null): { identity: string; t
 }
 
 // A client-mode class's teacher tab is the ONLY thing ever going to upload
-// anyone's tracks — if the room ends up empty/abandoned (teacher's tab
+// anyone's tracks - if the room ends up empty/abandoned (teacher's tab
 // crashed or closed without a clean End Class), any classRecordings row still
 // sitting with endedAt=null has genuinely no chance of ever completing. Logs
 // one CLIENT_RECORDING_LOST incident per such row (skipped if one's already
-// there — the beforeunload beacon usually beats this to it, this is just the
+// there - the beforeunload beacon usually beats this to it, this is just the
 // backstop for when that beacon never landed) so the REC page's placeholder
 // tile (see getSessionRecording) surfaces it instead of it just staying
 // silently missing forever.
@@ -923,7 +923,7 @@ async function closeAbandonedClass(classId: string) {
 }
 
 // Per-class check, factored out of runDeadClassWatchdog's loop so it's
-// independently callable/testable — `deps.listParticipants` lets a test
+// independently callable/testable - `deps.listParticipants` lets a test
 // inject a stub without touching the real LiveKit client or the interval
 // loop below, and without affecting any other class.
 export async function checkDeadClassOnce(
@@ -939,14 +939,14 @@ export async function checkDeadClassOnce(
   } catch (err: any) {
     // Any failure here (network blip, LiveKit rate limit, timeout, or a
     // genuine "room not found") is treated the SAME as "zero participants
-    // this tick" — never an immediate kill. A genuinely-abandoned/deleted
+    // this tick" - never an immediate kill. A genuinely-abandoned/deleted
     // room keeps failing or reading empty on every subsequent 60s check
     // too, so it still gets closed via the same 5-minute debounce below,
     // just not instantly; a transient error self-heals the moment the next
     // check succeeds and finds real participants, clearing the timer.
     // Confirmed live (2026-08-20, class b03b1bb1): the previous version
     // treated ANY error here as "room definitely gone" and closed
-    // immediately — killed a class with two actively-connected
+    // immediately - killed a class with two actively-connected
     // participants the instant one listParticipants() call happened to
     // fail, force-disconnecting both mid-session and splitting the
     // recording when they manually rejoined afterward.
@@ -1016,7 +1016,7 @@ const app = new Elysia()
     if (!room) return { success: false, error: 'Missing room parameter' };
 
     try {
-      // `room` is the classId — the class's own recordingEnabled column (set at
+      // `room` is the classId - the class's own recordingEnabled column (set at
       // schedule-generation time from the batch/bundle policy) is the actual
       // enforcement point, re-checked here rather than trusted from the caller,
       // since this endpoint is reachable through the gateway, not just internally.
@@ -1025,7 +1025,7 @@ const app = new Elysia()
         return { success: false, error: 'Recording is disabled for this class.' };
       }
 
-      // Teacher has opted in — mark recording ACTIVE for this room so the
+      // Teacher has opted in - mark recording ACTIVE for this room so the
       // webhook per-track path (below) will now capture tracks. Nothing was
       // recorded before this point.
       await redis.set(roomRecordingActiveKey(room), '1', 'EX', ROOM_RECORDING_ACTIVE_TTL_SEC);
@@ -1038,7 +1038,7 @@ const app = new Elysia()
         }
       }
 
-      // Run all 5 attempts regardless of whether earlier ones found anything —
+      // Run all 5 attempts regardless of whether earlier ones found anything -
       // tracks don't all publish at once (mic commonly publishes before camera),
       // so stopping at the first hit missed tracks that were still a couple
       // seconds away from publishing. enqueueTrackRecording already dedupes
@@ -1071,7 +1071,7 @@ const app = new Elysia()
 
     const { room, trackId, identity, trackType } = body;
 
-    // Same server-side gate as /api/start-recording above — re-checked here too
+    // Same server-side gate as /api/start-recording above - re-checked here too
     // since the webhook already filters this (see webhook.ts track_published),
     // but this endpoint is itself reachable through the gateway independently of
     // the webhook, so the check has to live here to actually be unbypassable.
@@ -1083,7 +1083,7 @@ const app = new Elysia()
     // Opt-in gate: only capture this track if the teacher has actually started
     // recording for this room (see roomRecordingActiveKey). Without this, the
     // track_published webhook force-recorded every session whose class merely
-    // *allowed* recording — the bug this fixes. A track that publishes before
+    // *allowed* recording - the bug this fixes. A track that publishes before
     // the teacher hits Record is intentionally skipped; the proactive scan in
     // /api/start-recording re-enqueues any already-published tracks at the
     // moment recording is turned on.
@@ -1102,7 +1102,7 @@ const app = new Elysia()
     return { success: true, ...result };
   }, { body: t.Object({ room: t.String(), trackId: t.String(), identity: t.String(), trackType: t.Optional(t.String()) }) })
 
-  // Called by webhook on egress_ended — updates DB + notifies frontend
+  // Called by webhook on egress_ended - updates DB + notifies frontend
   .post('/api/egress-ended', async ({ body, headers, set }: any) => {
     const gate = assertInternalCaller(headers);
     if (!gate.ok) { set.status = gate.status; return { success: false, error: gate.error }; }
@@ -1127,7 +1127,7 @@ const app = new Elysia()
   }, { body: t.Object({ egressId: t.Optional(t.String()), trackId: t.Optional(t.String()), room: t.Optional(t.String()) }) })
 
   // ── Client-side recording (teacher's browser captures + uploads directly to
-  // S3 via MediaRecorder) — see frontends/host/src/lib/clientRecorder.ts for
+  // S3 via MediaRecorder) - see frontends/host/src/lib/clientRecorder.ts for
   // the browser side. Bearer-token auth (teacher owns the class, or admin),
   // not the internal-secret pattern, since the browser calls these directly. ──
 
@@ -1149,9 +1149,9 @@ const app = new Elysia()
     // Same filename convention as startTrackEgressFromJob above, EXCEPT the
     // extension: LiveKit's egress writes audio-only tracks as .ogg, but
     // MediaRecorder in every browser only ever produces a webm container
-    // (even for audio-only input) — there's no way to get a real Ogg
+    // (even for audio-only input) - there's no way to get a real Ogg
     // container client-side, so always .webm here regardless of track type.
-    // Harmless either way (nothing parses the extension for playback — the
+    // Harmless either way (nothing parses the extension for playback - the
     // signed URL/<video>/<audio> element reads real bytes, not the filename).
     const safeIdentity = String(identity).replace(/[^a-z0-9-]/gi, '_');
     const filepath = `recordings/flexstudy-${classId}-${safeIdentity}-${trackType}-${Date.now()}.webm`;
@@ -1166,7 +1166,7 @@ const app = new Elysia()
       return { success: false, error: `Failed to start upload: ${err.message}` };
     }
 
-    // Same segment-numbering query startTrackEgressFromJob already uses — a
+    // Same segment-numbering query startTrackEgressFromJob already uses - a
     // rejoin/republish of the same identity+trackType increments cleanly, the
     // replay player needs zero changes.
     const priorSegments = await db.select({ count: count() })
@@ -1174,7 +1174,7 @@ const app = new Elysia()
       .where(and(eq(classRecordings.classId, classId), eq(classRecordings.identity, `${identity}_[${trackType}]`)));
     const segmentIndex = Number(priorSegments[0]?.count ?? 0);
 
-    // Inserted now (start), same as the egress path — endedAt fills in on
+    // Inserted now (start), same as the egress path - endedAt fills in on
     // /complete, mirroring onEgressEnded.
     const now = Date.now();
     const [row] = await db.insert(classRecordings).values({
@@ -1219,12 +1219,12 @@ const app = new Elysia()
     if (!gate.ok) { set.status = gate.status; return { success: false, error: gate.error }; }
 
     // Defense-in-depth backstop for clientRecorder.ts's own MIN_SEGMENT_MS
-    // guard (frontends/host/src/lib/clientRecorder.ts) — a segment that
+    // guard (frontends/host/src/lib/clientRecorder.ts) - a segment that
     // lived only a couple seconds routinely produces an undecodable webm
     // even though every part uploads fine, confirmed in prod. The browser
     // should already have dropped anything this short before ever calling
     // /complete, but a future caller (another client build, a bug, a
-    // different app) could still send one — reject it here too rather than
+    // different app) could still send one - reject it here too rather than
     // trust the browser alone. Same threshold, same reasoning.
     const rowBefore = await db.select({ actualStartedAt: classRecordings.actualStartedAt, startedAt: classRecordings.startedAt })
       .from(classRecordings).where(eq(classRecordings.id, recordingId)).limit(1);
@@ -1257,7 +1257,7 @@ const app = new Elysia()
       .where(eq(classRecordings.id, recordingId));
 
     // Rides the same classroom:chat:${classId} channel chat-webhook-service
-    // already relays, for parity with the egress path — actual progress in
+    // already relays, for parity with the egress path - actual progress in
     // client mode is driven locally by clientRecorder.ts's own queue state
     // (the teacher's tab already knows everything, no round-trip needed), so
     // nothing currently blocks on this event, but keeping it published costs
@@ -1276,7 +1276,7 @@ const app = new Elysia()
   }) })
 
   // Aborts an in-flight multipart upload (retry exhaustion, explicit cleanup).
-  // The classRecordings row is left in place with endedAt still null —
+  // The classRecordings row is left in place with endedAt still null -
   // exactly the signal the dead-class watchdog sweep and REC-page placeholder
   // (see closeAbandonedClass / getSessionRecording) key off to surface a
   // CLIENT_RECORDING_LOST incident instead of the track silently vanishing.
@@ -1293,9 +1293,9 @@ const app = new Elysia()
     return { success: true };
   }, { body: t.Object({ classId: t.String(), key: t.String(), uploadId: t.String() }) })
 
-  // Live-class moderation (internal-only, not gateway-exposed — called by
+  // Live-class moderation (internal-only, not gateway-exposed - called by
   // scheduling-service via shared/liveKitServiceClient.ts). Mutes a
-  // participant's mic/cam/screen-share and — critically — revokes their
+  // participant's mic/cam/screen-share and - critically - revokes their
   // LiveKit publish permission for that source via canPublishSources, so the
   // student's client can't just re-toggle the track back on locally (a
   // plain mutePublishedTrack call is a one-shot flip the client can undo).
@@ -1311,7 +1311,7 @@ const app = new Elysia()
 
       const ALL_SOURCES = [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO];
       const current = participant.permission?.canPublishSources ?? [];
-      // Empty canPublishSources means "unrestricted" in LiveKit's model — treat
+      // Empty canPublishSources means "unrestricted" in LiveKit's model - treat
       // it as all sources allowed before applying this call's changes.
       let sources = current.length > 0 ? [...current] : [...ALL_SOURCES];
       const remove = (src: TrackSource) => { sources = sources.filter((s) => s !== src); };
@@ -1376,7 +1376,7 @@ const app = new Elysia()
   // Cancel one participant's still-queued jobs. Called two ways: the internal
   // shared-secret from chat-webhook-service's participant_left handler, or a
   // real user bearer token from TeacherClassroom.tsx's graceful-exit call
-  // (now attaches Authorization like every other endpoint it calls) — either
+  // (now attaches Authorization like every other endpoint it calls) - either
   // is accepted, since this is reachable through the gateway (see nginx.conf)
   // and used to be neither, which meant anyone who knew a room+identity could
   // grief that participant's queue entry.
@@ -1411,27 +1411,27 @@ const app = new Elysia()
     await cancelRoomQueue(room);
 
     // A teacher reconnecting before this fires (see cancelScheduledRoomDeletion)
-    // clears this same handle — replace rather than stack if one's already
+    // clears this same handle - replace rather than stack if one's already
     // pending for this room, so a rapid leave/rejoin/leave doesn't end up with
     // two deletions racing each other.
     cancelScheduledRoomDeletion(room);
     const timer = setTimeout(async () => {
       roomDeletionTimers.delete(room);
-      // Teacher never came back within the grace period — only now is the class
+      // Teacher never came back within the grace period - only now is the class
       // actually ending, so this is the first moment students should be told.
       try {
         await broadcastClassEnding(room, 4000);
       } catch (err: any) {
         console.warn(`[Recording] Failed to broadcast class_ending before room deletion: ${err.message}`);
       }
-      // This — not the room_finished webhook — is the authoritative place a
+      // This - not the room_finished webhook - is the authoritative place a
       // teacher-disconnect turns into an actually-completed class. LiveKit's
       // own empty-room detection frequently fires room_finished within
       // seconds of a lone participant leaving (confirmed live: a solo
       // teacher with no students got their class marked COMPLETED in under
       // a minute), which used to complete the class immediately and defeat
       // this entire grace period. See room_finished's handler in
-      // chat-webhook-service/webhook.ts — it now checks room-deletion-pending
+      // chat-webhook-service/webhook.ts - it now checks room-deletion-pending
       // (this same timer map) and, while a grace timer is running, leaves
       // the DB alone and lets THIS callback be the one that finishes it.
       try {
@@ -1460,8 +1460,8 @@ const app = new Elysia()
 
   // Lets chat-webhook-service's room_finished handler tell apart "LiveKit's
   // own empty-room detection closed this before our grace timer decided
-  // anything" (pending: true — back off, the timer above owns completion)
-  // from a genuine final completion (pending: false — safe to complete now).
+  // anything" (pending: true - back off, the timer above owns completion)
+  // from a genuine final completion (pending: false - safe to complete now).
   .post('/api/room-deletion-pending', async ({ body, headers, set }: any) => {
     const gate = assertInternalCaller(headers);
     if (!gate.ok) { set.status = gate.status; return { success: false, error: gate.error }; }
@@ -1472,7 +1472,7 @@ const app = new Elysia()
 
   // Defuses a pending /api/schedule-room-deletion for this room. Called by
   // chat-webhook-service the moment the teacher's `participant_joined` fires
-  // again for a room that just scheduled a deletion — the deliberate-leave and
+  // again for a room that just scheduled a deletion - the deliberate-leave and
   // "briefly reconnecting" cases look identical at the moment of disconnect, so
   // schedule-room-deletion always arms the timer; this is what disarms it once
   // it's clear the teacher is actually back, before the class gets force-ended
@@ -1489,19 +1489,19 @@ const app = new Elysia()
   }, { body: t.Object({ room: t.String() }) })
 
   // Called by chat-webhook-service's `room_finished` LiveKit webhook handler
-  // (webhook.ts) the moment a room actually closes — this is the fast, normal
+  // (webhook.ts) the moment a room actually closes - this is the fast, normal
   // completion path for almost every real class (fires within seconds of the
   // last participant disconnecting) and it flips classes.status straight to
   // COMPLETED. That matters here because sweepUnfinishedClientRecordings was
   // originally only ever called from THIS service's own closeAbandonedClass
-  // (the slow, 5-minute dead-class watchdog, gated on status='ACTIVE') — once
+  // (the slow, 5-minute dead-class watchdog, gated on status='ACTIVE') - once
   // room_finished beats the watchdog to COMPLETED (the overwhelmingly common
   // case), the watchdog's own query stops matching the class forever, and any
   // still-uploading client-mode track was left permanently orphaned: no
   // CLIENT_RECORDING_LOST incident, no REC-page placeholder, just silently
   // missing. Confirmed via a real crash test before this existed. Safe to
   // call unconditionally/redundantly (also still reachable from the watchdog
-  // path) — sweepUnfinishedClientRecordings itself already dedupes against
+  // path) - sweepUnfinishedClientRecordings itself already dedupes against
   // any incident already logged for a given identity/trackType.
   .post('/api/sweep-unfinished-recordings', async ({ body, headers, set }: any) => {
     const gate = assertInternalCaller(headers);
@@ -1512,7 +1512,7 @@ const app = new Elysia()
     return { success: true };
   }, { body: t.Object({ classId: t.String() }) })
 
-  // Immediate safe delete (backward-compat alias — now just delegates)
+  // Immediate safe delete (backward-compat alias - now just delegates)
   .post('/api/safe-delete-room', async ({ body, headers, set }: any) => {
     const gate = assertInternalCaller(headers);
     if (!gate.ok) { set.status = gate.status; return { success: false, error: gate.error }; }
@@ -1533,7 +1533,7 @@ const app = new Elysia()
     return { success: true, message: 'Room deletion queued safely.' };
   }, { body: t.Object({ room: t.String() }) })
 
-  // Log a recording incident (tab close, crash, etc.) — sent via navigator.sendBeacon()
+  // Log a recording incident (tab close, crash, etc.) - sent via navigator.sendBeacon()
   // on beforeunload so it's guaranteed to fire even as the page is torn down;
   // sendBeacon cannot attach custom headers, so this route can't require a bearer
   // token. Kept intentionally lightweight/best-effort rather than exposing anything
@@ -1597,7 +1597,7 @@ const app = new Elysia()
   })
 
   // Internal-only presence check (called by chat-webhook-service's poll-handler
-  // at POLL_SUBMIT time — a graded, competitive submission needs to confirm the
+  // at POLL_SUBMIT time - a graded, competitive submission needs to confirm the
   // student is actually in the live LiveKit room right now, not just enrolled).
   // getParticipant throws if the identity isn't currently in the room, which is
   // exactly the "not present" case, not a real error worth logging.

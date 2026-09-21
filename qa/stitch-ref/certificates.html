@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC Student Portal - Certificates &amp; Accreditations</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&amp;family=Great+Vibes&amp;family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&amp;family=Public+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: "#11224E",
+              navyDark: "#0B1633",
+              orange: "#F87B1B",
+              orangeHover: "#DE680D",
+              amber: "#D97706",
+              gold: "#C59B27",
+              goldDark: "#9A7818",
+              cream: "#FDFBF7",
+              parchment: "#F7F3E9"
+            }
+          },
+          borderRadius: {
+            DEFAULT: "0.5rem",
+            lg: "1rem",
+            xl: "1.5rem",
+            full: "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"],
+            serifTitle: ["Playfair Display", "serif"],
+            formal: ["Cinzel", "serif"],
+            script: ["Great Vibes", "cursive"]
+          }
+        },
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .certificate-texture {
+      background-image: radial-gradient(#d4af37 0.55px, transparent 0.55px), radial-gradient(#11224e 0.35px, #fdfbf7 0.35px);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-body antialiased min-h-screen flex flex-col selection:bg-brand-orange selection:text-white">
+<!-- ==================== TOP NAVIGATION BAR (SHARED COMPONENT) ==================== -->
+<header class="sticky top-0 z-50 bg-[#11224E] border-b border-white/10 shadow-md">
+<div class="w-full px-4 sm:px-6 flex justify-between items-center max-w-7xl mx-auto h-16">
+<!-- Left: Logo & Cohort Indicator -->
+<div class="flex items-center gap-6">
+<a class="flex items-center gap-3 group" href="#">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F87B1B] to-amber-600 flex items-center justify-center text-white font-headline font-black text-xl tracking-wider shadow-lg shadow-black/20 group-hover:scale-105 transition-transform">
+            S
+          </div>
+<div>
+<div class="font-headline text-xl font-black text-white tracking-wider leading-tight">SRCC</div>
+<div class="text-[10px] font-semibold text-amber-300/90 tracking-widest uppercase">North Campus • LMS</div>
+</div>
+</a>
+<!-- Desktop Navigation Links -->
+<nav class="hidden lg:flex items-center gap-1 xl:gap-2 ml-4">
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">Dashboard</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">My Courses</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">Live Classes</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">Recordings</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">Performance</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors" href="#">Assignments</a>
+<!-- Active Tab: Certificates -->
+<a class="relative text-white font-bold px-3 py-2 text-sm flex items-center gap-1.5 transition-colors" href="#">
+<span>Certificates</span>
+<span class="w-2 h-2 rounded-full bg-[#F87B1B] animate-pulse"></span>
+<span class="absolute bottom-0 left-3 right-3 h-0.5 bg-[#F87B1B] rounded-full"></span>
+</a>
+</nav>
+</div>
+<!-- Right: Search, Actions, Notifications & Avatar -->
+<div class="flex items-center gap-3 sm:gap-4">
+<!-- Search Input with Keyboard Shortcut (Desktop) -->
+<div class="hidden md:flex items-center relative">
+<span class="material-symbols-outlined absolute left-3 text-slate-400 text-lg pointer-events-none">search</span>
+<input class="bg-white/10 text-white placeholder-slate-400 text-xs rounded-lg pl-9 pr-12 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#F87B1B] border border-white/10 w-52 transition-all" placeholder="Search credential, prof, ID..." type="text"/>
+<kbd class="absolute right-2 text-[10px] bg-white/15 text-slate-300 font-mono px-1.5 py-0.5 rounded border border-white/10">⌘K</kbd>
+</div>
+<!-- Doubt Queue Badge -->
+<div class="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 rounded-full text-xs font-semibold">
+<span class="material-symbols-outlined text-sm">support_agent</span>
+<span>Doubt Queue: 0</span>
+</div>
+<!-- Trailing Action: Verify Certificate -->
+<button class="hidden xl:inline-flex items-center gap-1.5 bg-[#F87B1B] hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">verified</span>
+<span>Verify Certificate</span>
+</button>
+<!-- Notification Bell -->
+<button aria-label="Notifications" class="relative p-2 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#F87B1B] rounded-full ring-2 ring-[#11224E]"></span>
+</button>
+<!-- Help Icon -->
+<button aria-label="Help Center" class="p-2 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors hidden sm:block">
+<span class="material-symbols-outlined">help</span>
+</button>
+<!-- Student Profile Avatar -->
+<div class="flex items-center gap-2.5 pl-2 border-l border-white/15">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover ring-2 ring-[#F87B1B]/80 bg-slate-700" data-alt="Close-up portrait photograph of Rohan Sharma, a focused South Asian teenage boy scholar wearing a sharp navy blue coaching uniform collar in a bright study hall." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPRQK7utrZRGovVqK8cWOBGweedqDfwvCfHV8eTIGbzbd4r6zfXlm8rPwcnkDFWDXv_pCDJ7aLB6URoEDqIvZBivgeA3ezjdfI-aB25_Sdz1Wv_CsiPglAeU7S-qvIoEDUNojr_UgM-yfHMA-p0E0DMligorJXfOugTMg8NaXOnYgp1D_087rL4McsU7sUa-M1x8Pj56sNv_s7_rWLcF5rO24R5B4xf-ah7X_opWOQsOI2_v0bDinM5JZ2-W3XvL-nLJ4jfftFpfPl"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-[#11224E]"></span>
+</div>
+<div class="hidden lg:block text-left">
+<div class="text-xs font-bold text-white leading-tight">Rohan Sharma</div>
+<div class="text-[11px] text-amber-300/80 font-medium leading-none">Achiever XI-A (Rankers)</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- ==================== CONTEXTUAL SUB-TAB STRIP ==================== -->
+<nav class="bg-white border-b border-slate-200 sticky top-16 z-40 shadow-xs">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 py-2">
+<!-- Tabs Group -->
+<div class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 text-xs sm:text-sm font-medium">
+<button class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap">Overview</button>
+<button class="px-3 py-1.5 rounded-lg bg-[#11224E] text-white font-bold shadow-xs whitespace-nowrap flex items-center gap-1.5">
+<span>All Earned Certificates</span>
+<span class="bg-[#F87B1B] text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">4</span>
+</button>
+<button class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap flex items-center gap-1">
+<span>Academic Honours</span>
+<span class="text-slate-400 font-semibold">(2)</span>
+</button>
+<button class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap flex items-center gap-1">
+<span>Course Completions</span>
+<span class="text-slate-400 font-semibold">(1)</span>
+</button>
+<button class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap flex items-center gap-1">
+<span>Olympiad &amp; National</span>
+<span class="text-slate-400 font-semibold">(1)</span>
+</button>
+</div>
+<!-- Right Verification Indicators -->
+<div class="flex items-center gap-2.5 text-xs self-end md:self-auto">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+<span class="material-symbols-outlined text-[15px] text-emerald-600">sync_alt</span>
+<span>NAD DigiLocker: Live Synced</span>
+</div>
+<a class="inline-flex items-center gap-1 text-[#11224E] hover:text-[#F87B1B] font-semibold border-b border-transparent hover:border-[#F87B1B] transition-colors" href="#verifier-section">
+<span class="material-symbols-outlined text-sm">open_in_new</span>
+<span>Public Verifier Link</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- ==================== MAIN CONTENT CANVAS ==================== -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+<!-- HERO SECTION -->
+<section class="bg-gradient-to-br from-[#11224E] via-[#162B66] to-[#0D1836] rounded-2xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl border border-blue-900/40">
+<!-- Background Graphic Accents -->
+<div class="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-[#F87B1B]/10 blur-3xl pointer-events-none"></div>
+<div class="absolute right-1/3 -bottom-20 w-96 h-96 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+<div class="max-w-3xl space-y-2.5">
+<div class="inline-flex items-center gap-2 px-3 py-1 bg-amber-400/15 border border-amber-300/30 text-amber-300 rounded-full text-xs font-semibold tracking-wide">
+<span class="material-symbols-outlined text-sm">workspace_premium</span>
+<span>Accredited by SRCC North Campus Academic Board</span>
+</div>
+<h1 class="text-3xl sm:text-4xl font-headline font-extrabold tracking-tight text-white">
+            Academic Accreditations &amp; Honors
+          </h1>
+<p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Cryptographically verified institutional credentials, ranker distinctions, and course completion certificates authenticated by the SRCC North Campus Academic Board. Live indexed with the National Academic Depository (DigiLocker).
+          </p>
+</div>
+<!-- Top Actions -->
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F87B1B] hover:bg-[#DE680D] text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-95">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>Export Full Transcript (PDF)</span>
+</button>
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2.5 rounded-xl font-semibold text-sm backdrop-blur-sm transition-all">
+<span class="material-symbols-outlined text-lg">public</span>
+<span>Public Portfolio URL</span>
+</button>
+</div>
+</div>
+<!-- 4 KPI Summary Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8 pt-6 border-t border-white/15">
+<!-- KPI 1 -->
+<div class="bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-xs">
+<div class="flex items-center justify-between text-slate-300 text-xs font-medium mb-1">
+<span>Earned Accreditations</span>
+<span class="material-symbols-outlined text-amber-400 text-lg">verified</span>
+</div>
+<div class="text-2xl font-bold text-white">4 <span class="text-xs font-normal text-emerald-400 font-mono">Verified</span></div>
+<div class="text-xs text-slate-300 mt-1 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F87B1B]"></span>
+<span>2 Honors Distinctions granted</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-xs">
+<div class="flex items-center justify-between text-slate-300 text-xs font-medium mb-1">
+<span>Aggregate Percentile</span>
+<span class="material-symbols-outlined text-blue-300 text-lg">leaderboard</span>
+</div>
+<div class="text-2xl font-bold text-white">94.8<span class="text-sm font-normal text-slate-300">th</span></div>
+<div class="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-xs">trending_up</span>
+<span>+3.2% vs term batch avg</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-xs">
+<div class="flex items-center justify-between text-slate-300 text-xs font-medium mb-1">
+<span>Milestones In-Progress</span>
+<span class="material-symbols-outlined text-orange-400 text-lg">hourglass_top</span>
+</div>
+<div class="text-2xl font-bold text-white">2 <span class="text-xs font-normal text-orange-300">Upcoming</span></div>
+<div class="text-xs text-slate-300 mt-1 truncate">
+            Achiever XI Term 1, Chem Olympiad
+          </div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-white/5 border border-white/10 rounded-xl p-4 backdrop-blur-xs">
+<div class="flex items-center justify-between text-slate-300 text-xs font-medium mb-1">
+<span>Registry Security</span>
+<span class="material-symbols-outlined text-emerald-400 text-lg">lock</span>
+</div>
+<div class="text-sm font-bold text-white mt-1">SRCC OpenID &amp; NAD</div>
+<div class="text-[11px] text-amber-300/90 font-mono mt-1">
+            NAD-IND-8842-X (Active)
+          </div>
+</div>
+</div>
+</section>
+<!-- FILTER & SEARCH TOOLBAR -->
+<div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+<!-- Live Search -->
+<div class="relative w-full sm:w-72">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-lg">search</span>
+<input class="w-full bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-lg pl-9 pr-4 py-2 focus:ring-2 focus:ring-[#11224E] focus:outline-none transition-all" placeholder="Search title, ID, or professor..." type="text"/>
+</div>
+<!-- Pill Chips -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+<button class="px-3 py-1.5 bg-[#11224E] text-white rounded-lg text-xs font-semibold shadow-xs">All (4)</button>
+<button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors">Ranker Honors</button>
+<button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors">Olympiad</button>
+<button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors">Core Foundation</button>
+</div>
+</div>
+<!-- Sort Dropdown -->
+<div class="flex items-center gap-2 self-end sm:self-auto text-xs text-slate-600 font-medium">
+<span class="text-slate-400">Sort by:</span>
+<select class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#11224E]">
+<option>Latest Issued</option>
+<option>Distinction Level</option>
+<option>Course Subject</option>
+</select>
+</div>
+</div>
+<!-- ==================== MAIN GRID OF EARNED CERTIFICATE CARDS ==================== -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+<!-- ================= CERTIFICATE CARD 1 ================= -->
+<article class="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col">
+<!-- VIVID FULLY RENDERED ORNATE CERTIFICATE GRAPHIC (CARD 1) -->
+<div class="p-4 sm:p-5 bg-gradient-to-b from-amber-50/50 to-orange-50/30 border-b border-slate-200">
+<div class="relative bg-[#FAF7F2] p-5 sm:p-7 rounded-xl border-[4px] border-[#11224E] shadow-inner certificate-texture">
+<!-- Thin Inner Gold Foil Accent Line -->
+<div class="absolute inset-1.5 border border-[#D97706]/70 rounded-md pointer-events-none"></div>
+<!-- Vintage Decorative Corner SVGs -->
+<svg class="absolute top-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 2h8v2H4v6H2V2zm0 12h2v6h6v2H2v-8zm20-12v8h-2V4h-6V2h8zm-2 18v-6h2v8h-8v-2h6z"></path>
+</svg>
+<svg class="absolute top-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 2h-8v2h6v6h2V2zm0 12h-2v6h-6v2h8v-8zM2 2v8h2V4h6V2H2zm2 18v-6H2v8h8v-2H4z"></path>
+</svg>
+<svg class="absolute bottom-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 22h8v-2H4v-6H2v8zm0-12h2V4h6V2H2v8zm20 12v-8h-2v6h-6v2h8zm-2-18v6h2V2h-8v2h6z"></path>
+</svg>
+<svg class="absolute bottom-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 22h-8v-2h6v-6h2v8zm0-12h-2V4h-6V2h8v8zM2 22v-8h2v6h6v2H2zm2-18v6H2V2h8v2H4z"></path>
+</svg>
+<!-- Institutional Header -->
+<div class="text-center space-y-0.5 pt-1">
+<div class="text-[#D97706] font-bold text-xs tracking-widest flex items-center justify-center gap-1.5">
+<span>★</span>
+<span class="font-formal uppercase text-[11px]">SHRI RAM COACHING CENTRE</span>
+<span>★</span>
+</div>
+<div class="text-[10px] text-slate-600 font-serifTitle italic tracking-wide">
+                North Campus Academic Council &amp; Council of Natural Sciences
+              </div>
+</div>
+<!-- Certificate Title -->
+<div class="text-center my-3 sm:my-4">
+<div class="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">This official record proclaims that</div>
+<h2 class="font-serifTitle text-xl sm:text-2xl font-black text-[#11224E] leading-tight mt-0.5">
+                Certificate of Distinction &amp; Honor Roll
+              </h2>
+<div class="w-16 h-0.5 bg-[#F87B1B] mx-auto mt-1.5 rounded-full"></div>
+</div>
+<!-- Conferred Honoree Box -->
+<div class="text-center my-2 bg-white/60 py-2 px-3 rounded-lg border border-amber-200/50 backdrop-blur-xs">
+<p class="text-[11px] text-slate-600 italic">Conferred with highest commendation upon</p>
+<h3 class="font-serifTitle text-lg sm:text-xl font-black text-[#11224E] tracking-tight">
+                ROHAN SHARMA
+              </h3>
+<p class="text-[10px] font-mono text-slate-600 mt-0.5">
+                Cohort: Achiever XI-A (Rankers) • Credential ID: SRCC-2024-HNR-0842
+              </p>
+</div>
+<!-- Certificate Lower Deck: Seal & Signatures -->
+<div class="flex items-center justify-between mt-4 pt-2 border-t border-amber-900/10 text-slate-800">
+<!-- Left Signature -->
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">V. Sen</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. V. Sen</div>
+<div class="text-[8px] text-slate-500">Dean of Academics</div>
+</div>
+<!-- Center: Embossed Foil Gold Seal -->
+<div class="relative flex flex-col items-center">
+<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 p-0.5 shadow-md flex items-center justify-center">
+<div class="w-full h-full rounded-full border border-dashed border-amber-800/80 bg-gradient-to-br from-amber-500 to-amber-600 flex flex-col items-center justify-center text-white text-center p-1">
+<span class="material-symbols-outlined text-xs">verified</span>
+<span class="text-[7px] font-formal font-extrabold tracking-tighter leading-tight">SRCC GOLD</span>
+<span class="text-[6px] tracking-widest uppercase text-amber-100">SEAL</span>
+</div>
+</div>
+<!-- Seal Ribbon Tails -->
+<div class="flex gap-1 -mt-1.5">
+<span class="w-2.5 h-3.5 bg-[#D97706] skew-y-12 shadow-xs"></span>
+<span class="w-2.5 h-3.5 bg-[#B45309] -skew-y-12 shadow-xs"></span>
+</div>
+</div>
+<!-- Right Signature -->
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">A. Kapoor</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. A. Kapoor</div>
+<div class="text-[8px] text-slate-500">Senior Faculty Mentor</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Card Details & Actions -->
+<div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-2">
+<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+<span class="material-symbols-outlined text-xs text-amber-700">stars</span>
+<span>Ranker Honor</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                Top 2% Distinction
+              </span>
+<span class="text-xs text-slate-500 ml-auto font-medium">Issued: 14 Oct 2024</span>
+</div>
+<h4 class="text-base font-bold text-slate-900 leading-snug">
+              Comprehensive Physics &amp; Mathematical Analysis Cohort Honors
+            </h4>
+<p class="text-xs text-slate-600 mt-1 line-clamp-2">
+              Granted for achieving a 99.1 percentile aggregate across all 6 Term 1 Grand Mock All-India ranker benchmark assessments.
+            </p>
+<div class="mt-3 flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+<span class="font-mono text-slate-600 text-[11px]">ID: SRCC-2024-HNR-0842</span>
+<button class="text-[#11224E] hover:text-[#F87B1B] font-semibold inline-flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+<!-- Card Action Buttons -->
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#11224E] hover:bg-[#0B1633] text-white py-2 px-3 rounded-lg text-xs font-bold transition-all shadow-xs">
+<span class="material-symbols-outlined text-base">download</span>
+<span>Download PDF (High-Res)</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-slate-50 transition-colors" title="Share to LinkedIn">
+<span class="material-symbols-outlined text-base">share</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-slate-50 transition-colors" title="Verify on Public Ledger">
+<span class="material-symbols-outlined text-base">verified_user</span>
+</button>
+</div>
+</div>
+</article>
+<!-- ================= CERTIFICATE CARD 2 ================= -->
+<article class="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col">
+<!-- VIVID FULLY RENDERED ORNATE CERTIFICATE GRAPHIC (CARD 2) -->
+<div class="p-4 sm:p-5 bg-gradient-to-b from-blue-50/50 to-indigo-50/30 border-b border-slate-200">
+<div class="relative bg-[#FAF7F2] p-5 sm:p-7 rounded-xl border-[4px] border-[#11224E] shadow-inner certificate-texture">
+<!-- Thin Inner Gold Accent Line -->
+<div class="absolute inset-1.5 border border-[#D97706]/70 rounded-md pointer-events-none"></div>
+<!-- Corner Flourishes -->
+<svg class="absolute top-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 2h8v2H4v6H2V2zm0 12h2v6h6v2H2v-8zm20-12v8h-2V4h-6V2h8zm-2 18v-6h2v8h-8v-2h6z"></path>
+</svg>
+<svg class="absolute top-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 2h-8v2h6v6h2V2zm0 12h-2v6h-6v2h8v-8zM2 2v8h2V4h6V2H2zm2 18v-6H2v8h8v-2H4z"></path>
+</svg>
+<svg class="absolute bottom-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 22h8v-2H4v-6H2v8zm0-12h2V4h6V2H2v8zm20 12v-8h-2v6h-6v2h8zm-2-18v6h2V2h-8v2h6z"></path>
+</svg>
+<svg class="absolute bottom-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 22h-8v-2h6v-6h2v8zm0-12h-2V4h-6V2h8v8zM2 22v-8h2v6h6v2H2zm2-18v6H2V2h8v2H4z"></path>
+</svg>
+<!-- Institutional Header -->
+<div class="text-center space-y-0.5 pt-1">
+<div class="text-[#D97706] font-bold text-xs tracking-widest flex items-center justify-center gap-1.5">
+<span>★</span>
+<span class="font-formal uppercase text-[11px]">SHRI RAM COACHING CENTRE</span>
+<span>★</span>
+</div>
+<div class="text-[10px] text-slate-600 font-serifTitle italic tracking-wide">
+                Department of Science Competitions &amp; National Olympiad Cell
+              </div>
+</div>
+<!-- Certificate Title -->
+<div class="text-center my-3 sm:my-4">
+<div class="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">National Talent Recognition</div>
+<h2 class="font-serifTitle text-xl sm:text-2xl font-black text-[#11224E] leading-tight mt-0.5">
+                National Physics Olympiad (INPhO) Stage 1
+              </h2>
+<div class="w-16 h-0.5 bg-[#F87B1B] mx-auto mt-1.5 rounded-full"></div>
+</div>
+<!-- Honoree Box -->
+<div class="text-center my-2 bg-white/60 py-2 px-3 rounded-lg border border-amber-200/50 backdrop-blur-xs">
+<p class="text-[11px] text-slate-600 italic">Conferred upon National Qualifier</p>
+<h3 class="font-serifTitle text-lg sm:text-xl font-black text-[#11224E] tracking-tight">
+                ROHAN SHARMA
+              </h3>
+<p class="text-[10px] font-mono text-slate-600 mt-0.5">
+                State Rank: 04 • Credential ID: SRCC-2024-OLY-0194
+              </p>
+</div>
+<!-- Lower Deck -->
+<div class="flex items-center justify-between mt-4 pt-2 border-t border-amber-900/10 text-slate-800">
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">P. Raman</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Prof. P. Raman</div>
+<div class="text-[8px] text-slate-500">Convener, INPhO Cell</div>
+</div>
+<!-- Embossed Seal -->
+<div class="relative flex flex-col items-center">
+<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-600 via-yellow-400 to-amber-300 p-0.5 shadow-md flex items-center justify-center">
+<div class="w-full h-full rounded-full border border-dashed border-amber-900 bg-[#D97706] flex flex-col items-center justify-center text-white text-center p-1">
+<span class="material-symbols-outlined text-xs">military_tech</span>
+<span class="text-[7px] font-formal font-extrabold tracking-tighter leading-tight">OLYMPIAD</span>
+<span class="text-[6px] tracking-widest text-amber-100">MEDAL</span>
+</div>
+</div>
+<div class="flex gap-1 -mt-1.5">
+<span class="w-2.5 h-3.5 bg-[#D97706] skew-y-12"></span>
+<span class="w-2.5 h-3.5 bg-[#B45309] -skew-y-12"></span>
+</div>
+</div>
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">V. Sen</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. V. Sen</div>
+<div class="text-[8px] text-slate-500">Dean of Academics</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Card Details -->
+<div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-2">
+<span class="inline-flex items-center gap-1 bg-blue-100 text-blue-900 border border-blue-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+<span class="material-symbols-outlined text-xs text-blue-700">emoji_events</span>
+<span>National Olympiad</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                State Rank 04
+              </span>
+<span class="text-xs text-slate-500 ml-auto font-medium">Issued: 02 Sep 2024</span>
+</div>
+<h4 class="text-base font-bold text-slate-900 leading-snug">
+              Indian National Physics Olympiad (INPhO) Stage 1 Qualification
+            </h4>
+<p class="text-xs text-slate-600 mt-1 line-clamp-2">
+              Officially recognized for qualifying the national cut-off in Mechanics, Electrodynamics, and Experimental Physics problem formulations.
+            </p>
+<div class="mt-3 flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+<span class="font-mono text-slate-600 text-[11px]">ID: SRCC-2024-OLY-0194</span>
+<button class="text-[#11224E] hover:text-[#F87B1B] font-semibold inline-flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#11224E] hover:bg-[#0B1633] text-white py-2 px-3 rounded-lg text-xs font-bold transition-all shadow-xs">
+<span class="material-symbols-outlined text-base">download</span>
+<span>Download PDF (High-Res)</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-slate-50 transition-colors" title="Share to LinkedIn">
+<span class="material-symbols-outlined text-base">share</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-slate-50 transition-colors" title="Verify on Public Ledger">
+<span class="material-symbols-outlined text-base">verified_user</span>
+</button>
+</div>
+</div>
+</article>
+<!-- ================= CERTIFICATE CARD 3 ================= -->
+<article class="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col">
+<!-- VIVID FULLY RENDERED ORNATE CERTIFICATE GRAPHIC (CARD 3) -->
+<div class="p-4 sm:p-5 bg-gradient-to-b from-emerald-50/50 to-teal-50/30 border-b border-slate-200">
+<div class="relative bg-[#FAF7F2] p-5 sm:p-7 rounded-xl border-[4px] border-[#11224E] shadow-inner certificate-texture">
+<div class="absolute inset-1.5 border border-[#D97706]/70 rounded-md pointer-events-none"></div>
+<svg class="absolute top-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 2h8v2H4v6H2V2zm0 12h2v6h6v2H2v-8zm20-12v8h-2V4h-6V2h8zm-2 18v-6h2v8h-8v-2h6z"></path>
+</svg>
+<svg class="absolute top-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 2h-8v2h6v6h2V2zm0 12h-2v6h-6v2h8v-8zM2 2v8h2V4h6V2H2zm2 18v-6H2v8h8v-2H4z"></path>
+</svg>
+<svg class="absolute bottom-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 22h8v-2H4v-6H2v8zm0-12h2V4h6V2H2v8zm20 12v-8h-2v6h-6v2h8zm-2-18v6h2V2h-8v2h6z"></path>
+</svg>
+<svg class="absolute bottom-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 22h-8v-2h6v-6h2v8zm0-12h-2V4h-6V2h8v8zM2 22v-8h2v6h6v2H2zm2-18v6H2V2h8v2H4z"></path>
+</svg>
+<!-- Institutional Header -->
+<div class="text-center space-y-0.5 pt-1">
+<div class="text-[#D97706] font-bold text-xs tracking-widest flex items-center justify-center gap-1.5">
+<span>★</span>
+<span class="font-formal uppercase text-[11px]">SHRI RAM COACHING CENTRE</span>
+<span>★</span>
+</div>
+<div class="text-[10px] text-slate-600 font-serifTitle italic tracking-wide">
+                Faculty of Advanced Mathematics &amp; Quantitative Sciences
+              </div>
+</div>
+<!-- Certificate Title -->
+<div class="text-center my-3 sm:my-4">
+<div class="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">Advanced Mastery Certification</div>
+<h2 class="font-serifTitle text-xl sm:text-2xl font-black text-[#11224E] leading-tight mt-0.5">
+                Accelerated Calculus &amp; Coordinate Geometry
+              </h2>
+<div class="w-16 h-0.5 bg-[#F87B1B] mx-auto mt-1.5 rounded-full"></div>
+</div>
+<!-- Honoree Box -->
+<div class="text-center my-2 bg-white/60 py-2 px-3 rounded-lg border border-amber-200/50 backdrop-blur-xs">
+<p class="text-[11px] text-slate-600 italic">Formally completed by Scholar</p>
+<h3 class="font-serifTitle text-lg sm:text-xl font-black text-[#11224E] tracking-tight">
+                ROHAN SHARMA
+              </h3>
+<p class="text-[10px] font-mono text-slate-600 mt-0.5">
+                Final Grade: A+ (96.5%) • Credential ID: SRCC-2024-MAT-0412
+              </p>
+</div>
+<!-- Lower Deck -->
+<div class="flex items-center justify-between mt-4 pt-2 border-t border-amber-900/10 text-slate-800">
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">K. Singhal</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Prof. K. Singhal</div>
+<div class="text-[8px] text-slate-500">Lead Faculty, Maths</div>
+</div>
+<!-- Embossed Seal -->
+<div class="relative flex flex-col items-center">
+<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 p-0.5 shadow-md flex items-center justify-center">
+<div class="w-full h-full rounded-full border border-dashed border-amber-800/80 bg-gradient-to-br from-amber-500 to-amber-600 flex flex-col items-center justify-center text-white text-center p-1">
+<span class="material-symbols-outlined text-xs">functions</span>
+<span class="text-[7px] font-formal font-extrabold tracking-tighter leading-tight">MASTERY</span>
+<span class="text-[6px] tracking-widest uppercase text-amber-100">HONOR</span>
+</div>
+</div>
+<div class="flex gap-1 -mt-1.5">
+<span class="w-2.5 h-3.5 bg-[#D97706] skew-y-12 shadow-xs"></span>
+<span class="w-2.5 h-3.5 bg-[#B45309] -skew-y-12 shadow-xs"></span>
+</div>
+</div>
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">V. Sen</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. V. Sen</div>
+<div class="text-[8px] text-slate-500">Dean of Academics</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Card Details -->
+<div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-2">
+<span class="inline-flex items-center gap-1 bg-purple-100 text-purple-900 border border-purple-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+                Course Completion
+              </span>
+<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                Grade: A+ (96.5%)
+              </span>
+<span class="text-xs text-slate-500 ml-auto font-medium">Issued: 18 Aug 2024</span>
+</div>
+<h4 class="text-base font-bold text-slate-900 leading-snug">
+              Accelerated Calculus, Limits &amp; Multivariable Geometry
+            </h4>
+<p class="text-xs text-slate-600 mt-1 line-clamp-2">
+              60 hours of rigorous lecture and problem-solving modules spanning differential calculus, integral calculus, and conic sections.
+            </p>
+<div class="mt-3 flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+<span class="font-mono text-slate-600 text-[11px]">ID: SRCC-2024-MAT-0412</span>
+<button class="text-[#11224E] hover:text-[#F87B1B] font-semibold inline-flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#11224E] hover:bg-[#0B1633] text-white py-2 px-3 rounded-lg text-xs font-bold transition-all shadow-xs">
+<span class="material-symbols-outlined text-base">download</span>
+<span>Download PDF (High-Res)</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-slate-50 transition-colors" title="Share to LinkedIn">
+<span class="material-symbols-outlined text-base">share</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-slate-50 transition-colors" title="Verify on Public Ledger">
+<span class="material-symbols-outlined text-base">verified_user</span>
+</button>
+</div>
+</div>
+</article>
+<!-- ================= CERTIFICATE CARD 4 ================= -->
+<article class="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col">
+<!-- VIVID FULLY RENDERED ORNATE CERTIFICATE GRAPHIC (CARD 4) -->
+<div class="p-4 sm:p-5 bg-gradient-to-b from-amber-50/50 to-stone-100 border-b border-slate-200">
+<div class="relative bg-[#FAF7F2] p-5 sm:p-7 rounded-xl border-[4px] border-[#11224E] shadow-inner certificate-texture">
+<div class="absolute inset-1.5 border border-[#D97706]/70 rounded-md pointer-events-none"></div>
+<svg class="absolute top-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 2h8v2H4v6H2V2zm0 12h2v6h6v2H2v-8zm20-12v8h-2V4h-6V2h8zm-2 18v-6h2v8h-8v-2h6z"></path>
+</svg>
+<svg class="absolute top-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 2h-8v2h6v6h2V2zm0 12h-2v6h-6v2h8v-8zM2 2v8h2V4h6V2H2zm2 18v-6H2v8h8v-2H4z"></path>
+</svg>
+<svg class="absolute bottom-2.5 left-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 22h8v-2H4v-6H2v8zm0-12h2V4h6V2H2v8zm20 12v-8h-2v6h-6v2h8zm-2-18v6h2V2h-8v2h6z"></path>
+</svg>
+<svg class="absolute bottom-2.5 right-2.5 w-6 h-6 text-[#11224E]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M22 22h-8v-2h6v-6h2v8zm0-12h-2V4h-6V2h8v8zM2 22v-8h2v6h6v2H2zm2-18v6H2V2h8v2H4z"></path>
+</svg>
+<!-- Institutional Header -->
+<div class="text-center space-y-0.5 pt-1">
+<div class="text-[#D97706] font-bold text-xs tracking-widest flex items-center justify-center gap-1.5">
+<span>★</span>
+<span class="font-formal uppercase text-[11px]">SHRI RAM COACHING CENTRE</span>
+<span>★</span>
+</div>
+<div class="text-[10px] text-slate-600 font-serifTitle italic tracking-wide">
+                Chemical Sciences Division &amp; Practical Labs Directorate
+              </div>
+</div>
+<!-- Certificate Title -->
+<div class="text-center my-3 sm:my-4">
+<div class="text-[10px] uppercase font-semibold text-slate-500 tracking-wider">Laboratory Distinction Honor</div>
+<h2 class="font-serifTitle text-xl sm:text-2xl font-black text-[#11224E] leading-tight mt-0.5">
+                Thermodynamics &amp; Physical Chemistry
+              </h2>
+<div class="w-16 h-0.5 bg-[#F87B1B] mx-auto mt-1.5 rounded-full"></div>
+</div>
+<!-- Honoree Box -->
+<div class="text-center my-2 bg-white/60 py-2 px-3 rounded-lg border border-amber-200/50 backdrop-blur-xs">
+<p class="text-[11px] text-slate-600 italic">Conferred for practical mastery upon</p>
+<h3 class="font-serifTitle text-lg sm:text-xl font-black text-[#11224E] tracking-tight">
+                ROHAN SHARMA
+              </h3>
+<p class="text-[10px] font-mono text-slate-600 mt-0.5">
+                Lab Assessment: 100/100 Perfect Score • ID: SRCC-2024-CHM-0921
+              </p>
+</div>
+<!-- Lower Deck -->
+<div class="flex items-center justify-between mt-4 pt-2 border-t border-amber-900/10 text-slate-800">
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">S. Mukherjee</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. S. Mukherjee</div>
+<div class="text-[8px] text-slate-500">Head of Chemistry</div>
+</div>
+<!-- Embossed Seal -->
+<div class="relative flex flex-col items-center">
+<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 p-0.5 shadow-md flex items-center justify-center">
+<div class="w-full h-full rounded-full border border-dashed border-amber-800/80 bg-gradient-to-br from-amber-500 to-amber-600 flex flex-col items-center justify-center text-white text-center p-1">
+<span class="material-symbols-outlined text-xs">science</span>
+<span class="text-[7px] font-formal font-extrabold tracking-tighter leading-tight">LAB EXCELLENCE</span>
+<span class="text-[6px] tracking-widest uppercase text-amber-100">GOLD</span>
+</div>
+</div>
+<div class="flex gap-1 -mt-1.5">
+<span class="w-2.5 h-3.5 bg-[#D97706] skew-y-12 shadow-xs"></span>
+<span class="w-2.5 h-3.5 bg-[#B45309] -skew-y-12 shadow-xs"></span>
+</div>
+</div>
+<div class="text-center w-28">
+<div class="font-script text-lg sm:text-xl text-[#11224E] leading-none -mb-1">Dr. A. Kapoor</div>
+<div class="w-full h-px bg-slate-400 mx-auto my-0.5"></div>
+<div class="text-[9px] font-bold text-[#11224E]">Dr. A. Kapoor</div>
+<div class="text-[8px] text-slate-500">Academic Director</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Card Details -->
+<div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-2">
+<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+<span class="material-symbols-outlined text-xs text-amber-700">grade</span>
+<span>Perfect Score Distinction</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                100/100 Practicals
+              </span>
+<span class="text-xs text-slate-500 ml-auto font-medium">Issued: 25 Jul 2024</span>
+</div>
+<h4 class="text-base font-bold text-slate-900 leading-snug">
+              Applied Thermodynamics &amp; Physical Chemistry Laboratory Mastery
+            </h4>
+<p class="text-xs text-slate-600 mt-1 line-clamp-2">
+              Awarded for zero-error calorific titration, enthalpy analysis, and advanced electrochemistry calculations with honors viva.
+            </p>
+<div class="mt-3 flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+<span class="font-mono text-slate-600 text-[11px]">ID: SRCC-2024-CHM-0921</span>
+<button class="text-[#11224E] hover:text-[#F87B1B] font-semibold inline-flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#11224E] hover:bg-[#0B1633] text-white py-2 px-3 rounded-lg text-xs font-bold transition-all shadow-xs">
+<span class="material-symbols-outlined text-base">download</span>
+<span>Download PDF (High-Res)</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-slate-50 transition-colors" title="Share to LinkedIn">
+<span class="material-symbols-outlined text-base">share</span>
+</button>
+<button class="p-2 border border-slate-200 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-slate-50 transition-colors" title="Verify on Public Ledger">
+<span class="material-symbols-outlined text-base">verified_user</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+<!-- ==================== LOCKED & UPCOMING MILESTONES TRACKER ==================== -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-6">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#F87B1B]">flag</span>
+<h2 class="text-xl font-headline font-bold text-slate-900">In-Progress Milestones &amp; Criteria Tracker</h2>
+</div>
+<p class="text-xs text-slate-500 mt-1">
+            Live accreditation pipeline: automated issuance upon meeting 100% benchmark criteria certified by faculty.
+          </p>
+</div>
+<span class="text-xs font-semibold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full w-fit">
+          Next Audit: 30 Nov 2024
+        </span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Milestone Card 1 -->
+<div class="border border-slate-200 rounded-xl p-5 bg-gradient-to-br from-slate-50 to-orange-50/20">
+<div class="flex items-start justify-between gap-4 mb-3">
+<div>
+<span class="text-[11px] font-bold text-[#F87B1B] uppercase tracking-wider">Flagship Accreditation</span>
+<h3 class="text-base font-bold text-[#11224E] leading-snug">Achiever XI Flagship Year 1 Comprehensive Completion</h3>
+</div>
+<span class="text-lg font-black text-[#11224E] bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs font-mono">78%</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+<div class="bg-gradient-to-r from-[#F87B1B] to-amber-500 h-full rounded-full transition-all duration-500" style="width: 78%"></div>
+</div>
+<!-- Checkpoints -->
+<div class="space-y-2.5 text-xs">
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+<span class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-filled text-emerald-500 text-base">check_circle</span>
+<span>Live Lecture Attendance</span>
+</span>
+<span class="font-semibold text-emerald-700 font-mono">96.4% <span class="text-slate-400 font-normal">/ 85% req</span></span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+<span class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-filled text-emerald-500 text-base">check_circle</span>
+<span>Daily Practice Problems (DPP)</span>
+</span>
+<span class="font-semibold text-emerald-700 font-mono">42/45 <span class="text-slate-400 font-normal">submitted</span></span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+<span class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-filled text-emerald-500 text-base">check_circle</span>
+<span>Mock Exam Cut-off</span>
+</span>
+<span class="font-semibold text-emerald-700 font-mono">92.4% <span class="text-slate-400 font-normal">/ 80% req</span></span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-amber-200 bg-amber-50/40">
+<span class="flex items-center gap-2 text-slate-800 font-medium">
+<span class="material-symbols-outlined text-amber-600 text-base">pending</span>
+<span>Senior Faculty Viva Sign-off</span>
+</span>
+<span class="font-semibold text-amber-700">Pending Dr. A. Kapoor</span>
+</div>
+</div>
+</div>
+<!-- Milestone Card 2 -->
+<div class="border border-slate-200 rounded-xl p-5 bg-gradient-to-br from-slate-50 to-blue-50/20">
+<div class="flex items-start justify-between gap-4 mb-3">
+<div>
+<span class="text-[11px] font-bold text-blue-700 uppercase tracking-wider">Olympiad Excellence</span>
+<h3 class="text-base font-bold text-[#11224E] leading-snug">KVPY &amp; National Chemistry Olympiad Special Recognition</h3>
+</div>
+<span class="text-lg font-black text-[#11224E] bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs font-mono">54%</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+<div class="bg-gradient-to-r from-blue-600 to-indigo-500 h-full rounded-full transition-all duration-500" style="width: 54%"></div>
+</div>
+<!-- Checkpoints -->
+<div class="space-y-2.5 text-xs">
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+<span class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-filled text-emerald-500 text-base">check_circle</span>
+<span>KVPY Practice Series (SA/SX)</span>
+</span>
+<span class="font-semibold text-emerald-700 font-mono">10/10 <span class="text-slate-400 font-normal">Completed</span></span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+<span class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-filled text-emerald-500 text-base">check_circle</span>
+<span>Inorganic Synthesis Workshop</span>
+</span>
+<span class="font-semibold text-emerald-700">Verified by Lab Board</span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-amber-200 bg-amber-50/40">
+<span class="flex items-center gap-2 text-slate-800 font-medium">
+<span class="material-symbols-outlined text-amber-600 text-base">pending</span>
+<span>Stage 2 All-India Mock Rank</span>
+</span>
+<span class="font-semibold text-amber-700">Scheduled 24 Nov</span>
+</div>
+<div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 text-slate-400">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base">lock</span>
+<span>National Depository Issuance</span>
+</span>
+<span class="font-semibold">Locked</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ==================== PUBLIC VERIFIER & DIGILOCKER BANNER ==================== -->
+<section class="bg-gradient-to-r from-[#11224E] to-[#1E3A8A] rounded-2xl p-6 sm:p-7 text-white shadow-lg border border-blue-900/50" id="verifier-section">
+<div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-amber-300 shrink-0">
+<span class="material-symbols-outlined text-2xl">verified_user</span>
+</div>
+<div class="space-y-1">
+<div class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span>Direct Employer &amp; University Verification Gateway</span>
+</div>
+<h3 class="text-xl font-bold text-white">Instant Institutional Verification Link</h3>
+<p class="text-xs text-slate-300 max-w-xl">
+              Institutions, Olympiad foundations, and admission officers can instantly audit all sealed records using your permanent cryptographic URI without manual authentication delays.
+            </p>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+<!-- Permanent URL Box -->
+<div class="bg-black/30 border border-white/15 px-3 py-2 rounded-xl flex items-center justify-between gap-2 font-mono text-xs text-amber-200">
+<span class="truncate max-w-[220px] sm:max-w-[280px]">https://verify.srcc.edu.in/portfolio/rohan-sharma-8842</span>
+<button class="hover:text-white transition-colors" title="Copy link">
+<span class="material-symbols-outlined text-base">content_copy</span>
+</button>
+</div>
+<!-- Push to DigiLocker Button -->
+<button class="inline-flex items-center justify-center gap-2 bg-[#F87B1B] hover:bg-[#DE680D] text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all active:scale-95 whitespace-nowrap">
+<span class="material-symbols-outlined text-base">cloud_sync</span>
+<span>Push to DigiLocker</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- ==================== FOOTER ==================== -->
+<footer class="bg-white border-t border-slate-200 mt-12 py-8 text-xs text-slate-500">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-6 h-6 rounded bg-[#11224E] text-white font-headline font-black text-xs flex items-center justify-center">
+          S
+        </div>
+<p class="font-medium text-slate-700">
+          © 2024 Shri Ram Coaching Centre (SRCC) North Campus. All credentials cryptographically authenticated.
+        </p>
+</div>
+<div class="flex items-center gap-6 font-medium">
+<a class="hover:text-[#11224E] transition-colors" href="#">Academic Council Bylaws</a>
+<a class="hover:text-[#11224E] transition-colors" href="#">National Academic Depository (NAD)</a>
+<a class="hover:text-[#11224E] transition-colors" href="#">LMS Support Helpdesk</a>
+<a class="hover:text-[#11224E] transition-colors" href="#">Privacy &amp; Cryptographic Keys</a>
+</div>
+</div>
+</footer>
+<!-- Micro-interaction script -->
+<script>
+    document.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        if (this.textContent.includes('Copy')) {
+          const originalText = this.innerHTML;
+          this.innerHTML = '<span class="material-symbols-outlined text-sm text-emerald-600">check</span><span class="text-emerald-600">Copied!</span>';
+          setTimeout(() => {
+            this.innerHTML = originalText;
+          }, 1800);
+        }
+      });
+    });
+  </script>
+</body></html>

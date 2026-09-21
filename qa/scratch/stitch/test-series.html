@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC Oversight | Test Series Governance &amp; Examination Command</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {},
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          spacing: {},
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          },
+          fontSize: {}
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 font-body text-slate-800 antialiased min-h-screen flex flex-col">
+<!-- ================= TOP NAV BAR (DARK NAVY SHARED ANCHOR) ================= -->
+<header class="bg-[#11224E] border-b border-white/10 shadow-md sticky top-0 z-50 w-full">
+<div class="w-full px-6 flex flex-col justify-between">
+<div class="h-16 flex items-center justify-between gap-4">
+<!-- Left: Brand Logo & Councils Badge -->
+<div class="flex items-center space-x-6">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#F87B1B] flex items-center justify-center text-white font-extrabold shadow-sm tracking-tighter">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">school</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline font-extrabold text-xl tracking-wider text-white uppercase">SRCC ADMIN</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F87B1B]/20 text-[#F87B1B] border border-[#F87B1B]/30 tracking-wider uppercase">ACADEMIC COUNCIL</span>
+</div>
+<span class="text-[11px] text-slate-400 font-medium tracking-wide">Examination Cell &amp; Test Series Oversight</span>
+</div>
+</div>
+<!-- Primary Navigation Links -->
+<nav class="hidden xl:flex items-center space-x-1 pl-4">
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Dashboard</a>
+<a class="px-3 py-1.5 text-[#F87B1B] font-semibold border-b-2 border-[#F87B1B] pb-1 text-sm flex items-center gap-1.5" href="#">
+<span>Academics</span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F87B1B]"></span>
+</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">People</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Finance</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Content</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Communication</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Reports</a>
+<a class="px-3 py-1.5 text-slate-300 hover:text-white font-medium transition-colors duration-150 text-sm" href="#">Settings</a>
+</nav>
+</div>
+<!-- Right: Global Actions & User Profile -->
+<div class="flex items-center gap-3">
+<!-- Search Box (Ctrl+K) -->
+<div class="relative hidden lg:block w-64">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+<span class="material-symbols-outlined text-lg">search</span>
+</div>
+<input class="w-full pl-9 pr-12 py-1.5 bg-white/10 text-slate-100 placeholder-slate-400 text-xs rounded-lg border border-white/10 focus:outline-none focus:ring-1 focus:ring-[#F87B1B] focus:border-[#F87B1B] transition" placeholder="Search tests, roll codes..." type="text"/>
+<div class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
+<span class="px-1.5 py-0.5 text-[10px] font-mono text-slate-300 bg-white/10 rounded border border-white/10">⌘K</span>
+</div>
+</div>
+<!-- Utility Icons -->
+<div class="flex items-center space-x-1">
+<button class="relative p-2 text-slate-300 hover:text-white hover:bg-white/10 transition-colors duration-150 rounded" title="Notifications">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 bg-[#F87B1B] text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-[#11224E]">8</span>
+</button>
+<button class="p-2 text-slate-300 hover:text-white hover:bg-white/10 transition-colors duration-150 rounded" title="Filters &amp; Tune">
+<span class="material-symbols-outlined">tune</span>
+</button>
+</div>
+<div class="h-6 w-px bg-white/15 mx-1 hidden sm:block"></div>
+<!-- Create Test Primary Action Button -->
+<button class="bg-[#F87B1B] hover:bg-[#e06b12] text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-transform duration-100 ease-out">
+<span class="material-symbols-outlined text-base">add</span>
+<span class="hidden sm:inline">+ Schedule Test</span>
+</button>
+<!-- Administrator Profile Avatar -->
+<div class="flex items-center gap-3 pl-2 border-l border-white/15">
+<div class="relative">
+<img class="w-9 h-9 rounded-full object-cover ring-2 ring-white/20" data-alt="Official photographic corporate portrait of Dr. V. Sen, Dean of Examination Council, wearing a dark navy blazer and spectacles against a bright academic background, professional and authoritative." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdQMzEmQMw4668-pVoin06EEM294CC8GnQEcvcyDprOvRkn1bvA9w1UlVuAU6p7nAc4keXvzl-Dvv6oQLwV0GjDUNlfb7JlyQBMR2VJ_Aad5nAtm-bd9AZG-mYuqOvy3QqJfGKOorq2VbnzrqmH58Qq7fBlK_pYsL70h8XwNjcgAHCGwapeU1y_E56OWjRpCMH38Z4yPGHe6ICbthsnO7Gbn4AyPmAXio4zFq8oBXklktDEFyAzzOqYjRwrbnONPwvtJKVzSi7nFBD"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#11224E]"></span>
+</div>
+<div class="hidden md:flex flex-col text-left leading-tight">
+<span class="text-xs font-semibold text-white">Dean Dr. V. Sen</span>
+<span class="text-[11px] text-slate-300">Lead Admin &amp; Dean</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ================= CONTEXTUAL SUB-TAB STRIP ================= -->
+<div class="bg-white border-t border-slate-200 shadow-sm px-6">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+<!-- Sub navigation tabs -->
+<div class="flex items-center space-x-1 py-1">
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap" href="#">Overview</a>
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap" href="#">Live Batches</a>
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap" href="#">Attendance Today</a>
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap" href="#">Fee Collections</a>
+<!-- Active Tab -->
+<a class="px-3 py-2 text-xs font-bold text-[#F87B1B] border-b-2 border-[#F87B1B] bg-[#F87B1B]/5 rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5" href="#">
+<span>Test Series</span>
+<span class="px-1.5 py-0.2 bg-[#F87B1B] text-white text-[10px] font-bold rounded-full">148</span>
+</a>
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1" href="#">
+<span>Urgent Doubts</span>
+<span class="px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">14</span>
+</a>
+<a class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1" href="#">
+<span>Enrollment Approvals</span>
+<span class="px-1.5 py-0.2 bg-blue-100 text-blue-800 text-[10px] font-bold rounded-full">8</span>
+</a>
+</div>
+<!-- Right Side Utility Controls -->
+<div class="flex items-center space-x-2 py-1.5 lg:py-0">
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-md border border-slate-200 text-xs font-medium text-slate-700">
+<span class="material-symbols-outlined text-sm text-slate-500">event_note</span>
+<span>AY 2024–25 (Term 2)</span>
+<span class="material-symbols-outlined text-xs text-slate-400">expand_more</span>
+</div>
+<button class="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 rounded-md border border-slate-200 text-xs font-medium flex items-center gap-1 transition shadow-sm">
+<span class="material-symbols-outlined text-sm text-slate-500">download</span>
+<span>Export Master Schedule (CSV)</span>
+</button>
+<button class="px-2.5 py-1 bg-[#11224E] hover:bg-[#192f69] text-white rounded-md text-xs font-medium flex items-center gap-1 transition shadow-sm">
+<span class="material-symbols-outlined text-sm">vpn_key</span>
+<span>Batch Publish Keys</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= MAIN CONTENT CANVAS ================= -->
+<main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+<!-- HERO OPERATIONAL COMMAND BAR -->
+<div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-1">
+<span>Academics</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span>Examination Cell</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-[#F87B1B] font-semibold">Test Series Oversight</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-headline font-extrabold text-[#11224E] tracking-tight">
+            Test Series &amp; Examination Command
+          </h1>
+<p class="text-sm text-slate-600 mt-1 max-w-4xl">
+            Institutional test governance across all JEE Advanced, NEET Medical, and Olympiad cohorts. Real-time CBT telemetry, question paper proofing, and OMR batch audits.
+          </p>
+<div class="flex flex-wrap items-center gap-2.5 mt-3">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Realtime CBT &amp; OMR Gateway Online
+            </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+<span class="material-symbols-outlined text-xs">lock</span>
+              Anti-Leak Encryption Active
+            </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+<span class="material-symbols-outlined text-xs">dns</span>
+              Node cluster: North-DEL-04 (Latency 14ms)
+            </span>
+</div>
+</div>
+<div class="flex items-center gap-3 self-start lg:self-center">
+<button class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 flex items-center gap-2 transition shadow-sm">
+<span class="material-symbols-outlined text-base text-slate-600">terminal</span>
+<span>CBT Server Monitor</span>
+</button>
+<button class="px-4 py-2 bg-[#F87B1B] hover:bg-[#de6c14] text-white text-xs font-semibold rounded-lg flex items-center gap-2 transition shadow-md shadow-[#F87B1B]/20">
+<span class="material-symbols-outlined text-base">post_add</span>
+<span>+ Create Test Series</span>
+</button>
+</div>
+</div>
+</div>
+<!-- ================= EXECUTIVE KPI STRIP (4 ASYMMETRIC METRIC CARDS) ================= -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+<!-- Card 1: Tests Scheduled -->
+<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow transition duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-slate-500 tracking-wide uppercase">Tests Scheduled This Term</span>
+<div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+<span class="material-symbols-outlined text-xl">calendar_month</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-3xl font-headline font-extrabold text-[#11224E]">148</span>
+<span class="text-sm font-semibold text-slate-500">Tests</span>
+<span class="inline-flex items-center text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+<span class="material-symbols-outlined text-xs">trending_up</span> +18.4%
+            </span>
+</div>
+<p class="text-xs text-slate-500 mt-1">vs Term 1 Academic Target (125)</p>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px]">
+<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">62 JEE Advanced</span>
+<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">48 NEET BioElite</span>
+<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">38 Foundation X</span>
+</div>
+</div>
+<!-- Card 2: Avg Submission Rate -->
+<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow transition duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-slate-500 tracking-wide uppercase">Avg Submission Rate</span>
+<div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+<span class="material-symbols-outlined text-xl">assignment_turned_in</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-3xl font-headline font-extrabold text-emerald-700">93.6%</span>
+<span class="inline-flex items-center text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+<span class="material-symbols-outlined text-xs">arrow_upward</span> +3.2% MoM
+            </span>
+</div>
+<p class="text-xs text-slate-500 mt-1">Institutional SLA &gt; 90.0% satisfied</p>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100">
+<div class="flex justify-between items-center text-[11px] text-slate-600 mb-1 font-medium">
+<span>4,510 papers submitted</span>
+<span class="text-emerald-700 font-bold">100% OMR Digitized</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-500 h-full rounded-full" style="width: 93.6%"></div>
+</div>
+</div>
+</div>
+<!-- Card 3: Center Mean Mock Score -->
+<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow transition duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-slate-500 tracking-wide uppercase">Center Mean Mock Score</span>
+<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+<span class="material-symbols-outlined text-xl">analytics</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-3xl font-headline font-extrabold text-[#11224E]">218</span>
+<span class="text-sm font-semibold text-slate-500">/ 300</span>
+<span class="text-xs font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+              72.7%
+            </span>
+</div>
+<p class="text-xs text-slate-500 mt-1">Target benchmark: 220+ for AIR &lt; 1,000</p>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="text-slate-500 font-medium">Physics: 76 • Chem: 74 • Math: 68</span>
+<span class="font-bold text-[#F87B1B]">Delta: -2 pts</span>
+</div>
+</div>
+<!-- Card 4: Awaiting Dean Sign-Off -->
+<div class="bg-white rounded-xl border border-red-200 p-5 shadow-sm hover:shadow transition duration-200 flex flex-col justify-between bg-gradient-to-br from-white via-white to-rose-50/40">
+<div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-rose-700 tracking-wide uppercase">Awaiting Dean Sign-Off</span>
+<div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200">
+<span class="material-symbols-outlined text-xl">pending_actions</span>
+</div>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-3xl font-headline font-extrabold text-rose-600">6</span>
+<span class="text-sm font-semibold text-rose-700">Papers</span>
+<span class="inline-flex items-center text-xs font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-200">
+              3 Urgent &lt;24h SLA
+            </span>
+</div>
+<p class="text-xs text-slate-500 mt-1">Answer keys &amp; grading formulas pending validation</p>
+</div>
+<div class="mt-4 pt-3 border-t border-rose-100 flex items-center justify-between">
+<span class="text-xs font-medium text-rose-700">Dean Sen's Review Queue</span>
+<a class="text-xs font-bold text-[#11224E] hover:text-[#F87B1B] flex items-center gap-0.5" href="#schedule-ledger">
+<span>Review Queue</span>
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+<!-- ================= BATCH COMPARISON BAR CHART & ANALYTICS SECTION ================= -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+<!-- SVG Bar Chart (2 columns span) -->
+<div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+<div>
+<!-- Header and controls -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+<div>
+<h2 class="text-base font-headline font-bold text-[#11224E] flex items-center gap-2">
+<span class="material-symbols-outlined text-[#F87B1B]">bar_chart</span>
+                Comparative Batch Performance &amp; Percentile Diagnostics
+              </h2>
+<p class="text-xs text-slate-500 mt-0.5">Subject-level mark aggregation across prime academic cohorts (300 Point Max Scale)</p>
+</div>
+<div class="flex items-center gap-2 flex-wrap">
+<!-- Series Tabs -->
+<div class="flex p-0.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-600">
+<button class="px-2.5 py-1 rounded bg-white text-[#11224E] shadow-xs">All-India Mock</button>
+<button class="px-2.5 py-1 rounded text-slate-500 hover:text-slate-900">Minor Topics</button>
+<button class="px-2.5 py-1 rounded text-slate-500 hover:text-slate-900">Speed Drills</button>
+</div>
+<!-- Time Frame -->
+<select class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 focus:ring-1 focus:ring-[#F87B1B]">
+<option>Last 6 Weeks</option>
+<option>Term 2 Cumulative</option>
+<option>Academic Year</option>
+</select>
+</div>
+</div>
+<!-- Chart Legend & Benchmark Notice -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-3 pb-1 text-xs">
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1.5 font-medium text-slate-600">
+<span class="w-3 h-3 rounded-sm bg-[#11224E]"></span> Physics
+              </span>
+<span class="flex items-center gap-1.5 font-medium text-slate-600">
+<span class="w-3 h-3 rounded-sm bg-[#0D9488]"></span> Chemistry
+              </span>
+<span class="flex items-center gap-1.5 font-medium text-slate-600">
+<span class="w-3 h-3 rounded-sm bg-[#F97316]"></span> Math / Biology
+              </span>
+</div>
+<div class="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+<span class="w-3 border-b-2 border-dashed border-rose-500 inline-block"></span>
+<span>National AIR Benchmark (220/300)</span>
+</div>
+</div>
+<!-- TailAdmin Tooltip Highlight Box for Top Cohort -->
+<div class="mt-2 p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
+<div class="flex items-center gap-2">
+<span class="px-1.5 py-0.5 bg-[#F87B1B] text-white font-bold text-[10px] rounded">LEADER COHORT</span>
+<span class="font-bold text-[#11224E]">Achiever XII (Super 30): 258/300</span>
+<span class="text-slate-500">• 96.4% AIR 99th %ile projection (JEE Adv target)</span>
+</div>
+<span class="text-emerald-600 font-semibold text-xs flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs">verified</span> Standard of Excellence
+            </span>
+</div>
+<!-- Fully Rendered Vector SVG Bar Chart -->
+<div class="w-full mt-4 overflow-x-auto">
+<svg class="w-full h-auto text-xs" style="min-width: 600px;" viewbox="0 0 780 280">
+<!-- Background Grid Lines -->
+<line stroke="#f1f5f9" stroke-width="1" x1="60" x2="760" y1="20" y2="20"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="60" x2="760" y1="70" y2="70"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="60" x2="760" y1="120" y2="120"></line>
+<line stroke="#f1f5f9" stroke-width="1" x1="60" x2="760" y1="170" y2="170"></line>
+<line stroke="#e2e8f0" stroke-width="1.5" x1="60" x2="760" y1="220" y2="220"></line>
+<!-- Y-Axis Labels -->
+<text fill="#64748b" font-family="Public Sans" font-size="11" text-anchor="end" x="50" y="24">300</text>
+<text fill="#64748b" font-family="Public Sans" font-size="11" text-anchor="end" x="50" y="74">250</text>
+<text fill="#64748b" font-family="Public Sans" font-size="11" text-anchor="end" x="50" y="124">200</text>
+<text fill="#64748b" font-family="Public Sans" font-size="11" text-anchor="end" x="50" y="174">150</text>
+<text fill="#64748b" font-family="Public Sans" font-size="11" text-anchor="end" x="50" y="224">100</text>
+<!-- National Benchmark Line (at 220 score -> y = 220 - ((220-100)/200)*200 = 100) -->
+<line stroke="#e11d48" stroke-dasharray="4 4" stroke-width="1.5" x1="60" x2="760" y1="100" y2="100"></line>
+<rect fill="#fff1f2" height="18" rx="3" stroke="#fda4af" stroke-width="0.75" width="130" x="630" y="88"></rect>
+<text fill="#be123c" font-family="Public Sans" font-size="10" font-weight="600" text-anchor="middle" x="695" y="101">Benchmark Cutoff: 220</text>
+<!-- Group 1: Achiever XI-A (JEE 2026) -> Score: 246 (P:84, C:80, M:82) -->
+<g transform="translate(80, 0)">
+<!-- Total mark badge -->
+<rect fill="#11224E" height="18" rx="4" width="56" x="22" y="58"></rect>
+<text fill="#ffffff" font-family="Public Sans" font-size="10" font-weight="bold" text-anchor="middle" x="50" y="71">246 / 300</text>
+<!-- Bars (P, C, M) -->
+<rect fill="#11224E" height="132" rx="3" width="20" x="15" y="88"></rect>
+<rect fill="#0D9488" height="126" rx="3" width="20" x="40" y="94"></rect>
+<rect fill="#F97316" height="130" rx="3" width="20" x="65" y="90"></rect>
+<text fill="#0f172a" font-family="Public Sans" font-size="11" font-weight="600" text-anchor="middle" x="50" y="240">Achiever XI-A</text>
+<text fill="#64748b" font-family="Public Sans" font-size="10" text-anchor="middle" x="50" y="254">(JEE 2026)</text>
+</g>
+<!-- Group 2: Achiever XII (Super 30) -> Score: 258 (P:88, C:86, M:84) -->
+<g transform="translate(220, 0)">
+<!-- Winner crown/glow accent -->
+<rect fill="#F87B1B" height="20" rx="4" width="80" x="10" y="44"></rect>
+<text fill="#ffffff" font-family="Public Sans" font-size="11" font-weight="extrabold" text-anchor="middle" x="50" y="58">★ 258 / 300</text>
+<rect fill="#11224E" height="146" rx="3" width="20" x="15" y="74"></rect>
+<rect fill="#0D9488" height="140" rx="3" width="20" x="40" y="80"></rect>
+<rect fill="#F97316" height="138" rx="3" width="20" x="65" y="82"></rect>
+<text fill="#0f172a" font-family="Public Sans" font-size="11" font-weight="bold" text-anchor="middle" x="50" y="240">Achiever XII</text>
+<text fill="#ea580c" font-family="Public Sans" font-size="10" font-weight="600" text-anchor="middle" x="50" y="254">(Super 30 Cohort)</text>
+</g>
+<!-- Group 3: Pace XI (CBSE+JEE) -> Score: 194 (P:62, C:66, M:66) -->
+<g transform="translate(360, 0)">
+<rect fill="#e2e8f0" height="18" rx="4" width="56" x="22" y="112"></rect>
+<text fill="#334155" font-family="Public Sans" font-size="10" font-weight="bold" text-anchor="middle" x="50" y="125">194 / 300</text>
+<rect fill="#11224E" height="80" opacity="0.8" rx="3" width="20" x="15" y="140"></rect>
+<rect fill="#0D9488" height="88" opacity="0.8" rx="3" width="20" x="40" y="132"></rect>
+<rect fill="#F97316" height="88" opacity="0.8" rx="3" width="20" x="65" y="132"></rect>
+<text fill="#0f172a" font-family="Public Sans" font-size="11" font-weight="600" text-anchor="middle" x="50" y="240">Pace XI</text>
+<text fill="#64748b" font-family="Public Sans" font-size="10" text-anchor="middle" x="50" y="254">(CBSE + JEE)</text>
+</g>
+<!-- Group 4: Pace XII (NEET Elite) -> Score: 232 (P:72, C:78, Bio:82) -->
+<g transform="translate(500, 0)">
+<rect fill="#11224E" height="18" rx="4" width="56" x="22" y="74"></rect>
+<text fill="#ffffff" font-family="Public Sans" font-size="10" font-weight="bold" text-anchor="middle" x="50" y="87">232 / 300</text>
+<rect fill="#11224E" height="104" rx="3" width="20" x="15" y="116"></rect>
+<rect fill="#0D9488" height="118" rx="3" width="20" x="40" y="102"></rect>
+<rect fill="#F97316" height="126" rx="3" width="20" x="65" y="94"></rect>
+<text fill="#0f172a" font-family="Public Sans" font-size="11" font-weight="600" text-anchor="middle" x="50" y="240">Pace XII</text>
+<text fill="#64748b" font-family="Public Sans" font-size="10" text-anchor="middle" x="50" y="254">(NEET BioElite)</text>
+</g>
+<!-- Group 5: Foundation X (Olympiad) -> Score: 218 (P:74, C:72, M:72) -->
+<g transform="translate(640, 0)">
+<rect fill="#11224E" height="18" rx="4" width="56" x="22" y="88"></rect>
+<text fill="#ffffff" font-family="Public Sans" font-size="10" font-weight="bold" text-anchor="middle" x="50" y="101">218 / 300</text>
+<rect fill="#11224E" height="108" rx="3" width="20" x="15" y="112"></rect>
+<rect fill="#0D9488" height="102" rx="3" width="20" x="40" y="118"></rect>
+<rect fill="#F97316" height="102" rx="3" width="20" x="65" y="118"></rect>
+<text fill="#0f172a" font-family="Public Sans" font-size="11" font-weight="600" text-anchor="middle" x="50" y="240">Foundation X</text>
+<text fill="#64748b" font-family="Public Sans" font-size="10" text-anchor="middle" x="50" y="254">(Junior Olympiad)</text>
+</g>
+</svg>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500">
+<span>Data updated automatically from Live OMR Sheet Scanning Gateway &amp; CBT Telemetry.</span>
+<a class="text-[#F87B1B] font-bold hover:underline" href="#">Download Detailed Batch Percentile Matrix (.XLSX) →</a>
+</div>
+</div>
+<!-- Side Analytics Insights Panel (1 column) -->
+<div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-5">
+<div>
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<h3 class="text-sm font-headline font-bold text-[#11224E] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-indigo-600">psychology</span>
+              Test Rigor &amp; Blueprint Insights
+            </h3>
+<span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200">Term 2 Audit</span>
+</div>
+<!-- Metric 1: Difficulty Balance Index -->
+<div class="mt-4">
+<div class="flex items-center justify-between text-xs font-semibold">
+<span class="text-slate-700">Difficulty Balance Index</span>
+<span class="text-indigo-700">Calibrated (Target: 30/50/20)</span>
+</div>
+<!-- Segmented Bar -->
+<div class="w-full h-3 bg-slate-100 rounded-md overflow-hidden flex mt-2">
+<div class="bg-[#11224E] h-full" style="width: 32%" title="High Rigor (32%)"></div>
+<div class="bg-[#0D9488] h-full" style="width: 48%" title="JEE Benchmark (48%)"></div>
+<div class="bg-[#F87B1B] h-full" style="width: 20%" title="Conceptual Speed (20%)"></div>
+</div>
+<div class="grid grid-cols-3 gap-1 mt-2 text-[11px] text-slate-600">
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#11224E]"></span>
+<span><strong>32%</strong> High-Rigor</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+<span><strong>48%</strong> Benchmark</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#F87B1B]"></span>
+<span><strong>20%</strong> Speed</span>
+</div>
+</div>
+<p class="text-[11px] text-slate-400 mt-1 italic">High-Rigor stems aligned with Irodov / Pathfinder Olympiad problem banks.</p>
+</div>
+<!-- Metric 2: Negative Marking Impact -->
+<div class="mt-5 p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-amber-700 text-lg">warning</span>
+<div>
+<span class="text-xs font-bold text-amber-900 block">Negative Marking Impact</span>
+<p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                  Average <strong class="text-rose-700 font-bold">-16.4 marks</strong> penalized per candidate due to aggressive unhedged guesses on multi-correct stems.
+                </p>
+<div class="mt-2 text-[11px] font-medium text-amber-900 flex items-center gap-1">
+<span>Recommendation:</span>
+<span class="underline">Deploy Negative-Mark Simulation Drill before AITS-10</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Metric 3: Top Question Author Faculty -->
+<div class="mt-5">
+<span class="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2">Faculty Lead Contributor</span>
+<div class="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-slate-50">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-slate-300" data-alt="Close-up portrait of senior faculty member Dr. Arvind Kapoor, Department Chair of Advanced Physics, smiling warmly in modern academic classroom setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_GHc3R2xKxoAtrzynxpmlwzozJZNI58Eg9ZWAaQ1zEkmgMmPKI0hw58opNbeBonsTId9uI0_lS8-q0BY7rto2aDAzfW0LyfsyW6M1zusThJ8GU4g-aIIztI2bHTikUPcUOmZkoKV71vVPPNBFmXtnnbHTwMvexn4hX-xM8vqsGmVyJPd5W4dbNqwDw2FsXw3D7smTVWY1gxa4NR7LOax-Vfafj3DphO46jlrzkO9XXc1RBWREJPSmzQWjOKJqfkiGKGH6Ha9KW72y"/>
+<div>
+<h4 class="text-xs font-bold text-[#11224E]">Dr. Arvind Kapoor</h4>
+<p class="text-[11px] text-slate-500">Physics Chair &amp; Blueprint Architect</p>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">100% Pacing</span>
+<span class="text-[10px] text-slate-400 block mt-0.5">24 papers drafted</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-slate-100">
+<button class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border border-slate-300 transition flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-sm">fact_check</span>
+<span>View Faculty Syllabus Pacing Ledger</span>
+</button>
+</div>
+</div>
+</div>
+<!-- ================= TEST SERIES MASTER CALENDAR & SCHEDULE LEDGER ================= -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" id="schedule-ledger">
+<!-- Table Header & Multi-Faceted Filter Strip -->
+<div class="p-5 border-b border-slate-200 space-y-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+<div>
+<h2 class="text-lg font-headline font-bold text-[#11224E]">Master Examination Schedule &amp; Proofing Ledger</h2>
+<p class="text-xs text-slate-500">Full lifecycle roster: Draft &gt; Dean Review &gt; CBT Lockdown &gt; Evaluation</p>
+</div>
+<!-- Secondary Action: Quick Export -->
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-md border border-slate-300 flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">filter_list</span>
+<span>Column Visibility</span>
+</button>
+<button class="px-3 py-1.5 bg-[#11224E] text-white text-xs font-semibold rounded-md hover:bg-[#1a3375] flex items-center gap-1 transition">
+<span class="material-symbols-outlined text-sm">print</span>
+<span>Print Hall Roster</span>
+</button>
+</div>
+</div>
+<!-- Filter Bar & Segmented Tabs -->
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-2">
+<!-- Status Tabs -->
+<div class="flex items-center overflow-x-auto no-scrollbar space-x-1 border-b lg:border-b-0 border-slate-200 pb-2 lg:pb-0">
+<button class="px-3 py-1.5 text-xs font-bold text-white bg-[#11224E] rounded-md shadow-xs whitespace-nowrap">
+              All Tests (148)
+            </button>
+<button class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100 whitespace-nowrap flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>Live Now (2)</span>
+</button>
+<button class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100 whitespace-nowrap">
+              Scheduled (42)
+            </button>
+<button class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">priority_high</span>
+<span>Pending Dean Sign-Off (6)</span>
+</button>
+<button class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100 whitespace-nowrap">
+              Completed (98)
+            </button>
+</div>
+<!-- Search & Dropdown Selectors -->
+<div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+<div class="relative w-full sm:w-60">
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-slate-400 pointer-events-none">
+<span class="material-symbols-outlined text-sm">search</span>
+</span>
+<input class="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-200 focus:outline-none focus:ring-1 focus:ring-[#F87B1B]" placeholder="Search test name, code, faculty..." type="text"/>
+</div>
+<select class="text-xs bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700">
+<option>All Batches</option>
+<option>Achiever XI &amp; XII</option>
+<option>Pace XII (NEET)</option>
+<option>Foundation X</option>
+</select>
+<select class="text-xs bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700">
+<option>All Subjects</option>
+<option>Physics</option>
+<option>Chemistry</option>
+<option>Mathematics</option>
+<option>Biology</option>
+</select>
+<select class="text-xs bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-slate-700">
+<option>Sort: Exam Date (Asc)</option>
+<option>Sort: Exam Date (Desc)</option>
+<option>Sort: Urgency SLA</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Master Ledger Data Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs">
+<thead>
+<tr class="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+<th class="py-3 px-4">Test Series Identification</th>
+<th class="py-3 px-4">Batch Cohort</th>
+<th class="py-3 px-4">Subject &amp; Stream</th>
+<th class="py-3 px-4">Faculty Author / Chair</th>
+<th class="py-3 px-4">Slot &amp; Delivery Mode</th>
+<th class="py-3 px-4">Status &amp; Verification</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-slate-700">
+<!-- Row 1: Live Now -->
+<tr class="hover:bg-amber-50/20 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">AITS JEE Advanced Mock #09 (Paper 1 &amp; 2)</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-JEE-2026-09</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[11px] border border-blue-200">
+                  Achiever XI-A &amp; XII
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Full Core PCM</span>
+<span class="block text-[11px] text-slate-400">Paper 1: 180m • Paper 2: 180m</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Dr. A. Kapoor &amp; Dr. S. Rao</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">Sun, 27 Oct • 09:00 - 12:00</span>
+<span class="block text-[11px] text-emerald-600 font-medium">Digital CBT Terminals</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 w-max border border-emerald-300">
+<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                    Live Now
+                  </span>
+<span class="text-[10px] text-slate-500 mt-0.5">418 Terminals Connected</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-xs">stream</span>
+<span>Monitor Live</span>
+</button>
+<button class="p-1 text-slate-400 hover:text-slate-600 rounded" title="Session Controls">
+<span class="material-symbols-outlined text-base">settings</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Scheduled -->
+<tr class="hover:bg-slate-50 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">Minor Test #05: Rotational Dynamics &amp; MOI</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-PHY-1105</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[11px] border border-indigo-200">
+                  Achiever XI-A (Rankers)
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Physics Advanced</span>
+<span class="block text-[11px] text-slate-400">90 mins • 25 Stems</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Dr. A. Kapoor (Chair)</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">Tue, 29 Oct • 16:30 - 18:00</span>
+<span class="block text-[11px] text-slate-500">Hall B-101 &amp; Digital CBT</span>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  Scheduled
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded border border-slate-300 font-medium text-xs flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-xs">picture_as_pdf</span>
+<span>View PDF</span>
+</button>
+<button class="p-1 text-slate-400 hover:text-slate-600 rounded" title="Edit Blueprint">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Pending Dean Sign-Off (Urgent) -->
+<tr class="bg-rose-50/20 hover:bg-rose-50/40 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">NEET All-India Speed Sprint #12: Human Physiology</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-NEET-2412</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold text-[11px] border border-emerald-200">
+                  Pace XII (BioElite)
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Zoology &amp; Human Phys</span>
+<span class="block text-[11px] text-slate-400">200 mins • 200 Questions</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Dr. Meenakshi Nair</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">Wed, 30 Oct • 10:00 - 13:20</span>
+<span class="block text-[11px] text-slate-500">OMR Physical Exam</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 w-max">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                    Pending Sign-Off
+                  </span>
+<span class="text-[10px] font-bold text-rose-600 mt-0.5">SLA: 14h left</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-[#F87B1B] hover:bg-[#e06b12] text-white rounded font-bold text-xs flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-xs">verified</span>
+<span>Approve &amp; Publish</span>
+</button>
+<button class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-600 rounded border border-slate-300 font-medium text-xs">
+                    Req Changes
+                  </button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Draft / Authoring -->
+<tr class="hover:bg-slate-50 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">Calculus III: Complex Definite Integrals &amp; Diff Eq</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-MTH-1204</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                  Achiever XII
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Mathematics</span>
+<span class="block text-[11px] text-slate-400">90 mins • Subjective &amp; Numerical</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Dr. Sandeep Rao</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">Fri, 01 Nov • 14:00 - 15:30</span>
+<span class="block text-[11px] text-slate-400">CBT Center A</span>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  Draft (85% proofed)
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded border border-slate-300 font-medium text-xs flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">rate_review</span>
+<span>Review Draft</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Completed -->
+<tr class="hover:bg-slate-50 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">Organic Reaction Mechanisms &amp; Kinetics #08</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-CHM-2408</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-teal-50 text-teal-700 font-semibold text-[11px] border border-teal-200">
+                  Pace XI &amp; XII
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Organic Chemistry</span>
+<span class="block text-[11px] text-slate-400">60 mins • Multi-Answer Stem</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Prof. Amitava Roy</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">22 Oct 2024 (Evaluated)</span>
+<span class="block text-[11px] text-slate-400">All Halls Synced</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 w-max">
+<span class="material-symbols-outlined text-xs">check_circle</span>
+                    Completed
+                  </span>
+<span class="text-[10px] text-slate-500 mt-0.5">96.4% Turnout • Mean: 76.2%</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded border border-slate-300 font-semibold text-xs flex items-center gap-1">
+<span>Scorecard</span>
+</button>
+<button class="p-1 text-slate-400 hover:text-slate-600 rounded" title="Download OMR CSV">
+<span class="material-symbols-outlined text-base">download_for_offline</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: Completed Olympiad -->
+<tr class="hover:bg-slate-50 transition duration-150">
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-[#11224E] text-xs">Foundation Olympiad Stage-1 Mock #06</span>
+<span class="text-[11px] font-mono text-slate-400">#TS-OLY-1006</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold text-[11px] border border-purple-200">
+                  Foundation X
+                </span>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-semibold text-slate-800">Integrated Science</span>
+<span class="block text-[11px] text-slate-400">NSEJS Level Protocol</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-slate-400 text-sm">badge</span>
+<span>Tanmay Bhargava</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<span class="font-medium text-slate-800">20 Oct 2024 (Evaluated)</span>
+<span class="block text-[11px] text-slate-400">Paper + Tab Hybrid</span>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 w-max">
+<span class="material-symbols-outlined text-xs">check_circle</span>
+                    Completed
+                  </span>
+<span class="text-[10px] text-slate-500 mt-0.5">94.8% Turnout • Mean: 81.5%</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded border border-slate-300 font-semibold text-xs flex items-center gap-1">
+<span>Scorecard</span>
+</button>
+<button class="p-1 text-slate-400 hover:text-slate-600 rounded" title="Download OMR CSV">
+<span class="material-symbols-outlined text-base">download_for_offline</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 font-medium">
+<div>
+          Showing <span class="font-bold text-slate-900">1</span> to <span class="font-bold text-slate-900">6</span> of <span class="font-bold text-slate-900">148</span> tests scheduled in Term 2
+        </div>
+<div class="flex items-center space-x-1">
+<button class="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-500 hover:bg-slate-100 disabled:opacity-50 text-xs font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">arrow_back</span>
+<span>Prev</span>
+</button>
+<button class="w-8 h-8 rounded bg-[#11224E] text-white font-bold flex items-center justify-center">1</button>
+<button class="w-8 h-8 rounded hover:bg-slate-200 text-slate-700 font-semibold flex items-center justify-center">2</button>
+<button class="w-8 h-8 rounded hover:bg-slate-200 text-slate-700 font-semibold flex items-center justify-center">3</button>
+<span class="px-1 text-slate-400">...</span>
+<button class="w-8 h-8 rounded hover:bg-slate-200 text-slate-700 font-semibold flex items-center justify-center">25</button>
+<button class="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1">
+<span>Next</span>
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- ================= INSTITUTIONAL FOOTER NOTE ================= -->
+<footer class="w-full bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500 mt-auto">
+<div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>SRCC Central Academic Council v4.8 • ISO-9001 Certified Examination Operations</span>
+</div>
+<div>
+<span>Digilocker &amp; National Academic Depository (NAD) Synchronized • Confidential Academic Protocol</span>
+</div>
+</div>
+</footer>
+</body></html>

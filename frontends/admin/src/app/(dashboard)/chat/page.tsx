@@ -2,13 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button } from "@mantine/core";
-import { IconMessages, IconPlus } from "@tabler/icons-react";
+import { Comment1Dots } from "@tailgrids/icons";
 import { useChat } from "@/hooks/useChat";
 import { ConversationList } from "@/components/chat/ConversationList";
 import { MessageThread } from "@/components/chat/MessageThread";
 import { NewConversationModal } from "@/components/chat/NewConversationModal";
-import { PageShell } from "@/components/PageShell";
 
 export default function ChatPage() {
     const {
@@ -52,19 +50,7 @@ export default function ChatPage() {
         conversations.find((c) => c.id === activeConversationId) || null;
 
     return (
-        <PageShell
-            title="Messages"
-            icon={<IconMessages size={20} />}
-            actions={
-                <Button
-                    leftSection={<IconPlus size={16} />}
-                    color="ocean"
-                    onClick={() => setNewModalOpen(true)}
-                >
-                    New Chat
-                </Button>
-            }
-        >
+        <div className="flex flex-col h-full w-full">
             <div className="flex-1 h-full flex min-h-0 w-full bg-[var(--surface-card)] border-t border-[var(--border)]">
                 <ConversationList
                     conversations={conversations}
@@ -102,6 +88,6 @@ export default function ChatPage() {
                 onSearch={searchUsers}
                 onStartConversation={startDirectMessage}
             />
-        </PageShell>
+        </div>
     );
 }

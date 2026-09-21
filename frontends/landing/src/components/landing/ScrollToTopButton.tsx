@@ -1,41 +1,31 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
-import { ActionIcon, Transition } from "@mantine/core";
-import { IconArrowUp } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
 
 // Appears once the user has scrolled past one viewport height, so it never
-// competes with the fixed navbar near the top of the page. Tracks the inner
-// `.landing-scroll-root` container's scroll position (see LandingShell.tsx)
-// instead of window — that's the element that actually scrolls now.
-export default function ScrollToTopButton({ containerRef }: { containerRef: RefObject<HTMLDivElement | null> }) {
+// competes with the fixed navbar near the top of the page.
+export default function ScrollToTopButton() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const onScroll = () => setVisible(el.scrollTop > el.clientHeight * 0.6);
+    const onScroll = () => setVisible(window.scrollY > window.innerHeight * 0.6);
     onScroll();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, [containerRef]);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (!visible) return null;
 
   return (
-    <Transition mounted={visible} transition="slide-up" duration={200}>
-      {(styles) => (
-        <ActionIcon
-          style={{ ...styles, position: "fixed", bottom: 24, right: 24, zIndex: 60 }}
-          size={48}
-          radius="xl"
-          color="ocean"
-          variant="filled"
-          className="shadow-lg"
-          aria-label="Scroll to top"
-          onClick={() => containerRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
-        >
-          <IconArrowUp size={22} />
-        </ActionIcon>
-      )}
-    </Transition>
+    <button
+      type="button"
+      aria-label="Scroll to top"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      className="fixed bottom-6 right-6 z-[60] w-12 h-12 rounded-full bg-[#11224E] text-white shadow-lg flex items-center justify-center hover:bg-[#0d1b3e] transition-colors"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }

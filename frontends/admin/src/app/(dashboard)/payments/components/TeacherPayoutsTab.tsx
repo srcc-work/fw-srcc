@@ -1,30 +1,19 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
-import {
-    Text,
-    Badge,
-    Select,
-    Group,
-    SimpleGrid,
-    Button,
-    Modal,
-    NumberInput,
-    TextInput,
-    Textarea,
-    Table,
-    Loader,
-    Tooltip,
-    Paper,
-    FileButton,
-} from "@mantine/core";
-import { IconWallet, IconClockDollar, IconCalendarDollar, IconCheck, IconX, IconSend, IconNotes, IconUpload, IconReceipt } from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Wallet2, ClockThree, CalendarTime, Check, Close, Send1, FileText, Upload1 } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 import { StatCard } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { NumberInput, TextInput, Textarea, Select } from "@/components/ui/FormFields";
+import { colors } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
+import { useNotifications } from "@/lib/toast";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -45,26 +34,37 @@ interface TeacherPaymentRow {
     requestedAt: string;
     paidAt: string | null;
     rejectionReason: string | null;
-    // Signed URL (never a raw path — see storageUrl.ts) to the screenshot/
+    // Signed URL (never a raw path - see storageUrl.ts) to the screenshot/
     // receipt attached as proof of the manual transfer.
     proofUrl: string | null;
     transactionId: string | null;
 }
 
 const STATUS_COLOR: Record<TeacherPaymentRow["status"], string> = {
-    requested: "yellow",
-    approved: "blue",
-    paid: "teal",
-    rejected: "red",
-    failed: "red",
+    requested: "#CA8A04",
+    approved: "#2563EB",
+    paid: colors.success,
+    rejected: colors.danger,
+    failed: colors.danger,
 };
 
+function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+    return (
+        <span className="inline-flex items-center text-xs font-semibold rounded-full px-2 py-0.5 shrink-0 text-white" style={{ backgroundColor: color }}>
+            {children}
+        </span>
+    );
+}
+
 function DetailModal({ token, payment, onClose, onChanged }: { token: string; payment: TeacherPaymentRow; onClose: () => void; onChanged: () => void }) {
+    const { colorScheme } = useMantineColorScheme();
+    const c = colorScheme === "dark" ? colors.dark : colors;
+    const notifications = useNotifications();
     const { data: reportData, isLoading: reportLoading } = useSWR(
         [`/admin/teacher-payments/${payment.id}/report`, token],
         swrFetcher,
     );
-    // Payouts are sent manually (bank transfer/UPI outside this app) — this
+    // Payouts are sent manually (bank transfer/UPI outside this app) - this
     // is the teacher's real, unmasked destination, fetched only here (every
     // other view of this data only ever sees maskedDetail).
     const { data: payoutDetailsData, isLoading: payoutDetailsLoading } = useSWR(
@@ -73,10 +73,11 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
             : null,
         swrFetcher,
     );
-    const [approvedAmount, setApprovedAmount] = useState<number | string>(payment.approvedAmount ?? payment.requestedAmount);
+    const [approvedAmount, setApprovedAmount] = useState<number | "">(payment.approvedAmount ?? payment.requestedAmount);
     const [notes, setNotes] = useState(payment.adminNotes || "");
     const [saving, setSaving] = useState(false);
     const [rejecting, setRejecting] = useState(false);
+    const [rejectOpen, setRejectOpen] = useState(false);
     const [rejectReason, setRejectReason] = useState("");
     const [confirmPay, setConfirmPay] = useState(false);
     const [paying, setPaying] = useState(false);
@@ -84,6 +85,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
     const [uploadingProof, setUploadingProof] = useState(false);
     const [payNotes, setPayNotes] = useState("");
     const [transactionId, setTransactionId] = useState("");
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const canEdit = payment.status === "requested" || payment.status === "approved";
 
@@ -160,133 +162,138 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
     };
 
     return (
-        <Modal opened onClose={onClose} title={`${payment.teacherName} — ${payment.batchName}`} size="lg">
+        <Modal opened onClose={onClose} title={`${payment.teacherName} - ${payment.batchName}`} size="720px">
             <div className="flex flex-col gap-4">
-                <Group justify="space-between">
-                    <Group gap="xs">
-                        <Text size="sm" c="dimmed">{payment.teacherEmail}</Text>
-                        <Badge variant="outline" color="gray" size="xs" style={{ fontFamily: "monospace" }}>ID {shortId(payment.teacherId)}</Badge>
-                    </Group>
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm" style={{ color: c.textMuted }}>{payment.teacherEmail}</span>
+                        <Badge color="#64748B">ID {shortId(payment.teacherId)}</Badge>
+                    </div>
                     <Badge color={STATUS_COLOR[payment.status]}>{payment.status}</Badge>
-                </Group>
-                <Text size="sm" c="dimmed">
+                </div>
+                <p className="text-sm" style={{ color: c.textMuted }}>
                     Period: {new Date(payment.periodStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                    {" – "}
+                    {" - "}
                     {new Date(payment.periodEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                </Text>
+                </p>
 
-                <Group grow>
-                    <NumberInput label="Amount to pay (₹)" value={approvedAmount} onChange={setApprovedAmount} min={1} disabled={!canEdit} prefix="₹" />
-                </Group>
-                <Textarea label="Admin notes" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} disabled={!canEdit} placeholder="Optional notes visible only to admins" />
+                <NumberInput label="Amount to pay (₹)" value={approvedAmount} onChange={setApprovedAmount} min={1} disabled={!canEdit} />
+                <Textarea label="Admin notes" value={notes} onChange={setNotes} minRows={2} />
 
                 {payment.status === "rejected" && payment.rejectionReason ? (
-                    <Text size="sm" c="red">Rejected: {payment.rejectionReason}</Text>
+                    <p className="text-sm" style={{ color: colors.danger }}>Rejected: {payment.rejectionReason}</p>
                 ) : null}
                 {payment.status === "failed" && payment.rejectionReason ? (
-                    <Text size="sm" c="red">Payout failed: {payment.rejectionReason}</Text>
+                    <p className="text-sm" style={{ color: colors.danger }}>Payout failed: {payment.rejectionReason}</p>
                 ) : null}
                 {payment.status === "paid" ? (
-                    <Group gap="sm" wrap="wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                         {payment.proofUrl ? (
-                            <Button
-                                size="xs"
-                                variant="light"
-                                color="teal"
-                                leftSection={<IconReceipt size={14} />}
-                                component="a"
-                                href={payment.proofUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                View proof of payment
-                            </Button>
+                            <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer">
+                                <Button size="xs" variant="outline" color="teal" leftSection={<FileText size={14} />}>
+                                    View proof of payment
+                                </Button>
+                            </a>
                         ) : null}
                         {payment.transactionId ? (
-                            <Text size="xs" c="dimmed" style={{ fontFamily: "monospace" }}>Txn ID: {payment.transactionId}</Text>
+                            <span className="text-xs font-mono" style={{ color: c.textMuted }}>Txn ID: {payment.transactionId}</span>
                         ) : null}
-                    </Group>
+                    </div>
                 ) : null}
 
                 <div>
-                    <Text size="sm" fw={600} mb="xs">Classes in period ({payment.classesCompleted} completed)</Text>
+                    <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Classes in period ({payment.classesCompleted} completed)</p>
                     {reportLoading ? (
-                        <Loader size="sm" />
+                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
                     ) : (
-                        <Table.ScrollContainer minWidth={400} mah={220}>
-                            <Table verticalSpacing="xs" horizontalSpacing="sm">
-                                <Table.Thead>
-                                    <Table.Tr><Table.Th>Class</Table.Th><Table.Th>Date</Table.Th><Table.Th>Status</Table.Th></Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {(reportData?.classes || []).map((c: any) => (
-                                        <Table.Tr key={c.id}>
-                                            <Table.Td><Text size="xs">{c.title}</Text></Table.Td>
-                                            <Table.Td><Text size="xs" c="dimmed">{new Date(c.scheduledFor).toLocaleDateString()}</Text></Table.Td>
-                                            <Table.Td><Badge size="xs" variant="light">{c.status}</Badge></Table.Td>
-                                        </Table.Tr>
+                        <div className="overflow-auto rounded-lg" style={{ maxHeight: 220, border: `1px solid ${c.border}` }}>
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr style={{ borderBottom: `1px solid ${c.border}` }}>
+                                        <th className="px-2.5 py-1.5 text-xs font-semibold" style={{ color: c.textMuted }}>Class</th>
+                                        <th className="px-2.5 py-1.5 text-xs font-semibold" style={{ color: c.textMuted }}>Date</th>
+                                        <th className="px-2.5 py-1.5 text-xs font-semibold" style={{ color: c.textMuted }}>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(reportData?.classes || []).map((cl: any) => (
+                                        <tr key={cl.id} style={{ borderTop: `1px solid ${c.border}` }}>
+                                            <td className="px-2.5 py-1.5 text-xs">{cl.title}</td>
+                                            <td className="px-2.5 py-1.5 text-xs" style={{ color: c.textMuted }}>{new Date(cl.scheduledFor).toLocaleDateString()}</td>
+                                            <td className="px-2.5 py-1.5"><Badge color="#64748B">{cl.status}</Badge></td>
+                                        </tr>
                                     ))}
-                                </Table.Tbody>
-                            </Table>
-                        </Table.ScrollContainer>
+                                </tbody>
+                            </table>
+                        </div>
                     )}
                 </div>
 
                 {payment.status === "requested" ? (
-                    <div className="pt-4 mt-1 border-t border-[var(--border)] flex justify-end gap-2">
-                        <TextRejectField value={rejectReason} onChange={setRejectReason} onReject={doReject} rejecting={rejecting} />
-                        <Button variant="light" loading={saving} onClick={() => saveAndApprove(false)}>Save</Button>
-                        <Button leftSection={<IconCheck size={16} />} loading={saving} onClick={() => saveAndApprove(true)}>Approve</Button>
+                    <div className="pt-4 mt-1 flex justify-end gap-2 flex-wrap" style={{ borderTop: `1px solid ${c.border}` }}>
+                        {!rejectOpen ? (
+                            <Button variant="outline" color="red" leftSection={<Close size={16} />} onClick={() => setRejectOpen(true)}>Reject</Button>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <Textarea placeholder="Reason (optional)" value={rejectReason} onChange={setRejectReason} minRows={1} className="w-[220px]" />
+                                <Button color="red" size="xs" loading={rejecting} onClick={doReject}>Confirm reject</Button>
+                            </div>
+                        )}
+                        <Button variant="outline" loading={saving} onClick={() => saveAndApprove(false)}>Save</Button>
+                        <Button leftSection={<Check size={16} />} loading={saving} onClick={() => saveAndApprove(true)}>Approve</Button>
                     </div>
                 ) : null}
 
                 {payment.status === "approved" || payment.status === "failed" ? (
-                    <div className="pt-4 mt-1 border-t border-[var(--border)] flex flex-col gap-3">
+                    <div className="pt-4 mt-1 flex flex-col gap-3" style={{ borderTop: `1px solid ${c.border}` }}>
                         {payment.status === "approved" ? (
                             <div className="flex justify-end">
-                                <Button variant="light" size="xs" loading={saving} onClick={() => saveAndApprove(false)}>Save changes</Button>
+                                <Button variant="outline" size="xs" loading={saving} onClick={() => saveAndApprove(false)}>Save changes</Button>
                             </div>
                         ) : null}
 
                         <div>
-                            <Text size="sm" fw={600} mb="xs">Send payment to</Text>
+                            <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Send payment to</p>
                             {payoutDetailsLoading ? (
-                                <Loader size="sm" />
+                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
                             ) : payoutDetailsData?.details ? (
-                                <Paper p="sm" radius="md" withBorder>
-                                    <Text size="sm" fw={600}>{payoutDetailsData.details.accountHolderName}</Text>
+                                <div className="rounded-lg p-2.5" style={{ border: `1px solid ${c.border}` }}>
+                                    <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{payoutDetailsData.details.accountHolderName}</p>
                                     {/* accountNumber/ifsc/vpa/email/contact are only ever null for a
                                         payout-details row saved before this manual-payout design (the
-                                        old Razorpay-backed version never stored the raw values) — fall
+                                        old Razorpay-backed version never stored the raw values) - fall
                                         back to maskedDetail, the one thing every row has. */}
                                     {payoutDetailsData.details.payoutMethod === "bank" && payoutDetailsData.details.accountNumber ? (
-                                        <Text size="xs" c="dimmed">A/C {payoutDetailsData.details.accountNumber} · IFSC {payoutDetailsData.details.ifsc}</Text>
+                                        <p className="text-xs" style={{ color: c.textMuted }}>A/C {payoutDetailsData.details.accountNumber} · IFSC {payoutDetailsData.details.ifsc}</p>
                                     ) : payoutDetailsData.details.payoutMethod === "vpa" && payoutDetailsData.details.vpa ? (
-                                        <Text size="xs" c="dimmed">UPI: {payoutDetailsData.details.vpa}</Text>
+                                        <p className="text-xs" style={{ color: c.textMuted }}>UPI: {payoutDetailsData.details.vpa}</p>
                                     ) : (
-                                        <Text size="xs" c="dimmed">{payoutDetailsData.details.maskedDetail} <span className="italic">(saved before manual payouts — ask the teacher to re-save their payout details for the full account info)</span></Text>
+                                        <p className="text-xs" style={{ color: c.textMuted }}>{payoutDetailsData.details.maskedDetail} <span className="italic">(saved before manual payouts - ask the teacher to re-save their payout details for the full account info)</span></p>
                                     )}
                                     {payoutDetailsData.details.email || payoutDetailsData.details.contact ? (
-                                        <Text size="xs" c="dimmed">{payoutDetailsData.details.email} · {payoutDetailsData.details.contact}</Text>
+                                        <p className="text-xs" style={{ color: c.textMuted }}>{payoutDetailsData.details.email} · {payoutDetailsData.details.contact}</p>
                                     ) : null}
-                                </Paper>
+                                </div>
                             ) : (
-                                <Text size="sm" c="red">This teacher has not set up payout details yet.</Text>
+                                <p className="text-sm" style={{ color: colors.danger }}>This teacher has not set up payout details yet.</p>
                             )}
                         </div>
 
                         <div>
-                            <Text size="sm" fw={600} mb="xs">Proof of payment</Text>
-                            <Group gap="sm">
-                                <FileButton onChange={uploadProof} accept="image/png,image/jpeg,image/webp,application/pdf">
-                                    {(props) => (
-                                        <Button {...props} variant="light" size="xs" loading={uploadingProof} leftSection={<IconUpload size={14} />}>
-                                            {proofPath ? "Replace screenshot" : "Attach screenshot"}
-                                        </Button>
-                                    )}
-                                </FileButton>
-                                {proofPath ? <Text size="xs" c="teal">Uploaded ✓</Text> : null}
-                            </Group>
+                            <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Proof of payment</p>
+                            <div className="flex items-center gap-2.5">
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                                    className="hidden"
+                                    onChange={(e) => uploadProof(e.target.files?.[0] || null)}
+                                />
+                                <Button variant="outline" size="xs" loading={uploadingProof} leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
+                                    {proofPath ? "Replace screenshot" : "Attach screenshot"}
+                                </Button>
+                                {proofPath ? <span className="text-xs" style={{ color: colors.success }}>Uploaded ✓</span> : null}
+                            </div>
                         </div>
 
                         <TextInput
@@ -294,7 +301,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                             description="The bank/UPI reference number for this transfer"
                             placeholder="e.g. UPI Ref 402816273891"
                             value={transactionId}
-                            onChange={(e) => setTransactionId(e.currentTarget.value)}
+                            onChange={setTransactionId}
                             required
                         />
 
@@ -302,13 +309,13 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                             label="Payment notes"
                             placeholder="e.g. Paid via UPI, ref #12345"
                             value={payNotes}
-                            onChange={(e) => setPayNotes(e.currentTarget.value)}
+                            onChange={setPayNotes}
                         />
 
                         <div className="flex justify-end">
                             <Button
                                 color="teal"
-                                leftSection={<IconSend size={16} />}
+                                leftSection={<Send1 size={16} />}
                                 disabled={!proofPath || !transactionId.trim() || !payoutDetailsData?.details}
                                 onClick={() => setConfirmPay(true)}
                             >
@@ -324,7 +331,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                 onClose={() => setConfirmPay(false)}
                 onConfirm={doPay}
                 title="Mark as paid"
-                message={`Confirm you've sent ₹${approvedAmount} to ${payment.teacherName} manually — this records the payment as sent and notifies them.`}
+                message={`Confirm you've sent ₹${approvedAmount} to ${payment.teacherName} manually - this records the payment as sent and notifies them.`}
                 confirmLabel="Mark as paid"
                 loading={paying}
                 danger={false}
@@ -333,20 +340,9 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
     );
 }
 
-function TextRejectField({ value, onChange, onReject, rejecting }: { value: string; onChange: (v: string) => void; onReject: () => void; rejecting: boolean }) {
-    const [open, setOpen] = useState(false);
-    if (!open) {
-        return <Button variant="light" color="red" leftSection={<IconX size={16} />} onClick={() => setOpen(true)}>Reject</Button>;
-    }
-    return (
-        <Group gap="xs" wrap="nowrap">
-            <Textarea placeholder="Reason (optional)" value={value} onChange={(e) => onChange(e.currentTarget.value)} w={220} autosize minRows={1} />
-            <Button color="red" size="xs" loading={rejecting} onClick={onReject}>Confirm reject</Button>
-        </Group>
-    );
-}
-
 export default function TeacherPayoutsTab({ token }: { token: string }) {
+    const { colorScheme } = useMantineColorScheme();
+    const c = colorScheme === "dark" ? colors.dark : colors;
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const { data, isLoading, mutate } = useSWR(
         token ? [`/admin/teacher-payments${statusFilter !== "all" ? `?status=${statusFilter}` : ""}`, token] : null,
@@ -372,40 +368,40 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
             label: "Teacher",
             render: (p) => (
                 <div>
-                    <Group gap={4} wrap="nowrap">
-                        <Text fw={600} size="sm" truncate>{p.teacherName}</Text>
-                        <Badge variant="outline" color="gray" size="xs" style={{ fontFamily: "monospace", flexShrink: 0 }}>{shortId(p.teacherId)}</Badge>
-                    </Group>
-                    <Text size="xs" c="dimmed">{p.teacherEmail}</Text>
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-semibold truncate">{p.teacherName}</span>
+                        <Badge color="#64748B">{shortId(p.teacherId)}</Badge>
+                    </div>
+                    <p className="text-xs" style={{ color: c.textMuted }}>{p.teacherEmail}</p>
                 </div>
             ),
         },
-        { key: "batch", label: "Batch", render: (p) => <Text size="sm">{p.batchName}</Text> },
+        { key: "batch", label: "Batch", render: (p) => <span className="text-sm">{p.batchName}</span> },
         {
             key: "amount",
             label: "Amount",
             render: (p) =>
                 p.approvedAmount !== null && p.approvedAmount !== p.requestedAmount ? (
                     <div>
-                        <Text size="xs" c="dimmed" td="line-through">Requested ₹{p.requestedAmount.toLocaleString("en-IN")}</Text>
-                        <Text fw={600}>₹{p.approvedAmount.toLocaleString("en-IN")}</Text>
+                        <p className="text-xs line-through" style={{ color: c.textMuted }}>Requested ₹{p.requestedAmount.toLocaleString("en-IN")}</p>
+                        <p className="font-semibold">₹{p.approvedAmount.toLocaleString("en-IN")}</p>
                     </div>
                 ) : (
-                    <Text fw={600}>₹{(p.approvedAmount ?? p.requestedAmount).toLocaleString("en-IN")}</Text>
+                    <span className="font-semibold">₹{(p.approvedAmount ?? p.requestedAmount).toLocaleString("en-IN")}</span>
                 ),
         },
         {
             key: "status",
             label: "Status",
             render: (p) => (
-                <Group gap={6} wrap="nowrap">
-                    <Badge color={STATUS_COLOR[p.status]} variant="light" size="sm">{p.status}</Badge>
+                <div className="flex items-center gap-1.5">
+                    <Badge color={STATUS_COLOR[p.status]}>{p.status}</Badge>
                     {p.adminNotes ? (
-                        <Tooltip label={p.adminNotes} multiline maw={260}>
-                            <IconNotes size={14} className="text-[var(--text-muted)] shrink-0" />
+                        <Tooltip label={p.adminNotes}>
+                            <FileText size={14} className="shrink-0" style={{ color: c.textMuted }} />
                         </Tooltip>
                     ) : null}
-                </Group>
+                </div>
             ),
         },
         { key: "requestedAt", label: "Requested", render: (p) => new Date(p.requestedAt).toLocaleDateString() },
@@ -413,7 +409,7 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
             key: "actions",
             label: "",
             render: (p) => (
-                <Button size="xs" variant="light" onClick={() => setSelected(p)}>
+                <Button size="xs" variant="outline" onClick={() => setSelected(p)}>
                     {p.status === "requested" || p.status === "approved" || p.status === "failed" ? "Review" : "View"}
                 </Button>
             ),
@@ -422,14 +418,14 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-                <StatCard label="Pending review" value={String(stats.pendingReview)} icon={<IconClockDollar size={20} />} />
-                <StatCard label="Awaiting payout" value={`₹${stats.awaitingPayout.toLocaleString("en-IN")}`} icon={<IconWallet size={20} />} delay={0.1} />
-                <StatCard label="Paid this month" value={`₹${stats.paidThisMonth.toLocaleString("en-IN")}`} icon={<IconCalendarDollar size={20} />} delay={0.2} />
-            </SimpleGrid>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <StatCard label="Pending review" value={String(stats.pendingReview)} icon={<ClockThree size={20} />} />
+                <StatCard label="Awaiting payout" value={`₹${stats.awaitingPayout.toLocaleString("en-IN")}`} icon={<Wallet2 size={20} />} delay={0.1} />
+                <StatCard label="Paid this month" value={`₹${stats.paidThisMonth.toLocaleString("en-IN")}`} icon={<CalendarTime size={20} />} delay={0.2} />
+            </div>
 
-            <Group justify="space-between" align="flex-start" wrap="wrap">
-                <Text fw={600} mt={6}>Withdrawal requests</Text>
+            <div className="flex items-start justify-between flex-wrap gap-3">
+                <p className="font-semibold mt-1.5" style={{ color: c.textPrimary }}>Withdrawal requests</p>
                 <Select
                     label="Status"
                     value={statusFilter}
@@ -442,12 +438,12 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
                         { value: "rejected", label: "Rejected" },
                         { value: "failed", label: "Failed" },
                     ]}
-                    w={160}
+                    style={{ width: 160 }}
                 />
-            </Group>
+            </div>
 
             {isLoading ? (
-                <Text c="dimmed" size="sm">Loading…</Text>
+                <p className="text-sm" style={{ color: c.textMuted }}>Loading…</p>
             ) : (
                 <ManagementTable
                     rows={payments}

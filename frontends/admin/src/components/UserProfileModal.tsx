@@ -1,20 +1,11 @@
 import React, { useState, useEffect } from "react";
-import {
-    Modal,
-    Button,
-    Avatar,
-    Text,
-    Group,
-    Loader,
-    Stack,
-    Badge,
-    Center,
-    useMantineColorScheme,
-} from "@mantine/core";
-import { IconMessageCircle, IconMail } from "@tabler/icons-react";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Comment1, Envelope1 } from "@tailgrids/icons";
 import { useRouter } from "next/navigation";
 import { apiFetch, rewriteAssetUrl, supabase } from "@/lib/portal";
-import { colors, radii } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
 
 interface UserProfileModalProps {
@@ -36,7 +27,7 @@ export function UserProfileModal({
     const [profile, setProfile] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     // `colors.*` is a static light-mode palette with a `colors.dark`
-    // parallel — this modal read it directly with no branch at all, so it
+    // parallel - this modal read it directly with no branch at all, so it
     // rendered a light-mode header/border/text color regardless of theme.
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
@@ -74,88 +65,75 @@ export function UserProfileModal({
     const displayName = profile?.fullName || initialName || "Unknown User";
     const displayEmail = profile?.email || "";
     const initials = displayName.charAt(0).toUpperCase();
+    const avatarSrc = profile?.avatarUrl ? rewriteAssetUrl(profile.avatarUrl) : null;
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={<Text fw={700} size="lg" style={{ color: c.textPrimary }}>User Profile</Text>}
-            size="lg"
-            radius={radii.xl}
-            centered
-            styles={{
-                content: {
-                    display: "flex",
-                    flexDirection: "column",
-                    maxHeight: "calc(100vh - 60px)",
-                    backgroundColor: c.surfaceCard,
-                    borderColor: c.border,
-                    borderWidth: 1,
-                    borderStyle: "solid",
-                },
-                header: { backgroundColor: c.surfaceCard, borderBottom: `1px solid ${c.border}` },
-                body: { padding: 0, flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" },
-            }}
-        >
-            <div style={{ flex: 1, overflowY: "auto" }}>
+        <Modal opened={opened} onClose={onClose} title="User Profile" size="600px" noPadding>
+            <div style={{ maxHeight: "calc(100vh - 60px)", overflowY: "auto" }}>
                 {loading ? (
-                    <Center py={80}>
-                        <Loader color="ocean" />
-                    </Center>
+                    <div className="flex justify-center py-20">
+                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    </div>
                 ) : (
-                    <Group align="center" gap="xl" style={{ padding: "40px 32px" }} wrap="nowrap">
-                        <Avatar
-                            src={profile?.avatarUrl ? rewriteAssetUrl(profile.avatarUrl) : null}
-                            size={140}
-                            radius={140}
-                            color="ocean"
-                        >
-                            {initials}
-                        </Avatar>
+                    <div className="flex items-center gap-8 flex-nowrap" style={{ padding: "40px 32px" }}>
+                        {avatarSrc ? (
+                            <img
+                                src={avatarSrc}
+                                alt={displayName}
+                                className="w-[140px] h-[140px] rounded-full object-cover shrink-0"
+                            />
+                        ) : (
+                            <span
+                                className="flex items-center justify-center w-[140px] h-[140px] rounded-full text-white text-4xl font-semibold shrink-0"
+                                style={{ backgroundColor: colors.primary }}
+                            >
+                                {initials}
+                            </span>
+                        )}
 
-                        <Stack flex={1} gap="sm">
+                        <div className="flex-1 flex flex-col gap-3">
                             <div>
-                                <Text fw={800} size="xl" style={{ fontSize: "2rem" }}>
+                                <p className="font-extrabold" style={{ fontSize: "2rem" }}>
                                     {displayName}
-                                </Text>
-                                <Group gap={8} mt={8}>
+                                </p>
+                                <div className="flex items-center gap-2 mt-2">
                                     {userType && (
-                                        <Badge
-                                            color="ocean"
-                                            variant="light"
-                                            size="lg"
-                                            style={{ textTransform: "capitalize" }}
+                                        <span
+                                            className="inline-flex items-center text-sm font-medium rounded-full px-2.5 py-1 capitalize"
+                                            style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}
                                         >
                                             {userType}
-                                        </Badge>
+                                        </span>
                                     )}
-                                    <Badge variant="outline" color="gray" size="lg" style={{ fontFamily: "monospace" }}>
+                                    <span
+                                        className="inline-flex items-center text-sm font-medium rounded-full px-2.5 py-1 font-mono"
+                                        style={{ border: "1px solid #CBD5E1", color: "#64748B" }}
+                                    >
                                         ID {shortId(userId)}
-                                    </Badge>
-                                </Group>
+                                    </span>
+                                </div>
                             </div>
 
                             {(profile?.email || displayEmail) && (
-                                <Group gap="xs" mt="sm">
-                                    <IconMail size={18} color={c.textMuted} />
-                                    <Text size="md" c="dimmed">
+                                <div className="flex items-center gap-2 mt-2">
+                                    <Envelope1 size={18} color={c.textMuted} />
+                                    <span className="text-base text-slate-500">
                                         {profile?.email || displayEmail}
-                                    </Text>
-                                </Group>
+                                    </span>
+                                </div>
                             )}
 
                             <Button
                                 size="md"
-                                color="ocean"
-                                mt="lg"
-                                leftSection={<IconMessageCircle size={18} />}
-                                onClick={handleMessageClick}
+                                className="mt-3"
                                 style={{ maxWidth: 200 }}
+                                leftSection={<Comment1 size={18} />}
+                                onClick={handleMessageClick}
                             >
                                 Send Message
                             </Button>
-                        </Stack>
-                    </Group>
+                        </div>
+                    </div>
                 )}
             </div>
         </Modal>

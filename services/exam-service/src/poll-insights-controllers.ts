@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { polls, pollSubmissions, parentStudentLink } from '../../shared/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { polls, pollSubmissions } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 
 const error = (code: number, message: string) => {
@@ -10,10 +10,10 @@ const error = (code: number, message: string) => {
   });
 };
 
-// Pure historical analytics over polls/poll_submissions — no live-classroom
+// Pure historical analytics over polls/poll_submissions - no live-classroom
 // dependency, unlike live polls themselves. Owned by exam-service (not
 // chat-webhook-service, which owns the live poll tables) to sit alongside
-// the existing /parent/progress, /student/progress analytics routes,
+// the existing /student/progress analytics route,
 // following that established precedent rather than adding a new analytics
 // surface elsewhere. Since every service shares one Postgres, a read-only
 // cross-service query against another service's tables is normal practice
@@ -34,7 +34,7 @@ async function computeInsights(studentId: string) {
   const accuracyPct = totalAttempted > 0 ? Math.round((correctCount / totalAttempted) * 100) : 0;
   const avgTimeTakenMs = totalAttempted > 0 ? Math.round(rows.reduce((sum, r) => sum + r.timeTakenMs, 0) / totalAttempted) : 0;
 
-  // Weekly buckets (Monday-anchored) for the trend chart — enough
+  // Weekly buckets (Monday-anchored) for the trend chart - enough
   // resolution for a semester's worth of polls without needing a real
   // time-series store.
   const weekBuckets = new Map<string, { attempted: number; correct: number }>();
@@ -54,29 +54,6 @@ async function computeInsights(studentId: string) {
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 
   return { totalAttempted, correctCount, incorrectCount, accuracyPct, avgTimeTakenMs, series };
-}
-
-export async function getParentPollInsights({ params, headers }: any) {
-  const { studentId } = params;
-  const authHeader = headers['authorization'];
-  try {
-    const parent = await verifyToken(authHeader);
-    if (!parent.roles.includes('PARENT')) {
-      return error(403, 'Forbidden: Only parents can view child poll insights.');
-    }
-    const link = await db
-      .select()
-      .from(parentStudentLink)
-      .where(and(eq(parentStudentLink.parentId, parent.id), eq(parentStudentLink.studentId, studentId)))
-      .limit(1);
-    if (link.length === 0) {
-      return error(403, 'Forbidden: You do not have registered permissions to monitor this student.');
-    }
-    const insights = await computeInsights(studentId);
-    return { success: true, ...insights };
-  } catch (err: any) {
-    return error(401, err.message || 'Unauthorized');
-  }
 }
 
 export async function getStudentPollInsights({ headers }: any) {

@@ -1,11 +1,11 @@
 import cron from 'node-cron';
 import { db } from '../../../shared/db';
-import { classes, classEnrollments, users, studentRequests, batches, batchStudents, admins, timetables, classParticipantSessions } from '../../../shared/schema';
+import { classes, classEnrollments, users, batches, batchStudents, admins, timetables, classParticipantSessions } from '../../../shared/schema';
 import { createBulkNotifications, createNotification } from '../../../shared/notificationHelper';
 import { eq, and, sql, isNull } from 'drizzle-orm';
 import { redis } from '../../../shared/redis';
 
-// Attendance Session Finalizer (Runs every 10 minutes) — pulled out as its own
+// Attendance Session Finalizer (Runs every 10 minutes) - pulled out as its own
 // entry point rather than bundled into startNotificationJobs() below, since
 // that function's other 4 jobs are unreviewed/still dead (never called) and
 // this one shouldn't wait on re-enabling all of them together. Called
@@ -14,7 +14,7 @@ export function startAttendanceFinalizer() {
   console.log('[Scheduling Service] Starting attendance session finalizer...');
 
   // Closes any class_participant_sessions rows still open (leftAt IS NULL) for
-  // classes that have already COMPLETED — covers the case where a participant's
+  // classes that have already COMPLETED - covers the case where a participant's
   // browser/tab closed without a clean LiveKit participant_left event ever
   // reaching handleSystemEvent() (ws-handler.ts). Without this, an abandoned
   // open session would otherwise read as "still in progress" indefinitely when
@@ -49,7 +49,7 @@ export function startAttendanceFinalizer() {
   });
 }
 
-// Start all background jobs — NOTE: not currently called from index.ts
+// Start all background jobs - NOTE: not currently called from index.ts
 // (still commented out there). These 4 jobs pre-date this session's changes
 // and haven't been reviewed for duplication against the live setInterval
 // jobs in index.ts; leave disabled until that's done separately.
@@ -185,33 +185,6 @@ export function startNotificationJobs() {
       }
     } catch (e) {
       console.error('[Cron] Error in Upcoming Class Notifier:', e);
-    }
-  });
-
-  // 3. Pending Requests Digest for Admins (Runs daily at 9:00 AM)
-  cron.schedule('0 9 * * *', async () => {
-    try {
-      const pendingRows = await db.select({ cnt: sql<number>`count(*)::int` })
-        .from(studentRequests)
-        .where(eq(studentRequests.status, 'pending'));
-      const pendingCount = pendingRows[0]?.cnt || 0;
-
-      if (pendingCount > 0) {
-        const adminRows = await db.select({ id: admins.id }).from(admins);
-        const adminIds = adminRows.map(r => r.id);
-
-        if (adminIds.length > 0) {
-          await createBulkNotifications(adminIds, {
-            category: 'SYSTEM',
-            type: 'DAILY_DIGEST',
-            title: 'Pending Student Requests',
-            message: `There are ${pendingCount} pending student request(s) awaiting teacher assignment. Review them in the admin portal.`,
-            metadata: { pendingCount }
-          });
-        }
-      }
-    } catch (e) {
-      console.error('[Cron] Error in Pending Requests Digest:', e);
     }
   });
 

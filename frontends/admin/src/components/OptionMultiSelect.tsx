@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { MultiSelect, Select, TextInput, ActionIcon, Group } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { MultiSelect, Select, TextInput } from "@/components/ui/FormFields";
+import { Plus } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 import { useAdmin } from "@/modules/admin/AdminContext";
 
@@ -11,10 +11,10 @@ export type OptionType = "subject" | "grade" | "board" | "language";
 const fetcher = ([url, token]: [string, string]) => apiFetch(url, token || "");
 
 // Fetches the shared, DB-backed dropdown list for a given option type (subject/grade/
-// board/language) and lets an admin type a brand-new value — on save it's persisted via
+// board/language) and lets an admin type a brand-new value - on save it's persisted via
 // find-or-create so it shows up for every other admin/landing dropdown from then on.
 //
-// One shared /options/all call, not one /options/:type request per dropdown —
+// One shared /options/all call, not one /options/:type request per dropdown -
 // a batch-create/bundle form renders several of these at once, which used to
 // fire that many concurrent requests at scheduling-service. Every
 // useOptionNames call uses the same SWR key, so SWR dedupes them into one
@@ -35,7 +35,7 @@ export function useOptionNames(type: OptionType) {
             });
             mutate();
         } catch {
-            // best-effort — the option will still be usable locally for this selection
+            // best-effort - the option will still be usable locally for this selection
         }
     };
 
@@ -56,6 +56,7 @@ export function OptionMultiSelect({
     required?: boolean;
 }) {
     const { names, ensureOption } = useOptionNames(type);
+    const options = useMemo(() => names.map((n) => ({ value: n, label: n })), [names]);
     const [newName, setNewName] = useState("");
     const [adding, setAdding] = useState(false);
 
@@ -77,26 +78,41 @@ export function OptionMultiSelect({
             <MultiSelect
                 label={label}
                 required={required}
-                data={names}
+                data={options}
                 value={value}
                 searchable
                 onChange={onChange}
                 placeholder={`Select ${label.toLowerCase()}`}
-                hidePickedOptions
             />
-            <Group gap="xs" mt={6}>
+            <div
+                className="flex items-center gap-2 mt-1.5"
+                onKeyDownCapture={(e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAdd();
+                    }
+                }}
+            >
                 <TextInput
-                    size="xs"
                     placeholder={`New ${label.toLowerCase().replace(/s$/, "")}...`}
                     value={newName}
-                    onChange={(e) => setNewName(e.currentTarget.value)}
-                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAdd())}
-                    style={{ flex: 1 }}
+                    onChange={setNewName}
+                    className="flex-1"
                 />
-                <ActionIcon size="lg" variant="light" loading={adding} onClick={handleAdd} disabled={!newName.trim()}>
-                    <IconPlus size={14} />
-                </ActionIcon>
-            </Group>
+                <button
+                    type="button"
+                    onClick={handleAdd}
+                    disabled={!newName.trim() || adding}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ backgroundColor: "#11224E", color: "#fff" }}
+                >
+                    {adding ? (
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                    ) : (
+                        <Plus size={14} />
+                    )}
+                </button>
+            </div>
         </div>
     );
 }
@@ -124,7 +140,6 @@ export function OptionSelect({
             required={required}
             data={names}
             value={value}
-            searchable
             onChange={(v) => onChange(v || "")}
             placeholder={placeholder || `Select ${label.toLowerCase()}`}
         />

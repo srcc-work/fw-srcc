@@ -1,0 +1,5 @@
+$ bun run --watch auth-service/src/index.ts
+[Redis] Initializing connection to: redis://localhost:6379
+Auth & Identity Service is running on http://0.0.0.0:3111
+[Redis] Connected to Redis server successfully.
+error: script "dev:auth" exited with code 1

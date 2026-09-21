@@ -4,7 +4,12 @@ const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 
 console.log(`[Redis] Initializing connection to: ${redisUrl}`);
 export const redis = new Redis(redisUrl, {
-  maxRetriesPerRequest: 3,
+  // Every call site already treats Redis as best-effort (getCache/setCache/delCache
+  // wrap in try/catch and fall back to a cache miss) - but the old config still
+  // queued commands and retried with backoff while disconnected, so a request
+  // could block for seconds per cache lookup instead of failing immediately.
+  maxRetriesPerRequest: 1,
+  enableOfflineQueue: false,
   retryStrategy(times) {
     const delay = Math.min(times * 50, 2000);
     return delay;

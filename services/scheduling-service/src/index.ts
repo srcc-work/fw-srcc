@@ -1,20 +1,36 @@
 import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { approveSchedule, teacherJoinRoom, studentJoinRoom, createClass, getClasses, getStudentClasses, endClass, getTeacherStudents, getTeacherEarnings, getTeacherDashboardData, getTeachers, getTeacherRecordings, updateTimetableAgenda, getClassParticipants, deleteClass, deleteClassRecording, getClassAttendance, getStudentAttendanceSummary, getStudentAttendanceList, getTeacherAttendanceList, getStudentDetailForTeacher, muteClassParticipant, kickClassParticipant, restrictStudentFromCourse, overrideCourseRestriction, getCourseRestrictions, adminObserveRoom, terminateClass } from './controllers';
-import { getStudentPreferences, upsertStudentPreferences, addStudentSubjectSlot, updateStudentSubjectSlot, deleteStudentSubjectSlot, getTeacherBatches, getStudentBatches, getStudentRequests, rejectStudentRequest, getStudentsDirectory, getTeachersDirectory, getBatchFormData, getTeacherDetailAdmin, updateTeacherAdmin, getStudentDetailAdmin, updateStudentAdmin, getTeacherDetailForStudent, createManualBatch, getAllBatches, deleteBatchesAdmin, restoreBatchesAdmin, permanentlyDeleteBatchesAdmin, getBatchesStats, raiseStudentRequest, getMyStudentRequests, getTrialStatus, getCourseSelectionData, createCheckoutSession, verifyCheckoutPayment, getStudentPaymentHistory, previewPromoCode, approveBatch, rejectBatch, editBatch, getAdminSchedule, getBatchTimetableAdmin, updateClassAdmin, createBatchChangeRequest, getMyBatchChangeRequests, getBatchChangeRequestsAdmin, reviewBatchChangeRequest, getPromoCodesAdmin, createPromoCodeAdmin, updatePromoCodeAdmin, deletePromoCodeAdmin } from './preferenceControllers';
+import { getTeacherBatches, getStudentBatches, getStudentsDirectory, getTeachersDirectory, getBatchFormData, getTeacherDetailAdmin, updateTeacherAdmin, getStudentDetailAdmin, updateStudentAdmin, getTeacherDetailForStudent, createManualBatch, getAllBatches, deleteBatchesAdmin, restoreBatchesAdmin, permanentlyDeleteBatchesAdmin, getBatchesStats, getStudentPaymentHistory, editBatch, getAdminSchedule, getBatchTimetableAdmin, updateClassAdmin, getPromoCodesAdmin, createPromoCodeAdmin, updatePromoCodeAdmin, deletePromoCodeAdmin } from './preferenceControllers';
 import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAdminPaymentRazorpayDetails } from './paymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
-import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl } from './siteContentControllers';
-import { getBundles, upsertBundle, deleteBundle, getSubjectAvailabilityMatrix, seedDefaultSubjectBundles } from './bundleControllers';
-import { getRecommendationSettingsAdmin, updateRecommendationSettingsAdmin } from './recommendationSettingsControllers';
-import { createSupportTicket, getMySupportTickets, getSupportTicketDetail, addSupportTicketMessage, getSupportTicketsAdmin, getSupportTicketsCountAdmin, updateSupportTicketAdmin } from './supportTicketControllers';
+import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote } from './notesControllers';
-import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getHomeworkInsights } from './homeworkControllers';
+import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getStudentAllHomework, getTeacherAllHomework, getHomeworkSubmissions, gradeHomeworkSubmission } from './homeworkControllers';
+import { getStudentFeedbackQueue, submitClassFeedback, getAdminTeacherRatings } from './feedbackControllers';
+import { getStudentReferrals, createReferral, getAdminReferrals, updateReferralStatusAdmin } from './referralControllers';
+import { getStudentCertificates, getAdminCertificates, issueCertificateAdmin, createCertificateRuleAdmin, deleteCertificateRuleAdmin, verifyCertificatePublic } from './certificateControllers';
+import { getDocumentTemplatesAdmin, generateTemplateBackgroundUploadUrl, createDocumentTemplateAdmin, updateDocumentTemplateAdmin, deleteDocumentTemplateAdmin } from './documentTemplateControllers';
+import { getLibraryCatalog, getStudentBookIssues, generateLibraryCoverUploadUrl, createLibraryBookAdmin, updateLibraryBookAdmin, deleteLibraryBookAdmin, getAdminCirculation, issueBookAdmin, returnBookAdmin, requestBookIssue, getStudentBookRequests, getAdminBookRequests, approveBookRequestAdmin, rejectBookRequestAdmin } from './libraryControllers';
+import { getStudentBatchChangeOptions, generateBatchChangeUploadUrl, createBatchChangeRequest, getStudentBatchChangeRequests, getAdminBatchChangeRequests, decideBatchChangeRequestAdmin } from './batchChangeControllers';
+import { createCourse, updateCourse, deleteCourse, submitCourseForReview, createModule, deleteModule, generateEpisodeUploadUrl, createEpisode, deleteEpisode, getCourseDetail, getTeacherCourses, getTeacherBatchOptionsForCourses, getStudentCourses, getAdminCourseReviewQueue, reviewCourseAdmin } from './courseControllers';
 import { getAdminDashboardStats } from './adminDashboardController';
-import { getParentChildren, getParentChildSchedule, getParentChildDashboard, getParentChildAttendance, parentJoinRoom } from './parentControllers';
 import { getTeacherPayoutDetails, setTeacherPayoutDetails, getTeacherPaymentEligibility, requestTeacherPayment, getMyTeacherPayments, getTeacherPaymentDetail, getTeacherPaymentInvoice, getAdminTeacherPayments, getAdminTeacherPaymentReport, getAdminPaymentPayoutDetails, generateTeacherPaymentProofUploadUrl, updateAdminTeacherPayment, rejectAdminTeacherPayment, payAdminTeacherPayment, setBatchTeacherPaymentRate } from './teacherPaymentControllers';
-import { getRenewalEligibility, createRenewalCheckout, verifyRenewalPayment } from './renewalControllers';
-import { getBatchPurchaseDetails } from './batchPurchaseDetailsControllers';
+import { getCohortsAdmin, upsertCohortAdmin, deleteCohortAdmin, seedDefaultCohortsAdmin } from './cohortControllers';
+import { getClassRollCall, markRollCall, getAdminRollCallOverview } from './attendanceControllers';
+import {
+  getBatchTopicsAdmin, createTopicAdmin, updateTopicAdmin, deleteTopicAdmin,
+  getClassTopics, toggleClassTopicCovered, getStudentBatchTopics,
+} from './topicsControllers';
+import { generateDoubtUploadUrl, createDoubt, getStudentDoubts, getDoubtBatchOptions, getTeacherDoubts, updateDoubt, getAdminDoubtsOverview } from './doubtControllers';
+import {
+  registerPublic, getRegistrationPublic, getCounsellingSessionTypesPublic, bookCounsellingSessionPublic,
+  createCounsellingPaymentOrderPublic, verifyCounsellingPaymentPublic, createRegistrationFeeOrderPublic,
+  verifyRegistrationFeePublic, getCohortsPublic, selectCohortPublic, getRegistrationsAdmin,
+  getRegistrationBatchOptionsAdmin, reviewRegistrationAdmin, getCounsellingSessionTypesAdmin,
+  createCounsellingSessionTypeAdmin, updateCounsellingSessionTypeAdmin, deleteCounsellingSessionTypeAdmin,
+  getCounsellingBookingsAdmin, updateCounsellingBookingAdmin,
+} from './studentRegistrationControllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
 import { classes, classEnrollments, admins, batchStudents } from '../../shared/schema';
@@ -31,7 +47,7 @@ import { startRecordingCleanupJob } from './cron/recordingCleanupJob';
 import { startDiagnosticsCleanupJob } from './cron/diagnosticsCleanupJob';
 import { startHealthCheckJob } from './cron/healthCheckJob';
 import { startTeacherPaymentReminderJob } from './cron/teacherPaymentReminderJob';
-import { getPlatformStatus, getPlatformSettingsAdmin, updatePlatformSettingsAdmin, getServiceHealthAdmin, getPrelaunchSignupsAdmin, joinPrelaunchWaitlist, notifyPrelaunchSignupsAdmin, notifyOnePrelaunchSignupAdmin } from './platformControllers';
+import { getPlatformStatus, getPlatformSettingsAdmin, updatePlatformSettingsAdmin, getServiceHealthAdmin } from './platformControllers';
 import { getBroadcastRecipients, sendBroadcast, listBroadcasts } from './broadcastControllers';
 import { createMaintenanceGuard } from '../../shared/maintenanceGuard';
 
@@ -46,7 +62,7 @@ if (!process.env.LIVEKIT_URL) throw new Error('Startup error: LIVEKIT_URL is mis
 const app = new Elysia()
   .use(cors())
   .onStart(() => {
-    // startNotificationJobs(); // still disabled — see notificationJobs.ts comment
+    // startNotificationJobs(); // still disabled - see notificationJobs.ts comment
     startAttendanceFinalizer();
     startRecordingCleanupJob();
     startDiagnosticsCleanupJob();
@@ -57,7 +73,7 @@ const app = new Elysia()
     const url = new URL(request.url);
     console.log(`[Scheduling Service] ${request.method} ${url.pathname}`);
   })
-  .onBeforeHandle(createMaintenanceGuard(['/health', '/platform/status', '/platform/waitlist/join', '/admin/']))
+  .onBeforeHandle(createMaintenanceGuard(['/health', '/platform/status', '/platform/waitlist/join', '/verify/', '/admin/']))
   .onError(({ code, error, set, request }: any) => {
     if (code === 'NOT_FOUND') {
       set.status = 404;
@@ -89,38 +105,47 @@ const app = new Elysia()
   .post('/admin/site-content/:type', createSiteContentItem)
   .patch('/admin/site-content/:type/:id', updateSiteContentItem)
   .delete('/admin/site-content/:type/:id', deleteSiteContentItem)
-  .get('/admin/bundles', getBundles)
-  .get('/admin/bundles/availability-matrix', getSubjectAvailabilityMatrix)
-  .post('/admin/bundles/seed-defaults', seedDefaultSubjectBundles)
-  .get('/admin/recommendation-settings', getRecommendationSettingsAdmin)
-  .patch('/admin/recommendation-settings', updateRecommendationSettingsAdmin)
+  .post('/site-content/contact', submitContactForm)
+  .get('/admin/contact-submissions', listContactSubmissionsAdmin)
+  .patch('/admin/contact-submissions/:id/read', markContactSubmissionReadAdmin)
   .get('/platform/status', getPlatformStatus)
-  .post('/platform/waitlist/join', joinPrelaunchWaitlist)
   .get('/admin/platform-settings', getPlatformSettingsAdmin)
   .patch('/admin/platform-settings', updatePlatformSettingsAdmin)
   .get('/admin/platform-health', getServiceHealthAdmin)
-  .get('/admin/prelaunch-signups', getPrelaunchSignupsAdmin)
-  .post('/admin/prelaunch-signups/notify', notifyPrelaunchSignupsAdmin)
-  .post('/admin/prelaunch-signups/:id/notify', notifyOnePrelaunchSignupAdmin)
   .get('/admin/broadcasts/recipients', getBroadcastRecipients)
   .post('/admin/broadcasts/send', sendBroadcast)
   .get('/admin/broadcasts', listBroadcasts)
-  .post('/support/tickets', createSupportTicket)
-  .get('/support/tickets', getMySupportTickets)
-  .get('/support/tickets/:id', getSupportTicketDetail)
-  .post('/support/tickets/:id/messages', addSupportTicketMessage)
-  .get('/admin/support-tickets', getSupportTicketsAdmin)
-  .get('/admin/support-tickets/count', getSupportTicketsCountAdmin)
-  .patch('/admin/support-tickets/:id', updateSupportTicketAdmin)
-  .post('/admin/bundles', upsertBundle)
-  .post('/admin/bundles/:id', upsertBundle)
-  .delete('/admin/bundles/:id', deleteBundle)
   .get('/student/payments', getStudentPayments)
   .post('/student/payments/:id/pay', payForBatch)
   .get('/admin/payments', getAdminPayments)
   .get('/admin/payments/:id/razorpay-details', getAdminPaymentRazorpayDetails)
   .post('/admin/payments/:id/remind', remindPayment)
   .get('/teacher/classes', getClasses)
+  .get('/classes/:classId/roll-call', getClassRollCall)
+  .post('/classes/:classId/roll-call', markRollCall)
+  .get('/admin/roll-call', getAdminRollCallOverview)
+  // Path param renamed :batchId -> :id here only (route registration, not the
+  // shared controller) - this path segment already has :id-named siblings
+  // elsewhere in this file (e.g. PATCH /admin/batches/:id), and Elysia/
+  // memoirist's radix router rejects two different param names at the same
+  // trie node ("route already exists with a different parameter name"),
+  // which crashed the whole service on boot. Controllers still read
+  // params.batchId, so remap it in a thin wrapper instead of touching
+  // topicsControllers.ts.
+  .get('/admin/batches/:id/topics', (ctx: any) => getBatchTopicsAdmin({ ...ctx, params: { batchId: ctx.params.id } }))
+  .post('/admin/batches/:id/topics', (ctx: any) => createTopicAdmin({ ...ctx, params: { batchId: ctx.params.id } }))
+  .patch('/admin/topics/:topicId', updateTopicAdmin)
+  .delete('/admin/topics/:topicId', deleteTopicAdmin)
+  .get('/classes/:classId/topics', getClassTopics)
+  .post('/classes/:classId/topics/:topicId/toggle', toggleClassTopicCovered)
+  .get('/student/batches/:batchId/topics', getStudentBatchTopics)
+  .post('/student/doubts/upload-url', generateDoubtUploadUrl)
+  .post('/student/doubts', createDoubt)
+  .get('/student/doubts', getStudentDoubts)
+  .get('/student/doubts/batch-options', getDoubtBatchOptions)
+  .get('/teacher/doubts', getTeacherDoubts)
+  .patch('/teacher/doubts/:doubtId', updateDoubt)
+  .get('/admin/doubts', getAdminDoubtsOverview)
   .post('/teacher/classes/:classId/notes/upload-url', generateNoteUploadUrl)
   .post('/teacher/classes/:classId/notes', createClassNote)
   .get('/classes/:classId/notes', getClassNotes)
@@ -130,9 +155,65 @@ const app = new Elysia()
   .post('/teacher/classes/:classId/homework', createHomework)
   .delete('/teacher/homework/:homeworkId', deleteHomework)
   .get('/classes/:classId/homework', getClassHomework)
+  .get('/teacher/assignments', getTeacherAllHomework)
+  .get('/teacher/homework/:homeworkId/submissions', getHomeworkSubmissions)
+  .patch('/teacher/homework/submissions/:submissionId/grade', gradeHomeworkSubmission)
   .post('/student/homework/:homeworkId/upload-url', generateHomeworkSubmissionUploadUrl)
   .post('/student/homework/:homeworkId/submit', submitHomework)
-  .get('/parent/homework-insights/:studentId', getHomeworkInsights)
+  .get('/student/assignments', getStudentAllHomework)
+  .get('/student/feedback/queue', getStudentFeedbackQueue)
+  .post('/student/feedback', submitClassFeedback)
+  .get('/admin/teacher-ratings', getAdminTeacherRatings)
+  .get('/student/referrals', getStudentReferrals)
+  .post('/student/referrals', createReferral)
+  .get('/admin/referrals', getAdminReferrals)
+  .patch('/admin/referrals/:referralId', updateReferralStatusAdmin)
+  .get('/student/certificates', getStudentCertificates)
+  .get('/admin/certificates', getAdminCertificates)
+  .post('/admin/certificates', issueCertificateAdmin)
+  .post('/admin/certificate-rules', createCertificateRuleAdmin)
+  .delete('/admin/certificate-rules/:ruleId', deleteCertificateRuleAdmin)
+  .get('/verify/:code', verifyCertificatePublic)
+  .get('/admin/document-templates', getDocumentTemplatesAdmin)
+  .post('/admin/document-templates/upload-url', generateTemplateBackgroundUploadUrl)
+  .post('/admin/document-templates', createDocumentTemplateAdmin)
+  .patch('/admin/document-templates/:templateId', updateDocumentTemplateAdmin)
+  .delete('/admin/document-templates/:templateId', deleteDocumentTemplateAdmin)
+  .get('/library/books', getLibraryCatalog)
+  .get('/student/library/issues', getStudentBookIssues)
+  .post('/admin/library/upload-cover-url', generateLibraryCoverUploadUrl)
+  .post('/admin/library/books', createLibraryBookAdmin)
+  .patch('/admin/library/books/:bookId', updateLibraryBookAdmin)
+  .delete('/admin/library/books/:bookId', deleteLibraryBookAdmin)
+  .get('/admin/library/circulation', getAdminCirculation)
+  .post('/admin/library/issue', issueBookAdmin)
+  .post('/admin/library/issues/:issueId/return', returnBookAdmin)
+  .post('/student/library/requests', requestBookIssue)
+  .get('/student/library/requests', getStudentBookRequests)
+  .get('/admin/library/requests', getAdminBookRequests)
+  .post('/admin/library/requests/:requestId/approve', approveBookRequestAdmin)
+  .post('/admin/library/requests/:requestId/reject', rejectBookRequestAdmin)
+  .get('/student/batch-change/options', getStudentBatchChangeOptions)
+  .post('/student/batch-change/upload-url', generateBatchChangeUploadUrl)
+  .post('/student/batch-change', createBatchChangeRequest)
+  .get('/student/batch-change', getStudentBatchChangeRequests)
+  .get('/admin/batch-change-requests', getAdminBatchChangeRequests)
+  .patch('/admin/batch-change-requests/:requestId/decide', decideBatchChangeRequestAdmin)
+  .post('/courses', createCourse)
+  .patch('/courses/:courseId', updateCourse)
+  .delete('/courses/:courseId', deleteCourse)
+  .post('/courses/:courseId/submit-review', submitCourseForReview)
+  .get('/courses/:courseId', getCourseDetail)
+  .post('/courses/:courseId/modules', createModule)
+  .delete('/course-modules/:moduleId', deleteModule)
+  .post('/course-modules/:moduleId/episodes/upload-url', generateEpisodeUploadUrl)
+  .post('/course-modules/:moduleId/episodes', createEpisode)
+  .delete('/course-episodes/:episodeId', deleteEpisode)
+  .get('/teacher/courses', getTeacherCourses)
+  .get('/teacher/courses/batch-options', getTeacherBatchOptionsForCourses)
+  .get('/student/courses', getStudentCourses)
+  .get('/admin/courses', getAdminCourseReviewQueue)
+  .patch('/admin/courses/:courseId/review', reviewCourseAdmin)
   .get('/teacher/recordings', getTeacherRecordings)
   .delete('/admin/recordings/:classId', deleteClassRecording)
   .put('/teacher/timetables/:timetableId/agenda', updateTimetableAgenda)
@@ -177,39 +258,43 @@ const app = new Elysia()
   .patch('/admin/restrictions/:id/override', overrideCourseRestriction)
   .post('/admin/classes/:classId/observe', adminObserveRoom)
   .post('/admin/classes/:classId/terminate', terminateClass)
-  // --- Preference-Based Enrollment Routes ---
-  .get('/student/preferences', getStudentPreferences)
-  .post('/student/preferences', upsertStudentPreferences)
-  .post('/student/requests', raiseStudentRequest)
-  .get('/student/requests', getMyStudentRequests)
-  .get('/student/trial-status', getTrialStatus)
-  .get('/student/course-selection/data', getCourseSelectionData)
-  .post('/student/course-selection/checkout', createCheckoutSession)
-  .post('/student/course-selection/verify-payment', verifyCheckoutPayment)
-  .post('/student/course-selection/preview-promo', previewPromoCode)
   .get('/student/payments/history', getStudentPaymentHistory)
   .get('/admin/promo-codes', getPromoCodesAdmin)
   .post('/admin/promo-codes', createPromoCodeAdmin)
   .patch('/admin/promo-codes/:id', updatePromoCodeAdmin)
   .delete('/admin/promo-codes/:id', deletePromoCodeAdmin)
-  .post('/student/subject-slots', addStudentSubjectSlot)
-  .put('/student/subject-slots/:id', updateStudentSubjectSlot)
-  .delete('/student/subject-slots/:id', deleteStudentSubjectSlot)
   .get('/teacher/batches', getTeacherBatches)
   .get('/student/batches', getStudentBatches)
-  .get('/student/batches/:id/renewal-eligibility', getRenewalEligibility)
-  .post('/student/batches/:id/renew-checkout', createRenewalCheckout)
-  .post('/student/batches/verify-renewal-payment', verifyRenewalPayment)
-  .get('/admin/batches/:id/purchase-details', getBatchPurchaseDetails)
-  .post('/student/batch-change-requests', createBatchChangeRequest)
-  .get('/student/batch-change-requests', getMyBatchChangeRequests)
-  .get('/admin/batch-change-requests', getBatchChangeRequestsAdmin)
-  .patch('/admin/batch-change-requests/:id', reviewBatchChangeRequest)
-  .get('/admin/student-requests', getStudentRequests)
-  .patch('/admin/student-requests/:id/reject', rejectStudentRequest)
   .get('/admin/students-directory', getStudentsDirectory)
   .get('/admin/teachers-directory', getTeachersDirectory)
   .get('/admin/batch-form-data', getBatchFormData)
+  .get('/admin/cohorts', getCohortsAdmin)
+  .post('/admin/cohorts', upsertCohortAdmin)
+  .post('/admin/cohorts/seed-defaults', seedDefaultCohortsAdmin)
+  .post('/admin/cohorts/:id', upsertCohortAdmin)
+  .delete('/admin/cohorts/:id', deleteCohortAdmin)
+  // Public self-serve enrollment chain (LMS spec reconciliation, locked
+  // 2026-09-11): register -> counselling -> registration fee -> cohort
+  // select -> admin approval -> invite-link. No auth - all pre-account.
+  .post('/public/register', registerPublic)
+  .get('/public/registrations/:registrationId', getRegistrationPublic)
+  .get('/public/counselling/session-types', getCounsellingSessionTypesPublic)
+  .post('/public/registrations/:registrationId/counselling-bookings', bookCounsellingSessionPublic)
+  .post('/public/counselling-bookings/:bookingId/pay/order', createCounsellingPaymentOrderPublic)
+  .post('/public/counselling-bookings/:bookingId/pay/verify', verifyCounsellingPaymentPublic)
+  .post('/public/registrations/:registrationId/registration-fee/order', createRegistrationFeeOrderPublic)
+  .post('/public/registrations/:registrationId/registration-fee/verify', verifyRegistrationFeePublic)
+  .get('/public/cohorts', getCohortsPublic)
+  .post('/public/registrations/:registrationId/select-cohort', selectCohortPublic)
+  .get('/admin/registrations', getRegistrationsAdmin)
+  .get('/admin/registrations/:registrationId/batch-options', getRegistrationBatchOptionsAdmin)
+  .patch('/admin/registrations/:registrationId/review', reviewRegistrationAdmin)
+  .get('/admin/counselling-session-types', getCounsellingSessionTypesAdmin)
+  .post('/admin/counselling-session-types', createCounsellingSessionTypeAdmin)
+  .patch('/admin/counselling-session-types/:id', updateCounsellingSessionTypeAdmin)
+  .delete('/admin/counselling-session-types/:id', deleteCounsellingSessionTypeAdmin)
+  .get('/admin/counselling-bookings', getCounsellingBookingsAdmin)
+  .patch('/admin/counselling-bookings/:id', updateCounsellingBookingAdmin)
   .get('/admin/teachers/:id', getTeacherDetailAdmin)
   .patch('/admin/teachers/:id', updateTeacherAdmin)
   .get('/admin/students/:id', getStudentDetailAdmin)
@@ -220,17 +305,10 @@ const app = new Elysia()
   .post('/admin/batches/restore', restoreBatchesAdmin)
   .delete('/admin/batches/permanent', permanentlyDeleteBatchesAdmin)
   .get('/admin/batches/stats', getBatchesStats)
-  .patch('/admin/batches/:id/approve', approveBatch)
-  .patch('/admin/batches/:id/reject', rejectBatch)
   .patch('/admin/batches/:id', editBatch)
   .get('/admin/batches/:id/timetable', getBatchTimetableAdmin)
   .patch('/admin/classes/:classId', updateClassAdmin)
   .get('/admin/schedule', getAdminSchedule)
-  .get('/parent/children', getParentChildren)
-  .get('/parent/children/:childId/schedule', getParentChildSchedule)
-  .get('/parent/children/:childId/dashboard', getParentChildDashboard)
-  .get('/parent/children/:childId/attendance', getParentChildAttendance)
-  .post('/parent/children/:childId/classroom/rooms/:classId/join', parentJoinRoom)
   .get('/admin/dashboard-stats', getAdminDashboardStats)
   .get('/', () => ({ status: 'ok', service: 'scheduling-service' }))
   .get('/health', () => ({ status: 'ok', service: 'scheduling-service' }));
@@ -315,14 +393,14 @@ setInterval(async () => {
   }
 }, 5 * 60 * 1000);
 
-// 3. Teacher No-Show Checker (Runs every 5 mins) — alerts admins when a class's
+// 3. Teacher No-Show Checker (Runs every 5 mins) - alerts admins when a class's
 // scheduled start has passed by more than 10 minutes and nobody has published
 // any track yet. `recordingStartedAt` is only ever set the moment someone's
 // mic/cam/screen actually goes live in the room, so a still-null value at this
 // point means the class is ACTIVE (that flag flips 15 min before start,
-// regardless of attendance — see checker #1) but nobody is actually running
+// regardless of attendance - see checker #1) but nobody is actually running
 // it. This is a "someone joined" proxy, not "the teacher specifically joined"
-// — Phase 7's per-participant attendance table will make this precise; good
+// - Phase 7's per-participant attendance table will make this precise; good
 // enough heuristic until then.
 setInterval(async () => {
   try {
@@ -350,7 +428,7 @@ setInterval(async () => {
           email: true,
         });
       }
-      await setCache(notifKey, 'true', 0); // Permanent flag — one alert per class
+      await setCache(notifKey, 'true', 0); // Permanent flag - one alert per class
     }
   } catch (err) {
     console.error('[Cron] Error checking teacher no-shows:', err);

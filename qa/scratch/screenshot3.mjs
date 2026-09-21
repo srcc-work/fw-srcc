@@ -1,0 +1,10 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.goto("http://localhost:3110", { waitUntil: "networkidle" });
+await page.waitForTimeout(400);
+await page.screenshot({ path: "landing-mobile-top.png" });
+await page.click('button[aria-label="Open menu"]');
+await page.waitForTimeout(300);
+await page.screenshot({ path: "landing-mobile-menu.png" });
+await browser.close();

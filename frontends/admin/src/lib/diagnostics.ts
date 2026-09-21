@@ -1,4 +1,4 @@
-// Batched client-side diagnostic reporting — video/audio track loss, LiveKit
+// Batched client-side diagnostic reporting - video/audio track loss, LiveKit
 // room reconnects, the classroom WS relay dropping, uncaught JS errors, etc.
 // Exists so a real incident (a track freezing, audio cutting out, a class
 // getting cut short) can be diagnosed by querying client_diagnostics for the
@@ -27,7 +27,7 @@ const MAX_QUEUE = 200; // hard cap so a runaway error loop can't grow this forev
 const FLUSH_DELAY_MS = 3000;
 const MAX_BATCH = 50;
 
-// Called once the classroom component has a real classId + session — every
+// Called once the classroom component has a real classId + session - every
 // report before that (e.g. errors on other pages) still gets sent, just with
 // classId: null, which the backend accepts.
 export function setDiagnosticsContext(classId: string | null, getToken: () => string | undefined) {

@@ -1,35 +1,15 @@
 "use client";
 import { useState } from "react";
 import useSWR from "swr";
-import { PageShell } from "@/components/PageShell";
-import {
-    IconTicket,
-    IconPlus,
-    IconTrash,
-    IconPencil,
-} from "@tabler/icons-react";
-import {
-    Button,
-    Group,
-    Stack,
-    Text,
-    Loader,
-    ActionIcon,
-    Table,
-    Badge,
-    Modal,
-    TextInput,
-    NumberInput,
-    Select,
-    Switch,
-    Tooltip,
-} from "@mantine/core";
-import { DateTimePicker } from "@mantine/dates";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
+import { Plus, Trash1, Pencil1, LabelPercent1 } from "@tailgrids/icons";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { TextInput, NumberInput, Select, Switch, DateTimeInput } from "@/components/ui/FormFields";
+import { useForm } from "@/lib/useForm";
+import { useNotifications } from "@/lib/toast";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { radii } from "@/theme/tokens";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -56,6 +36,18 @@ interface FormValues {
     expiresAt: Date | null;
 }
 
+function Badge({ children, color, onClick }: { children: React.ReactNode; color: string; onClick?: () => void }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 cursor-pointer text-white"
+            style={{ backgroundColor: color }}
+            onClick={onClick}
+        >
+            {children}
+        </span>
+    );
+}
+
 function PromoFormModal({
     opened,
     onClose,
@@ -70,6 +62,7 @@ function PromoFormModal({
     editing: PromoCode | null;
 }) {
     const [saving, setSaving] = useState(false);
+    const notifications = useNotifications();
     const form = useForm<FormValues>({
         initialValues: {
             code: editing?.code || "",
@@ -113,9 +106,9 @@ function PromoFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Promo Code" : "New Promo Code"} radius={radii.lg} centered>
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Promo Code" : "New Promo Code"} size="520px">
             <form onSubmit={form.onSubmit(handleSubmit)}>
-                <Stack gap="sm">
+                <div className="flex flex-col gap-3">
                     <TextInput
                         label="Code"
                         placeholder="e.g. WELCOME10"
@@ -124,52 +117,53 @@ function PromoFormModal({
                         description={editing ? "Codes can't be renamed after creation - delete and recreate instead." : "Stored uppercase automatically."}
                         {...form.getInputProps("code")}
                     />
-                    <Group grow>
+                    <div className="flex gap-3">
                         <Select
                             label="Discount type"
                             data={[
                                 { value: "percent", label: "Percent off" },
                                 { value: "flat", label: "Flat ₹ off" },
                             ]}
-                            allowDeselect={false}
+                            className="flex-1"
                             {...form.getInputProps("discountType")}
                         />
                         <NumberInput
                             label={form.values.discountType === "percent" ? "Percent (1-100)" : "Amount (₹)"}
                             min={1}
                             max={form.values.discountType === "percent" ? 100 : undefined}
-                            required
+                            className="flex-1"
                             {...form.getInputProps("discountValue")}
                         />
-                    </Group>
-                    <Group grow>
+                    </div>
+                    <div className="flex gap-3">
                         <NumberInput
                             label="Max uses"
-                            placeholder="Unlimited"
                             min={1}
+                            className="flex-1"
                             {...form.getInputProps("maxUses")}
                         />
-                        <DateTimePicker
+                        <DateTimeInput
                             label="Expires at"
                             placeholder="Never"
                             clearable
+                            className="flex-1"
                             {...form.getInputProps("expiresAt")}
                         />
-                    </Group>
+                    </div>
                     <Switch
                         label="Active"
                         checked={form.values.active}
-                        onChange={(e) => form.setFieldValue("active", e.currentTarget.checked)}
+                        onChange={(checked) => form.setFieldValue("active", checked)}
                     />
-                    <Group justify="flex-end" mt="md">
-                        <Button variant="light" color="gray" onClick={onClose}>
+                    <div className="flex items-center justify-end gap-2.5 mt-2">
+                        <Button variant="outline" color="gray" type="button" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" loading={saving} color="var(--primary)">
+                        <Button type="submit" loading={saving}>
                             Save
                         </Button>
-                    </Group>
-                </Stack>
+                    </div>
+                </div>
             </form>
         </Modal>
     );
@@ -178,6 +172,7 @@ function PromoFormModal({
 export default function PromoCodesPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
+    const notifications = useNotifications();
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<PromoCode | null>(null);
 
@@ -210,96 +205,100 @@ export default function PromoCodesPage() {
     const isExhausted = (promo: PromoCode) => promo.maxUses !== null && promo.usedCount >= promo.maxUses;
 
     return (
-        <PageShell
-            title="Promo Codes"
-            icon={<IconTicket size={20} />}
-            actions={
-                <Button leftSection={<IconPlus size={16} />} color="var(--primary)" onClick={() => { setEditing(null); setModalOpen(true); }}>
-                    New Code
-                </Button>
-            }
-        >
+        <div className="w-full">
             <div className="flex-1 p-6 w-full max-w-[1100px] mx-auto">
-                <Text size="sm" c="dimmed" mb="lg">
-                    Discount codes students can apply at checkout on the course-selection page - percent or flat
-                    ₹ off the cart, with an optional usage cap and expiry.
-                </Text>
+                <div className="flex items-start justify-between gap-4 mb-6">
+                    <p className="text-sm text-slate-500">
+                        Discount codes students can apply at checkout on the course-selection page - percent or flat
+                        ₹ off the cart, with an optional usage cap and expiry.
+                    </p>
+                    <Button leftSection={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }} className="shrink-0">
+                        New Code
+                    </Button>
+                </div>
 
                 {isLoading && (
                     <div className="flex justify-center py-12">
-                        <Loader color="blue" />
+                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
                     </div>
                 )}
 
                 {!isLoading && promoCodes.length === 0 && (
                     <div className="rounded-2xl p-8 bg-[var(--surface-card)] border border-[var(--border)] text-center">
-                        <Text c="dimmed">No promo codes yet - create one above.</Text>
+                        <p className="text-slate-500">No promo codes yet - create one above.</p>
                     </div>
                 )}
 
                 {!isLoading && promoCodes.length > 0 && (
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] overflow-hidden">
-                        <Table verticalSpacing="sm" horizontalSpacing="md">
-                            <Table.Thead>
-                                <Table.Tr>
-                                    <Table.Th>Code</Table.Th>
-                                    <Table.Th>Discount</Table.Th>
-                                    <Table.Th>Usage</Table.Th>
-                                    <Table.Th>Expires</Table.Th>
-                                    <Table.Th>Status</Table.Th>
-                                    <Table.Th></Table.Th>
-                                </Table.Tr>
-                            </Table.Thead>
-                            <Table.Tbody>
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="border-b border-[var(--border)] text-left">
+                                    <th className="px-4 py-3 font-medium text-slate-500">Code</th>
+                                    <th className="px-4 py-3 font-medium text-slate-500">Discount</th>
+                                    <th className="px-4 py-3 font-medium text-slate-500">Usage</th>
+                                    <th className="px-4 py-3 font-medium text-slate-500">Expires</th>
+                                    <th className="px-4 py-3 font-medium text-slate-500">Status</th>
+                                    <th className="px-4 py-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
                                 {promoCodes.map((p) => {
                                     const expired = isExpired(p);
                                     const exhausted = isExhausted(p);
                                     return (
-                                        <Table.Tr key={p.id}>
-                                            <Table.Td>
-                                                <Text fw={700} className="text-[var(--text-primary)]">
-                                                    {p.code}
-                                                </Text>
-                                            </Table.Td>
-                                            <Table.Td>
+                                        <tr key={p.id} className="border-b border-[var(--border)] last:border-0">
+                                            <td className="px-4 py-3">
+                                                <span className="font-bold text-[var(--text-primary)]">{p.code}</span>
+                                            </td>
+                                            <td className="px-4 py-3">
                                                 {p.discountType === "percent" ? `${p.discountValue}% off` : `₹${p.discountValue} off`}
-                                            </Table.Td>
-                                            <Table.Td>
+                                            </td>
+                                            <td className="px-4 py-3">
                                                 {p.usedCount}
                                                 {p.maxUses !== null ? ` / ${p.maxUses}` : " (unlimited)"}
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Text size="sm" c={expired ? "red" : "dimmed"}>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <span className={expired ? "text-rose-600" : "text-slate-500"}>
                                                     {p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : "Never"}
-                                                </Text>
-                                            </Table.Td>
-                                            <Table.Td>
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-3">
                                                 <Tooltip label={p.active ? "Click to deactivate" : "Click to activate"}>
                                                     <Badge
-                                                        variant="light"
-                                                        color={!p.active ? "gray" : expired || exhausted ? "orange" : "teal"}
-                                                        style={{ cursor: "pointer" }}
+                                                        color={!p.active ? "#64748B" : expired || exhausted ? "#F87B1B" : "#059669"}
                                                         onClick={() => toggleActive(p)}
                                                     >
                                                         {!p.active ? "Inactive" : expired ? "Expired" : exhausted ? "Exhausted" : "Active"}
                                                     </Badge>
                                                 </Tooltip>
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Group gap={4} wrap="nowrap" justify="flex-end">
-                                                    <ActionIcon variant="light" color="gray" onClick={() => { setEditing(p); setModalOpen(true); }}>
-                                                        <IconPencil size={16} />
-                                                    </ActionIcon>
-                                                    <ActionIcon variant="light" color="red" onClick={() => handleDelete(p.id)}>
-                                                        <IconTrash size={16} />
-                                                    </ActionIcon>
-                                                </Group>
-                                            </Table.Td>
-                                        </Table.Tr>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { setEditing(p); setModalOpen(true); }}
+                                                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                                                        aria-label="Edit"
+                                                    >
+                                                        <Pencil1 size={16} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDelete(p.id)}
+                                                        className="rounded-lg p-1.5 hover:bg-rose-50"
+                                                        style={{ color: "#E11D48" }}
+                                                        aria-label="Delete"
+                                                    >
+                                                        <Trash1 size={16} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
                                     );
                                 })}
-                            </Table.Tbody>
-                        </Table>
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </div>
@@ -314,6 +313,6 @@ export default function PromoCodesPage() {
                     mutate();
                 }}
             />
-        </PageShell>
+        </div>
     );
 }

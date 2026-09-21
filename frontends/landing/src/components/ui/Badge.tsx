@@ -1,20 +1,30 @@
-"use client";
+import type { ReactNode } from "react";
+import { Badge as TgBadge } from "@/components/tailgrids/core/badge";
 
-import { Badge as MantineBadge, type BadgeProps } from "@mantine/core";
-import { forwardRef } from "react";
+type BadgeVariant = "orange" | "navy" | "slate" | "success";
 
-export interface UiBadgeProps extends BadgeProps {
-    children: React.ReactNode;
-}
+// Real TailGrid Badge (src/components/tailgrids/core/badge.tsx, installed via
+// `npx @tailgrids/cli add badge`) - tokens in globals.css are forced solid+white
+// per color (locked "no duotone" rule), so this is a straight variant->color map.
+const VARIANT_TO_TG_COLOR: Record<BadgeVariant, "orange" | "blue" | "gray" | "success"> = {
+    orange: "orange",
+    navy: "blue",
+    slate: "gray",
+    success: "success",
+};
 
-/**
- * Thin Mantine Badge wrapper — Ocean Depth tokens applied by theme.
- */
-export const Badge = forwardRef<HTMLDivElement, UiBadgeProps>(
-    ({ children, variant = "light", ...props }, ref) => (
-        <MantineBadge ref={ref} variant={variant} {...props}>
+export function Badge({
+    variant = "orange",
+    children,
+    className = "",
+}: {
+    variant?: BadgeVariant;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <TgBadge color={VARIANT_TO_TG_COLOR[variant]} size="md" className={`rounded-full ${className}`}>
             {children}
-        </MantineBadge>
-    ),
-);
-Badge.displayName = "Badge";
+        </TgBadge>
+    );
+}

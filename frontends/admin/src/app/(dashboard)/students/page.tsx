@@ -1,7 +1,5 @@
 "use client";
-import { PageShell } from "@/components/PageShell";
-import { IconUsersGroup, IconMapPin, IconUserExclamation } from "@tabler/icons-react";
-import { Text, Group, Stack, SimpleGrid, Badge, Avatar } from "@mantine/core";
+import { UserMultiple4, User2, CheckCircle1 } from "@tailgrids/icons";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
@@ -10,6 +8,8 @@ import { ManagementTable, type ManagementTableColumn } from "@/components/Manage
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { ModerationMenu } from "@/components/ModerationMenu";
 import { StatCard } from "@/components/ui/StatCard";
+import { Avatar } from "@/components/ui/Avatar";
+import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { StudentDetailModal } from "./components/StudentDetailModal";
 import { shortId } from "@/lib/shortId";
 
@@ -19,10 +19,6 @@ interface StudentRow {
     id: string;
     fullName: string;
     email: string;
-    grade: string | null;
-    city: string | null;
-    parentName: string | null;
-    parentPhone: string | null;
     batchCount: number;
     isBanned: boolean;
     suspendedUntil: string | null;
@@ -36,15 +32,16 @@ export default function Page() {
         token ? ["/admin/students-directory", token] : null,
         swrFetcher,
     );
+    const { data: teacherData } = useSWR(token ? ["/admin/teachers-directory", token] : null, swrFetcher);
 
     const students: StudentRow[] = data?.students || [];
+    const teacherCount: number = teacherData?.teachers?.length ?? 0;
     const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
     const [detailEditMode, setDetailEditMode] = useState(false);
 
     const stats = useMemo(() => {
-        const cities = new Set(students.filter((s) => s.city).map((s) => s.city));
         const unassigned = students.filter((s) => s.batchCount === 0).length;
-        return { total: students.length, cities: cities.size, unassigned };
+        return { total: students.length, unassigned, assigned: students.length - unassigned };
     }, [students]);
 
     const columns: ManagementTableColumn<StudentRow>[] = [
@@ -52,40 +49,18 @@ export default function Page() {
             key: "name",
             label: "Student",
             render: (s) => (
-                <Group gap={10} wrap="nowrap">
-                    <Avatar src={s.avatarUrl} radius="xl" size="md" color="blue">
-                        {s.fullName?.charAt(0).toUpperCase()}
-                    </Avatar>
-                    <Stack gap={0}>
-                        <Group gap={6}>
-                            <Text fw={600} size="sm">
-                                {s.fullName}
-                            </Text>
-                            <Badge variant="outline" size="xs" color="gray" style={{ fontFamily: "monospace" }}>
+                <div className="flex items-center gap-2.5">
+                    <Avatar name={s.fullName} avatarUrl={s.avatarUrl} />
+                    <div>
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-semibold">{s.fullName}</span>
+                            <span className="text-xs font-mono rounded-full px-1.5 py-0.5 border border-slate-300 text-slate-500">
                                 ID {shortId(s.id)}
-                            </Badge>
-                        </Group>
-                        <Text size="xs" c="dimmed">
-                            {s.email}
-                        </Text>
-                    </Stack>
-                </Group>
-            ),
-        },
-        { key: "grade", label: "Grade", render: (s) => s.grade || "-" },
-        { key: "city", label: "City", render: (s) => s.city || "-" },
-        {
-            key: "parent",
-            label: "Parent Contact",
-            render: (s) => (
-                <Stack gap={0}>
-                    <Text size="sm">{s.parentName || "-"}</Text>
-                    {s.parentPhone && (
-                        <Text size="xs" c="dimmed">
-                            {s.parentPhone}
-                        </Text>
-                    )}
-                </Stack>
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500">{s.email}</p>
+                    </div>
+                </div>
             ),
         },
         { key: "batches", label: "Batches", render: (s) => s.batchCount },
@@ -99,60 +74,64 @@ export default function Page() {
     ];
 
     return (
-        <PageShell title="Student Management" icon={<IconUsersGroup size={20} />}>
+        <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
+                <PeopleTabs
+                    tabs={[
+                        { href: "/students", label: "Students", count: stats.total },
+                        { href: "/teachers", label: "Teachers", count: teacherCount },
+                    ]}
+                />
                 {isLoading ? (
-                    <Text c="dimmed" size="sm">
-                        Loading students...
-                    </Text>
+                    <p className="text-sm text-slate-500">Loading students...</p>
                 ) : (
-                    <Stack gap="md">
-                    <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-                        <StatCard
-                            label="Total Students"
-                            value={stats.total}
-                            hint="Enrolled on platform"
-                            icon={<IconUsersGroup size={20} />}
-                            delay={0.05}
+                    <div className="flex flex-col gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <StatCard
+                                label="Total Students"
+                                value={stats.total}
+                                hint="Enrolled on platform"
+                                icon={<UserMultiple4 size={20} />}
+                                delay={0.05}
+                            />
+                            <StatCard
+                                label="In a Batch"
+                                value={stats.assigned}
+                                hint="Assigned to at least one batch"
+                                icon={<CheckCircle1 size={20} />}
+                                delay={0.1}
+                            />
+                            <StatCard
+                                label="Unassigned"
+                                value={stats.unassigned}
+                                hint="Not yet in a batch"
+                                icon={<User2 size={20} />}
+                                delay={0.15}
+                            />
+                        </div>
+                        <ManagementTable
+                            rows={students}
+                            columns={columns}
+                            getId={(s) => s.id}
+                            getSearchText={(s) => `${s.fullName} ${s.email} ${shortId(s.id)}`}
+                            searchPlaceholder="Search students by name, email, or ID..."
+                            emptyMessage="No students found."
+                            onRowClick={(s) => { setSelectedStudentId(s.id); setDetailEditMode(false); }}
+                            renderActions={(s) => (
+                                <div className="flex justify-end">
+                                    <ModerationMenu
+                                        userId={s.id}
+                                        fullName={s.fullName}
+                                        isBanned={s.isBanned}
+                                        suspendedUntil={s.suspendedUntil}
+                                        token={token}
+                                        onDone={() => mutate()}
+                                        onEdit={() => { setSelectedStudentId(s.id); setDetailEditMode(true); }}
+                                    />
+                                </div>
+                            )}
                         />
-                        <StatCard
-                            label="Cities Reached"
-                            value={stats.cities}
-                            hint="Distinct student locations"
-                            icon={<IconMapPin size={20} />}
-                            delay={0.1}
-                        />
-                        <StatCard
-                            label="Unassigned"
-                            value={stats.unassigned}
-                            hint="Not yet in a batch"
-                            icon={<IconUserExclamation size={20} />}
-                            delay={0.15}
-                        />
-                    </SimpleGrid>
-                    <ManagementTable
-                        rows={students}
-                        columns={columns}
-                        getId={(s) => s.id}
-                        getSearchText={(s) => `${s.fullName} ${s.email} ${s.grade || ""} ${s.city || ""} ${shortId(s.id)}`}
-                        searchPlaceholder="Search students by name, email, grade, or ID..."
-                        emptyMessage="No students found."
-                        onRowClick={(s) => { setSelectedStudentId(s.id); setDetailEditMode(false); }}
-                        renderActions={(s) => (
-                            <Group justify="flex-end">
-                                <ModerationMenu
-                                    userId={s.id}
-                                    fullName={s.fullName}
-                                    isBanned={s.isBanned}
-                                    suspendedUntil={s.suspendedUntil}
-                                    token={token}
-                                    onDone={() => mutate()}
-                                    onEdit={() => { setSelectedStudentId(s.id); setDetailEditMode(true); }}
-                                />
-                            </Group>
-                        )}
-                    />
-                    </Stack>
+                    </div>
                 )}
 
                 <StudentDetailModal
@@ -164,6 +143,6 @@ export default function Page() {
                     onSaved={() => mutate()}
                 />
             </div>
-        </PageShell>
+        </div>
     );
 }

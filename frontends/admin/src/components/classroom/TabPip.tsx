@@ -10,9 +10,10 @@ import {
     ParticipantTile,
 } from "@livekit/components-react";
 import { sortTrackReferences, type TrackReferenceOrPlaceholder } from "@livekit/components-core";
-import { IconMicrophone, IconMicrophoneOff, IconVideo, IconVideoOff, IconPhoneOff, IconPictureInPictureOn } from "@tabler/icons-react";
+import { Microphone1, Video } from "@tailgrids/icons";
+import { IconMicrophoneOff, IconVideoOff, IconPhoneOff, IconPictureInPictureOn } from "@tabler/icons-react";
 
-// Chrome's Document Picture-in-Picture API — not yet in TS's lib.dom.d.ts.
+// Chrome's Document Picture-in-Picture API - not yet in TS's lib.dom.d.ts.
 declare global {
     interface Window {
         documentPictureInPicture?: {
@@ -23,20 +24,20 @@ declare global {
 }
 
 // Real Google-Meet-style tab-switch PiP, driven ONLY by
-// navigator.mediaSession.setActionHandler('enterpictureinpicture', ...) —
+// navigator.mediaSession.setActionHandler('enterpictureinpicture', ...) -
 // see https://developer.chrome.com/blog/automatic-picture-in-picture. This
 // is the ONLY entry point Chrome grants real transient activation to for an
 // automatic (no-click) requestWindow() call; a page calling requestWindow()
 // itself from its own visibilitychange listener has no activation at all,
 // which is why an earlier version of this (calling openPip() directly from
-// a visibilitychange listener) would only ever open once — it was relying
+// a visibilitychange listener) would only ever open once - it was relying
 // on left-over "sticky activation" from the initial page load, which is
 // spent after the first use and never granted again. Eligibility (per
 // Chrome's docs) requires actively capturing camera/mic via getUserMedia
 // (every publishing participant here already is) or an actively "playing"
 // Media Session, hence also stamping playbackState/metadata below.
 //
-// This does NOT touch the LiveKitRoom connection lifecycle at all — the tab
+// This does NOT touch the LiveKitRoom connection lifecycle at all - the tab
 // merely loses focus, the page/room stay fully mounted, so there's zero risk
 // to join/leave/reconnect behavior anywhere else in the classroom.
 export function TabPip({
@@ -55,8 +56,8 @@ export function TabPip({
     const [pipWindow, setPipWindow] = useState<Window | null>(null);
     const pipWindowRef = useRef<Window | null>(null);
     // Set once the PiP window is closed by its own native "X" button (not by
-    // us calling closePip() ourselves, e.g. on tab-refocus or unmount — see
-    // suppressDismissRef below) — from then on the automatic mediaSession
+    // us calling closePip() ourselves, e.g. on tab-refocus or unmount - see
+    // suppressDismissRef below) - from then on the automatic mediaSession
     // trigger stops reopening it, until the user explicitly uses the manual
     // "Pop out" button again (which re-arms it).
     const dismissedRef = useRef(false);
@@ -66,13 +67,13 @@ export function TabPip({
     const [micOn, setMicOn] = useState(localParticipant.isMicrophoneEnabled);
     const [camOn, setCamOn] = useState(localParticipant.isCameraEnabled);
     // Tile width is computed from pipWin.outerWidth (the real physical
-    // window, read off the window handle) divided into columns — not from
+    // window, read off the window handle) divided into columns - not from
     // anything measured inside the document, since this document's own CSS
     // layout viewport mirrors the OPENER page's viewport, not the real PiP
     // window (confirmed experimentally). Height follows from a 16:9
     // aspect-ratio on the width rather than stretching to fill. DO NOT
     // switch this back to measuring from inside the PiP document (%, vw,
-    // ResizeObserver) — that was the earlier "black empty space" /
+    // ResizeObserver) - that was the earlier "black empty space" /
     // off-center-controls bug, both caused by measuring the wrong (phantom)
     // canvas.
     const [gridWidth, setGridWidth] = useState(0);
@@ -94,7 +95,7 @@ export function TabPip({
     // Shared open path for both the manual "Pop out" button (real click,
     // guaranteed activation) and the automatic mediaSession trigger (Chrome
     // grants that call its own activation). `force` is only passed by the
-    // manual button — it re-arms auto-reopen after a user has explicitly
+    // manual button - it re-arms auto-reopen after a user has explicitly
     // closed the PiP window via its native "X".
     const openPip = useCallback(async (opts?: { force?: boolean }) => {
         if (typeof window === "undefined" || !("documentPictureInPicture" in window)) return;
@@ -102,14 +103,14 @@ export function TabPip({
         if (dismissedRef.current && !opts?.force) return;
         if (opts?.force) dismissedRef.current = false;
         try {
-                // 480x320: a modest starting size, not a hard constraint — Chrome
+                // 480x320: a modest starting size, not a hard constraint - Chrome
                 // may adjust it (and the user can drag-resize the window, same as
                 // real Meet's PiP), so the content grid below is fully responsive
                 // rather than tuned to one exact size.
                 const pipWin = await window.documentPictureInPicture!.requestWindow({ width: 480, height: 320, preferInitialWindowPlacement: true });
                 // Without an explicit viewport meta tag, Chrome renders this fresh
                 // document against the OPENER tab's layout viewport instead of the
-                // PiP window's real (much smaller) pixel size — content paints fine
+                // PiP window's real (much smaller) pixel size - content paints fine
                 // internally but sits past the edge of what the small floating
                 // window actually shows. This is what forces the real size to be
                 // used for 100vw/100vh and all layout below.
@@ -137,7 +138,7 @@ export function TabPip({
                 });
                 // requestWindow()'s width/height options aren't reliably honored
                 // for the window opened without real transient activation (see
-                // comment above) — CSS measurement (%, vw, ResizeObserver) all
+                // comment above) - CSS measurement (%, vw, ResizeObserver) all
                 // agree with each other but not with the real visible window
                 // frame, since the whole document renders against a too-large
                 // inherited canvas. Forcing an explicit resize after open is the
@@ -146,9 +147,9 @@ export function TabPip({
                 try {
                     pipWin.resizeTo(480, 320);
                 } catch {
-                    // ignore — resizeTo can be blocked by the browser in some contexts
+                    // ignore - resizeTo can be blocked by the browser in some contexts
                 }
-                // Percentage heights need a defined-height ancestor chain —
+                // Percentage heights need a defined-height ancestor chain -
                 // without this, our root div's height:100% resolves to 0 since
                 // html/body have no explicit height by default.
                 pipWin.document.documentElement.style.height = "100%";
@@ -159,9 +160,9 @@ export function TabPip({
                 pipWindowRef.current = pipWin;
                 setPipWindow(pipWin);
                 // Confirmed by direct experiment: this document's CSS layout
-                // viewport (and therefore innerWidth/vw/%/ResizeObserver — every
+                // viewport (and therefore innerWidth/vw/%/ResizeObserver - every
                 // measurement taken FROM WITHIN it) mirrors the OPENER page's own
-                // viewport, not the real PiP window frame — changing the opener's
+                // viewport, not the real PiP window frame - changing the opener's
                 // viewport changed innerWidth to match it exactly, regardless of
                 // what requestWindow() was asked for. pipWin.outerWidth (read off
                 // the window handle itself, not measured via the document's
@@ -169,14 +170,14 @@ export function TabPip({
                 // tile sizing below is driven from that instead.
                 const updateRealSize = () => {
                     // Root wrapper's width must ALSO be pinned to the real
-                    // outerWidth, not left as "100%" — that still resolves
+                    // outerWidth, not left as "100%" - that still resolves
                     // against the phantom canvas, which is why the controls bar
                     // (centered within it) rendered mostly off the edge of the
                     // real visible window.
                     setWinWidth(pipWin.outerWidth);
                     setGridWidth(Math.max(0, pipWin.outerWidth - 10));
                     // -40 for the browser's own PiP window titlebar (the
-                    // "localhost:3007" info bar) — that's outside document.body
+                    // "localhost:3107" info bar) - that's outside document.body
                     // but still counted in outerHeight.
                     setGridHeight(Math.max(0, pipWin.outerHeight - 40));
                 };
@@ -186,18 +187,18 @@ export function TabPip({
                     pipWindowRef.current = null;
                     setPipWindow(null);
                     if (suppressDismissRef.current) {
-                        // We closed it ourselves (tab refocus / unmount) — not a
+                        // We closed it ourselves (tab refocus / unmount) - not a
                         // user dismissal, auto-reopen stays armed.
                         suppressDismissRef.current = false;
                     } else {
-                        // User closed the PiP window's own native "X" — stop
+                        // User closed the PiP window's own native "X" - stop
                         // auto-reopening until they hit the manual button again.
                         dismissedRef.current = true;
                     }
                 });
             } catch {
                 // requestWindow rejects without transient user activation on some
-                // browsers/timings — degrades to simply not showing PiP that time.
+                // browsers/timings - degrades to simply not showing PiP that time.
             }
     }, []);
 
@@ -212,7 +213,7 @@ export function TabPip({
             }
             // Automatic PiP eligibility also accepts an actively "playing" Media
             // Session (in addition to actively capturing camera/mic, which every
-            // publishing participant already satisfies via getUserMedia) — cheap
+            // publishing participant already satisfies via getUserMedia) - cheap
             // to also stamp so muted/audio-only/observer participants stay
             // eligible too.
             try {
@@ -225,7 +226,7 @@ export function TabPip({
             }
         }
 
-        // Auto-close on returning to the tab (not a user dismissal — the
+        // Auto-close on returning to the tab (not a user dismissal - the
         // mediaSession trigger stays armed for the next tab-hide).
         const onVisibilityChange = () => {
             if (!document.hidden && pipWindowRef.current) closePip();
@@ -262,12 +263,12 @@ export function TabPip({
         );
     }
 
-    // One tile per participant, always — not just those currently
+    // One tile per participant, always - not just those currently
     // publishing video. A participant with camera on gets their real video
     // TrackReference; everyone else (camera off/muted, or camera+mic both
     // off) gets a TrackReferencePlaceholder, which ParticipantTile already
     // renders as an avatar, and which already carries a built-in
-    // speaking-indicator border (driven by participant.isSpeaking) — so an
+    // speaking-indicator border (driven by participant.isSpeaking) - so an
     // audio-only participant's tile visibly pulses while they talk with no
     // extra code. Screen shares get their own separate tile alongside a
     // participant's camera/placeholder tile, same as real Meet.
@@ -281,7 +282,7 @@ export function TabPip({
     });
     // sortTrackReferences already implements the industry-standard order:
     // local camera first, then screen shares, then remote tracks sorted by
-    // who's actively speaking / spoke most recently / has video on — and it
+    // who's actively speaking / spoke most recently / has video on - and it
     // works the same for real tracks and placeholders since it only reads
     // participant.isSpeaking / isCameraEnabled, not the track itself. Don't
     // hand-roll a speaking sort on top of this.
@@ -291,13 +292,13 @@ export function TabPip({
     const trackKey = (t: (typeof sorted)[number]) => `${t.participant.identity}-${t.source}`;
     // Row-by-row, not a fixed 3-column CSS grid: a CSS grid leaves the last
     // partial row's empty cells as dead black space. Each row is its own
-    // flex container instead — but every row uses the SAME fixed column
+    // flex container instead - but every row uses the SAME fixed column
     // count (not that row's own item count), so a short last row's tile(s)
     // stay the same small size as every other tile and just leave trailing
     // empty space, instead of stretching to fill the whole row width. That
     // stretch-to-fill-a-partial-row behavior was the actual "division
     // mistake": with 4 tiles and no pin (3 + 1), the lone last tile used to
-    // get width = gridWidth / 1 = the ENTIRE window width — one giant tile
+    // get width = gridWidth / 1 = the ENTIRE window width - one giant tile
     // plus a wall of black space below it, instead of small tiles like a
     // real Meet mosaic.
     const cols = Math.min(3, restTracks.length || 1);
@@ -306,7 +307,7 @@ export function TabPip({
     const GAP = 3;
     // Width per tile = measured real box width / fixed column count for the
     // whole grid (not the current row's item count). Height is 16:9 off
-    // that width, not a stretch-to-fill — so nothing depends on the
+    // that width, not a stretch-to-fill - so nothing depends on the
     // window's reported height, which has proven just as unreliable as its
     // width in testing.
     const widthFor = (colsForTile: number) =>
@@ -315,7 +316,7 @@ export function TabPip({
     const handleLeaveClick = () => {
         // The "end class?" confirmation this triggers renders in the OPENER
         // tab (the PiP portal only holds this tile grid, not the rest of the
-        // app) — if the user is actually looking at the PiP window right
+        // app) - if the user is actually looking at the PiP window right
         // now, they'd never see that prompt appear. window here is the
         // opener's own window (this component's code runs in the opener's
         // JS realm; only the DOM nodes are portaled into the PiP document),
@@ -356,13 +357,13 @@ export function TabPip({
                         onClick={() => localParticipant.setMicrophoneEnabled(!micOn)}
                         style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: micOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
-                        {micOn ? <IconMicrophone size={16} /> : <IconMicrophoneOff size={16} />}
+                        {micOn ? <Microphone1 size={16} /> : <IconMicrophoneOff size={16} />}
                     </button>
                     <button
                         onClick={() => localParticipant.setCameraEnabled(!camOn)}
                         style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: camOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
-                        {camOn ? <IconVideo size={16} /> : <IconVideoOff size={16} />}
+                        {camOn ? <Video size={16} /> : <IconVideoOff size={16} />}
                     </button>
                     {onLeave && (
                         <button

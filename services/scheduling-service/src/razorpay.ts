@@ -25,7 +25,7 @@ export interface RazorpayPaymentLink {
   status: string;
 }
 
-// Payment Links (not the embedded Checkout.js widget) — a hosted Razorpay page the
+// Payment Links (not the embedded Checkout.js widget) - a hosted Razorpay page the
 // student is redirected to, which itself redirects back to callbackUrl once the
 // payment resolves. Matches a straightforward "send the frontend a link, frontend
 // takes the user there, frontend loads until it comes back" flow with no client-side
@@ -55,10 +55,10 @@ export async function createPaymentLink(params: CreatePaymentLinkParams): Promis
   return data;
 }
 
-// Razorpay's documented formula for Payment Link callback verification — distinct
+// Razorpay's documented formula for Payment Link callback verification - distinct
 // from the order/checkout signature formula (that one hashes order_id|payment_id).
 // Kept only for verifying any in-flight sessions created before the Checkout.js
-// switch below — new checkouts use createOrder/verifyOrderPaymentSignature instead.
+// switch below - new checkouts use createOrder/verifyOrderPaymentSignature instead.
 export function verifyPaymentLinkSignature(params: {
   paymentLinkId: string;
   paymentLinkReferenceId: string;
@@ -80,7 +80,7 @@ export interface RazorpayOrder {
   status: string;
 }
 
-// Orders API — backs Checkout.js's embedded in-page modal (as opposed to Payment
+// Orders API - backs Checkout.js's embedded in-page modal (as opposed to Payment
 // Links' hosted redirect page). The frontend opens the modal client-side against
 // this order's id; the student never navigates away from course-selection at all.
 export async function createOrder(params: { amountRupees: number; receipt: string; notes?: Record<string, string> }): Promise<RazorpayOrder> {

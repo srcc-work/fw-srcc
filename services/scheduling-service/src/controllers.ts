@@ -1,6 +1,6 @@
 import { AccessToken, TrackSource } from 'livekit-server-sdk';
 import { db } from '../../shared/db';
-import { classes, classEnrollments, users, teachers, students, parents, timetables, submissions, exams, batches, batchStudents, payments, classParticipantSessions, courseRestrictions, admins, studentPreferences, parentStudentLink, classRecordings, teacherPayments } from '../../shared/schema';
+import { classes, classEnrollments, users, teachers, students, timetables, submissions, exams, batches, batchStudents, payments, classParticipantSessions, courseRestrictions, admins, classRecordings, teacherPayments } from '../../shared/schema';
 import { eq, and, inArray, like, sql, isNotNull, desc, or, count } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
@@ -22,9 +22,9 @@ const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 // Helper: safely extract "YYYY-MM-DD" from a Drizzle timestamp column (a real UTC
 // instant) or a plain string, shifted to the IST calendar date. Every caller combines
 // this with `startTime`/`endTime` (IST wall-clock strings, since that's what
-// generateBatchSchedule anchors classes to — see preferenceControllers.ts) to build a
+// generateBatchSchedule anchors classes to - see preferenceControllers.ts) to build a
 // display datetime, so the date component must agree with IST too. A class scheduled
-// in the UTC evening (>= 18:30 UTC) is already past midnight in IST — its raw UTC
+// in the UTC evening (>= 18:30 UTC) is already past midnight in IST - its raw UTC
 // calendar date is one day behind the IST date the admin/student actually picked,
 // which without this shift showed classes as a day earlier (and wrongly "Expired")
 // than intended.
@@ -36,7 +36,7 @@ function toDateStr(val: any): string {
 }
 
 // Builds the class's end timestamp from its scheduled date + endTime string. A slot
-// that crosses midnight (e.g. 23:57-01:57) has an endTime "earlier" than startTime —
+// that crosses midnight (e.g. 23:57-01:57) has an endTime "earlier" than startTime -
 // naively gluing endTime onto the same calendar date as scheduledFor then produces a
 // timestamp BEFORE the class even starts, which getClassStatus reads as already
 // expired the moment the class begins. Roll the date forward a day whenever endTime
@@ -53,7 +53,7 @@ function computeScheduledEndTime(scheduledFor: any, startTime: string | null, en
 
 // A multi-subject batch's availability slots carry per-day subject/teacher
 // allocations (stamped by mergeSubjectSchedule in preferenceControllers.ts) that
-// differ from the batch-level denormalized `subject`/`teacherId` — e.g. Math on
+// differ from the batch-level denormalized `subject`/`teacherId` - e.g. Math on
 // Monday with one teacher, Science on Wednesday with another. Match a timetable
 // row back to its slot so schedule views show what is actually allocated for
 // that day rather than the whole bundle's joined subject list.
@@ -133,7 +133,7 @@ export async function approveSchedule({ params, headers, set }: any) {
 // 1.5 Admin Endpoint: Create a new standalone classroom session.
 // Regular scheduled classes are spawned from timetables (see
 // preferenceControllers.ts's batch-assignment flow) and are NOT created
-// here — teachers only join/end classes, they don't create them. A class
+// here - teachers only join/end classes, they don't create them. A class
 // created via this route has no batchId/timetableId, so it intentionally
 // won't appear in getClasses' schedule listing (see the comment there).
 export async function createClass({ body, headers, set }: any) {
@@ -272,7 +272,7 @@ export async function getClasses({ headers, set }: any) {
           scheduledFor: r.scheduledFor && r.startTime ? `${toDateStr(r.scheduledFor)}T${String(r.startTime).substring(0, 5)}:00` : toDateStr(r.scheduledFor),
           scheduledEndTime: computeScheduledEndTime(r.scheduledFor, r.startTime, r.endTime),
           // Only use a computed "actual" duration once the class has genuinely been
-          // recorded (both timestamps present) — classes.duration is just the
+          // recorded (both timestamps present) - classes.duration is just the
           // allocated/scheduled length and was previously mislabeled as "actual".
           duration: r.status === 'COMPLETED' && r.recordingStartedAt && r.endedAt
             ? Math.round((r.endedAt.getTime() - r.recordingStartedAt) / 60000)
@@ -344,7 +344,7 @@ export async function endClass({ params, headers, set }: any) {
     let actualDuration = targetClass?.duration || 60;
 
     // Prefer the earliest real "someone was actually in this room" signal over
-    // recordingStartedAt — a class with no camera/mic ever published (or where
+    // recordingStartedAt - a class with no camera/mic ever published (or where
     // egress simply never kicked in for that session) has no recordingStartedAt
     // at all, and previously fell straight back to the pre-set SCHEDULED
     // duration regardless of how long the class really ran. class_participant_
@@ -382,13 +382,13 @@ export async function endClass({ params, headers, set }: any) {
     // webhook.ts handles (refresh/network-drop/backgrounded, which genuinely
     // needs a long reconnect-tolerance window before assuming the class is
     // over). There's no ambiguity to wait out here, and the teacher's own
-    // client-mode uploads are already flushed by this point — startGracefulExit
+    // client-mode uploads are already flushed by this point - startGracefulExit
     // blocks the teacher's own exit on that before this endpoint is ever
     // called. A lingering student's client-mode uploads run independently of
     // the LiveKit room connection too (their tab keeps uploading regardless of
     // being kicked from the SFU room), so nothing needs the room to stay alive
-    // once the teacher has confirmed the class is over. Short but non-zero —
-    // same delayMs terminateClass (admin "Terminate") already uses — long
+    // once the teacher has confirmed the class is over. Short but non-zero -
+    // same delayMs terminateClass (admin "Terminate") already uses - long
     // enough for the class_ending broadcast to land and every client to render
     // the "class ended" notice before the room is torn down, not so long that
     // clicking "End Session for Everyone" looks like it did nothing.
@@ -439,7 +439,7 @@ export async function endClass({ params, headers, set }: any) {
 }
 
 // 2c. Admin Endpoint: Forcibly terminate a live session for everyone. Distinct
-// from endClass above (which a teacher — or, incidentally, an admin — calls to
+// from endClass above (which a teacher - or, incidentally, an admin - calls to
 // end their own class normally) because this needs a different attribution
 // (broadcast with reason: 'admin_terminated' so every classroom frontend shows
 // "ended by an administrator" instead of the default "your teacher ended it")
@@ -468,7 +468,7 @@ export async function terminateClass({ params, headers, set }: any) {
     await db.update(classes).set({ status: 'COMPLETED', endedAt }).where(eq(classes.id, classId));
     await db.update(timetables).set({ status: 'COMPLETED' }).where(eq(timetables.classId, classId));
 
-    // Short but non-zero — long enough for the class_ending broadcast to land
+    // Short but non-zero - long enough for the class_ending broadcast to land
     // and every client to render the "terminated by admin" notice before the
     // room is actually torn down, not so long that "Terminate" feels like it
     // didn't do anything.
@@ -605,34 +605,17 @@ export async function teacherJoinRoom({ params, headers, set }: any) {
             message: `Your class "${targetClass.title}" has started. Join now!`,
             metadata: { classId }
           });
-
-          // Every linked parent of every student in this class, in one query
-          // rather than one lookup per student — this can be a whole batch's
-          // worth of students at once.
-          const parentLinkRows = await db.select({ parentId: parentStudentLink.parentId })
-            .from(parentStudentLink)
-            .where(inArray(parentStudentLink.studentId, studentIds));
-          const parentIds = [...new Set(parentLinkRows.map((r) => r.parentId))];
-          if (parentIds.length > 0) {
-            await createBulkNotifications(parentIds, {
-              category: 'CLASS',
-              type: 'CLASS_STARTED',
-              title: 'Class Started',
-              message: `"${targetClass.title}" has started.`,
-              metadata: { classId }
-            });
-          }
         }
       } catch (e) { console.error('Notification error:', e); }
 
       // Auto-start recording the moment the class actually goes live, if the
       // batch/bundle policy enabled it for this class (`classes.recordingEnabled`,
-      // set at schedule-generation time — see /api/start-recording's own gate
+      // set at schedule-generation time - see /api/start-recording's own gate
       // comment). Recording used to start this way before it briefly became a
       // manual first-click; the teacher's Start/Record button in the classroom
       // UI is unchanged and still works as a harmless idempotent re-sync (see
       // that endpoint's "Run all 5 attempts regardless" comment) if a track
-      // ever needs to be recovered mid-class — there is still no pause/resume,
+      // ever needs to be recovered mid-class - there is still no pause/resume,
       // by design.
       if (targetClass.recordingEnabled) {
         try {
@@ -781,29 +764,14 @@ export async function studentJoinRoom({ params, headers, set }: any) {
       set.status = 400; return { success: false, error: 'Bad Request: Classroom session has not been started yet by the teacher.' };
     }
 
-    // --- PAYMENT GATE ---
-    // Being allocated to a batch (batchStudents) isn't enough on its own — the student
-    // must also have a 'paid' payment record for that batch before joining any of its
-    // scheduled classes. Standalone (non-batch) classes and bundle-less (demo/free)
-    // batches have no payment concept and skip this check entirely.
-    if (tRecords.length > 0 && tRecords[0].batchId) {
-      const batchRecords = await db.select({ bundleId: batches.bundleId }).from(batches)
-        .where(eq(batches.id, tRecords[0].batchId)).limit(1);
-      if (batchRecords.length > 0 && batchRecords[0].bundleId) {
-        const paymentRows = await db.select().from(payments)
-          .where(and(eq(payments.batchId, tRecords[0].batchId), eq(payments.studentId, user.id)))
-          .limit(1);
-        if (paymentRows.length === 0 || paymentRows[0].status !== 'paid') {
-          set.status = 402;
-          return { success: false, error: 'Payment required: please complete payment for this batch before joining its classes.' };
-        }
-      }
-    }
+    // No payment-enforcement gate here - per-cohort fee billing/enforcement is
+    // a separate, later Finance-module task (see CLAUDE.md's Payments
+    // section), not built as part of classroom join.
 
     // --- COURSE RESTRICTION GATE ---
     // Active BAN_COURSE blocks joining entirely; active MUTE_COURSE_N_DAYS lets
     // them join, but the token is minted with canPublish:false so they can't
-    // unmute/publish at all for its duration — enforced by LiveKit itself
+    // unmute/publish at all for its duration - enforced by LiveKit itself
     // (the SDK has no way to override a grant it was never given), not a
     // reactive re-mute-after-the-fact.
     let forceMuted = false;
@@ -840,9 +808,9 @@ export async function studentJoinRoom({ params, headers, set }: any) {
     });
 
     // Per-batch device permissions (copied onto this class at schedule-generation
-    // time, on by default — see batches.studentCamEnabled et al) restrict WHICH
+    // time, on by default - see batches.studentCamEnabled et al) restrict WHICH
     // sources this student can publish at all, enforced here in the grant itself
-    // rather than just hidden client-side — a student can't just re-toggle a
+    // rather than just hidden client-side - a student can't just re-toggle a
     // disabled source back on locally, LiveKit rejects the publish attempt.
     const allowedSources: TrackSource[] = [];
     if (targetClass.studentCamEnabled) allowedSources.push(TrackSource.CAMERA);
@@ -865,7 +833,7 @@ export async function studentJoinRoom({ params, headers, set }: any) {
 
     // `getStudentClasses` caches this student's own schedule payload for 5
     // minutes (see `schedule:student:${user.id}`). Unlike `teacherJoinRoom`,
-    // this endpoint never invalidated it — so a student who joined while
+    // this endpoint never invalidated it - so a student who joined while
     // their cache was already warm (e.g. loaded the dashboard right before
     // the teacher started class, or right before joining themselves) could
     // keep seeing a pre-join snapshot of their own schedule for up to 5
@@ -897,26 +865,26 @@ export async function studentJoinRoom({ params, headers, set }: any) {
   }
 }
 
-// Additive pagination for `getStudentClasses` — only kicks in when the
+// Additive pagination for `getStudentClasses` - only kicks in when the
 // caller passes `?page=`; page/pageSize=20/hasMore matches this file's
 // existing page-based convention (see broadcastControllers.ts). No
 // `page` param (every existing caller, including the web frontend) gets
 // back the exact same `{ success, classes }` shape as always.
 export function applyClassesPagination(payload: { success: true; classes: any[] }, query: any) {
-  // `recordedOnly` backs the Recordings screen — filtering here (rather than
+  // `recordedOnly` backs the Recordings screen - filtering here (rather than
   // client-side after an unpaginated fetch) means pagination and `hasMore`
   // are computed over just the recorded classes, not the whole schedule.
   // Most-recent-first, matching the Recordings screen's existing sort.
   let list = payload.classes;
   if (query?.recordedOnly === 'true') {
-    // `classes.recordingUrl` is the legacy single-pointer field — the current
+    // `classes.recordingUrl` is the legacy single-pointer field - the current
     // per-track egress pipeline (chat-webhook-service's webhook handler, the
     // one that actually receives LiveKit's events today) never writes it, so
     // it's null on effectively every recent class even though real per-track
     // recordings exist in class_recordings. This used to be `&&`, silently
     // dropping every completed class from this list once recordingUrl went
-    // stale. Web's equivalent filters (`learn`/`parents` recordings pages,
-    // and every `getClassStatus`) already use `||` — matching that here
+    // stale. Web's equivalent filters (`learn`'s recordings page,
+    // and every `getClassStatus`) already use `||` - matching that here
     // instead of trying to resurrect the legacy field.
     list = list.filter((c) => c.status === 'COMPLETED' || !!c.recordingUrl).slice().reverse();
   }
@@ -926,12 +894,12 @@ export function applyClassesPagination(payload: { success: true; classes: any[] 
   // `payload.classes` arrives oldest-first (chronological). Slicing pages
   // straight off that for an account with a long history means page 1 is
   // ancient classes and "Upcoming"/recent "Past" are only reachable after
-  // paging deep in — for anyone with more than one page's worth of total
+  // paging deep in - for anyone with more than one page's worth of total
   // classes, the Schedule screen's default (Upcoming) scope looks
   // permanently empty. Re-sort by distance from *now* instead: page 1
   // always contains whatever's closest to today in either direction
   // (recent past + near-term upcoming), which is what every scope tab
-  // actually wants to see first. `recordedOnly` is exempt — that filter's
+  // actually wants to see first. `recordedOnly` is exempt - that filter's
   // own most-recent-first order is already what the Recordings screen wants.
   if (query?.recordedOnly !== 'true') {
     const now = Date.now();
@@ -970,7 +938,7 @@ export async function getStudentClasses({ headers, query, set }: any) {
       console.warn('[Redis] Failed to fetch cached student classes:', err);
     }
     // Pagination is applied as a slice over the full (possibly cached)
-    // list further below — additive, only when `?page=` is actually
+    // list further below - additive, only when `?page=` is actually
     // passed, so the cache itself still always holds the complete list
     // and every existing caller that doesn't pass `page` keeps getting
     // exactly what it always got.
@@ -1026,7 +994,7 @@ export async function getStudentClasses({ headers, query, set }: any) {
           timetableId: r.timetableId,
           courseId: r.batchId, // Backward compatibility
           batchId: r.batchId,
-          // Additive — `title` stays composed exactly as before (web reads
+          // Additive - `title` stays composed exactly as before (web reads
           // it as one string), this just exposes the bare batch name too
           // so a client can show/link it separately instead of parsing it
           // back out of `title`.
@@ -1034,7 +1002,7 @@ export async function getStudentClasses({ headers, query, set }: any) {
           title: `${r.title} - Class ${counters[r.batchId]}`,
           subject: slot?.subject || r.subject,
           // teacherName was already resolved from this same id below, but the
-          // id itself was never attached to the response — every "click
+          // id itself was never attached to the response - every "click
           // teacher name" handler and the [shortId] display next to it
           // silently got undefined on every class card.
           teacherId: slot?.teacherId || r.batchTeacherId,
@@ -1045,7 +1013,7 @@ export async function getStudentClasses({ headers, query, set }: any) {
           scheduledFor: r.scheduledFor && r.startTime ? `${toDateStr(r.scheduledFor)}T${String(r.startTime).substring(0, 5)}:00` : toDateStr(r.scheduledFor),
           scheduledEndTime: computeScheduledEndTime(r.scheduledFor, r.startTime, r.endTime),
           // Only use a computed "actual" duration once the class has genuinely been
-          // recorded (both timestamps present) — classes.duration is just the
+          // recorded (both timestamps present) - classes.duration is just the
           // allocated/scheduled length and was previously mislabeled as "actual".
           duration: r.status === 'COMPLETED' && r.recordingStartedAt && r.endedAt
             ? Math.round((r.endedAt.getTime() - r.recordingStartedAt) / 60000)
@@ -1081,7 +1049,7 @@ export async function getStudentClasses({ headers, query, set }: any) {
 }
 
 // 4. Teacher Endpoint: Get students enrolled in teacher's classes
-// Additive pagination — a full unpaginated `{ success, students }`/
+// Additive pagination - a full unpaginated `{ success, students }`/
 // `{ success, earnings }` payload is always what gets cached (so the combined
 // `/teacher/dashboard-data` call, which never sends `page`, is unaffected);
 // this only slices the already-fetched-or-cached full list right before
@@ -1141,7 +1109,7 @@ export async function getTeacherStudents({ headers, query, set }: any) {
 
       // Admin sees every student platform-wide, so batch/grade/subject has to
       // be pulled across ALL batches (not scoped to a single teacherId like
-      // the non-admin branch below) — this was previously left unpopulated
+      // the non-admin branch below) - this was previously left unpopulated
       // entirely, which is why grade/subject/batch columns rendered blank
       // for any account holding an ADMIN role (e.g. a dev/test account that's
       // also a teacher) even when browsing the host "My Students" directory.
@@ -1235,17 +1203,17 @@ export async function getTeacherStudents({ headers, query, set }: any) {
   }
 }
 
-// 5. Teacher Endpoint: Get earnings — one row per batch payout request
+// 5. Teacher Endpoint: Get earnings - one row per batch payout request
 // (teacher_payments), same source of truth as the Withdraw tab's eligibility/
 // history endpoints (teacherPaymentControllers.ts). Payouts are per-batch,
 // not per-class (batches.teacherPaymentRate, falling back to
-// platformSettings.teacherPaymentDefaultRate) — there is no per-class amount.
+// platformSettings.teacherPaymentDefaultRate) - there is no per-class amount.
 // `classTitle` below actually holds the batch name; kept under that key
 // since that's what every existing frontend consumer (Overview tab, teacher
 // dashboard summary, profile, billing tab) already reads.
 // Lifetime/this-month/last-payout totals have to be computed from the FULL
 // earnings list, not whichever page a paginated request happens to be
-// on — mirrors getTeacherAttendanceList's summary-before-slice approach.
+// on - mirrors getTeacherAttendanceList's summary-before-slice approach.
 function computeEarningsSummary(earnings: any[]) {
   const paid = earnings.filter((e) => e.status === 'PAID');
   const now = new Date();
@@ -1307,7 +1275,7 @@ export async function getTeacherEarnings({ headers, query, set }: any) {
 
 
 // Admin Endpoint: Get teachers for selection
-// Teacher Endpoint: classes + students + earnings combined into one call —
+// Teacher Endpoint: classes + students + earnings combined into one call -
 // host's TeacherContext used to fire these as 3 separate round trips on every
 // mount for what is really one "teacher home" payload. Each sub-fetch keeps
 // its own auth/cache behavior unchanged (this just composes the existing
@@ -1436,7 +1404,7 @@ export async function getTeacherRecordings({ headers, set }: any) {
     const reversedRecords = [...records].reverse(); // Reverse to count correctly
 
     // Was up to 3 sequential round trips PER RECORDING (an enrollment count,
-    // a batch-size count, and conditionally an earliest-session lookup) —
+    // a batch-size count, and conditionally an earliest-session lookup) -
     // this endpoint has no pagination either, so a teacher with dozens of
     // completed classes turned one request into a hundred-plus sequential
     // queries, exactly the pool-starvation pattern already fixed in
@@ -1459,7 +1427,7 @@ export async function getTeacherRecordings({ headers, set }: any) {
       : [];
     const enrolledByBatch = new Map(enrolledCounts.map((r) => [r.batchId, Number(r.cnt)]));
 
-    // Earliest "someone joined this room" per class — only needed as a
+    // Earliest "someone joined this room" per class - only needed as a
     // duration fallback for classes with no recordingStartedAt, but cheaper
     // to just batch-fetch for every class up front than to conditionally
     // query per row.
@@ -1485,7 +1453,7 @@ export async function getTeacherRecordings({ headers, set }: any) {
         actualDuration = Math.round((r.endedAt.getTime() - r.recordingStartedAt) / 60000);
       } else if (r.endedAt && r.classId) {
         // No recordingStartedAt (older class, or one where no track ever
-        // published) — fall back to the earliest real "someone joined this
+        // published) - fall back to the earliest real "someone joined this
         // room" signal instead of silently showing the pre-set scheduled
         // duration regardless of how long the class actually ran.
         const earliestJoin = earliestJoinByClass.get(r.classId);
@@ -1516,7 +1484,7 @@ export async function getTeacherRecordings({ headers, set }: any) {
         // Same fallback the duration math above already uses: a class with no
         // recordingStartedAt (no track ever published) still has a real
         // earliest-join signal to show as a start time instead of hiding the
-        // whole start–end range on the card.
+        // whole start-end range on the card.
         recordingStartedAt: r.recordingStartedAt ?? (r.classId ? earliestJoinByClass.get(r.classId) : undefined) ?? null,
         endedAt: r.endedAt,
         attendedCount: attendedCount,
@@ -1578,9 +1546,9 @@ export async function updateTimetableAgenda({ params, body, headers, set }: any)
   }
 }
 
-// Moved here from index.ts (Phase 2 cleanup — inline routes should live in
+// Moved here from index.ts (Phase 2 cleanup - inline routes should live in
 // controllers.ts like every other endpoint). Was previously reachable by ANY
-// authenticated user for ANY classId with no enrollment/ownership check (IDOR) —
+// authenticated user for ANY classId with no enrollment/ownership check (IDOR) -
 // now scoped to the class's own teacher, an enrolled student, or an admin.
 export async function getClassParticipants({ params, headers, set }: any) {
   try {
@@ -1650,7 +1618,7 @@ export async function deleteClass({ params, headers, set }: any) {
 }
 
 // Admin-only: wipes a class's recording ASSETS (S3 objects, class_recordings
-// rows, classes.recordingUrl) without deleting the class itself — reuses the
+// rows, classes.recordingUrl) without deleting the class itself - reuses the
 // exact same logic the daily recordingExpiryDays cleanup cron already runs,
 // just triggered on demand instead of on a schedule. Chat/whiteboard history
 // is untouched (not a "recording" in this sense, see deleteClassRecordingAssets).
@@ -1678,7 +1646,7 @@ export async function deleteClassRecording({ params, headers, set }: any) {
 
 // Attendance thresholds: >80% of the class's actual duration = Present,
 // 40-80% = Partial, <40% = Absent. Percentages are computed on read from
-// class_participant_sessions (see Phase 7 of the major-ui-overhaul plan) —
+// class_participant_sessions (see Phase 7 of the major-ui-overhaul plan) -
 // no separate stored "attendance record", just aggregated durations.
 function classifyAttendance(percentage: number): 'PRESENT' | 'PARTIAL' | 'ABSENT' {
   if (percentage > 80) return 'PRESENT';
@@ -1700,7 +1668,7 @@ export async function getClassAttendance({ params, headers, set }: any) {
     if (!isOwnerOrAdmin) {
       // Mirror studentJoinRoom's enrollment check exactly: most students are
       // enrolled via their batch (batchStudents), not a classEnrollments row
-      // — that table is only populated for standalone (non-batch) classes or
+      // - that table is only populated for standalone (non-batch) classes or
       // the join-time auto-enroll fallback. Checking classEnrollments alone
       // (as this used to) 403'd virtually every batch-enrolled student out
       // of their own class's attendance, which the frontend silently
@@ -1779,7 +1747,7 @@ export async function getClassAttendance({ params, headers, set }: any) {
 }
 
 // Aggregate attendance across every class a student has actually attended
-// (own class_participant_sessions rows only) — reuses the same per-class
+// (own class_participant_sessions rows only) - reuses the same per-class
 // percentage math as getClassAttendance instead of a separate formula, then
 // averages across classes. Built for the v10 Learn dashboard's "Attendance"
 // stat, which had no real data source before this.
@@ -1822,7 +1790,7 @@ export async function getStudentAttendanceSummary({ headers, set }: any) {
   }
 }
 
-// Per-class attendance list for the caller's own classes, paginated — the
+// Per-class attendance list for the caller's own classes, paginated - the
 // one gap `getClassAttendance` (single class) and `getStudentAttendanceSummary`
 // (aggregate only) both leave: nothing today returns every class with its
 // own status in one call. Reuses the exact same classifyAttendance()/
@@ -1834,12 +1802,12 @@ export async function getStudentAttendanceSummary({ headers, set }: any) {
 //
 // The base list is every COMPLETED class the student is enrolled in via
 // batch membership (batch_students -> timetables -> classes, same join
-// getStudentClasses/Schedule already uses) — NOT "every class that has a
+// getStudentClasses/Schedule already uses) - NOT "every class that has a
 // classParticipantSessions row for this student", which was the original
 // (buggy) shape here. That version silently omitted any class the student
 // was enrolled in but never actually joined at all: a real "0% attended,
 // Absent" case looks identical to "not enrolled in this class", so it
-// vanished from the list entirely instead of showing up as Absent —
+// vanished from the list entirely instead of showing up as Absent -
 // exactly backwards for an attendance report, whose whole point is
 // surfacing the classes someone skipped. `classParticipantSessions` is now
 // only consulted per-class (LEFT JOIN, via a lookup map) to compute the
@@ -1855,7 +1823,7 @@ export async function getStudentAttendanceList({ headers, query, set }: any) {
       .where(eq(batchStudents.studentId, user.id))).map((r) => r.batchId);
 
     // Optional `?batchId=` scopes the whole list (and the summary) to one
-    // batch — used by the app's batch detail popup / attendance deep-link.
+    // batch - used by the app's batch detail popup / attendance deep-link.
     // Silently ignored if the student isn't actually enrolled in it.
     const requestedBatchId = query?.batchId as string | undefined;
     const scopedBatchIds = requestedBatchId
@@ -1940,7 +1908,7 @@ export async function getStudentAttendanceList({ headers, query, set }: any) {
   }
 }
 
-// Teacher's own attendance across every class they've taught — the mirror of
+// Teacher's own attendance across every class they've taught - the mirror of
 // getStudentAttendanceList, just sourced from batches.teacherId instead of
 // batch enrollment. Same classifyAttendance()/classParticipantSessions math,
 // same page/pageSize=20+hasMore shape, combined summary+list in one call
@@ -1954,7 +1922,7 @@ export async function getTeacherAttendanceList({ headers, query, set }: any) {
 
     const emptySummary = { total: 0, present: 0, partial: 0, absent: 0, averagePercentage: 0 };
 
-    // Scoped by classes.teacherId directly, not batch ownership — a batch's
+    // Scoped by classes.teacherId directly, not batch ownership - a batch's
     // `teacherId` column is only its PRIMARY teacher; a multi-teacher batch
     // (see resolveTeacherIds / per-slot teacherId in availability) assigns
     // each individual generated class to whichever teacher actually taught
@@ -2043,7 +2011,7 @@ export async function getTeacherAttendanceList({ headers, query, set }: any) {
 
 // Rich teacher-facing student profile: attendance history (which classes, when,
 // how long) and exam performance, scoped to only the classes/batches this teacher
-// actually shares with the student — replaces the old bare name+email+message
+// actually shares with the student - replaces the old bare name+email+message
 // modal, which had no real data about the student at all. Admin gets the
 // unscoped view (every batch the student is in, not just this teacher's).
 export async function getStudentDetailForTeacher({ params, headers, set }: any) {
@@ -2069,12 +2037,9 @@ export async function getStudentDetailForTeacher({ params, headers, set }: any) 
     const studentRows = await db.select({
       id: users.id, fullName: users.fullName, email: users.email,
       phone: students.phone, location: students.location,
-      grade: studentPreferences.grade, city: studentPreferences.city,
-      parentName: studentPreferences.parentName, parentPhone: studentPreferences.parentPhone,
     })
       .from(students)
       .innerJoin(users, eq(students.id, users.id))
-      .leftJoin(studentPreferences, eq(studentPreferences.studentId, students.id))
       .where(eq(students.id, studentId))
       .limit(1);
     if (studentRows.length === 0) { set.status = 404; return { success: false, error: 'Student not found.' }; }
@@ -2101,7 +2066,7 @@ export async function getStudentDetailForTeacher({ params, headers, set }: any) 
     }
 
     // A class only counts toward this student's attendance if they were actually
-    // an enrolled participant of it — sharing a batch isn't enough on its own
+    // an enrolled participant of it - sharing a batch isn't enough on its own
     // (e.g. the student joined the batch after this specific class already
     // happened, or a per-class enrollment change). Without this check, every
     // class the whole batch ever held counted as a miss for a student who was
@@ -2113,7 +2078,7 @@ export async function getStudentDetailForTeacher({ params, headers, set }: any) 
     const enrolledClassIds = new Set(enrollmentRows.map((e) => e.classId));
 
     // Only classes that have actually happened (COMPLETED) count toward attendance
-    // — a future/scheduled class with no sessions yet isn't "absent", it's just
+    // - a future/scheduled class with no sessions yet isn't "absent", it's just
     // not due yet.
     const completedClasses = classRows.filter((c) => c.status === 'COMPLETED' && enrolledClassIds.has(c.id));
     const classAttendance = completedClasses.map((c) => {
@@ -2165,17 +2130,14 @@ export async function getStudentDetailForTeacher({ params, headers, set }: any) 
 
     return {
       success: true,
-      // Contact channels (email/phone/parentPhone) are deliberately withheld here —
-      // teachers get attendance/performance context, not a way to reach students or
-      // parents outside the platform's own messaging. Admin's separate
+      // Contact channels (email/phone) are deliberately withheld here -
+      // teachers get attendance/performance context, not a way to reach students
+      // outside the platform's own messaging. Admin's separate
       // getStudentDetailAdmin endpoint still returns the full contact set.
       student: {
         id: student.id,
         fullName: student.fullName,
         location: student.location,
-        grade: student.grade,
-        city: student.city,
-        parentName: student.parentName,
       },
       sharedBatches: sharedBatchRows,
       attendance: {
@@ -2210,7 +2172,7 @@ async function getAdminIds(): Promise<string[]> {
 }
 
 // Shared authorization + audit-trail logic for the 3 live-moderation actions
-// below — every one of them is course/batch-scoped (never platform-wide, see
+// below - every one of them is course/batch-scoped (never platform-wide, see
 // courseRestrictions' comment in schema.ts) and every one notifies+emails
 // admins so a teacher's in-class action is never invisible to oversight.
 async function assertOwnsClassOrAdmin(classId: string, user: any) {
@@ -2239,7 +2201,7 @@ async function notifyAdminsOfRestriction(studentName: string, teacherName: strin
 // Mute/unmute a specific student's mic, camera, and/or screen-share in a
 // live class. Passing `false` for any flag restores that source's publish
 // permission (see recording-service's /api/mute-participant, which revokes/
-// restores LiveKit's canPublishSources — not just a one-shot track mute the
+// restores LiveKit's canPublishSources - not just a one-shot track mute the
 // student's client could toggle back on).
 export async function muteClassParticipant({ params, body, headers, set }: any) {
   const { classId, userId: targetUserId } = params;
@@ -2276,7 +2238,7 @@ export async function muteClassParticipant({ params, body, headers, set }: any) 
 }
 
 // Remove a specific student from the current live class session only
-// (session-scoped — they can rejoin the class's next session normally).
+// (session-scoped - they can rejoin the class's next session normally).
 export async function kickClassParticipant({ params, headers, set }: any) {
   const { classId, userId: targetUserId } = params;
   try {
@@ -2391,7 +2353,7 @@ export async function getCourseRestrictions({ query, headers, set }: any) {
 /**
  * Admin-only "silent observer" join: mints a LiveKit token for the admin
  * dashboard's live classroom view. `canPublish: false` is a hard block, not
- * just a UI default — the admin never appears as a camera/mic participant,
+ * just a UI default - the admin never appears as a camera/mic participant,
  * only watches + uses chat (canPublishData). `roomAdmin: true` mirrors the
  * existing precedent on the teacher's own join token (teacherJoinRoom above).
  */
@@ -2422,7 +2384,7 @@ export async function adminObserveRoom({ params, headers, set }: any) {
 
     const at = new AccessToken(livekitApiKey, livekitApiSecret, {
       identity: `${user.id}-admin`,
-      // Fixed, non-identifying display name — an observing admin's real name is
+      // Fixed, non-identifying display name - an observing admin's real name is
       // never shown in the room, only their role (see ParticipantTile's badge,
       // which reads the identity's "-admin" suffix, not this string, to decide
       // whether to render the Admin badge).
@@ -2431,14 +2393,14 @@ export async function adminObserveRoom({ params, headers, set }: any) {
     at.addGrant({
       roomJoin: true,
       room: classId,
-      // Admin can speak/share camera+screen like the host — canPublish here
+      // Admin can speak/share camera+screen like the host - canPublish here
       // only grants LiveKit MEDIA tracks (camera/mic/screen), it has no bearing
       // on the whiteboard at all. Whiteboard stays teacher-only through two
       // independent, unrelated mechanisms that don't check this grant: the
       // server-side persistence gate (chat-webhook-service/ws-handler.ts,
       // `user.role !== 'TEACHER'`) and every client's own identity check
       // before applying a received EXCALIDRAW_SYNC (`.endsWith('-teacher')`,
-      // e.g. StudentClassroom.tsx's handleDataReceived) — an admin's own
+      // e.g. StudentClassroom.tsx's handleDataReceived) - an admin's own
       // Excalidraw instance is also mounted in read-only viewModeEnabled mode
       // client-side, so there's nothing to draw with even if those gates
       // somehow didn't hold.

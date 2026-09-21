@@ -1,160 +1,100 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Button, Title, Text, Stack, Group, Badge } from "@mantine/core";
-import { motion, useTransform } from "motion/react";
-import { IconArrowRight, IconChevronDown, IconCircleCheck, IconShieldCheck, IconSchool } from "@tabler/icons-react";
-import { Mascot, type MascotState } from "@/components/Mascot";
-import { GradientMesh } from "@/components/backgrounds/GradientMesh";
-import { WavyUnderline } from "./WavyUnderline";
-import { HeroFloatingIcons } from "./HeroFloatingIcons";
-import { useLandingModals } from "./LandingModalContext";
-import { useMotionPrefs, useSectionScrollProgress, staggerContainer, staggerItem } from "@/hooks/useScrollReveal";
+import { CalendarTime, CertificateBadge1, Hat1 } from "@tailgrids/icons";
+import { Container } from "@/components/ui/Container";
+import { Button } from "@/components/ui/Button";
+import { useLandingSection } from "@/hooks/useSiteContent";
+import { HeroIllustration } from "./HeroIllustration";
 
-const TRUST_BADGES = [
-  { icon: IconCircleCheck, label: "Free Demo Class" },
-  { icon: IconShieldCheck, label: "No Card Required" },
-  { icon: IconSchool, label: "All Boards Covered" },
-];
+interface HeroContent {
+    badgeLabel: string;
+    enrolledLabel: string;
+    headlinePrefix: string;
+    headlineHighlight: string;
+    description: string;
+    primaryCta: string;
+    secondaryCta: string;
+    trustBullets: string[];
+    statBadgeTitle: string;
+    statBadgeSubtitle: string;
+}
+
+const DEFAULT_HERO: HeroContent = {
+    badgeLabel: "Commerce coaching, Achiever & Pace",
+    enrolledLabel: "840+ students enrolled",
+    headlinePrefix: "Engineered for the top ranks. ",
+    headlineHighlight: "Commerce mastery, with rigor.",
+    description:
+        "Small-cohort live classes over a shared whiteboard, auto-recorded so no lecture is ever missed, topic-tracked course plans, and weak-point test analysis - everything an Achiever or Pace aspirant needs from admission to result day.",
+    primaryCta: "Book free counselling",
+    secondaryCta: "Explore Achiever & Pace batches",
+    trustBullets: [
+        "Capped 45-student cohorts, not mega-batches",
+        "Direct faculty mentorship, every subject",
+        "Every live class auto-recorded, zero missed lectures",
+    ],
+    statBadgeTitle: "96% test-series completion",
+    statBadgeSubtitle: "Across all Achiever cohorts",
+};
 
 export default function Hero() {
-  const { openBookDemo, openTeachWithUs, celebrateSignal } = useLandingModals();
-  const { reduced } = useMotionPrefs();
-  const sectionRef = useRef<HTMLElement>(null);
+    const content = useLandingSection("home", "hero", DEFAULT_HERO);
+    if (!content) return null;
+    const { badgeLabel, enrolledLabel, headlinePrefix, headlineHighlight, description, primaryCta, secondaryCta, trustBullets, statBadgeTitle, statBadgeSubtitle } = content;
 
-  const [mascotState, setMascotState] = useState<MascotState>("idle");
+    return (
+        <div id="home" className="relative overflow-hidden bg-white border-b border-slate-200 scroll-mt-20">
+            <Container className="relative pt-12 pb-16 md:pt-16 md:pb-20 grid lg:grid-cols-12 gap-12 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                    <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-[0_1px_2px_rgba(17,34,78,0.04)]">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#F87B1B]" />
+                        <span className="text-xs font-bold tracking-wide text-[#11224E] uppercase">{badgeLabel}</span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="text-xs font-semibold text-emerald-700">{enrolledLabel}</span>
+                    </div>
 
-  // celebrateSignal increments once per successful Book-a-Demo/Teach-With-Us
-  // submission (see LandingModalContext) — a real completion event, unlike
-  // prelaunch's waitlist-submit. Runs the mascot's celebrate state for a
-  // beat, then returns to idle.
-  useEffect(() => {
-    if (celebrateSignal === 0) return;
-    setMascotState("celebrating");
-    const t = setTimeout(() => setMascotState("idle"), 4500);
-    return () => clearTimeout(t);
-  }, [celebrateSignal]);
+                    <h1 className="text-4xl sm:text-5xl md:text-[3.25rem] font-extrabold text-[#11224E] leading-[1.1] tracking-tight">
+                        {headlinePrefix}
+                        <span className="text-[#F87B1B]">{headlineHighlight}</span>
+                    </h1>
 
-  // Tier B — background/decorative layers only, each at a different rate for
-  // parallax depth, all derived from one shared scroll-progress read (see
-  // useScrollReveal.ts) rather than a separate useScroll per layer.
-  const { progress, neutral } = useSectionScrollProgress(sectionRef, ["start start", "end start"]);
-  const meshY = useTransform(progress, [0, 1], neutral ? [0, 0] : [0, -80]);
-  const figurineY = useTransform(progress, [0, 1], neutral ? [0, 0] : [0, -40]);
-  const backdropY = useTransform(progress, [0, 1], neutral ? [0, 0] : [0, -20]);
-  const cueOpacity = useTransform(progress, [0, 0.15], neutral ? [1, 1] : [1, 0]);
+                    <p className="text-slate-600 text-base md:text-lg max-w-xl leading-relaxed">
+                        {description}
+                    </p>
 
-  return (
-    <section
-      ref={sectionRef}
-      className="relative flex items-center min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950 transition-colors duration-500 overflow-hidden"
-    >
-      <motion.div style={{ y: meshY }}>
-        <GradientMesh variant="hero" />
-      </motion.div>
-      <HeroFloatingIcons />
-      {/* Stitch's line-art illustration, repurposed as a soft zoomed/blurred
-          backdrop behind the mascot rather than a standalone graphic — keeps
-          the mascot as the focal point while still using the artwork.
-          Parallax is applied to this wrapper, not the background-image div's
-          own properties, so the blur/position trick underneath is untouched. */}
-      <motion.div
-        aria-hidden
-        className="absolute inset-0 -z-[1] opacity-[0.15] dark:opacity-[0.12] pointer-events-none"
-        style={{
-          y: backdropY,
-          backgroundImage: "url(/illustrations/hero-line-art.jpg)",
-          backgroundSize: "180%",
-          backgroundPosition: "70% 40%",
-          backgroundRepeat: "no-repeat",
-          filter: "blur(18px)",
-        }}
-      />
-      <motion.div
-        className="relative z-10 w-full md:w-1/2 flex items-center justify-center p-6 md:p-12"
-        variants={staggerContainer}
-        initial="initial"
-        animate="animate"
-      >
-        <Stack gap="lg" maw={560}>
-          <motion.div variants={reduced ? undefined : staggerItem} className="w-fit">
-            <Badge color="ocean" variant="light" size="lg" radius="sm" w="fit-content">
-              Live 1:1 &amp; small-group tutoring
-            </Badge>
-          </motion.div>
-          <motion.div variants={reduced ? undefined : staggerItem}>
-            <Title
-              order={1}
-              fz={{ base: 32, md: 44 }}
-              lh={1.15}
-              fw={800}
-              style={{ fontFamily: "var(--font-manrope)" }}
-            >
-              Personalized{" "}
-              <span className="relative inline-block">
-                tutoring
-                <WavyUnderline width={140} />
-              </span>{" "}
-              that fits your child&apos;s pace
-            </Title>
-          </motion.div>
-          <motion.div variants={reduced ? undefined : staggerItem}>
-            <Text size="lg" c="dimmed">
-              Book a free live demo class with a real teacher - pick your subjects, board,
-              and preferred batch size, and we&apos;ll match you with the right tutor.
-            </Text>
-          </motion.div>
-          <motion.div variants={reduced ? undefined : staggerItem}>
-            <Group gap="md" mt="sm">
-              <Button
-                size="lg"
-                radius="md"
-                color="ocean"
-                rightSection={<IconArrowRight size={18} />}
-                onClick={openBookDemo}
-                onMouseEnter={() => mascotState !== "celebrating" && setMascotState("pointing")}
-                onMouseLeave={() => mascotState !== "celebrating" && setMascotState("idle")}
-              >
-                Book a Demo
-              </Button>
-              <Button size="lg" radius="md" variant="outline" color="ocean" onClick={openTeachWithUs}>
-                Teach With Us
-              </Button>
-            </Group>
-          </motion.div>
-          <motion.div variants={reduced ? undefined : staggerItem}>
-            <Group gap="lg" mt={4}>
-              {TRUST_BADGES.map((b) => (
-                <Group key={b.label} gap={6} wrap="nowrap">
-                  <b.icon size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <Text size="xs" fw={600} c="dimmed">
-                    {b.label}
-                  </Text>
-                </Group>
-              ))}
-            </Group>
-          </motion.div>
-        </Stack>
-      </motion.div>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                        <Button href="/register" size="lg" icon={<CalendarTime />} iconPosition="left">
+                            {primaryCta}
+                        </Button>
+                        <Button href="/#programs" variant="outline" size="lg" icon={<Hat1 />} iconPosition="left">
+                            {secondaryCta}
+                        </Button>
+                    </div>
 
-      <div className="hidden md:flex w-1/2 relative items-center justify-center pointer-events-auto select-none border-l border-slate-200/50 dark:border-slate-800/50">
-        <motion.div style={{ y: figurineY }}>
-          <Mascot state={mascotState} className="w-full" />
-        </motion.div>
-      </div>
+                    <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-600 pt-2">
+                        {trustBullets.map((b) => (
+                            <li key={b} className="flex items-center gap-2">
+                                <CertificateBadge1 className="w-4 h-4 text-emerald-600" />
+                                <span>{b}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
-      {!reduced && (
-        <motion.div
-          aria-hidden
-          className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 flex-col items-center gap-1 text-slate-400 dark:text-slate-600"
-          style={{ opacity: cueOpacity }}
-        >
-          <Text size="xs" fw={500}>
-            Scroll
-          </Text>
-          <IconChevronDown size={18} />
-        </motion.div>
-      )}
-    </section>
-  );
+                <div className="lg:col-span-5 relative">
+                    <HeroIllustration />
+
+                    <div className="absolute -bottom-5 -left-5 bg-white text-slate-900 p-3.5 rounded-xl border border-slate-200 shadow-xl max-w-xs hidden sm:flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-[#F87B1B] text-white flex items-center justify-center shrink-0">
+                            <CertificateBadge1 className="w-6 h-6" />
+                        </div>
+                        <div className="text-left leading-tight">
+                            <p className="text-xs font-black text-[#11224E]">{statBadgeTitle}</p>
+                            <p className="text-[11px] font-medium text-slate-600">{statBadgeSubtitle}</p>
+                        </div>
+                    </div>
+                </div>
+            </Container>
+        </div>
+    );
 }

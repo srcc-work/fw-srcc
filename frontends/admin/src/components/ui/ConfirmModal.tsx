@@ -1,21 +1,12 @@
 "use client";
 
-import {
-    Modal,
-    Stack,
-    Group,
-    Text,
-    Button,
-    useMantineColorScheme,
-    type ModalProps,
-} from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { AlertDialog as TgAlertDialog } from "@/components/tailgrids/core/alert-dialog";
 import { colors, typography } from "@/theme/tokens";
+import { Button } from "@/components/ui/Button";
 
-export interface ConfirmModalProps extends Omit<
-    ModalProps,
-    "children" | "title"
-> {
+export interface ConfirmModalProps {
+    opened: boolean;
+    onClose: () => void;
     title?: string;
     message: string;
     children?: React.ReactNode;
@@ -28,10 +19,12 @@ export interface ConfirmModalProps extends Omit<
 }
 
 /**
- * Reusable destructive-action confirmation dialog.
- * Shows a warning icon, a message, and confirm/cancel actions.
+ * Real TailGrid AlertDialog (react-aria-components, role="alertdialog") for
+ * destructive-action confirmation. Keeps the old prop API.
  */
 export function ConfirmModal({
+    opened,
+    onClose,
     title = "Confirm Action",
     message,
     children,
@@ -41,76 +34,48 @@ export function ConfirmModal({
     onCancel,
     loading = false,
     danger = true,
-    onClose,
-    ...props
 }: ConfirmModalProps) {
     const handleCancel = () => {
         onCancel?.();
-        onClose?.();
+        onClose();
     };
 
-    // `colors.*` is a static light-mode palette with a `colors.dark`
-    // parallel — reading it directly (as this did before) left the icon
-    // chip/title/message light-colored regardless of theme.
-    const { colorScheme } = useMantineColorScheme();
-    const isDark = colorScheme === "dark";
-
     return (
-        <Modal
-            title={null}
-            centered
-            size="sm"
-            radius="lg"
-            onClose={onClose}
-            {...props}
-        >
-            <Stack gap="lg" p={4}>
-                <Group gap="md" align="flex-start">
+        <TgAlertDialog isOpen={opened} onOpenChange={(next) => { if (!next) onClose(); }}>
+            <div className="flex flex-col gap-5">
+                <div className="flex items-start gap-3">
                     <div
-                        style={{
-                            padding: "10px",
-                            borderRadius: "10px",
-                            backgroundColor: danger
-                                ? (isDark ? "rgba(225, 29, 72, 0.18)" : "#FFE4E6")
-                                : (isDark ? "rgba(56, 189, 248, 0.15)" : "#E0F2FE"),
-                            color: danger ? colors.danger : (isDark ? colors.dark.primary : colors.primary),
-                            flexShrink: 0,
-                        }}
+                        className="shrink-0 rounded-[10px] p-2.5 text-white"
+                        style={{ backgroundColor: danger ? colors.danger : colors.primary }}
                     >
-                        <IconAlertTriangle size={20} />
+                        <WarningIcon />
                     </div>
-                    <Stack gap={4}>
-                        <Text
-                            fw={typography.weights.semibold}
-                            style={{ color: isDark ? colors.dark.textPrimary : colors.textPrimary }}
-                        >
+                    <div className="flex flex-col gap-1 min-w-0">
+                        <span className="font-semibold text-title-50" style={{ fontWeight: typography.weights.semibold }}>
                             {title}
-                        </Text>
-                        <Text size="sm" style={{ color: isDark ? colors.dark.textMuted : colors.textMuted }}>
-                            {message}
-                        </Text>
+                        </span>
+                        <span className="text-sm text-text-100">{message}</span>
                         {children}
-                    </Stack>
-                </Group>
+                    </div>
+                </div>
 
-                <Group justify="flex-end" gap="sm">
-                    <Button
-                        variant="light"
-                        color="gray"
-                        onClick={handleCancel}
-                        disabled={loading}
-                    >
+                <div className="flex items-center justify-end gap-2.5">
+                    <Button variant="default" onClick={handleCancel} disabled={loading}>
                         {cancelLabel}
                     </Button>
-                    <Button
-                        color={danger ? "red" : "ocean"}
-                        loading={loading}
-                        onClick={onConfirm}
-                    >
+                    <Button color={danger ? "red" : "primary"} loading={loading} onClick={onConfirm}>
                         {confirmLabel}
                     </Button>
-                </Group>
-            </Stack>
-        </Modal>
+                </div>
+            </div>
+        </TgAlertDialog>
+    );
+}
+
+function WarningIcon() {
+    return (
+        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+            <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
     );
 }

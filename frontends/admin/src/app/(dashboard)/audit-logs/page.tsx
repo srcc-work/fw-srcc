@@ -2,18 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, supabase } from "@/lib/portal";
-import {
-    IconHistory,
-    IconAlertCircle,
-    IconUserPlus,
-    IconBook,
-    IconVideo,
-    IconChecklist,
-    IconSearch,
-} from "@tabler/icons-react";
-import { Paper, Text, Group, TextInput, Stack, type MantineColor } from "@mantine/core";
-import { PageShell } from "@/components/PageShell";
+import { Reload, ErrorCircle1, UserMultiple1, Book4, Video, DoubleCheckMark, Search1 } from "@tailgrids/icons";
+import { TextInput } from "@/components/ui/FormFields";
 import { Timeline, type TimelineItemDef } from "@/components/ui/Timeline";
+import { resolveChartColor } from "@/lib/chartColors";
 
 interface AuditLog {
     id: string;
@@ -25,11 +17,11 @@ interface AuditLog {
     userEmail: string | null;
 }
 
-const ACTION_COLOR: Record<string, MantineColor> = {
-    USER_REGISTERED: "teal",
-    COURSE_CREATED: "ocean",
-    CLASS_CREATED: "grape",
-    EXAM_SUBMITTED: "yellow",
+const ACTION_COLOR: Record<string, string> = {
+    USER_REGISTERED: resolveChartColor("teal.6"),
+    COURSE_CREATED: resolveChartColor("ocean.6"),
+    CLASS_CREATED: resolveChartColor("grape.6"),
+    EXAM_SUBMITTED: resolveChartColor("yellow.6"),
 };
 
 export default function AuditLogsPage() {
@@ -69,16 +61,16 @@ export default function AuditLogsPage() {
         switch (action) {
             case "USER_REGISTERED":
                 return (
-                    <IconUserPlus size={18} className="text-[var(--success)]" />
+                    <UserMultiple1 size={18} className="text-[var(--success)]" />
                 );
             case "COURSE_CREATED":
-                return <IconBook size={18} className="text-[var(--primary)]" />;
+                return <Book4 size={18} className="text-[var(--primary)]" />;
             case "CLASS_CREATED":
-                return <IconVideo size={18} className="text-purple-500" />;
+                return <Video size={18} className="text-purple-500" />;
             case "EXAM_SUBMITTED":
-                return <IconChecklist size={18} className="text-amber-500" />;
+                return <DoubleCheckMark size={18} className="text-amber-500" />;
             default:
-                return <IconAlertCircle size={18} className="text-gray-500" />;
+                return <ErrorCircle1 size={18} className="text-gray-500" />;
         }
     };
 
@@ -109,37 +101,37 @@ export default function AuditLogsPage() {
             hour: "numeric",
             minute: "2-digit",
         }),
-        dotColor: ACTION_COLOR[log.action] || "gray",
+        dotColor: ACTION_COLOR[log.action] || "#64748B",
         content: (
-            <Stack gap={2}>
-                <Group gap={8} wrap="nowrap">
+            <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2">
                     {getActionIcon(log.action)}
-                    <Text fw={600} size="sm">
+                    <span className="font-semibold text-sm">
                         {getActionLabel(log.action)}
-                    </Text>
-                </Group>
-                <Text size="sm" c="dimmed">
+                    </span>
+                </div>
+                <p className="text-sm text-slate-500">
                     {log.message}
-                </Text>
-                <Text size="xs" c="dimmed">
+                </p>
+                <p className="text-xs text-slate-500">
                     {log.userFullName ? `${log.userFullName} · ${log.userEmail}` : "System"}
-                </Text>
-            </Stack>
+                </p>
+            </div>
         ),
     }));
 
     if (loading) {
         return (
-            <PageShell title="Audit Logs" icon={<IconHistory size={20} />}>
+            <div className="w-full">
                 <div className="flex justify-center items-center h-64">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
                 </div>
-            </PageShell>
+            </div>
         );
     }
 
     return (
-        <PageShell title="Audit Logs" icon={<IconHistory size={20} />}>
+        <div className="w-full">
             <div className="flex-1 p-6 w-full mx-auto max-w-4xl space-y-6">
                 {error ? (
                     <div className="bg-[var(--danger)]\/10 p-4 rounded-xl border border-[var(--danger)]\/20 text-[var(--danger)]">
@@ -153,21 +145,20 @@ export default function AuditLogsPage() {
                     <>
                         <TextInput
                             placeholder="Search by event, actor, or message..."
-                            leftSection={<IconSearch size={16} />}
+                            leftSection={<Search1 size={16} />}
                             value={search}
-                            onChange={(e) => setSearch(e.currentTarget.value)}
-                            maw={360}
+                            onChange={setSearch}
+                            className="max-w-[360px]"
                         />
-                        <Paper
-                            radius="lg"
-                            p="xl"
+                        <div
+                            className="rounded-2xl p-6"
                             style={{ border: "1px solid var(--border)", backgroundColor: "var(--surface-card)" }}
                         >
                             <Timeline items={timelineItems} emptyMessage="No logs match your search." />
-                        </Paper>
+                        </div>
                     </>
                 )}
             </div>
-        </PageShell>
+        </div>
     );
 }

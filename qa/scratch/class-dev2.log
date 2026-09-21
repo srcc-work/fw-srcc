@@ -1,0 +1,67 @@
+$ next dev -p 3108
+▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:3108
+- Network:       http://192.168.224.1:3108
+- Environments: .env.local
+✓ Ready in 3.1s
+
+ GET / 200 in 3.0s (next.js: 2.4s, application-code: 618ms)
+ GET / 200 in 59ms (next.js: 8ms, application-code: 51ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Portal activation failed: Error: Not Found
+    at apiFetch (src/lib/portal.ts:168:11)
+    at async StudentProvider.useEffect.handleAuth (src/modules/student/StudentContext.tsx:220:21)
+  166 |
+  167 |   if (!res.ok || data.success === false) {
+> 168 |     throw new Error(data.error || `Request failed: ${res.status}`);
+      |           ^
+  169 |   }
+  170 |   return data;
+  171 | } (src/modules/student/StudentContext.tsx:231:29)
+ GET /batches 200 in 175ms (next.js: 52ms, application-code: 124ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Portal activation failed: Error: Not Found
+    at apiFetch (src/lib/portal.ts:168:11)
+    at async StudentProvider.useEffect.handleAuth (src/modules/student/StudentContext.tsx:220:21)
+  166 |
+  167 |   if (!res.ok || data.success === false) {
+> 168 |     throw new Error(data.error || `Request failed: ${res.status}`);
+      |           ^
+  169 |   }
+  170 |   return data;
+  171 | } (src/modules/student/StudentContext.tsx:231:29)
+ GET /chat 200 in 124ms (next.js: 44ms, application-code: 80ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Portal activation failed: Error: Not Found
+    at apiFetch (src/lib/portal.ts:168:11)
+    at async StudentProvider.useEffect.handleAuth (src/modules/student/StudentContext.tsx:220:21)
+  166 |
+  167 |   if (!res.ok || data.success === false) {
+> 168 |     throw new Error(data.error || `Request failed: ${res.status}`);
+      |           ^
+  169 |   }
+  170 |   return data;
+  171 | } (src/modules/student/StudentContext.tsx:231:29)
+ GET /notifications 200 in 105ms (next.js: 36ms, application-code: 69ms)
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/_next/static/media/logo.0ryjyw7u6wgn4.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[browser] Portal activation failed: Error: Not Found
+    at apiFetch (src/lib/portal.ts:168:11)
+    at async StudentProvider.useEffect.handleAuth (src/modules/student/StudentContext.tsx:220:21)
+  166 |
+  167 |   if (!res.ok || data.success === false) {
+> 168 |     throw new Error(data.error || `Request failed: ${res.status}`);
+      |           ^
+  169 |   }
+  170 |   return data;
+  171 | } (src/modules/student/StudentContext.tsx:231:29)
+  Reload env: .env.local
+[?25h
+error: script "dev" exited with code 1

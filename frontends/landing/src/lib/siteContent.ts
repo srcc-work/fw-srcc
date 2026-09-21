@@ -1,41 +1,50 @@
-const getApiBaseUrl = () => process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
-
-export interface Testimonial {
+export interface TestimonialRow {
     id: string;
     quote: string;
     name: string;
     role: string;
     rating: number;
+    sortOrder: number;
+    isVisible: boolean;
 }
 
-export interface TeamMember {
+export interface TeamMemberRow {
     id: string;
     name: string;
     role: string;
     bio: string | null;
     imageUrl: string | null;
+    sortOrder: number;
+    isVisible: boolean;
 }
 
-export interface SocialLink {
+export interface SocialLinkRow {
     id: string;
     platform: string;
     label: string;
     href: string;
+    sortOrder: number;
+    isVisible: boolean;
 }
 
-export interface AboutValue {
+export interface AboutValueRow {
     id: string;
     icon: string;
     title: string;
     description: string;
+    sortOrder: number;
+    isVisible: boolean;
 }
 
-export interface AboutCommitment {
+export interface AboutCommitmentRow {
     id: string;
     text: string;
+    sortOrder: number;
+    isVisible: boolean;
 }
 
-export interface SiteSettings {
+export interface SiteSettingsRow {
+    id: string;
     missionBadge: string | null;
     missionTitle: string | null;
     missionDescription: string | null;
@@ -46,49 +55,50 @@ export interface SiteSettings {
     officeLng: number | null;
 }
 
-export interface SiteContent {
-    testimonials: Testimonial[];
-    teamMembers: TeamMember[];
-    socialLinks: SocialLink[];
-    aboutValues: AboutValue[];
-    aboutCommitments: AboutCommitment[];
-    settings: SiteSettings | null;
+export interface SiteContentPayload {
+    testimonials: TestimonialRow[];
+    teamMembers: TeamMemberRow[];
+    socialLinks: SocialLinkRow[];
+    aboutValues: AboutValueRow[];
+    aboutCommitments: AboutCommitmentRow[];
+    /** page -> sectionKey -> payload, generic content-block rows (landing_sections table), already isVisible-filtered server-side. */
+    sections: Record<string, Record<string, unknown>>;
+    settings: SiteSettingsRow | null;
 }
 
-// Server-only — called from a page/layout server component, never from a client
-// component. `cache: 'no-store'` both guarantees a fresh read on every page load
-// (this content is admin-editable and should reflect immediately, not sit behind
-// any cache) and opts the calling route into dynamic rendering automatically, so
-// no extra `export const dynamic` is needed anywhere this is called from.
-export async function getSiteContent(): Promise<SiteContent | null> {
+/** Same env-var/localhost-fallback convention as `admin`/`teach`'s
+ * `getApiBaseUrl()` in `src/lib/portal.ts` - never hardcode a service port
+ * here, match the existing gateway-base pattern across frontends. */
+export function getApiBaseUrl(): string {
+    if (process.env.NEXT_PUBLIC_API_BASE_URL) return process.env.NEXT_PUBLIC_API_BASE_URL;
+    if (typeof window !== "undefined") {
+        const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        if (isLocal) return `http://${window.location.hostname}:3101`;
+    }
+    return "http://localhost:3101";
+}
+
+/** Server-side fetch for the initial SSR paint - revalidated on a short
+ * cadence so admin edits show up without a full redeploy, but never throws:
+ * a down/misconfigured backend must not break the page render, every
+ * consumer falls back to its own hardcoded default content on `null`. */
+export async function fetchSiteContent(): Promise<SiteContentPayload | null> {
     try {
-        // A backend that's down outright (connection refused) already hits the
-        // catch below fast. A backend that's merely hung — accepting the TCP
-        // connection but never responding, e.g. mid-OOM-recovery with nginx's
-        // own proxy_read_timeout still counting down — doesn't: an un-timed-out
-        // fetch here can stall past the hosting platform's own serverless
-        // function execution limit, which kills the whole page render before
-        // this try/catch ever gets a chance to return the graceful `null`
-        // fallback every consumer already expects. Same defensive pattern as
-        // middleware.ts's platform-status check.
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
-        const res = await fetch(`${getApiBaseUrl()}/site-content`, { cache: "no-store", signal: controller.signal });
-        clearTimeout(timeout);
+        const res = await fetch(`${getApiBaseUrl()}/site-content`, { next: { revalidate: 60 } });
         if (!res.ok) return null;
-        const data = await res.json();
-        if (!data?.success) return null;
-        return {
-            testimonials: data.testimonials ?? [],
-            teamMembers: data.teamMembers ?? [],
-            socialLinks: data.socialLinks ?? [],
-            aboutValues: data.aboutValues ?? [],
-            aboutCommitments: data.aboutCommitments ?? [],
-            settings: data.settings ?? null,
-        };
+        const json = await res.json();
+        if (!json?.success) return null;
+        return json as SiteContentPayload;
     } catch {
-        // Backend unreachable — every consumer must render its section as
-        // empty/omitted rather than crash the page (see each usage site).
         return null;
     }
+}
+
+/** Client-side SWR fetcher - same endpoint, browser-side, GET-only. */
+export async function siteContentFetcher(): Promise<SiteContentPayload | null> {
+    const res = await fetch(`${getApiBaseUrl()}/site-content`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json?.success) return null;
+    return json as SiteContentPayload;
 }

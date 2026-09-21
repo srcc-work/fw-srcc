@@ -1,0 +1,5 @@
+$ bun run --watch exam-service/src/index.ts
+[Redis] Initializing connection to: redis://localhost:6379
+Test & Examination Service is running on http://0.0.0.0:3114
+[Redis] Connected to Redis server successfully.
+error: script "dev:exam" exited with code 1

@@ -2,8 +2,8 @@ import { db } from '../../shared/db';
 import { payments, batches, users } from '../../shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
-import { createNotification, notifyStudentAndParents } from '../../shared/notificationHelper';
-import { paymentReceivedByTeacher, paymentConfirmedForStudent, paymentConfirmedForParent, paymentReminder } from '../../shared/email/templates/paymentNotifications';
+import { createNotification } from '../../shared/notificationHelper';
+import { paymentReceivedByTeacher, paymentConfirmedForStudent, paymentReminder } from '../../shared/email/templates/paymentNotifications';
 import { fetchPaymentDetails, isTestModeConfigured } from './razorpay';
 import { getCache, setCache } from '../../shared/redis';
 
@@ -15,10 +15,10 @@ const REAL_PAYMENT_CACHE_TTL = 60 * 60 * 24 * 30; // 30 days
 // environment currently has configured live. Catches two historical-data
 // cases our local `status: 'paid'` column can't tell apart on its own: rows
 // captured under a test-mode key before this env was switched to a live
-// key (404s here — a test-mode payment simply doesn't exist in the live
+// key (404s here - a test-mode payment simply doesn't exist in the live
 // sandbox), and legacy rows created by payForBatch's mocked/bypassed
 // success path (no razorpayPaymentId at all). Used everywhere payments are
-// listed/aggregated as revenue — NOT used to gate batch/course access
+// listed/aggregated as revenue - NOT used to gate batch/course access
 // (see getTrialStatus's own payments.status==='paid' check), since flipping
 // a fake-but-locally-'paid' row's status could revoke a real student's
 // already-granted access rather than just fixing what admin/teacher/student
@@ -81,7 +81,15 @@ export async function getStudentPayments({ headers, set }: any) {
       .from(payments)
       .innerJoin(batches, eq(payments.batchId, batches.id))
       .where(eq(payments.studentId, user.id));
-    const rows = await filterRealPayments(allRows);
+    // Only rows already marked 'paid' need the live-Razorpay-existence check
+    // (guards against stale/fake paid records) - a 'pending' row has no
+    // razorpayPaymentId by definition (nothing's been paid yet) and would be
+    // wrongly dropped by filterRealPayments, hiding real fees-due from the
+    // student who's supposed to see and pay them.
+    const paidRows = allRows.filter((p) => p.status === 'paid');
+    const otherRows = allRows.filter((p) => p.status !== 'paid');
+    const verifiedPaidRows = await filterRealPayments(paidRows);
+    const rows = [...verifiedPaidRows, ...otherRows];
 
     return {
       success: true,
@@ -104,8 +112,8 @@ export async function getStudentPayments({ headers, set }: any) {
 }
 
 /**
- * Marks a payment as paid. Razorpay is bypassed for now — this is a direct mock
- * "success" — but the shape (razorpayOrderId/razorpayPaymentId columns already on
+ * Marks a payment as paid. Razorpay is bypassed for now - this is a direct mock
+ * "success" - but the shape (razorpayOrderId/razorpayPaymentId columns already on
  * the table) means swapping in real order-creation + webhook verification later
  * doesn't need a schema change, just replacing this handler's body.
  */
@@ -142,16 +150,14 @@ export async function payForBatch({ params, headers, set }: any) {
           email: true,
         });
 
-        // The payer (student, or a parent watching this batch) previously got
-        // no confirmation at all beyond a client-side toast that closed
-        // instantly — same in-app + email confirmation as the initial
-        // enrollment purchase (verifyCheckoutPayment's notifyStudentAndParents).
-        await notifyStudentAndParents(user.id, {
+        // The payer previously got no confirmation at all beyond a client-side
+        // toast that closed instantly - a real in-app + email confirmation.
+        await createNotification({
+          userId: user.id,
           category: 'SYSTEM',
           type: 'PAYMENT_CONFIRMED',
           title: 'Payment successful',
-          studentMessage: paymentConfirmedForStudent(batchRows[0].name),
-          parentMessage: paymentConfirmedForParent(user.fullName || 'Your child', batchRows[0].name),
+          message: paymentConfirmedForStudent(batchRows[0].name),
           metadata: { batchId: batchRows[0].id, paymentId: params.id },
           email: true,
         });
@@ -170,8 +176,8 @@ export async function payForBatch({ params, headers, set }: any) {
 }
 
 // Admin "Retry Link" action on a failed/pending payment. Razorpay checkout
-// has to run in the paying student's own browser session — admin can't
-// complete it on their behalf — so this sends the student a real
+// has to run in the paying student's own browser session - admin can't
+// complete it on their behalf - so this sends the student a real
 // notification (in-app + email) prompting them to retry from their own
 // payments page, rather than faking a server-side retry that isn't
 // architecturally possible.
@@ -240,7 +246,17 @@ export async function getAdminPayments({ headers, set }: any) {
       .innerJoin(batches, eq(payments.batchId, batches.id))
       .innerJoin(users, eq(payments.studentId, users.id))
       .orderBy(desc(payments.createdAt));
-    const rows = await filterRealPayments(allRows);
+    // Same fix as getStudentPayments above: a 'pending' row has no
+    // razorpayPaymentId by definition, so running filterRealPayments over
+    // every row (not just 'paid' ones) silently dropped every unpaid fee -
+    // admin's Payments page showed zero pending payments regardless of how
+    // many students actually owed fees.
+    const paidRows = allRows.filter((p) => p.status === 'paid');
+    const otherRows = allRows.filter((p) => p.status !== 'paid');
+    const verifiedPaidRows = await filterRealPayments(paidRows);
+    const rows = [...verifiedPaidRows, ...otherRows].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
 
     return {
       success: true,

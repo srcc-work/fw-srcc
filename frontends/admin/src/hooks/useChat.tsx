@@ -6,7 +6,7 @@ import React, {
     useRef,
     useCallback,
 } from "react";
-import { notifications as mantineNotifications } from "@mantine/notifications";
+import { useNotifications } from "@/lib/toast";
 import { supabase, getApiBaseUrl, getWsBaseUrl } from "@/lib/portal";
 
 export interface ChatAttachment {
@@ -27,8 +27,8 @@ export interface Message {
 }
 
 // Attachment messages store their real payload as JSON in `content` (server
-// signs a fresh short-lived `url` in — see chat-controllers.ts's
-// signAttachmentContent) — parse it back out here so every call site
+// signs a fresh short-lived `url` in - see chat-controllers.ts's
+// signAttachmentContent) - parse it back out here so every call site
 // (loadMessages, the live WS handler, sendMessage's own echo) agrees, same
 // as host/learn's useChat.tsx.
 function parseAttachmentContent(raw: any): { content: string; attachment?: ChatAttachment } {
@@ -55,7 +55,7 @@ export interface Conversation {
     title: string;
     avatarUrl?: string;
     isAdminCounterpart?: boolean;
-    counterpartRole?: "ADMIN" | "TEACHER" | "PARENT" | "STUDENT" | null;
+    counterpartRole?: "ADMIN" | "TEACHER" | "STUDENT" | null;
     lastMessage?: Message;
     unreadCount: number;
     participants: any[];
@@ -83,6 +83,7 @@ interface ChatContextValue {
 const ChatContext = createContext<ChatContextValue | null>(null);
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
+    const notifications = useNotifications();
     const [session, setSession] = useState<any>(null);
     const [token, setToken] = useState<string | null>(null);
 
@@ -365,7 +366,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }, [activeConversationId]);
 
     const searchUsers = async (q: string) => {
-        // No client-side length gate — the backend (chat-controllers.ts
+        // No client-side length gate - the backend (chat-controllers.ts
         // searchUsers) is deliberately built to always return the "Message
         // Admin" support entry for a short/empty `q` (and only that entry),
         // so support stays reachable before the user types anything. Gating
@@ -407,7 +408,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 setActiveConversationId(data.conversationId);
                 return data.conversationId;
             } else {
-                mantineNotifications.show({
+                notifications.show({
                     title: "Cannot Start Conversation",
                     message:
                         data.error ||
@@ -417,7 +418,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             }
         } catch (e) {
             console.error("Failed to start DM", e);
-            mantineNotifications.show({
+            notifications.show({
                 title: "Error",
                 message:
                     "A network error occurred while trying to start the conversation.",

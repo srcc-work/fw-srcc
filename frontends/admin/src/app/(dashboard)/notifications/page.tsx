@@ -2,23 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-    Text,
-    Button,
-    SegmentedControl,
-    ThemeIcon,
-    Group,
-    Stack,
-} from "@mantine/core";
-import { IconBell, IconBellOff, IconChecks } from "@tabler/icons-react";
-import { PageShell } from "@/components/PageShell";
+import { Bell1, BellDisabled2, DoubleCheckMark } from "@tailgrids/icons";
+import { SegmentedControl } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/hooks/useNotifications";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
+import { resolveChartColor } from "@/lib/chartColors";
 
-const ENROLLMENT_TAB_BY_TYPE: Record<string, string> = {
-    NEW_DEMO_REQUEST: "demo-requests",
-    NEW_BATCH_REQUEST: "demo-requests",
-    NEW_BUNDLE_PURCHASE: "pending-approval",
+const CATEGORY_COLORS: Record<string, string> = {
+    orange: "#F87B1B",
+    teal: "#0ca678",
+    ocean: "#11224E",
+    gray: "#64748B",
 };
 
 export default function NotificationsPage() {
@@ -33,24 +28,9 @@ export default function NotificationsPage() {
         } else if (n.category === "EXAM") {
             router.push(`/exercises`);
         } else if (n.category === "ENROLLMENT") {
-            if (n.metadata?.requestId) {
-                const tab = ENROLLMENT_TAB_BY_TYPE[n.type];
-                router.push(`/batches?highlight=${n.metadata.requestId}${tab ? `&tab=${tab}` : ""}`);
-            } else {
-                router.push(`/batches`);
-            }
-        } else if (n.category === "BATCH") {
-            router.push(
-                n.metadata?.requestId
-                    ? `/batches?highlight=${n.metadata.requestId}&tab=change-requests`
-                    : `/batches?tab=change-requests`,
-            );
+            router.push(`/batches`);
         } else if (n.category === "SYSTEM") {
-            if (n.metadata?.ticketId) {
-                router.push(`/support-tickets?highlight=${n.metadata.ticketId}`);
-            } else if (n.metadata?.applicationId) {
-                router.push(`/teachers?highlight=${n.metadata.applicationId}`);
-            } else if (n.type === "AUDIT_LOG") {
+            if (n.type === "AUDIT_LOG") {
                 router.push(`/audit-logs`);
             }
         }
@@ -62,13 +42,10 @@ export default function NotificationsPage() {
     );
 
     return (
-        <PageShell
-            title="Notifications"
-            icon={<IconBell size={20} />}
-            actions={
-                <Group gap="sm">
+        <div className="w-full">
+            <div className="p-6 max-w-5xl mx-auto w-full">
+                <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
                     <SegmentedControl
-                        size="xs"
                         value={filter}
                         onChange={(v) => setFilter(v as "all" | "unread")}
                         data={[
@@ -78,74 +55,74 @@ export default function NotificationsPage() {
                     />
                     <Button
                         size="xs"
-                        variant="light"
-                        color="ocean"
-                        leftSection={<IconChecks size={14} />}
+                        variant="outline"
+                        leftSection={<DoubleCheckMark size={14} />}
                         disabled={unreadCount === 0}
                         onClick={markAllRead}
                     >
                         Mark all as read
                     </Button>
-                </Group>
-            }
-        >
-            <div className="p-6 max-w-3xl mx-auto w-full">
+                </div>
                 {visible.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 text-center">
-                        <ThemeIcon size={56} radius="xl" variant="light" color="gray" className="mb-4">
-                            <IconBellOff size={26} />
-                        </ThemeIcon>
-                        <Text fw={600} className="text-[var(--text-primary)]">
+                        <div className="w-14 h-14 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: "#F1F5F9", color: "#64748B" }}>
+                            <BellDisabled2 size={26} />
+                        </div>
+                        <p className="font-semibold text-[var(--text-primary)]">
                             {filter === "unread" ? "No unread notifications" : "You're all caught up"}
-                        </Text>
-                        <Text size="sm" c="dimmed" mt={4}>
+                        </p>
+                        <p className="text-sm text-slate-500 mt-1">
                             {filter === "unread"
                                 ? "Everything has been read - switch to All to see your history."
                                 : "New notifications will show up here."}
-                        </Text>
+                        </p>
                     </div>
                 ) : (
-                    <Stack gap="sm">
+                    <div className="flex flex-col gap-3">
                         {visible.map((n) => {
                             const meta = notifCategoryMeta(n.category);
                             const Icon = meta.icon;
+                            const color = CATEGORY_COLORS[meta.color] ?? CATEGORY_COLORS.gray;
                             return (
                                 <button
                                     key={n.id}
                                     onClick={() => handleNotificationClick(n)}
-                                    className={`w-full text-left rounded-2xl border p-4 flex items-start gap-4 transition-colors hover:border-sky-400 dark:hover:border-sky-700 ${
+                                    className={`w-full text-left rounded-2xl border p-4 flex items-start gap-4 transition-colors hover:border-[#11224E] dark:hover:border-slate-500 ${
                                         n.read ? "opacity-80" : ""
                                     }`}
                                     style={{
-                                        backgroundColor: n.read ? "var(--surface-card)" : "var(--mantine-color-ocean-light)",
+                                        backgroundColor: n.read ? "var(--surface-card)" : `${resolveChartColor("ocean.6")}1A`,
                                         borderColor: "var(--border)",
                                     }}
                                 >
-                                    <ThemeIcon size={40} radius="xl" variant="light" color={meta.color} className="shrink-0">
+                                    <div
+                                        className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+                                        style={{ backgroundColor: color, color: "#FFFFFF" }}
+                                    >
                                         <Icon size={19} />
-                                    </ThemeIcon>
+                                    </div>
                                     <div className="flex-1 min-w-0">
-                                        <Group justify="space-between" gap={8} wrap="nowrap">
-                                            <Text fw={700} size="sm" className="text-[var(--text-primary)]">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-bold text-sm text-[var(--text-primary)]">
                                                 {n.title}
-                                            </Text>
-                                            <Text size="xs" c="dimmed" className="shrink-0">
+                                            </span>
+                                            <span className="text-xs text-slate-500 shrink-0">
                                                 {timeAgo(n.createdAt)}
-                                            </Text>
-                                        </Group>
-                                        <Text size="sm" c="dimmed" mt={4}>
+                                            </span>
+                                        </div>
+                                        <p className="text-sm text-slate-500 mt-1">
                                             {n.message}
-                                        </Text>
+                                        </p>
                                     </div>
                                     {!n.read && (
-                                        <div className="w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0 mt-1.5" />
+                                        <div className="w-2.5 h-2.5 rounded-full bg-[#F87B1B] shrink-0 mt-1.5" />
                                     )}
                                 </button>
                             );
                         })}
-                    </Stack>
+                    </div>
                 )}
             </div>
-        </PageShell>
+        </div>
     );
 }

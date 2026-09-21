@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { IconTrophy, IconMedal, IconX } from "@tabler/icons-react";
+import { CertificateBadge1, Close } from "@tailgrids/icons";
 import { shortId } from "@/lib/shortId";
 
 const AUTOCLOSE_MS = 15000;
@@ -29,7 +29,7 @@ function formatTime(ms: number) {
     return `${(ms / 1000).toFixed(2)}s`;
 }
 
-// Admin is a silent observer — shared top10 only, no personal rank chip
+// Admin is a silent observer - shared top10 only, no personal rank chip
 // (there's no "admin's own submission" to show).
 export default function PollLeaderboardModal({
     opened,
@@ -57,8 +57,8 @@ export default function PollLeaderboardModal({
             >
                 <div className="flex items-start justify-between p-5 pb-3">
                     <div className="flex items-center gap-2">
-                        <IconTrophy size={22} className="text-amber-500" />
-                        <h3 className="font-bold text-base" style={{ color: "var(--text-primary)" }}>
+                        <CertificateBadge1 size={22} className="text-amber-500" />
+                        <h3 className="font-semibold text-base" style={{ color: "var(--text-primary)" }}>
                             Poll Results
                         </h3>
                     </div>
@@ -67,7 +67,7 @@ export default function PollLeaderboardModal({
                         className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
                         style={{ background: "var(--surface-hover)" }}
                     >
-                        <IconX size={16} style={{ color: "var(--text-muted)" }} />
+                        <Close size={16} style={{ color: "var(--text-muted)" }} />
                     </button>
                 </div>
                 <p className="px-5 pb-3 text-sm line-clamp-2" style={{ color: "var(--text-muted)" }}>
@@ -86,8 +86,8 @@ export default function PollLeaderboardModal({
                                     entry ? (
                                         <div key={entry.studentId} className="flex flex-col items-center gap-1.5 flex-1 max-w-[100px]">
                                             <div className="flex items-center gap-1">
-                                                <IconMedal size={16} style={{ color: PODIUM_COLORS[i] }} />
-                                                <span className="text-xs font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                                                <CertificateBadge1 size={16} style={{ color: PODIUM_COLORS[i] }} />
+                                                <span className="text-xs font-semibold truncate" style={{ color: "var(--text-primary)" }}>
                                                     {entry.name} <span className="font-mono font-normal opacity-60">[{shortId(entry.studentId)}]</span>
                                                 </span>
                                             </div>
@@ -95,10 +95,10 @@ export default function PollLeaderboardModal({
                                                 className="w-full rounded-t-xl flex items-start justify-center pt-1.5 shadow-sm"
                                                 style={{
                                                     height: PODIUM_HEIGHTS[i],
-                                                    background: `linear-gradient(180deg, ${PODIUM_COLORS[i]}, ${PODIUM_COLORS[i]}cc)`,
+                                                    background: PODIUM_COLORS[i],
                                                 }}
                                             >
-                                                <span className="text-white font-bold text-lg">{entry.rank}</span>
+                                                <span className="text-white font-semibold text-lg">{entry.rank}</span>
                                             </div>
                                             <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
                                                 {formatTime(entry.timeTakenMs)}
@@ -118,7 +118,7 @@ export default function PollLeaderboardModal({
                                         style={{ background: "var(--surface-hover)" }}
                                     >
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-xs font-bold w-5" style={{ color: "var(--text-muted)" }}>
+                                            <span className="text-xs font-semibold w-5" style={{ color: "var(--text-muted)" }}>
                                                 #{entry.rank}
                                             </span>
                                             <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>

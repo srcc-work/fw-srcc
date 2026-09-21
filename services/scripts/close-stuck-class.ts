@@ -1,6 +1,6 @@
 // One-off: force-close a specific class stuck in status ACTIVE (teacher's app
 // crashed/lost network before ever calling endClass). Mirrors the DB-side half
-// of recording-service's closeAbandonedClass (index.ts) — skips the Redis-
+// of recording-service's closeAbandonedClass (index.ts) - skips the Redis-
 // backed queue cancellation since this environment has no local Redis and a
 // QA test class like this one won't have anything queued anyway.
 import { db } from '../shared/db';
@@ -33,7 +33,7 @@ async function run() {
     classId: CLASS_ID,
     participantIdentity: 'system',
     incidentType: 'AUTO_CLOSED_ABANDONED',
-    metadata: JSON.stringify({ reason: 'Manually closed — stuck ACTIVE for 2+ days', closedAt: endedAt.getTime() }),
+    metadata: JSON.stringify({ reason: 'Manually closed - stuck ACTIVE for 2+ days', closedAt: endedAt.getTime() }),
     resolved: true,
   });
 

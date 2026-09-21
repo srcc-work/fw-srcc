@@ -153,13 +153,13 @@ export async function startCompositorDriver(
   let rafHandle: number | null = null;
   let usingRvfc = false;
   let destroyed = false;
-  // Bumped on every attach()/restart() — confirmed live (background blur
+  // Bumped on every attach()/restart() - confirmed live (background blur
   // toggling silently killed the recorded watermark with zero error) that
   // reassigning element.srcObject invalidates the IN-FLIGHT
   // requestVideoFrameCallback chain without it ever firing again, so the
   // draw loop just stops. A stale callback tagged with an old generation
   // simply declines to reschedule itself instead of assuming rVFC survives
-  // a srcObject swap either way — correct whether or not it actually does,
+  // a srcObject swap either way - correct whether or not it actually does,
   // and also guards against two parallel chains ever coexisting if a stale
   // one DOES still fire once after a restart.
   let generation = 0;

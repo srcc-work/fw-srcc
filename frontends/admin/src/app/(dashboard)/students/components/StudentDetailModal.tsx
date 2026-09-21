@@ -1,24 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import useSWR from "swr";
-import {
-    Modal,
-    Stack,
-    Group,
-    Text,
-    Avatar,
-    Badge,
-    Loader,
-    Center,
-    Button,
-    TextInput,
-    NumberInput,
-    Paper,
-    Switch,
-    useMantineColorScheme,
-} from "@mantine/core";
-import { IconEdit, IconCheck, IconX, IconMessageCircle, IconSchool, IconReceipt2, IconRotateClockwise2 } from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Pencil1, Check, Close, Comment1, Hat1, FileText } from "@tailgrids/icons";
 
 // Indian mobile: optional +91 prefix, then 10 digits starting 6-9, checked
 // with whitespace/dashes stripped first (placeholder is "+91 XXXXX XXXXX").
@@ -27,8 +11,13 @@ const isValidIndianPhone = (v: string) => INDIAN_PHONE_REGEX.test(v.replace(/[\s
 import { apiFetch } from "@/lib/portal";
 import { useRouter } from "next/navigation";
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
-import { colors, radii } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/components/ui/Avatar";
+import { TextInput, Switch } from "@/components/ui/FormFields";
+import { useNotifications } from "@/lib/toast";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -40,19 +29,7 @@ interface StudentDetail {
     phone: string | null;
     location: string | null;
     preferredLanguage: string | null;
-    grade: string | null;
-    boardPreferred: string | null;
-    languagePreferred: string | null;
-    gender: string | null;
-    city: string | null;
-    parentName: string | null;
-    parentPhone: string | null;
-    batchSizePreference: string | null;
-    demoTimeSlot: string | null;
-    notes: string | null;
     flexibleHours: boolean;
-    demoTrialLimit: number;
-    demoTrialsUsed: number;
     isBanned: boolean;
     suspendedUntil: string | null;
     batches: {
@@ -61,9 +38,8 @@ interface StudentDetail {
         subject: string;
         grade: string;
         teacherName: string;
-        monthlyPrice: number | null;
-        approved: boolean;
-        isDemo: boolean;
+        cohortId: string;
+        sectionName: string;
     }[];
     payments: { id: string; amount: number; status: string; createdAt: string; paidAt: string | null }[];
     totalPaid: number;
@@ -74,22 +50,32 @@ interface EditForm {
     phone: string;
     location: string;
     preferredLanguage: string;
-    grade: string;
-    boardPreferred: string;
-    city: string;
-    gender: string;
-    parentName: string;
-    parentPhone: string;
     flexibleHours: boolean;
-    demoTrialLimit: number;
 }
 
 function InfoField({ label, value }: { label: string; value: string }) {
+    const { colorScheme } = useMantineColorScheme();
+    const c = colorScheme === "dark" ? colors.dark : colors;
     return (
         <div>
-            <Text size="xs" c="dimmed" tt="uppercase" fw={700} mb={2}>{label}</Text>
-            <Text size="sm" fw={500}>{value}</Text>
+            <p className="text-xs font-semibold uppercase mb-0.5" style={{ color: c.textMuted }}>{label}</p>
+            <p className="text-sm font-medium" style={{ color: c.textPrimary }}>{value}</p>
         </div>
+    );
+}
+
+function Badge({ children, color, variant = "light" }: { children: React.ReactNode; color: string; variant?: "light" | "outline" }) {
+    return (
+        <span
+            className="inline-flex items-center shrink-0 whitespace-nowrap text-xs font-medium rounded-full px-2 py-0.5"
+            style={
+                variant === "outline"
+                    ? { backgroundColor: "transparent", color, border: `1px solid ${color}66` }
+                    : { backgroundColor: color, color: "#fff" }
+            }
+        >
+            {children}
+        </span>
     );
 }
 
@@ -111,6 +97,7 @@ export function StudentDetailModal({
     const router = useRouter();
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
+    const notifications = useNotifications();
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<EditForm | null>(null);
@@ -132,14 +119,7 @@ export function StudentDetailModal({
                 phone: student.phone || "",
                 location: student.location || "",
                 preferredLanguage: student.preferredLanguage || "",
-                grade: student.grade || "",
-                boardPreferred: student.boardPreferred || "",
-                city: student.city || "",
-                gender: student.gender || "",
-                parentName: student.parentName || "",
-                parentPhone: student.parentPhone || "",
                 flexibleHours: student.flexibleHours,
-                demoTrialLimit: student.demoTrialLimit,
             });
         }
     }, [student]);
@@ -148,10 +128,6 @@ export function StudentDetailModal({
         if (!studentId || !form) return;
         if (form.phone.trim() && !isValidIndianPhone(form.phone)) {
             notifications.show({ title: "Invalid phone number", message: "Enter a valid 10-digit mobile number (e.g. 98765 43210).", color: "red" });
-            return;
-        }
-        if (form.parentPhone.trim() && !isValidIndianPhone(form.parentPhone)) {
-            notifications.show({ title: "Invalid parent phone number", message: "Enter a valid 10-digit mobile number (e.g. 98765 43210).", color: "red" });
             return;
         }
         setSaving(true);
@@ -163,14 +139,7 @@ export function StudentDetailModal({
                     phone: form.phone || null,
                     location: form.location || null,
                     preferredLanguage: form.preferredLanguage || null,
-                    grade: form.grade || undefined,
-                    boardPreferred: form.boardPreferred || null,
-                    city: form.city || null,
-                    gender: form.gender || null,
-                    parentName: form.parentName || null,
-                    parentPhone: form.parentPhone || null,
                     flexibleHours: form.flexibleHours,
-                    demoTrialLimit: form.demoTrialLimit,
                 }),
             });
             notifications.show({ title: "Saved", message: "Student profile updated.", color: "teal" });
@@ -185,219 +154,139 @@ export function StudentDetailModal({
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            withCloseButton={false}
-            size="100%"
-            radius={radii.xl}
-            centered
-            styles={{
-                content: {
-                    display: "flex",
-                    flexDirection: "column",
-                    height: "88vh",
-                    backgroundColor: c.surfaceCard,
-                    borderColor: c.border,
-                    borderWidth: 1,
-                    borderStyle: "solid",
-                },
-                body: { padding: 0, flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" },
-            }}
-        >
+        <Modal opened={opened} onClose={onClose} size="1300px" noPadding>
             {isLoading && (
-                <Center style={{ flex: 1 }}>
-                    <Loader color="blue" />
-                </Center>
+                <div className="flex items-center justify-center flex-1 py-24">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
 
             {!isLoading && student && (
-                <>
+                <div className="flex flex-col" style={{ height: "88vh", maxHeight: "calc(100vh - 60px)" }}>
                     {/* Fixed header */}
-                    <div style={{ flexShrink: 0, padding: "24px 32px", borderBottom: `1px solid ${c.border}` }}>
-                        <Group align="center" wrap="nowrap">
-                            <Avatar src={student.avatarUrl} radius={72} size={72} color="teal">
-                                {student.fullName?.[0]?.toUpperCase()}
-                            </Avatar>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                                <Text fw={800} size="xl" truncate>{student.fullName}</Text>
-                                <Text size="sm" c="dimmed" truncate>{student.email}</Text>
-                                <Group gap={6} mt={8}>
-                                    <Badge variant="outline" color="gray" size="sm" style={{ fontFamily: "monospace" }}>ID {shortId(student.id)}</Badge>
+                    <div className="shrink-0 px-8 py-6" style={{ borderBottom: `1px solid ${c.border}` }}>
+                        <div className="flex items-center gap-4">
+                            <Avatar name={student.fullName} avatarUrl={student.avatarUrl} size={72} className="font-semibold text-2xl" />
+                            <div className="min-w-0 flex-1">
+                                <p className="font-extrabold text-xl truncate" style={{ color: c.textPrimary }}>{student.fullName}</p>
+                                <p className="text-sm truncate" style={{ color: c.textMuted }}>{student.email}</p>
+                                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                                    <Badge color="#64748B" variant="outline">ID {shortId(student.id)}</Badge>
                                     <AccountStatusBadge isBanned={student.isBanned} suspendedUntil={student.suspendedUntil} />
-                                    {student.flexibleHours && <Badge variant="light" color="teal" size="sm">Flexible timing</Badge>}
-                                    {student.grade && <Badge variant="light" color="cyan" size="sm">{student.grade}</Badge>}
-                                </Group>
+                                    {student.flexibleHours && <Badge color={colors.success}>Flexible timing</Badge>}
+                                </div>
                             </div>
-                            <Button variant="light" color="gray" onClick={onClose}>
-                                Close
-                            </Button>
-                        </Group>
+                            <Button variant="outline" color="gray" onClick={onClose}>Close</Button>
+                        </div>
                     </div>
 
                     {/* Scrollable body */}
-                    <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>
+                    <div className="flex-1 overflow-y-auto px-8 py-6">
                         {!editing ? (
                             <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start">
-                                <Stack gap="lg">
-                                    <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                        <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">Profile</Text>
-                                        <Stack gap="sm">
-                                            <InfoField label="Phone" value={student.phone || "-"} />
-                                            <InfoField label="Board" value={student.boardPreferred || "-"} />
-                                            <InfoField label="City" value={student.city || "-"} />
-                                            <InfoField label="Gender" value={student.gender || "-"} />
-                                            <InfoField label="Batch Size Preference" value={student.batchSizePreference || "-"} />
-                                        </Stack>
-                                    </Paper>
+                                <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}` }}>
+                                    <p className="text-xs font-semibold uppercase mb-3" style={{ color: c.textMuted }}>Profile</p>
+                                    <div className="flex flex-col gap-3">
+                                        <InfoField label="Phone" value={student.phone || "-"} />
+                                        <InfoField label="Location" value={student.location || "-"} />
+                                        <InfoField label="Preferred Language" value={student.preferredLanguage || "-"} />
+                                    </div>
+                                </div>
 
-                                    <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                        <Group gap={6} mb="sm">
-                                            <IconRotateClockwise2 size={14} className="text-[var(--text-muted)]" />
-                                            <Text size="xs" fw={700} c="dimmed" tt="uppercase">Demo Trials</Text>
-                                        </Group>
-                                        <Stack gap="sm">
-                                            <InfoField label="Used" value={`${student.demoTrialsUsed} of ${student.demoTrialLimit}`} />
-                                        </Stack>
-                                    </Paper>
-
-                                    <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                        <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">Parent Contact</Text>
-                                        <Stack gap="sm">
-                                            <InfoField label="Parent Name" value={student.parentName || "-"} />
-                                            <InfoField label="Parent Phone" value={student.parentPhone || "-"} />
-                                        </Stack>
-                                    </Paper>
-
-                                    {student.notes && (
-                                        <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                            <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">Notes</Text>
-                                            <Text size="sm">{student.notes}</Text>
-                                        </Paper>
-                                    )}
-                                </Stack>
-
-                                <Stack gap="lg">
-                                    <Paper withBorder p="lg" radius="lg" style={{ borderColor: c.border }}>
-                                        <Group gap={6} mb="md">
-                                            <IconSchool size={14} className="text-[var(--text-muted)]" />
-                                            <Text size="xs" fw={700} c="dimmed" tt="uppercase">Batches ({student.batches.length})</Text>
-                                        </Group>
+                                <div className="flex flex-col gap-6">
+                                    <div className="rounded-2xl p-5" style={{ border: `1px solid ${c.border}` }}>
+                                        <div className="flex items-center gap-1.5 mb-4">
+                                            <Hat1 size={14} style={{ color: c.textMuted }} />
+                                            <p className="text-xs font-semibold uppercase" style={{ color: c.textMuted }}>Batches ({student.batches.length})</p>
+                                        </div>
                                         {student.batches.length === 0 ? (
-                                            <Text size="sm" c="dimmed">Not enrolled in any batch yet.</Text>
+                                            <p className="text-sm" style={{ color: c.textMuted }}>Not enrolled in any batch yet.</p>
                                         ) : (
-                                            <Stack gap={8}>
+                                            <div className="flex flex-col gap-2">
                                                 {student.batches.map((b) => (
-                                                    <Group key={b.id} justify="space-between" p={10} className="rounded-lg" style={{ backgroundColor: "var(--surface)" }}>
-                                                        <div>
-                                                            <Text size="sm" fw={600}>{b.subject} - {b.grade}</Text>
-                                                            <Text size="xs" c="dimmed">{b.teacherName} · {b.name}</Text>
+                                                    <div key={b.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg" style={{ backgroundColor: c.surface }}>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{b.subject} - {b.grade}</p>
+                                                            <p className="text-xs" style={{ color: c.textMuted }}>{b.teacherName} · {b.name}</p>
                                                         </div>
-                                                        <Group gap={6}>
-                                                            {b.isDemo && <Badge size="xs" variant="filled" color="grape">Demo</Badge>}
-                                                            <Badge size="xs" variant="light" color={b.approved ? "teal" : "yellow"}>
-                                                                {b.approved ? "Approved" : "Pending"}
-                                                            </Badge>
-                                                        </Group>
-                                                    </Group>
+                                                        {b.sectionName && <Badge color="#64748B" variant="outline">Section {b.sectionName}</Badge>}
+                                                    </div>
                                                 ))}
-                                            </Stack>
+                                            </div>
                                         )}
-                                    </Paper>
+                                    </div>
 
-                                    <Paper withBorder p="lg" radius="lg" style={{ borderColor: c.border }}>
-                                        <Group gap={6} mb="md" justify="space-between">
-                                            <Group gap={6}>
-                                                <IconReceipt2 size={14} className="text-[var(--text-muted)]" />
-                                                <Text size="xs" fw={700} c="dimmed" tt="uppercase">Payments ({student.payments.length})</Text>
-                                            </Group>
-                                            <Text size="sm" fw={700}>Total Paid: ₹{student.totalPaid}</Text>
-                                        </Group>
+                                    <div className="rounded-2xl p-5" style={{ border: `1px solid ${c.border}` }}>
+                                        <div className="flex items-center justify-between mb-4">
+                                            <div className="flex items-center gap-1.5">
+                                                <FileText size={14} style={{ color: c.textMuted }} />
+                                                <p className="text-xs font-semibold uppercase" style={{ color: c.textMuted }}>Payments ({student.payments.length})</p>
+                                            </div>
+                                            <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>Total Paid: ₹{student.totalPaid}</p>
+                                        </div>
                                         {student.payments.length === 0 ? (
-                                            <Text size="sm" c="dimmed">No payments recorded.</Text>
+                                            <p className="text-sm" style={{ color: c.textMuted }}>No payments recorded.</p>
                                         ) : (
-                                            <Stack gap={6}>
+                                            <div className="flex flex-col gap-2">
                                                 {student.payments.slice(0, 8).map((p) => (
-                                                    <Group key={p.id} justify="space-between">
-                                                        <Text size="xs" c="dimmed">
+                                                    <div key={p.id} className="flex items-center justify-between">
+                                                        <span className="text-xs" style={{ color: c.textMuted }}>
                                                             {new Date(p.paidAt || p.createdAt).toLocaleDateString()}
-                                                        </Text>
-                                                        <Badge size="xs" variant="light" color={p.status === "paid" ? "teal" : p.status === "failed" ? "red" : "gray"}>
+                                                        </span>
+                                                        <Badge color={p.status === "paid" ? colors.success : p.status === "failed" ? colors.danger : "#64748B"}>
                                                             {p.status}
                                                         </Badge>
-                                                        <Text size="xs" fw={600}>₹{p.amount}</Text>
-                                                    </Group>
+                                                        <span className="text-xs font-semibold" style={{ color: c.textPrimary }}>₹{p.amount}</span>
+                                                    </div>
                                                 ))}
-                                            </Stack>
+                                            </div>
                                         )}
-                                    </Paper>
-                                </Stack>
+                                    </div>
+                                </div>
                             </div>
                         ) : (
                             form && (
-                                <Stack gap="sm" maw={640}>
-                                    <TextInput label="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.currentTarget.value })} />
-                                    <Group grow>
-                                        <TextInput label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.currentTarget.value })} />
-                                        <TextInput label="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.currentTarget.value })} />
-                                    </Group>
-                                    <Group grow>
-                                        <TextInput label="Grade" value={form.grade} onChange={(e) => setForm({ ...form, grade: e.currentTarget.value })} />
-                                        <TextInput label="Board" value={form.boardPreferred} onChange={(e) => setForm({ ...form, boardPreferred: e.currentTarget.value })} />
-                                    </Group>
-                                    <Group grow>
-                                        <TextInput label="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.currentTarget.value })} />
-                                        <TextInput label="Gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.currentTarget.value })} />
-                                    </Group>
-                                    <Group grow>
-                                        <TextInput label="Parent name" value={form.parentName} onChange={(e) => setForm({ ...form, parentName: e.currentTarget.value })} />
-                                        <TextInput label="Parent phone" value={form.parentPhone} onChange={(e) => setForm({ ...form, parentPhone: e.currentTarget.value })} />
-                                    </Group>
+                                <div className="flex flex-col gap-3" style={{ maxWidth: 640 }}>
+                                    <TextInput label="Full name" value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <TextInput label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+                                        <TextInput label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
+                                    </div>
+                                    <TextInput label="Preferred language" value={form.preferredLanguage} onChange={(v) => setForm({ ...form, preferredLanguage: v })} />
                                     <Switch
                                         label="Flexible with timing"
                                         description="Skip schedule-conflict warnings for this student when allocating them to a batch - they've said they can accommodate overlapping demand."
                                         checked={form.flexibleHours}
-                                        onChange={(e) => setForm({ ...form, flexibleHours: e.currentTarget.checked })}
+                                        onChange={(v) => setForm({ ...form, flexibleHours: v })}
                                     />
-                                    <NumberInput
-                                        label="Demo trial limit"
-                                        description={`Free demos this student may book in total (currently used: ${student?.demoTrialsUsed ?? 0}). Raise it to give them another shot.`}
-                                        min={0}
-                                        value={form.demoTrialLimit}
-                                        onChange={(v) => setForm({ ...form, demoTrialLimit: typeof v === "number" ? v : 0 })}
-                                    />
-                                </Stack>
+                                </div>
                             )
                         )}
                     </div>
 
                     {/* Fixed footer */}
-                    <Group justify="space-between" style={{ flexShrink: 0, padding: "16px 32px", borderTop: `1px solid ${c.border}` }}>
+                    <div className="flex items-center justify-between shrink-0 px-8 py-4" style={{ borderTop: `1px solid ${c.border}` }}>
                         {!editing ? (
                             <>
-                                <Button
-                                    variant="light"
-                                    leftSection={<IconMessageCircle size={16} />}
-                                    onClick={() => router.push(`/chat?newId=${student.id}`)}
-                                >
+                                <Button variant="outline" leftSection={<Comment1 size={16} />} onClick={() => router.push(`/chat?newId=${student.id}`)}>
                                     Message
                                 </Button>
-                                <Button leftSection={<IconEdit size={16} />} color="var(--primary)" onClick={() => setEditing(true)}>
+                                <Button leftSection={<Pencil1 size={16} />} color="primary" onClick={() => setEditing(true)}>
                                     Edit
                                 </Button>
                             </>
                         ) : (
                             <>
-                                <Button variant="light" color="gray" leftSection={<IconX size={16} />} onClick={() => setEditing(false)} disabled={saving}>
+                                <Button variant="outline" color="gray" leftSection={<Close size={16} />} onClick={() => setEditing(false)} disabled={saving}>
                                     Cancel
                                 </Button>
-                                <Button leftSection={<IconCheck size={16} />} color="var(--primary)" loading={saving} onClick={handleSave}>
+                                <Button leftSection={<Check size={16} />} color="primary" loading={saving} onClick={handleSave}>
                                     Save Changes
                                 </Button>
                             </>
                         )}
-                    </Group>
-                </>
+                    </div>
+                </div>
             )}
         </Modal>
     );

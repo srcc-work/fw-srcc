@@ -1,10 +1,13 @@
 import { db } from '../../shared/db';
 import {
-  testimonials, teamMembers, socialLinks, aboutValues, aboutCommitments, siteSettings,
+  testimonials, teamMembers, socialLinks, aboutValues, aboutCommitments, siteSettings, landingSections,
+  contactSubmissions,
 } from '../../shared/schema';
-import { eq, asc } from 'drizzle-orm';
+import { eq, asc, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
+import { verifyTurnstileToken } from '../../shared/turnstile';
+import { clientIp } from '../../shared/rateLimiter';
 
 const LIST_TABLES = {
   testimonials,
@@ -12,6 +15,7 @@ const LIST_TABLES = {
   socialLinks,
   aboutValues,
   aboutCommitments,
+  landingSections,
 } as const;
 
 type ListType = keyof typeof LIST_TABLES;
@@ -20,7 +24,7 @@ function isListType(t: string): t is ListType {
   return t in LIST_TABLES;
 }
 
-// Public — landing fetches this fresh on every page load (no client-side cache),
+// Public - landing fetches this fresh on every page load (no client-side cache),
 // so this in-module cache exists only to absorb concurrent/rapid page loads
 // hitting the service, not to make the frontend see stale data. Same shape as
 // optionsControllers.getAllOptions.
@@ -41,15 +45,34 @@ function invalidateSiteContentCache() {
 }
 
 // Team photos live in the same private bucket as recordings/exam-question
-// images — stored as the raw object path/public-form URL, signed to a real
+// images - stored as the raw object path/public-form URL, signed to a real
 // fetchable URL only when actually served to a client (same pattern as
 // exam-service's signQuestionImages). Signed fresh on every response, even
 // when the surrounding list cache hits, so a cached response never serves an
 // already-expired signed URL.
+//
+// A real uploaded object path always looks like `folder/timestamp-filename`
+// (see generateUploadUrl) and so always contains a `/`. Landing's seed data
+// stores a few members with a bare static-asset key instead (e.g.
+// "faculty-founder", resolved client-side via a local PHOTO_MAP against a
+// bundled Next.js image) - those never exist in Storage, so signing them
+// would just fail and null out the photo. Skip signing anything without a
+// `/`, pass it through as-is instead.
 async function signTeamMemberImages(rows: (typeof teamMembers.$inferSelect)[]) {
   return Promise.all(
-    rows.map(async (r) => (r.imageUrl ? { ...r, imageUrl: await signRecordingUrl(r.imageUrl) } : r)),
+    rows.map(async (r) => (r.imageUrl && r.imageUrl.includes('/') ? { ...r, imageUrl: await signRecordingUrl(r.imageUrl) } : r)),
   );
+}
+
+// Admin can hide any row (isVisible=false) without deleting it - the public
+// read only ever returns visible rows, hidden ones stay editable in the
+// admin panel via the generic /admin/site-content/:type endpoints below.
+function groupLandingSections(rows: (typeof landingSections.$inferSelect)[]) {
+  const byPage: Record<string, Record<string, unknown>> = {};
+  for (const row of rows) {
+    (byPage[row.page] ??= {})[row.sectionKey] = row.payload;
+  }
+  return byPage;
 }
 
 export async function getSiteContent() {
@@ -58,14 +81,15 @@ export async function getSiteContent() {
     const cached = cachedSiteContent.data as any;
     return { success: true, ...cached, teamMembers: await signTeamMemberImages(cached.teamMembers) };
   }
-  // Sequential, not Promise.all — matches optionsControllers.getAllOptions's
-  // pattern rather than firing 6 queries at once against the small (max: 3)
+  // Sequential, not Promise.all - matches optionsControllers.getAllOptions's
+  // pattern rather than firing 7 queries at once against the small (max: 3)
   // per-service pool each cache-miss.
-  const testimonialRows = await db.select().from(testimonials).orderBy(asc(testimonials.sortOrder));
-  const teamRows = await db.select().from(teamMembers).orderBy(asc(teamMembers.sortOrder));
-  const socialRows = await db.select().from(socialLinks).orderBy(asc(socialLinks.sortOrder));
-  const valueRows = await db.select().from(aboutValues).orderBy(asc(aboutValues.sortOrder));
-  const commitmentRows = await db.select().from(aboutCommitments).orderBy(asc(aboutCommitments.sortOrder));
+  const testimonialRows = await db.select().from(testimonials).where(eq(testimonials.isVisible, true)).orderBy(asc(testimonials.sortOrder));
+  const teamRows = await db.select().from(teamMembers).where(eq(teamMembers.isVisible, true)).orderBy(asc(teamMembers.sortOrder));
+  const socialRows = await db.select().from(socialLinks).where(eq(socialLinks.isVisible, true)).orderBy(asc(socialLinks.sortOrder));
+  const valueRows = await db.select().from(aboutValues).where(eq(aboutValues.isVisible, true)).orderBy(asc(aboutValues.sortOrder));
+  const commitmentRows = await db.select().from(aboutCommitments).where(eq(aboutCommitments.isVisible, true)).orderBy(asc(aboutCommitments.sortOrder));
+  const sectionRows = await db.select().from(landingSections).where(eq(landingSections.isVisible, true)).orderBy(asc(landingSections.sortOrder));
   const settings = await loadSiteSettings();
   const data = {
     testimonials: testimonialRows,
@@ -73,6 +97,7 @@ export async function getSiteContent() {
     socialLinks: socialRows,
     aboutValues: valueRows,
     aboutCommitments: commitmentRows,
+    sections: groupLandingSections(sectionRows),
     settings,
   };
   cachedSiteContent = { timestamp: now, data };
@@ -80,7 +105,7 @@ export async function getSiteContent() {
 }
 
 // A team member's imageUrl reaches the admin edit form already signed
-// (signTeamMemberImages, above) — editing any OTHER field and saving
+// (signTeamMemberImages, above) - editing any OTHER field and saving
 // round-trips that signed, hour-lived URL straight back into the payload
 // untouched. Storing that verbatim would silently expire the photo in an
 // hour. Strip it back to the stable public form before it's ever persisted.
@@ -107,7 +132,7 @@ async function requireAdmin(headers: any) {
   return admin;
 }
 
-// Admin-only — create a row in one of the site-content list tables.
+// Admin-only - create a row in one of the site-content list tables.
 export async function createSiteContentItem({ params, body, headers, set }: any) {
   try {
     await requireAdmin(headers);
@@ -128,7 +153,7 @@ export async function createSiteContentItem({ params, body, headers, set }: any)
   }
 }
 
-// Admin-only — patch a row in one of the site-content list tables.
+// Admin-only - patch a row in one of the site-content list tables.
 export async function updateSiteContentItem({ params, body, headers, set }: any) {
   try {
     await requireAdmin(headers);
@@ -152,7 +177,7 @@ export async function updateSiteContentItem({ params, body, headers, set }: any)
   }
 }
 
-// Admin-only — remove a row from one of the site-content list tables.
+// Admin-only - remove a row from one of the site-content list tables.
 export async function deleteSiteContentItem({ params, headers, set }: any) {
   try {
     await requireAdmin(headers);
@@ -173,7 +198,7 @@ export async function deleteSiteContentItem({ params, headers, set }: any) {
   }
 }
 
-// Admin-only — upsert the single site_settings row (contact/mission/map fields).
+// Admin-only - upsert the single site_settings row (contact/mission/map fields).
 export async function updateSiteSettingsAdmin({ body, headers, set }: any) {
   try {
     const admin = await requireAdmin(headers);
@@ -193,7 +218,64 @@ export async function updateSiteSettingsAdmin({ body, headers, set }: any) {
   }
 }
 
-// Admin-only — same signed-upload-URL flow as exam-service's
+// Public - landing's /contact form. No auth, no rate limiting beyond what the
+// gateway already applies to public endpoints - this is a low-stakes lead
+// form, not a payment/account action.
+export async function submitContactForm({ headers, body, set }: any) {
+  try {
+    const { name, email, phone, subject, message, captchaToken } = body ?? {};
+    if (!name || !email || !message) {
+      set.status = 400;
+      return { success: false, error: 'name, email, and message are required.' };
+    }
+    const captcha = await verifyTurnstileToken(captchaToken, clientIp(headers));
+    if (!captcha.success) {
+      set.status = 400;
+      return { success: false, error: captcha.error || 'Captcha verification failed.' };
+    }
+    await db.insert(contactSubmissions).values({ name, email, phone, subject, message });
+    return { success: true };
+  } catch (err: any) {
+    console.error('submitContactForm Error:', err);
+    set.status = 500;
+    return { success: false, error: 'Failed to submit. Please try again.' };
+  }
+}
+
+// Admin-only - list submissions, newest first.
+export async function listContactSubmissionsAdmin({ headers, set }: any) {
+  try {
+    await requireAdmin(headers);
+    const rows = await db.select().from(contactSubmissions).orderBy(desc(contactSubmissions.createdAt));
+    return { success: true, submissions: rows };
+  } catch (err: any) {
+    console.error('listContactSubmissionsAdmin Error:', err);
+    if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = err.status || 500;
+    return { success: false, error: err.message };
+  }
+}
+
+// Admin-only - flip a submission to READ once it's been looked at.
+export async function markContactSubmissionReadAdmin({ params, headers, set }: any) {
+  try {
+    await requireAdmin(headers);
+    const updated = await db
+      .update(contactSubmissions)
+      .set({ status: 'READ' })
+      .where(eq(contactSubmissions.id, params.id))
+      .returning();
+    if (updated.length === 0) { set.status = 404; return { success: false, error: 'Submission not found.' }; }
+    return { success: true, submission: updated[0] };
+  } catch (err: any) {
+    console.error('markContactSubmissionReadAdmin Error:', err);
+    if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = err.status || 500;
+    return { success: false, error: err.message };
+  }
+}
+
+// Admin-only - same signed-upload-URL flow as exam-service's
 // generateExamImageUploadUrl, reusing the shared generateUploadUrl helper.
 export async function generateSiteContentImageUploadUrl({ body, headers, set }: any) {
   try {

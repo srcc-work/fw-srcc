@@ -1,22 +1,15 @@
 import React from "react";
 import { Conversation } from "../../hooks/useChat";
 import { shortId } from "@/lib/shortId";
-import {
-    IconSearch,
-    IconMessageCircle,
-    IconUsers,
-    IconUser,
-    IconShieldCheck,
-} from "@tabler/icons-react";
+import { Search1, Comment1, UserMultiple1, User2, Shield1Check } from "@tailgrids/icons";
 
 const ROLE_LABELS: Record<string, string> = {
     ADMIN: "Admin Team",
     TEACHER: "Teacher",
-    PARENT: "Parent",
     STUDENT: "Student",
 };
 
-// The list endpoint returns `lastMessage.content` straight from the DB —
+// The list endpoint returns `lastMessage.content` straight from the DB -
 // for an attachment message that's the raw `{__attachment:true,...}` JSON
 // marker (see chat-controllers.ts's getConversations), not the parsed
 // text MessageThread shows. Render it as a filename preview here too
@@ -53,20 +46,20 @@ export function ConversationList({
                     </h2>
                     <button
                         onClick={onNew}
-                        className="text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950 p-1.5 rounded-md transition-colors"
+                        className="text-[#11224E] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-md transition-colors"
                     >
-                        <IconMessageCircle size={20} />
+                        <Comment1 size={20} />
                     </button>
                 </div>
                 <div className="relative">
-                    <IconSearch
+                    <Search1
                         className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                         size={16}
                     />
                     <input
                         type="text"
                         placeholder="Search conversations..."
-                        className="w-full pl-9 pr-3 h-10 text-xs rounded-xl border border-[var(--border)] bg-[var(--surface-card)] outline-none focus:border-sky-500"
+                        className="w-full pl-9 pr-3 h-10 text-xs rounded-xl border border-[var(--border)] bg-[var(--surface-card)] outline-none focus:border-[#11224E]"
                     />
                 </div>
             </div>
@@ -74,9 +67,8 @@ export function ConversationList({
             <div className="flex-1 overflow-y-auto p-2">
                 {conversations.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)]">
-                        <IconMessageCircle
+                        <Comment1
                             size={36}
-                            stroke={1.5}
                             className="mb-2"
                         />
                         <span className="text-xs font-medium">
@@ -90,7 +82,7 @@ export function ConversationList({
                             onClick={() => onSelect(conv.id)}
                             className={`w-full text-left p-3 rounded-xl mb-1 flex items-start gap-3 transition-colors ${
                                 activeId === conv.id
-                                    ? "bg-sky-50 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900/50"
+                                    ? "bg-[var(--surface-card)] border border-[#11224E] dark:border-slate-500"
                                     : "hover:bg-[var(--surface)] border border-transparent"
                             }`}
                         >
@@ -103,19 +95,19 @@ export function ConversationList({
                                             className="w-full h-full object-cover"
                                         />
                                     ) : conv.type === "COURSE_GROUP" ? (
-                                        <IconUsers
+                                        <UserMultiple1
                                             size={20}
                                             className="text-[var(--text-muted)]"
                                         />
                                     ) : (
-                                        <IconUser
+                                        <User2
                                             size={20}
                                             className="text-[var(--text-muted)]"
                                         />
                                     )}
                                 </div>
                                 {conv.unreadCount > 0 && (
-                                    <div className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 border-2 border-white dark:border-[var(--surface)] rounded-full flex items-center justify-center">
+                                    <div className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-[#E11D48] border-2 border-white dark:border-[var(--surface)] rounded-full flex items-center justify-center">
                                         <span className="text-[9px] font-bold text-white leading-none">{conv.unreadCount}</span>
                                     </div>
                                 )}
@@ -123,7 +115,7 @@ export function ConversationList({
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between mb-0.5">
                                     <h3
-                                        className={`text-sm truncate pr-2 flex items-center gap-1 min-w-0 ${activeId === conv.id ? "font-semibold text-sky-900 dark:text-sky-100" : "font-medium text-[var(--text-primary)] "}`}
+                                        className={`text-sm truncate pr-2 flex items-center gap-1 min-w-0 ${activeId === conv.id ? "font-semibold text-[var(--text-primary)]" : "font-medium text-[var(--text-primary)] "}`}
                                     >
                                         <span className="truncate">
                                             {conv.title}
@@ -137,15 +129,13 @@ export function ConversationList({
                                             <span
                                                 className={`inline-flex items-center gap-0.5 w-fit shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
                                                     conv.counterpartRole === "ADMIN"
-                                                        ? "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300"
+                                                        ? "bg-[#11224E] text-white"
                                                         : conv.counterpartRole === "TEACHER"
-                                                          ? "bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300"
-                                                          : conv.counterpartRole === "PARENT"
-                                                            ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"
-                                                            : "bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"
+                                                          ? "bg-emerald-600 text-white"
+                                                          : "bg-slate-500 text-white"
                                                 }`}
                                             >
-                                                {conv.counterpartRole === "ADMIN" && <IconShieldCheck size={10} />}
+                                                {conv.counterpartRole === "ADMIN" && <Shield1Check size={10} />}
                                                 {ROLE_LABELS[conv.counterpartRole]}
                                             </span>
                                         )}

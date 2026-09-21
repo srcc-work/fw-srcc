@@ -1,6 +1,8 @@
 "use client";
 
-// Lightweight decorative SVG standing in for a real video thumbnail — an
+import { resolveChartColor } from "@/lib/chartColors";
+
+// Lightweight decorative SVG standing in for a real video thumbnail - an
 // abstract waveform + node-mesh motif (no raster asset, no new dependency).
 // Deterministic per-recording variation via a simple seeded bar pattern so a
 // grid of cards doesn't all render an identical waveform.
@@ -24,7 +26,6 @@ export function RecordingThumb({
     seed?: string;
 }) {
     const bars = BAR_SETS[seedFromString(seed) % BAR_SETS.length];
-    const gradId = `rt-grad-${accent}-${seedFromString(seed)}`;
 
     return (
         <svg
@@ -33,19 +34,13 @@ export function RecordingThumb({
             className="absolute inset-0 w-full h-full"
             aria-hidden="true"
         >
-            <defs>
-                <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor={`var(--mantine-color-${accent}-1)`} />
-                    <stop offset="100%" stopColor={`var(--mantine-color-${accent}-0)`} />
-                </linearGradient>
-            </defs>
-            <rect width="200" height="100" fill={`url(#${gradId})`} />
+            <rect width="200" height="100" fill={resolveChartColor(`${accent}.0`)} />
 
-            <g opacity="0.4" stroke={`var(--mantine-color-${accent}-4)`} strokeWidth="0.6">
-                <circle cx="26" cy="28" r="2" fill={`var(--mantine-color-${accent}-4)`} />
-                <circle cx="48" cy="18" r="1.4" fill={`var(--mantine-color-${accent}-4)`} />
-                <circle cx="40" cy="42" r="1.4" fill={`var(--mantine-color-${accent}-4)`} />
-                <circle cx="16" cy="50" r="1.2" fill={`var(--mantine-color-${accent}-4)`} />
+            <g opacity="0.4" stroke={resolveChartColor(`${accent}.4`)} strokeWidth="0.6">
+                <circle cx="26" cy="28" r="2" fill={resolveChartColor(`${accent}.4`)} />
+                <circle cx="48" cy="18" r="1.4" fill={resolveChartColor(`${accent}.4`)} />
+                <circle cx="40" cy="42" r="1.4" fill={resolveChartColor(`${accent}.4`)} />
+                <circle cx="16" cy="50" r="1.2" fill={resolveChartColor(`${accent}.4`)} />
                 <line x1="26" y1="28" x2="48" y2="18" />
                 <line x1="26" y1="28" x2="40" y2="42" />
                 <line x1="26" y1="28" x2="16" y2="50" />
@@ -55,12 +50,12 @@ export function RecordingThumb({
             <path
                 d="M95 55 Q 115 25 135 55 T 175 55"
                 fill="none"
-                stroke={`var(--mantine-color-${accent}-6)`}
+                stroke={resolveChartColor(`${accent}.6`)}
                 strokeWidth="1.5"
                 opacity="0.45"
             />
 
-            <g fill={`var(--mantine-color-${accent}-5)`} opacity="0.6">
+            <g fill={resolveChartColor(`${accent}.5`)} opacity="0.6">
                 {bars.map((h, i) => (
                     <rect key={i} x={100 + i * 7.5} y={72 - h / 2} width="4" rx="2" height={h} />
                 ))}

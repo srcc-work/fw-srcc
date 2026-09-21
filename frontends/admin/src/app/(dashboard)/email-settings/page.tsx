@@ -1,60 +1,21 @@
 "use client";
 import { useState } from "react";
 import useSWR from "swr";
-import {
-    PageShell,
-} from "@/components/PageShell";
-import {
-    Tabs,
-    Switch,
-    TextInput,
-    NumberInput,
-    Button,
-    Paper,
-    Stack,
-    Group,
-    Text,
-    Badge,
-    Textarea,
-    Loader,
-    Alert,
-    Table,
-    ActionIcon,
-    Tooltip,
-    Modal,
-    Select,
-    Divider,
-    ThemeIcon,
-} from "@mantine/core";
-import {
-    IconMailCog,
-    IconHistory,
-    IconSend,
-    IconRefresh,
-    IconAlertCircle,
-    IconCheck,
-    IconMailFast,
-    IconUsers,
-    IconLockPassword,
-    IconTrash,
-    IconBan,
-    IconUserCheck,
-    IconMailCheck,
-    IconChevronLeft,
-    IconChevronRight,
-    IconSearch,
-} from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { Tabs, Switch, TextInput, Select, Divider } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useNotifications } from "@/lib/toast";
+import { Envelope1, Reload, Send1, RefreshCircle1Clockwise, ErrorCircle1, Check, UserMultiple1, Locked3, Trash1, User2, ChevronLeft, ChevronRight, Search1 } from "@tailgrids/icons";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { radii } from "@/theme/tokens";
-import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 const swrFetcher = async ([url, token]: [string, string]) =>
     apiFetch(url, token);
 
 function formatDate(d: string | null) {
-    if (!d) return "—";
+    if (!d) return "-";
     return new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
@@ -68,18 +29,40 @@ const EMAIL_TYPES = [
 
 function typeColor(t: string) {
     const map: Record<string, string> = {
-        signup_confirmation: "blue",
-        password_recovery: "orange",
-        magic_link: "violet",
-        email_change: "teal",
-        invite: "grape",
+        signup_confirmation: "#2563EB",
+        password_recovery: "#F87B1B",
+        magic_link: "#7C3AED",
+        email_change: "#0ca678",
+        invite: "#be4bdb",
     };
-    return map[t] || "gray";
+    return map[t] || "#64748B";
+}
+
+function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+    return (
+        <span
+            className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 text-white"
+            style={{ backgroundColor: color }}
+        >
+            {children}
+        </span>
+    );
+}
+
+function Alert({ children, color = "#CA8A04" }: { children: React.ReactNode; color?: string }) {
+    return (
+        <div className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm text-white" style={{ backgroundColor: color }}>
+            <ErrorCircle1 size={16} className="shrink-0 mt-0.5" />
+            <span>{children}</span>
+        </div>
+    );
 }
 
 export default function EmailSettingsPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
+    const notifications = useNotifications();
+    const [tab, setTab] = useState("settings");
 
     const { data: settingsData, isLoading: settingsLoading, mutate: mutateSettings } = useSWR(
         token ? ["/admin/email-settings", token] : null,
@@ -141,7 +124,7 @@ export default function EmailSettingsPage() {
                 }),
             });
             await mutateSettings();
-            notifications.show({ title: "Saved", message: "Email settings updated. GoTrue will apply on next request.", color: "teal", icon: <IconCheck size={16} /> });
+            notifications.show({ title: "Saved", message: "Email settings updated. GoTrue will apply on next request.", color: "teal" });
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
         } finally {
@@ -161,7 +144,7 @@ export default function EmailSettingsPage() {
                 method: "POST",
                 body: JSON.stringify({ email: sendEmail }),
             });
-            notifications.show({ title: "Sent", message: `${sendType.replace(/_/g, " ")} email sent to ${sendEmail}`, color: "teal", icon: <IconCheck size={16} /> });
+            notifications.show({ title: "Sent", message: `${sendType.replace(/_/g, " ")} email sent to ${sendEmail}`, color: "teal" });
             setSendModal(false);
             setSendEmail("");
             mutateLogs();
@@ -180,8 +163,6 @@ export default function EmailSettingsPage() {
                 title: "Bulk resend complete",
                 message: `Sent: ${res.sent}, Failed: ${res.failed}, Total: ${res.total}`,
                 color: res.failed > 0 ? "orange" : "teal",
-                icon: <IconCheck size={16} />,
-                autoClose: 8000,
             });
             mutateLogs();
         } catch (err: any) {
@@ -218,7 +199,7 @@ export default function EmailSettingsPage() {
                 method: "POST",
                 body: JSON.stringify({ email: u.email, userId: u.id }),
             });
-            notifications.show({ title: "Sent", message: `Password reset email sent to ${u.email}`, color: "teal", icon: <IconCheck size={16} /> });
+            notifications.show({ title: "Sent", message: `Password reset email sent to ${u.email}`, color: "teal" });
         } catch (err: any) {
             notifications.show({ title: "Failed", message: err.message, color: "red" });
         } finally {
@@ -230,7 +211,7 @@ export default function EmailSettingsPage() {
         setActingUserId(u.id);
         try {
             await apiFetch(`/admin/auth-users/${u.id}/confirm-email`, token, { method: "POST" });
-            notifications.show({ title: "Confirmed", message: `${u.email}'s email marked confirmed.`, color: "teal", icon: <IconCheck size={16} /> });
+            notifications.show({ title: "Confirmed", message: `${u.email}'s email marked confirmed.`, color: "teal" });
             mutateUsers();
         } catch (err: any) {
             notifications.show({ title: "Failed", message: err.message, color: "red" });
@@ -243,7 +224,7 @@ export default function EmailSettingsPage() {
         setActingUserId(u.id);
         try {
             await apiFetch(`/admin/users/${u.id}/${u.isBanned ? "reinstate" : "ban"}`, token, { method: "POST" });
-            notifications.show({ title: u.isBanned ? "Reinstated" : "Banned", message: `${u.email} has been ${u.isBanned ? "reinstated" : "banned"}.`, color: "teal", icon: <IconCheck size={16} /> });
+            notifications.show({ title: u.isBanned ? "Reinstated" : "Banned", message: `${u.email} has been ${u.isBanned ? "reinstated" : "banned"}.`, color: "teal" });
             mutateUsers();
         } catch (err: any) {
             notifications.show({ title: "Failed", message: err.message, color: "red" });
@@ -264,7 +245,6 @@ export default function EmailSettingsPage() {
                 title: "Deleted",
                 message: res.warning || `${deleteTarget.label} has been deleted.`,
                 color: res.warning ? "orange" : "teal",
-                icon: <IconCheck size={16} />,
             });
             setDeleteTarget(null);
             mutateUsers();
@@ -276,263 +256,236 @@ export default function EmailSettingsPage() {
     };
 
     return (
-        <PageShell title="GoTrue Settings" icon={<IconMailCog size={20} />}>
+        <div className="w-full">
             <div className="flex-1 p-6 w-full max-w-[1100px] mx-auto">
-                <Text size="sm" c="dimmed" mb="lg">
+                <p className="text-sm text-slate-500 mb-6">
                     Configure GoTrue mailer settings, manage every authenticated user directly (no SSH into
                     EC2/RDS needed), enable/disable email flows, and view send history.
-                    SMTP password is managed via server environment — not stored here.
-                </Text>
+                    SMTP password is managed via server environment - not stored here.
+                </p>
 
-                <Tabs defaultValue="settings" variant="pills" radius="md">
-                    <Tabs.List mb="lg">
-                        <Tabs.Tab value="settings" leftSection={<IconMailCog size={15} />}>
-                            Settings
-                        </Tabs.Tab>
-                        <Tabs.Tab value="users" leftSection={<IconUsers size={15} />}>
-                            Users
-                        </Tabs.Tab>
-                        <Tabs.Tab value="history" leftSection={<IconHistory size={15} />}>
-                            Send History
-                            {logs.length > 0 && (
-                                <Badge size="xs" ml={6} variant="light" color="gray">{logs.length}</Badge>
-                            )}
-                        </Tabs.Tab>
-                        <Tabs.Tab value="actions" leftSection={<IconSend size={15} />}>
-                            Actions
-                        </Tabs.Tab>
-                    </Tabs.List>
+                <Tabs
+                    value={tab}
+                    onChange={setTab}
+                    className="mb-6"
+                    items={[
+                        { value: "settings", label: "Settings", icon: <Envelope1 size={15} /> },
+                        { value: "users", label: "Users", icon: <UserMultiple1 size={15} /> },
+                        { value: "history", label: `Send History${logs.length > 0 ? ` (${logs.length})` : ""}`, icon: <Reload size={15} /> },
+                        { value: "actions", label: "Actions", icon: <Send1 size={15} /> },
+                    ]}
+                />
 
-                    {/* ── Settings Tab ───────────────────────────────── */}
-                    <Tabs.Panel value="settings">
-                        {settingsLoading ? (
-                            <div className="flex justify-center py-12"><Loader size="sm" color="blue" /></div>
-                        ) : (
-                            <Stack gap="lg">
-                                {/* SMTP Section */}
-                                <Paper withBorder p="lg" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-                                    <Text fw={700} mb="xs" className="text-[var(--text-primary)]">SMTP Configuration</Text>
-                                    <Text size="xs" c="dimmed" mb="md">Gmail SMTP via App Password. Host/port locked. Password set on server only.</Text>
-                                    <Stack gap="sm">
-                                        <Group grow>
-                                            <TextInput
-                                                label="SMTP Host"
-                                                value="smtp.gmail.com"
-                                                disabled
-                                                description="Fixed — Gmail SMTP"
-                                            />
-                                            <TextInput
-                                                label="SMTP Port"
-                                                value="465"
-                                                disabled
-                                                description="Fixed — SSL"
-                                            />
-                                        </Group>
+                {/* ── Settings Tab ───────────────────────────────── */}
+                {tab === "settings" && (
+                    settingsLoading ? (
+                        <div className="flex justify-center py-12">
+                            <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        </div>
+                    ) : (
+                        <div className="flex flex-col gap-5">
+                            {/* SMTP Section */}
+                            <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
+                                <p className="font-bold mb-1 text-[var(--text-primary)]">SMTP Configuration</p>
+                                <p className="text-xs text-slate-500 mb-4">Gmail SMTP via App Password. Host/port locked. Password set on server only.</p>
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex gap-3">
+                                        <TextInput label="SMTP Host" value="smtp.gmail.com" disabled description="Fixed - Gmail SMTP" className="flex-1" />
+                                        <TextInput label="SMTP Port" value="465" disabled description="Fixed - SSL" className="flex-1" />
+                                    </div>
+                                    <TextInput
+                                        label="Auth User (Gmail account)"
+                                        value={smtpUser ?? s?.smtpUser ?? ""}
+                                        onChange={setSmtpUser}
+                                        placeholder="flextudy.official@gmail.com"
+                                        description="The Gmail account used for SMTP auth"
+                                    />
+                                    <div className="flex gap-3">
                                         <TextInput
-                                            label="Auth User (Gmail account)"
-                                            defaultValue={s?.smtpUser}
-                                            onChange={(e) => setSmtpUser(e.currentTarget.value)}
-                                            placeholder="flextudy.official@gmail.com"
-                                            description="The Gmail account used for SMTP auth"
+                                            label="Sender Email (FROM)"
+                                            value={smtpSenderEmail ?? s?.smtpSenderEmail ?? ""}
+                                            onChange={setSmtpSenderEmail}
+                                            placeholder="noreply@flextudy.in"
+                                            description="Must be a verified 'Send mail as' alias"
+                                            className="flex-1"
                                         />
-                                        <Group grow>
-                                            <TextInput
-                                                label="Sender Email (FROM)"
-                                                defaultValue={s?.smtpSenderEmail}
-                                                onChange={(e) => setSmtpSenderEmail(e.currentTarget.value)}
-                                                placeholder="noreply@flextudy.in"
-                                                description="Must be a verified 'Send mail as' alias"
-                                            />
-                                            <TextInput
-                                                label="Sender Display Name"
-                                                defaultValue={s?.smtpSenderName}
-                                                onChange={(e) => setSmtpSenderName(e.currentTarget.value)}
-                                                placeholder="Flextudy"
-                                            />
-                                        </Group>
-                                    </Stack>
-                                </Paper>
+                                        <TextInput
+                                            label="Sender Display Name"
+                                            value={smtpSenderName ?? s?.smtpSenderName ?? ""}
+                                            onChange={setSmtpSenderName}
+                                            placeholder="SRCC"
+                                            className="flex-1"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
 
-                                {/* Mailer Flags */}
-                                <Paper withBorder p="lg" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-                                    <Text fw={700} mb="xs" className="text-[var(--text-primary)]">Mailer Flags</Text>
-                                    <Text size="xs" c="dimmed" mb="lg">
-                                        When <strong>Auto-confirm</strong> is ON, new users are signed in immediately without an email verification step.
-                                        Turn it OFF to require users to verify their email before their first login.
-                                    </Text>
+                            {/* Mailer Flags */}
+                            <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
+                                <p className="font-bold mb-1 text-[var(--text-primary)]">Mailer Flags</p>
+                                <p className="text-xs text-slate-500 mb-4">
+                                    When <strong>Auto-confirm</strong> is ON, new users are signed in immediately without an email verification step.
+                                    Turn it OFF to require users to verify their email before their first login.
+                                </p>
 
-                                    <Stack gap="md">
-                                        <Switch
-                                            size="md"
-                                            label="Auto-confirm new users (skip email verification)"
-                                            description="GOTRUE_MAILER_AUTOCONFIRM — default ON"
-                                            checked={ac}
-                                            onChange={(e) => setAutoConfirm(e.currentTarget.checked)}
-                                            color="teal"
-                                        />
-                                        <Divider />
-                                        <Switch
-                                            size="md"
-                                            label="Send signup confirmation email"
-                                            description="GoTrue sends a verify-email link on signup"
-                                            checked={esc}
-                                            onChange={(e) => setEnableSignupConfirmation(e.currentTarget.checked)}
-                                        />
-                                        <Switch
-                                            size="md"
-                                            label="Enable password recovery emails"
-                                            description="Users can trigger forgot-password from login"
-                                            checked={epr}
-                                            onChange={(e) => setEnablePasswordRecovery(e.currentTarget.checked)}
-                                        />
-                                        <Switch
-                                            size="md"
-                                            label="Enable magic link login"
-                                            description="Passwordless one-click login via email"
-                                            checked={eml}
-                                            onChange={(e) => setEnableMagicLink(e.currentTarget.checked)}
-                                        />
-                                        <Switch
-                                            size="md"
-                                            label="Enable email change confirmation"
-                                            description="Send confirmation when a user changes their email"
-                                            checked={eec}
-                                            onChange={(e) => setEnableEmailChange(e.currentTarget.checked)}
-                                        />
-                                        <Switch
-                                            size="md"
-                                            label="Enable user invites"
-                                            description="Admin can send invite links to new users"
-                                            checked={ei}
-                                            onChange={(e) => setEnableInvite(e.currentTarget.checked)}
-                                        />
-                                    </Stack>
-                                </Paper>
+                                <div className="flex flex-col gap-4">
+                                    <Switch
+                                        label="Auto-confirm new users (skip email verification)"
+                                        description="GOTRUE_MAILER_AUTOCONFIRM - default ON"
+                                        checked={ac}
+                                        onChange={setAutoConfirm}
+                                    />
+                                    <Divider />
+                                    <Switch
+                                        label="Send signup confirmation email"
+                                        description="GoTrue sends a verify-email link on signup"
+                                        checked={esc}
+                                        onChange={setEnableSignupConfirmation}
+                                    />
+                                    <Switch
+                                        label="Enable password recovery emails"
+                                        description="Users can trigger forgot-password from login"
+                                        checked={epr}
+                                        onChange={setEnablePasswordRecovery}
+                                    />
+                                    <Switch
+                                        label="Enable magic link login"
+                                        description="Passwordless one-click login via email"
+                                        checked={eml}
+                                        onChange={setEnableMagicLink}
+                                    />
+                                    <Switch
+                                        label="Enable email change confirmation"
+                                        description="Send confirmation when a user changes their email"
+                                        checked={eec}
+                                        onChange={setEnableEmailChange}
+                                    />
+                                    <Switch
+                                        label="Enable user invites"
+                                        description="Admin can send invite links to new users"
+                                        checked={ei}
+                                        onChange={setEnableInvite}
+                                    />
+                                </div>
+                            </div>
 
-                                <Alert icon={<IconAlertCircle size={16} />} color="yellow" radius="md">
-                                    GoTrue reads these settings as environment variables. After saving, <strong>re-deploy GoTrue</strong> from the Platform Status page or SSH to apply changes.
-                                    The flags stored here are the source of truth for what to set on next deploy.
-                                </Alert>
+                            <Alert>
+                                GoTrue reads these settings as environment variables. After saving, <strong>re-deploy GoTrue</strong> from the Platform Status page or SSH to apply changes.
+                                The flags stored here are the source of truth for what to set on next deploy.
+                            </Alert>
 
-                                <Button
-                                    onClick={handleSave}
-                                    loading={saving}
-                                    color="var(--primary)"
-                                    radius="md"
-                                    size="md"
-                                    leftSection={<IconCheck size={16} />}
-                                >
-                                    Save settings
-                                </Button>
-                            </Stack>
-                        )}
-                    </Tabs.Panel>
+                            <Button onClick={handleSave} loading={saving} leftSection={<Check size={16} />} className="w-fit">
+                                Save settings
+                            </Button>
+                        </div>
+                    )
+                )}
 
-                    {/* ── Users Tab ──────────────────────────────────── */}
-                    <Tabs.Panel value="users">
-                        <Text size="sm" c="dimmed" mb="md">
+                {/* ── Users Tab ──────────────────────────────────── */}
+                {tab === "users" && (
+                    <div>
+                        <p className="text-sm text-slate-500 mb-4">
                             Every authenticated user (from GoTrue), cross-referenced against app profiles/roles.
                             Full control here so you never need EC2/RDS access for a user-account change.
-                        </Text>
+                        </p>
                         <TextInput
                             placeholder="Search by name or email…"
-                            leftSection={<IconSearch size={15} />}
+                            leftSection={<Search1 size={15} />}
                             value={userSearch}
-                            onChange={(e) => setUserSearch(e.currentTarget.value)}
-                            mb="md"
-                            radius={radii.md}
+                            onChange={setUserSearch}
+                            className="mb-4"
                         />
                         {usersLoading && !usersData ? (
-                            <div className="flex justify-center py-12"><Loader size="sm" color="blue" /></div>
+                            <div className="flex justify-center py-12">
+                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            </div>
                         ) : (
                             <>
-                                <Table.ScrollContainer minWidth={800}>
-                                    <Table verticalSpacing="sm" highlightOnHover>
-                                        <Table.Thead>
-                                            <Table.Tr>
-                                                <Table.Th>User</Table.Th>
-                                                <Table.Th>Roles</Table.Th>
-                                                <Table.Th>Created</Table.Th>
-                                                <Table.Th>Last sign-in</Table.Th>
-                                                <Table.Th>Status</Table.Th>
-                                                <Table.Th style={{ textAlign: "right" }}>Actions</Table.Th>
-                                            </Table.Tr>
-                                        </Table.Thead>
-                                        <Table.Tbody>
+                                <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "var(--border)", minWidth: 800 }}>
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b text-left" style={{ borderColor: "var(--border)" }}>
+                                                <th className="px-4 py-3 font-medium text-slate-500">User</th>
+                                                <th className="px-4 py-3 font-medium text-slate-500">Roles</th>
+                                                <th className="px-4 py-3 font-medium text-slate-500">Created</th>
+                                                <th className="px-4 py-3 font-medium text-slate-500">Last sign-in</th>
+                                                <th className="px-4 py-3 font-medium text-slate-500">Status</th>
+                                                <th className="px-4 py-3 font-medium text-slate-500 text-right">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
                                             {filteredUsers.map((u) => (
-                                                <Table.Tr key={u.id}>
-                                                    <Table.Td>
-                                                        <Text size="sm" fw={500}>{u.fullName || "—"}</Text>
-                                                        <Text size="xs" c="dimmed">{u.email}</Text>
-                                                    </Table.Td>
-                                                    <Table.Td>
+                                                <tr key={u.id} className="border-b last:border-0 hover:bg-slate-50" style={{ borderColor: "var(--border)" }}>
+                                                    <td className="px-4 py-3">
+                                                        <p className="font-medium">{u.fullName || "-"}</p>
+                                                        <p className="text-xs text-slate-500">{u.email}</p>
+                                                    </td>
+                                                    <td className="px-4 py-3">
                                                         {u.roles.length > 0 ? (
-                                                            <Group gap={4}>
+                                                            <div className="flex flex-wrap gap-1">
                                                                 {u.roles.map((r: string) => (
-                                                                    <Badge key={r} size="xs" variant="light" color="blue">{r}</Badge>
+                                                                    <Badge key={r} color="#2563EB">{r}</Badge>
                                                                 ))}
-                                                            </Group>
+                                                            </div>
                                                         ) : (
-                                                            <Badge size="xs" variant="light" color="gray">No app profile</Badge>
+                                                            <Badge color="#64748B">No app profile</Badge>
                                                         )}
-                                                    </Table.Td>
-                                                    <Table.Td><Text size="xs" c="dimmed">{formatDate(u.createdAt)}</Text></Table.Td>
-                                                    <Table.Td><Text size="xs" c="dimmed">{formatDate(u.lastSignInAt)}</Text></Table.Td>
-                                                    <Table.Td>
-                                                        <Group gap={4}>
-                                                            {!u.emailConfirmedAt && <Badge size="xs" color="orange" variant="light">Unconfirmed</Badge>}
-                                                            {u.isBanned && <Badge size="xs" color="red" variant="light">Banned</Badge>}
-                                                            {u.suspendedUntil && new Date(u.suspendedUntil) > new Date() && <Badge size="xs" color="yellow" variant="light">Suspended</Badge>}
-                                                            {u.emailConfirmedAt && !u.isBanned && !u.suspendedUntil && <Badge size="xs" color="teal" variant="light">Active</Badge>}
-                                                        </Group>
-                                                    </Table.Td>
-                                                    <Table.Td>
-                                                        <Group gap={4} justify="flex-end" wrap="nowrap">
+                                                    </td>
+                                                    <td className="px-4 py-3 text-xs text-slate-500">{formatDate(u.createdAt)}</td>
+                                                    <td className="px-4 py-3 text-xs text-slate-500">{formatDate(u.lastSignInAt)}</td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {!u.emailConfirmedAt && <Badge color="#F87B1B">Unconfirmed</Badge>}
+                                                            {u.isBanned && <Badge color="#E11D48">Banned</Badge>}
+                                                            {u.suspendedUntil && new Date(u.suspendedUntil) > new Date() && <Badge color="#CA8A04">Suspended</Badge>}
+                                                            {u.emailConfirmedAt && !u.isBanned && !u.suspendedUntil && <Badge color="#0ca678">Active</Badge>}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center justify-end gap-1">
                                                             <Tooltip label="Send password reset">
-                                                                <ActionIcon variant="light" color="blue" loading={actingUserId === u.id} onClick={() => handleResetPassword(u)}>
-                                                                    <IconLockPassword size={15} />
-                                                                </ActionIcon>
+                                                                <button type="button" disabled={actingUserId === u.id} onClick={() => handleResetPassword(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#2563EB" }}>
+                                                                    <Locked3 size={15} />
+                                                                </button>
                                                             </Tooltip>
                                                             {!u.emailConfirmedAt && (
                                                                 <Tooltip label="Manually confirm email">
-                                                                    <ActionIcon variant="light" color="teal" loading={actingUserId === u.id} onClick={() => handleConfirmEmail(u)}>
-                                                                        <IconMailCheck size={15} />
-                                                                    </ActionIcon>
+                                                                    <button type="button" disabled={actingUserId === u.id} onClick={() => handleConfirmEmail(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#0ca678" }}>
+                                                                        <Envelope1 size={15} />
+                                                                    </button>
                                                                 </Tooltip>
                                                             )}
                                                             {u.hasAppProfile && (
                                                                 <Tooltip label={u.isBanned ? "Reinstate account" : "Ban account"}>
-                                                                    <ActionIcon variant="light" color={u.isBanned ? "green" : "orange"} loading={actingUserId === u.id} onClick={() => handleToggleBan(u)}>
-                                                                        {u.isBanned ? <IconUserCheck size={15} /> : <IconBan size={15} />}
-                                                                    </ActionIcon>
+                                                                    <button type="button" disabled={actingUserId === u.id} onClick={() => handleToggleBan(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: u.isBanned ? "#059669" : "#F87B1B" }}>
+                                                                        {u.isBanned ? <User2 size={15} /> : <Locked3 size={15} />}
+                                                                    </button>
                                                                 </Tooltip>
                                                             )}
                                                             <Tooltip label="Delete user permanently">
-                                                                <ActionIcon variant="light" color="red" onClick={() => setDeleteTarget({ id: u.id, label: u.fullName || u.email })}>
-                                                                    <IconTrash size={15} />
-                                                                </ActionIcon>
+                                                                <button type="button" onClick={() => setDeleteTarget({ id: u.id, label: u.fullName || u.email })} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#E11D48" }}>
+                                                                    <Trash1 size={15} />
+                                                                </button>
                                                             </Tooltip>
-                                                        </Group>
-                                                    </Table.Td>
-                                                </Table.Tr>
+                                                        </div>
+                                                    </td>
+                                                </tr>
                                             ))}
                                             {filteredUsers.length === 0 && (
-                                                <Table.Tr>
-                                                    <Table.Td colSpan={6}>
-                                                        <Text size="sm" c="dimmed" ta="center" py="lg">No users found.</Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
+                                                <tr>
+                                                    <td colSpan={6} className="text-center text-sm text-slate-500 py-6">No users found.</td>
+                                                </tr>
                                             )}
-                                        </Table.Tbody>
-                                    </Table>
-                                </Table.ScrollContainer>
-                                <Group justify="space-between" mt="md">
-                                    <Text size="xs" c="dimmed">Page {usersPage}</Text>
-                                    <Group gap="xs">
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="flex items-center justify-between mt-4">
+                                    <span className="text-xs text-slate-500">Page {usersPage}</span>
+                                    <div className="flex items-center gap-2">
                                         <Button
                                             size="xs"
-                                            variant="light"
-                                            leftSection={<IconChevronLeft size={14} />}
+                                            variant="outline"
+                                            leftSection={<ChevronLeft size={14} />}
                                             disabled={usersPage <= 1}
                                             onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
                                         >
@@ -540,138 +493,116 @@ export default function EmailSettingsPage() {
                                         </Button>
                                         <Button
                                             size="xs"
-                                            variant="light"
-                                            rightSection={<IconChevronRight size={14} />}
+                                            variant="outline"
                                             disabled={!usersData?.hasMore}
                                             onClick={() => setUsersPage((p) => p + 1)}
                                         >
                                             Next
+                                            <ChevronRight size={14} />
                                         </Button>
-                                    </Group>
-                                </Group>
+                                    </div>
+                                </div>
                             </>
                         )}
-                    </Tabs.Panel>
+                    </div>
+                )}
 
-                    {/* ── History Tab ────────────────────────────────── */}
-                    <Tabs.Panel value="history">
-                        <Group justify="space-between" mb="md">
-                            <Text size="sm" c="dimmed">Last 100 admin-triggered emails</Text>
-                            <ActionIcon variant="subtle" onClick={() => mutateLogs()} title="Refresh">
-                                <IconRefresh size={16} />
-                            </ActionIcon>
-                        </Group>
+                {/* ── History Tab ────────────────────────────────── */}
+                {tab === "history" && (
+                    <div>
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-sm text-slate-500">Last 100 admin-triggered emails</span>
+                            <button type="button" onClick={() => mutateLogs()} title="Refresh" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+                                <RefreshCircle1Clockwise size={16} />
+                            </button>
+                        </div>
                         {logsLoading ? (
-                            <div className="flex justify-center py-12"><Loader size="sm" /></div>
+                            <div className="flex justify-center py-12">
+                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            </div>
                         ) : logs.length === 0 ? (
-                            <Paper withBorder p="xl" radius={radii.lg} style={{ borderColor: "var(--border)" }}>
-                                <Text ta="center" c="dimmed" size="sm">No email logs yet.</Text>
-                            </Paper>
+                            <div className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--border)" }}>
+                                <p className="text-sm text-slate-500">No email logs yet.</p>
+                            </div>
                         ) : (
-                            <Paper withBorder radius={radii.lg} style={{ borderColor: "var(--border)", overflow: "hidden" }}>
-                                <Table striped highlightOnHover withColumnBorders={false}>
-                                    <Table.Thead>
-                                        <Table.Tr>
-                                            <Table.Th>Type</Table.Th>
-                                            <Table.Th>Recipient</Table.Th>
-                                            <Table.Th>Status</Table.Th>
-                                            <Table.Th>Triggered By</Table.Th>
-                                            <Table.Th>Sent At</Table.Th>
-                                        </Table.Tr>
-                                    </Table.Thead>
-                                    <Table.Tbody>
+                            <div className="rounded-2xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b text-left" style={{ borderColor: "var(--border)" }}>
+                                            <th className="px-4 py-3 font-medium text-slate-500">Type</th>
+                                            <th className="px-4 py-3 font-medium text-slate-500">Recipient</th>
+                                            <th className="px-4 py-3 font-medium text-slate-500">Status</th>
+                                            <th className="px-4 py-3 font-medium text-slate-500">Triggered By</th>
+                                            <th className="px-4 py-3 font-medium text-slate-500">Sent At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
                                         {logs.map((log) => (
-                                            <Table.Tr key={log.id}>
-                                                <Table.Td>
-                                                    <Badge size="sm" color={typeColor(log.type)} variant="light">
-                                                        {log.type.replace(/_/g, " ")}
-                                                    </Badge>
-                                                </Table.Td>
-                                                <Table.Td>
-                                                    <Text size="sm">{log.recipientEmail}</Text>
-                                                </Table.Td>
-                                                <Table.Td>
-                                                    <Badge size="sm" color={log.status === "sent" ? "teal" : "red"} variant="light">
-                                                        {log.status}
-                                                    </Badge>
+                                            <tr key={log.id} className="border-b last:border-0 odd:bg-slate-50/50" style={{ borderColor: "var(--border)" }}>
+                                                <td className="px-4 py-3">
+                                                    <Badge color={typeColor(log.type)}>{log.type.replace(/_/g, " ")}</Badge>
+                                                </td>
+                                                <td className="px-4 py-3">{log.recipientEmail}</td>
+                                                <td className="px-4 py-3">
+                                                    <Badge color={log.status === "sent" ? "#0ca678" : "#E11D48"}>{log.status}</Badge>
                                                     {log.errorMessage && (
-                                                        <Tooltip label={log.errorMessage} withArrow>
-                                                            <Text size="xs" c="red" style={{ cursor: "help" }}>⚠ {log.errorMessage.slice(0, 30)}…</Text>
+                                                        <Tooltip label={log.errorMessage}>
+                                                            <p className="text-xs mt-0.5 cursor-help" style={{ color: "#E11D48" }}>⚠ {log.errorMessage.slice(0, 30)}…</p>
                                                         </Tooltip>
                                                     )}
-                                                </Table.Td>
-                                                <Table.Td>
-                                                    <Text size="xs" c="dimmed">{log.triggeredByEmail || "system"}</Text>
-                                                </Table.Td>
-                                                <Table.Td>
-                                                    <Text size="xs" c="dimmed">{formatDate(log.sentAt)}</Text>
-                                                </Table.Td>
-                                            </Table.Tr>
+                                                </td>
+                                                <td className="px-4 py-3 text-xs text-slate-500">{log.triggeredByEmail || "system"}</td>
+                                                <td className="px-4 py-3 text-xs text-slate-500">{formatDate(log.sentAt)}</td>
+                                            </tr>
                                         ))}
-                                    </Table.Tbody>
-                                </Table>
-                            </Paper>
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
-                    </Tabs.Panel>
+                    </div>
+                )}
 
-                    {/* ── Actions Tab ────────────────────────────────── */}
-                    <Tabs.Panel value="actions">
-                        <Stack gap="lg">
-                            {/* Bulk resend for teachers */}
-                            <Paper withBorder p="lg" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-                                <Group gap="md" mb="xs">
-                                    <ThemeIcon size={40} radius="md" color="blue" variant="light">
-                                        <IconUsers size={20} />
-                                    </ThemeIcon>
-                                    <div>
-                                        <Text fw={600} className="text-[var(--text-primary)]">Resend Teacher Confirmation Emails</Text>
-                                        <Text size="xs" c="dimmed">Sends signup confirmation to all teachers with unverified emails</Text>
-                                    </div>
-                                </Group>
-                                <Alert icon={<IconAlertCircle size={14} />} color="blue" variant="light" radius="md" mb="md">
-                                    This sends a verification link to every teacher who hasn't confirmed their email yet.
-                                    Safe to run multiple times — GoTrue deduplicates.
-                                </Alert>
-                                <Button
-                                    onClick={handleBulkResend}
-                                    loading={bulkSending}
-                                    leftSection={<IconMailFast size={16} />}
-                                    variant="light"
-                                    color="blue"
-                                >
-                                    Resend to all unverified teachers
-                                </Button>
-                            </Paper>
+                {/* ── Actions Tab ────────────────────────────────── */}
+                {tab === "actions" && (
+                    <div className="flex flex-col gap-5">
+                        {/* Bulk resend for teachers */}
+                        <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
+                            <div className="flex items-center gap-3 mb-2">
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#2563EB1A", color: "#2563EB" }}>
+                                    <UserMultiple1 size={20} />
+                                </div>
+                                <div>
+                                    <p className="font-semibold text-[var(--text-primary)]">Resend Teacher Confirmation Emails</p>
+                                    <p className="text-xs text-slate-500">Sends signup confirmation to all teachers with unverified emails</p>
+                                </div>
+                            </div>
+                            <Alert color="#2563EB">
+                                This sends a verification link to every teacher who hasn't confirmed their email yet.
+                                Safe to run multiple times - GoTrue deduplicates.
+                            </Alert>
+                            <Button onClick={handleBulkResend} loading={bulkSending} leftSection={<Send1 size={16} />} variant="outline" className="mt-4">
+                                Resend to all unverified teachers
+                            </Button>
+                        </div>
 
-                            {/* Manual single-user email */}
-                            <Paper withBorder p="lg" radius={radii.lg} style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
-                                <Group gap="md" mb="md">
-                                    <ThemeIcon size={40} radius="md" color="violet" variant="light">
-                                        <IconSend size={20} />
-                                    </ThemeIcon>
-                                    <div>
-                                        <Text fw={600} className="text-[var(--text-primary)]">Send Email to Specific User</Text>
-                                        <Text size="xs" c="dimmed">Trigger any GoTrue email flow for a specific address</Text>
-                                    </div>
-                                </Group>
-                                <Button
-                                    onClick={() => setSendModal(true)}
-                                    leftSection={<IconSend size={16} />}
-                                    variant="light"
-                                    color="violet"
-                                >
-                                    Send email…
-                                </Button>
-                            </Paper>
-                        </Stack>
+                        {/* Manual single-user email */}
+                        <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#7C3AED1A", color: "#7C3AED" }}>
+                                    <Send1 size={20} />
+                                </div>
+                                <div>
+                                    <p className="font-semibold text-[var(--text-primary)]">Send Email to Specific User</p>
+                                    <p className="text-xs text-slate-500">Trigger any GoTrue email flow for a specific address</p>
+                                </div>
+                            </div>
+                            <Button onClick={() => setSendModal(true)} leftSection={<Send1 size={16} />} variant="outline">
+                                Send email…
+                            </Button>
+                        </div>
 
-                        <Modal
-                            opened={sendModal}
-                            onClose={() => setSendModal(false)}
-                            title="Send Email"
-                            radius="lg"
-                        >
-                            <Stack gap="md">
+                        <Modal opened={sendModal} onClose={() => setSendModal(false)} title="Send Email" size="480px">
+                            <div className="flex flex-col gap-3">
                                 <Select
                                     label="Email type"
                                     data={EMAIL_TYPES}
@@ -682,21 +613,16 @@ export default function EmailSettingsPage() {
                                     label="Recipient email"
                                     placeholder="user@example.com"
                                     value={sendEmail}
-                                    onChange={(e) => setSendEmail(e.currentTarget.value)}
+                                    onChange={setSendEmail}
                                     type="email"
                                 />
-                                <Button
-                                    onClick={handleSendEmail}
-                                    loading={sending}
-                                    fullWidth
-                                    leftSection={<IconSend size={16} />}
-                                >
+                                <Button onClick={handleSendEmail} loading={sending} fullWidth leftSection={<Send1 size={16} />}>
                                     Send
                                 </Button>
-                            </Stack>
+                            </div>
                         </Modal>
-                    </Tabs.Panel>
-                </Tabs>
+                    </div>
+                )}
 
                 <ConfirmModal
                     opened={!!deleteTarget}
@@ -709,6 +635,6 @@ export default function EmailSettingsPage() {
                     onConfirm={handleDeleteConfirmed}
                 />
             </div>
-        </PageShell>
+        </div>
     );
 }

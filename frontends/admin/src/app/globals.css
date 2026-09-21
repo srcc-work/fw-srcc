@@ -14,6 +14,213 @@
   --color-text-tertiary: var(--color-text-tertiary);
   --color-border-primary: var(--color-border-primary);
   --color-border-secondary: var(--color-border-secondary);
+
+  /* ===== TailGrid v2 design tokens - recolored to SRCC brand =====
+     Real @tailgrids/cli component set (react-aria-components + cva),
+     installed via `npx @tailgrids/cli add <component>` into
+     src/components/tailgrids/core/. This block overrides the CLI's
+     stock indigo/DM-Sans defaults with the locked brand tokens (navy
+     #11224E, orange #F87B1B, Roboto) - see docs/stitch-ui-checklist.md
+     2026-09-15 entry. Badge/avatar-fallback tokens are deliberately
+     solid+white, never a tint+matching-hue pair (locked "no duotone"
+     rule) - this is a real deviation from TailGrid's own stock badge
+     look (light tint bg + same-hue text), intentional. */
+  --font-sans: "Roboto", sans-serif;
+
+  --color-primary-50: #eef1f7;
+  --color-primary-100: #d9dfec;
+  --color-primary-200: #b3c0da;
+  --color-primary-300: #8393c2;
+  --color-primary-400: #4c63a0;
+  --color-primary-500: #11224e;
+  --color-primary-600: #0d1b3d;
+  --color-primary-700: #0a152f;
+  --color-primary-800: #071022;
+  --color-primary-900: #050b18;
+  --color-primary-950: #030712;
+
+  --border-color-base-50: #f1f5f9;
+  --border-color-base-100: #e2e8f0;
+  --border-color-base-200: #e2e8f0;
+  --border-color-base-300: #cbd5e1;
+  --color-background-50: #ffffff;
+  --color-background-100: #ffffff;
+  --color-background-soft-50: #f8fafc;
+  --color-text-50: #334155;
+  --color-text-100: #64748b;
+  --color-text-200: #94a3b8;
+  --color-text-300: #e2e8f0;
+  --color-title-50: #0f172a;
+  --color-white-100: #ffffff;
+
+  /* Button */
+  --color-button-primary-background: #11224e;
+  --color-button-primary-hover-background: #0d1b3d;
+  --color-button-primary-text: #ffffff;
+  --color-button-primary-focus-ring: rgba(17, 34, 78, 0.25);
+  --color-button-outline-background: #ffffff;
+  --color-button-outline-hover-background: #f1f5f9;
+  --color-button-outline-border: #cbd5e1;
+  --color-button-outline-focus-ring: rgba(17, 34, 78, 0.14);
+  --color-button-outline-text: #11224e;
+  --color-button-outline-hover-text: #11224e;
+  --color-button-outline-disabled-background: #ffffff;
+  --color-button-outline-disabled-text: #94a3b8;
+  --color-button-outline-disabled-border: #e2e8f0;
+  --color-button-disabled-background: #f1f5f9;
+  --color-button-disabled-border: #f1f5f9;
+  --color-button-disabled-text: #94a3b8;
+  --color-button-error-background: #e11d48;
+  --color-button-error-hover-background: #be123c;
+  --color-button-error-border: #e11d48;
+  --color-button-error-text: #ffffff;
+  --color-button-error-focus-ring: rgba(225, 29, 72, 0.2);
+  --color-button-error-outline-background: #ffffff;
+  --color-button-error-outline-hover-background: #fef2f2;
+  --color-button-error-outline-border: #e11d48;
+  --color-button-error-outline-focus-border: #be123c;
+  --color-button-error-outline-focus-ring: rgba(225, 29, 72, 0.2);
+  --color-button-error-outline-text: #be123c;
+  --color-button-error-outline-hover-text: #be123c;
+  --color-button-success-background: #059669;
+  --color-button-success-hover-background: #047857;
+  --color-button-success-border: #059669;
+  --color-button-success-text: #ffffff;
+  --color-button-success-focus-ring: rgba(5, 150, 105, 0.2);
+  --color-button-success-outline-background: #ffffff;
+  --color-button-success-outline-hover-background: #ecfdf5;
+  --color-button-success-outline-border: #059669;
+  --color-button-success-outline-focus-border: #047857;
+  --color-button-success-outline-text: #047857;
+  --color-button-success-outline-hover-text: #047857;
+  --color-button-success-outline-focus-ring: rgba(5, 150, 105, 0.2);
+  --color-button-ghost-text: #64748b;
+  --color-button-ghost-hover-text: #11224e;
+  --color-button-ghost-hover-background: #f1f5f9;
+  --color-button-group-primary-background: #ffffff;
+  --color-button-group-primary-hover-background: #11224e;
+  --color-button-group-primary-text: #11224e;
+  --color-button-group-primary-hover-text: #ffffff;
+  --color-button-group-secondary-background: #ffffff;
+  --color-button-group-secondary-text: #334155;
+
+  /* Badge - solid + white, never tint+matching-text (no-duotone rule) */
+  --color-badge-neutral-background: #64748b;
+  --color-badge-neutral-text: #ffffff;
+  --color-badge-neutral-icon-color: #ffffff;
+  --color-badge-primary-background: #f87b1b;
+  --color-badge-primary-text: #ffffff;
+  --color-badge-primary-icon-color: #ffffff;
+  --color-badge-error-background: #e11d48;
+  --color-badge-error-text: #ffffff;
+  --color-badge-error-icon-color: #ffffff;
+  --color-badge-warning-background: #f59e0b;
+  --color-badge-warning-text: #ffffff;
+  --color-badge-warning-icon-color: #ffffff;
+  --color-badge-success-background: #059669;
+  --color-badge-success-text: #ffffff;
+  --color-badge-success-icon-color: #ffffff;
+  --color-badge-cyan-background: #0891b2;
+  --color-badge-cyan-text: #ffffff;
+  --color-badge-cyan-icon-color: #ffffff;
+  --color-badge-sky-background: #0284c7;
+  --color-badge-sky-text: #ffffff;
+  --color-badge-sky-icon-color: #ffffff;
+  --color-badge-blue-background: #2563eb;
+  --color-badge-blue-text: #ffffff;
+  --color-badge-blue-icon-color: #ffffff;
+  --color-badge-violet-background: #7c3aed;
+  --color-badge-violet-text: #ffffff;
+  --color-badge-violet-icon-color: #ffffff;
+  --color-badge-purple-background: #9333ea;
+  --color-badge-purple-text: #ffffff;
+  --color-badge-purple-icon-color: #ffffff;
+  --color-badge-pink-background: #db2777;
+  --color-badge-pink-text: #ffffff;
+  --color-badge-pink-icon-color: #ffffff;
+  --color-badge-rose-background: #e11d48;
+  --color-badge-rose-text: #ffffff;
+  --color-badge-rose-icon-color: #ffffff;
+  --color-badge-orange-background: #f87b1b;
+  --color-badge-orange-text: #ffffff;
+  --color-badge-orange-icon-color: #ffffff;
+
+  /* Input / Checkbox / Toggle */
+  --color-input-background: #ffffff;
+  --color-input-label-text: #334155;
+  --color-input-disabled-text: #cbd5e1;
+  --color-input-placeholder-text: #94a3b8;
+  --color-input-primary-focus-border: #11224e;
+  --color-input-error-focus-border: #e11d48;
+  --color-input-success-focus-border: #059669;
+  --color-input-error: #e11d48;
+  --color-input-success: #059669;
+  --color-checkbox-background: #ffffff;
+  --color-checkbox-checked-border: #11224e;
+  --color-checkbox-checked-background: #11224e;
+  --color-checkbox-checked-icon-color: #ffffff;
+  --color-toggle-default-background: #e2e8f0;
+  --color-toggle-disabled-foreground: #ffffff;
+  --color-toggle-disabled-background: #f1f5f9;
+  --color-toggle-active-background: #11224e;
+
+  /* Tooltip / Dropdown */
+  --color-tooltip-text: #334155;
+  --color-tooltip-border: #e2e8f0;
+  --color-dropdown-background: #ffffff;
+  --color-dropdown-hover-background: #f1f5f9;
+  --color-dropdown-secondary-background: #ffffff;
+  --color-dropdown-divider: #e2e8f0;
+
+  /* Alert - light tint banner + solid icon chip is TailGrid's own
+     convention for a status banner (distinct from badge/icon-tile),
+     kept but recolored to brand semantic hex. */
+  --color-alert-success-background: #ecfdf5;
+  --color-alert-success-icon-background: #059669;
+  --color-alert-success-border: #a7f3d0;
+  --color-alert-success-close-icon: #059669;
+  --color-alert-success-title: #065f46;
+  --color-alert-success-description: #047857;
+  --color-alert-danger-background: #fef2f2;
+  --color-alert-danger-icon-background: #e11d48;
+  --color-alert-danger-border: #fecdd3;
+  --color-alert-danger-close-icon: #be123c;
+  --color-alert-danger-title: #9f1239;
+  --color-alert-danger-description: #be123c;
+  --color-alert-info-background: #f0f9ff;
+  --color-alert-info-icon-background: #0ea5e9;
+  --color-alert-info-border: #bae6fd;
+  --color-alert-info-close-icon: #0284c7;
+  --color-alert-info-title: #075985;
+  --color-alert-info-description: #0369a1;
+  --color-alert-warning-background: #fffbeb;
+  --color-alert-warning-icon-background: #f59e0b;
+  --color-alert-warning-border: #fde68a;
+  --color-alert-warning-close-icon: #b45309;
+  --color-alert-warning-title: #92400e;
+  --color-alert-warning-description: #b45309;
+  --color-alert-default-background: #f8fafc;
+  --color-alert-default-icon-background: #64748b;
+  --color-alert-default-border: #e2e8f0;
+  --color-alert-default-close-icon: #475569;
+  --color-alert-default-title: #1e293b;
+  --color-alert-default-description: #334155;
+
+  --color-skeleton-gradient-50: #e2e8f0;
+  --color-skeleton-gradient-100: #f8fafc;
+  --color-skeleton-gradient-200: #e2e8f0;
+
+  --animate-pulse-custom: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 @layer base {
@@ -66,6 +273,21 @@ body {
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .thin-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .thin-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .thin-scrollbar::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 999px;
   }
 }
 

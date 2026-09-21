@@ -1,33 +1,19 @@
 "use client";
 import { useState, useEffect } from "react";
 import useSWR from "swr";
-import {
-    Modal,
-    Stack,
-    Group,
-    Text,
-    Avatar,
-    Badge,
-    Loader,
-    Center,
-    Button,
-    TextInput,
-    Textarea,
-    NumberInput,
-    TagsInput,
-    SimpleGrid,
-    Paper,
-    Tooltip,
-    Switch,
-    useMantineColorScheme,
-} from "@mantine/core";
-import { IconEdit, IconCheck, IconX, IconMessageCircle, IconCircleCheck, IconSchool } from "@tabler/icons-react";
-import { notifications } from "@mantine/notifications";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Pencil1, Check, Close, Comment1, CheckCircle1, Hat1 } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 import { useRouter } from "next/navigation";
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
-import { colors, radii } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/components/ui/Avatar";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { TextInput, Textarea, NumberInput, TagsInput, Switch } from "@/components/ui/FormFields";
+import { useNotifications } from "@/lib/toast";
 
 // Indian mobile: optional +91 prefix, then 10 digits starting 6-9, checked
 // with whitespace/dashes stripped first (placeholder is "+91 XXXXX XXXXX").
@@ -57,10 +43,9 @@ interface TeacherDetail {
         name: string;
         subject: string;
         grade: string;
-        monthlyPrice: number | null;
-        approved: boolean;
+        cohortId: string;
+        sectionName: string;
         studentCount: number;
-        isDemo: boolean;
     }[];
     totalStudents: number;
     activeBatchCount: number;
@@ -79,11 +64,28 @@ interface EditForm {
 }
 
 function InfoField({ label, value }: { label: string; value: string }) {
+    const { colorScheme } = useMantineColorScheme();
+    const c = colorScheme === "dark" ? colors.dark : colors;
     return (
         <div>
-            <Text size="xs" c="dimmed" tt="uppercase" fw={700} mb={2}>{label}</Text>
-            <Text size="sm" fw={500}>{value}</Text>
+            <p className="text-xs font-semibold uppercase mb-0.5" style={{ color: c.textMuted }}>{label}</p>
+            <p className="text-sm font-medium" style={{ color: c.textPrimary }}>{value}</p>
         </div>
+    );
+}
+
+function Badge({ children, color, variant = "light" }: { children: React.ReactNode; color: string; variant?: "light" | "outline" | "filled" }) {
+    return (
+        <span
+            className="inline-flex items-center whitespace-nowrap text-xs font-medium rounded-full px-2 py-0.5 shrink-0"
+            style={
+                variant === "outline"
+                    ? { backgroundColor: "transparent", color, border: `1px solid ${color}66` }
+                    : { backgroundColor: color, color: "#fff" }
+            }
+        >
+            {children}
+        </span>
     );
 }
 
@@ -105,6 +107,7 @@ export function TeacherDetailModal({
     const router = useRouter();
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
+    const notifications = useNotifications();
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<EditForm | null>(null);
@@ -169,130 +172,104 @@ export function TeacherDetailModal({
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            withCloseButton={false}
-            size="100%"
-            radius={radii.xl}
-            centered
-            styles={{
-                content: {
-                    display: "flex",
-                    flexDirection: "column",
-                    height: "88vh",
-                    backgroundColor: c.surfaceCard,
-                    borderColor: c.border,
-                    borderWidth: 1,
-                    borderStyle: "solid",
-                },
-                body: { padding: 0, flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" },
-            }}
-        >
+        <Modal opened={opened} onClose={onClose} size="1300px" noPadding>
             {isLoading && (
-                <Center style={{ flex: 1 }}>
-                    <Loader color="blue" />
-                </Center>
+                <div className="flex items-center justify-center flex-1 py-24">
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                </div>
             )}
 
             {!isLoading && teacher && (
-                <>
-                    {/* Fixed header — identity block never scrolls out of view. */}
-                    <div style={{ flexShrink: 0, padding: "24px 32px", borderBottom: `1px solid ${c.border}` }}>
-                        <Group align="center" wrap="nowrap">
-                            <Avatar src={teacher.avatarUrl} radius={72} size={72} color="ocean">
-                                {teacher.fullName?.[0]?.toUpperCase()}
-                            </Avatar>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                                <Group gap={8} align="center">
-                                    <Text fw={800} size="xl" truncate>{teacher.fullName}</Text>
+                <div className="flex flex-col" style={{ height: "88vh", maxHeight: "calc(100vh - 60px)" }}>
+                    {/* Fixed header - identity block never scrolls out of view. */}
+                    <div className="shrink-0 px-8 py-6" style={{ borderBottom: `1px solid ${c.border}` }}>
+                        <div className="flex items-center gap-4">
+                            <Avatar name={teacher.fullName} avatarUrl={teacher.avatarUrl} size={72} className="text-2xl" />
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                    <p className="font-extrabold text-xl truncate" style={{ color: c.textPrimary }}>{teacher.fullName}</p>
                                     {teacher.verified && (
                                         <Tooltip label="Verified teacher">
-                                            <IconCircleCheck size={18} color="var(--mantine-color-teal-6)" />
+                                            <CheckCircle1 size={18} color={colors.success} />
                                         </Tooltip>
                                     )}
-                                </Group>
-                                <Text size="sm" c="dimmed" truncate>{teacher.email}</Text>
-                                <Group gap={6} mt={8} wrap="nowrap" style={{ overflowX: "auto", paddingBottom: 2 }}>
-                                    <Badge variant="outline" color="gray" size="sm" style={{ fontFamily: "monospace", flexShrink: 0 }}>ID {shortId(teacher.id)}</Badge>
+                                </div>
+                                <p className="text-sm truncate" style={{ color: c.textMuted }}>{teacher.email}</p>
+                                <div className="flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5">
+                                    <Badge color="#64748B" variant="outline">ID {shortId(teacher.id)}</Badge>
                                     <AccountStatusBadge isBanned={teacher.isBanned} suspendedUntil={teacher.suspendedUntil} />
-                                    {teacher.flexibleHours && <Badge variant="light" color="teal" size="sm" style={{ flexShrink: 0 }}>Flexible timing</Badge>}
+                                    {teacher.flexibleHours && <Badge color={colors.success}>Flexible timing</Badge>}
                                     {teacher.subjectsTaught.map((s) => (
-                                        <Badge key={s} variant="light" color="ocean" size="sm" style={{ flexShrink: 0 }}>{s}</Badge>
+                                        <Badge key={s} color="#11224E" variant="filled">{s}</Badge>
                                     ))}
-                                </Group>
+                                </div>
                             </div>
-                            <Button variant="light" color="gray" onClick={onClose}>
-                                Close
-                            </Button>
-                        </Group>
+                            <Button variant="outline" color="gray" onClick={onClose}>Close</Button>
+                        </div>
                     </div>
 
                     {/* Scrollable body */}
-                    <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>
+                    <div className="flex-1 overflow-y-auto px-8 py-6">
                         {!editing ? (
                             <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start">
-                                <Stack gap="lg">
-                                    <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                        <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">Profile</Text>
-                                        <Stack gap="sm">
+                                <div className="flex flex-col gap-6">
+                                    <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}` }}>
+                                        <p className="text-xs font-semibold uppercase mb-3" style={{ color: c.textMuted }}>Profile</p>
+                                        <div className="flex flex-col gap-3">
                                             <InfoField label="Phone" value={teacher.phone || "-"} />
                                             <InfoField label="Location" value={teacher.location || "-"} />
                                             <InfoField label="Preferred Language" value={teacher.preferredLanguage || "-"} />
                                             <InfoField label="Qualification" value={teacher.qualification || "-"} />
                                             <InfoField label="Experience" value={teacher.yearsExperience !== null ? `${teacher.yearsExperience} years` : "-"} />
                                             <InfoField label="Total Students" value={String(teacher.totalStudents)} />
-                                        </Stack>
-                                    </Paper>
+                                        </div>
+                                    </div>
 
                                     {teacher.bio && (
-                                        <Paper withBorder p="md" radius="lg" style={{ borderColor: c.border }}>
-                                            <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">Bio</Text>
-                                            <Text size="sm">{teacher.bio}</Text>
-                                        </Paper>
+                                        <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}` }}>
+                                            <p className="text-xs font-semibold uppercase mb-3" style={{ color: c.textMuted }}>Bio</p>
+                                            <p className="text-sm" style={{ color: c.textPrimary }}>{teacher.bio}</p>
+                                        </div>
                                     )}
-                                </Stack>
+                                </div>
 
-                                <Paper withBorder p="lg" radius="lg" style={{ borderColor: c.border }}>
-                                    <Group gap={6} mb="md">
-                                        <IconSchool size={14} className="text-[var(--text-muted)]" />
-                                        <Text size="xs" fw={700} c="dimmed" tt="uppercase">Batches ({teacher.batches.length})</Text>
-                                    </Group>
+                                <div className="rounded-2xl p-5" style={{ border: `1px solid ${c.border}` }}>
+                                    <div className="flex items-center gap-1.5 mb-4">
+                                        <Hat1 size={14} style={{ color: c.textMuted }} />
+                                        <p className="text-xs font-semibold uppercase" style={{ color: c.textMuted }}>Batches ({teacher.batches.length})</p>
+                                    </div>
                                     {teacher.batches.length === 0 ? (
-                                        <Text size="sm" c="dimmed">No batches assigned yet.</Text>
+                                        <p className="text-sm" style={{ color: c.textMuted }}>No batches assigned yet.</p>
                                     ) : (
-                                        <Stack gap={8}>
+                                        <div className="flex flex-col gap-2">
                                             {teacher.batches.map((b) => (
-                                                <Group key={b.id} justify="space-between" p={10} className="rounded-lg" style={{ backgroundColor: "var(--surface)" }}>
-                                                    <div>
-                                                        <Text size="sm" fw={600}>{b.subject} - {b.grade}</Text>
-                                                        <Text size="xs" c="dimmed">{b.name}</Text>
+                                                <div key={b.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg" style={{ backgroundColor: c.surface }}>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{b.subject} - {b.grade}</p>
+                                                        <p className="text-xs" style={{ color: c.textMuted }}>{b.name}</p>
                                                     </div>
-                                                    <Group gap={6}>
-                                                        {b.isDemo && <Badge size="xs" variant="filled" color="grape">Demo</Badge>}
-                                                        <Badge size="xs" variant="light" color={b.approved ? "teal" : "yellow"}>
-                                                            {b.approved ? "Approved" : "Pending"}
-                                                        </Badge>
-                                                        <Text size="xs" c="dimmed">{b.studentCount} students</Text>
-                                                    </Group>
-                                                </Group>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        {b.sectionName && <Badge color="#64748B" variant="outline">Section {b.sectionName}</Badge>}
+                                                        <span className="text-xs whitespace-nowrap" style={{ color: c.textMuted }}>{b.studentCount} students</span>
+                                                    </div>
+                                                </div>
                                             ))}
-                                        </Stack>
+                                        </div>
                                     )}
-                                </Paper>
+                                </div>
                             </div>
                         ) : (
                             form && (
-                                <Stack gap="sm" maw={640}>
-                                    <TextInput label="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.currentTarget.value })} />
-                                    <Group grow>
-                                        <TextInput label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.currentTarget.value })} />
-                                        <TextInput label="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.currentTarget.value })} />
-                                    </Group>
-                                    <Group grow>
-                                        <TextInput label="Preferred language" value={form.preferredLanguage} onChange={(e) => setForm({ ...form, preferredLanguage: e.currentTarget.value })} />
-                                        <TextInput label="Qualification" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.currentTarget.value })} />
-                                    </Group>
+                                <div className="flex flex-col gap-3" style={{ maxWidth: 640 }}>
+                                    <TextInput label="Full name" value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <TextInput label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+                                        <TextInput label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <TextInput label="Preferred language" value={form.preferredLanguage} onChange={(v) => setForm({ ...form, preferredLanguage: v })} />
+                                        <TextInput label="Qualification" value={form.qualification} onChange={(v) => setForm({ ...form, qualification: v })} />
+                                    </div>
                                     <NumberInput
                                         label="Years of experience"
                                         min={0}
@@ -305,45 +282,41 @@ export function TeacherDetailModal({
                                         onChange={(v) => setForm({ ...form, subjectsTaught: v })}
                                         placeholder="Type a subject and press Enter"
                                     />
-                                    <Textarea label="Bio" minRows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.currentTarget.value })} />
+                                    <Textarea label="Bio" minRows={3} value={form.bio} onChange={(v) => setForm({ ...form, bio: v })} />
                                     <Switch
                                         label="Flexible with timing"
                                         description="Skip schedule-conflict warnings for this teacher when creating/approving batches - they've said they can accommodate overlapping demand."
                                         checked={form.flexibleHours}
-                                        onChange={(e) => setForm({ ...form, flexibleHours: e.currentTarget.checked })}
+                                        onChange={(v) => setForm({ ...form, flexibleHours: v })}
                                     />
-                                </Stack>
+                                </div>
                             )
                         )}
                     </div>
 
                     {/* Fixed footer */}
-                    <Group justify="space-between" style={{ flexShrink: 0, padding: "16px 32px", borderTop: `1px solid ${c.border}` }}>
+                    <div className="flex items-center justify-between shrink-0 px-8 py-4" style={{ borderTop: `1px solid ${c.border}` }}>
                         {!editing ? (
                             <>
-                                <Button
-                                    variant="light"
-                                    leftSection={<IconMessageCircle size={16} />}
-                                    onClick={() => router.push(`/chat?newId=${teacher.id}`)}
-                                >
+                                <Button variant="outline" leftSection={<Comment1 size={16} />} onClick={() => router.push(`/chat?newId=${teacher.id}`)}>
                                     Message
                                 </Button>
-                                <Button leftSection={<IconEdit size={16} />} color="var(--primary)" onClick={() => setEditing(true)}>
+                                <Button leftSection={<Pencil1 size={16} />} color="primary" onClick={() => setEditing(true)}>
                                     Edit
                                 </Button>
                             </>
                         ) : (
                             <>
-                                <Button variant="light" color="gray" leftSection={<IconX size={16} />} onClick={() => setEditing(false)} disabled={saving}>
+                                <Button variant="outline" color="gray" leftSection={<Close size={16} />} onClick={() => setEditing(false)} disabled={saving}>
                                     Cancel
                                 </Button>
-                                <Button leftSection={<IconCheck size={16} />} color="var(--primary)" loading={saving} onClick={handleSave}>
+                                <Button leftSection={<Check size={16} />} color="primary" loading={saving} onClick={handleSave}>
                                     Save Changes
                                 </Button>
                             </>
                         )}
-                    </Group>
-                </>
+                    </div>
+                </div>
             )}
         </Modal>
     );

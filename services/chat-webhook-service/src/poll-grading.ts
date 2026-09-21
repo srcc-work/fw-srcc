@@ -2,7 +2,7 @@ import { db } from '../../shared/db';
 import { pollSubmissions, users } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 
-// Product/pedagogy judgment call, not a derived constant — kept here, named,
+// Product/pedagogy judgment call, not a derived constant - kept here, named,
 // so it's the one place to retune if 80% turns out too strict/loose in
 // practice. Deliberately plain string similarity, not semantic embeddings
 // (no external API dependency/cost for grading a classroom poll).
@@ -12,7 +12,7 @@ function normalize(s: string): string {
   return s.toLowerCase().trim().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ');
 }
 
-// Standard Levenshtein edit distance, O(n*m) with a rolling two-row table —
+// Standard Levenshtein edit distance, O(n*m) with a rolling two-row table -
 // classroom answer strings are short (a word or a short phrase), so this is
 // trivially fast with no need for a library.
 function levenshtein(a: string, b: string): number {
@@ -38,7 +38,7 @@ function levenshtein(a: string, b: string): number {
   return prevRow[b.length];
 }
 
-// 0-100 normalized similarity — 100 means identical after normalization, 0
+// 0-100 normalized similarity - 100 means identical after normalization, 0
 // means completely different.
 export function similarityScore(a: string, b: string): number {
   const na = normalize(a);
@@ -70,7 +70,7 @@ export type LeaderboardEntry = {
 export type PollLeaderboard = {
   top10: LeaderboardEntry[];
   totalSubmissions: number;
-  // Every entry, ranked — used internally to look up any one student's own
+  // Every entry, ranked - used internally to look up any one student's own
   // rank without a second query. Never sent over the wire as-is (that would
   // leak every student's correctness to everyone); callers slice out just
   // the entries they're allowed to see.
@@ -80,7 +80,7 @@ export type PollLeaderboard = {
 // Shared by both the live finalize-poll broadcast and the replay history
 // endpoint, so ranking logic (correctness first, then speed) never gets
 // duplicated. Classroom-sized cohorts (dozens of rows) make ranking in
-// application code — rather than a SQL window function — trivially fast,
+// application code - rather than a SQL window function - trivially fast,
 // and matches this codebase's existing style of doing this kind of
 // computation in JS (see getRecordingReplay's presenceIntervals/visibleEntries).
 export async function computePollLeaderboard(pollId: string): Promise<PollLeaderboard> {

@@ -1,0 +1,5 @@
+$ bun run --watch chat-webhook-service/src/index.ts
+[Redis] Initializing connection to: redis://localhost:6379
+Chat & Webhook Service is running on http://0.0.0.0:3113
+[Redis] Connected to Redis server successfully.
+error: script "dev:chat" exited with code 1

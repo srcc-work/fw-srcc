@@ -1,11 +1,11 @@
 import { db } from '../../shared/db';
-import { polls, pollSubmissions, classes, timetables, batchStudents, classEnrollments, parentStudentLink, messages } from '../../shared/schema';
+import { polls, pollSubmissions, classes, timetables, batchStudents, classEnrollments, messages } from '../../shared/schema';
 import { eq, and, gt, lt } from 'drizzle-orm';
 import { redis } from '../../shared/redis';
 import { fetchRecordingService } from '../../shared/liveKitServiceClient';
 import { gradeObjective, gradeSubjective, computePollLeaderboard } from './poll-grading';
 
-// In-process timer per open poll — mirrors this codebase's existing "no job
+// In-process timer per open poll - mirrors this codebase's existing "no job
 // queue, just setTimeout" pattern (recording-service's own intervals,
 // ws-handler.ts's own whiteboard-batch timers). Cleared on manual close.
 const pollTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -18,9 +18,8 @@ function pollChannel(classId: string, userId: string) {
 
 async function isStudentEnrolled(classId: string, studentId: string): Promise<boolean> {
   // Same batch-then-direct-enrollment shape used everywhere else in this
-  // codebase (scheduling-service's studentJoinRoom, ws-handler.ts's own
-  // PARENT-branch check) — most real classes are batch-linked, not direct
-  // classEnrollments rows.
+  // codebase (scheduling-service's studentJoinRoom) - most real classes are
+  // batch-linked, not direct classEnrollments rows.
   const tRecords = await db.select({ batchId: timetables.batchId }).from(timetables).where(eq(timetables.classId, classId)).limit(1);
   if (tRecords.length > 0 && tRecords[0].batchId) {
     const rows = await db.select().from(batchStudents)
@@ -96,7 +95,7 @@ export async function handlePollCreate(ws: any, payload: any) {
   }));
 
   // A log entry in the chat timeline itself ("A poll happened here"), not
-  // just the ephemeral attempt modal — persisted as a `__system` message
+  // just the ephemeral attempt modal - persisted as a `__system` message
   // (same convention as join/leave in handleSystemEvent) so it survives a
   // refresh/late-join via chat_history, and broadcast live the same way a
   // real chat message is so everyone currently connected sees it show up
@@ -134,7 +133,7 @@ export async function handlePollSubmit(ws: any, payload: any) {
   if (!poll || poll.classId !== classId) {
     return send(ws, { type: 'POLL_ERROR', error: 'Poll not found.' });
   }
-  // Server-enforced deadline — independent of whatever the client's own
+  // Server-enforced deadline - independent of whatever the client's own
   // countdown UI shows, which could be bypassed or simply drifted.
   if (poll.status !== 'OPEN' || Date.now() > poll.closesAt) {
     return send(ws, { type: 'POLL_ERROR', error: 'This poll has closed.' });
@@ -182,7 +181,7 @@ export async function handlePollSubmit(ws: any, payload: any) {
   send(ws, { type: 'POLL_SUBMIT_ACK', pollId, isCorrect: grade.isCorrect, timeTakenMs });
 
   // Opportunistic finalize if this submission happened to land right at/after
-  // the deadline and the scheduled timer hasn't fired yet — finalizePoll's
+  // the deadline and the scheduled timer hasn't fired yet - finalizePoll's
   // atomic UPDATE...WHERE status='OPEN' makes this safe to race with the timer.
   if (Date.now() >= poll.closesAt) {
     finalizePoll(pollId).catch((err) => console.error('[Poll] Opportunistic finalize failed:', err));
@@ -218,7 +217,7 @@ function clearPollTimer(pollId: string) {
   }
 }
 
-// Idempotent by design (atomic UPDATE...WHERE status='OPEN') — safe to call
+// Idempotent by design (atomic UPDATE...WHERE status='OPEN') - safe to call
 // from the scheduled timer, an opportunistic post-submit check, a manual
 // POLL_CLOSE, and the periodic reconciliation sweep below, even if two of
 // those race each other.
@@ -240,7 +239,7 @@ export async function finalizePoll(pollId: string): Promise<void> {
     totalSubmissions: leaderboard.totalSubmissions,
   }));
 
-  // Per-student own-result, unicast (never broadcast — broadcasting every
+  // Per-student own-result, unicast (never broadcast - broadcasting every
   // student's individual correctness to everyone would leak who got it
   // wrong). Reuses the same private-Redis-channel idiom this file's
   // ws-controllers.ts already has for notificationsStream/inboxStream.
@@ -253,31 +252,11 @@ export async function finalizePoll(pollId: string): Promise<void> {
       timeTakenMs: entry.timeTakenMs,
       totalSubmissions: leaderboard.totalSubmissions,
     }));
-
-    // A watching parent sees their own child's rank/time, not just the
-    // shared top10 — fan out the same result to every parent linked to this
-    // student, keyed by the PARENT's own id (matches how a parent's socket
-    // subscribes to its own channel, see ws-controllers.ts's classroomStream.open —
-    // publishing to the child's channel here would go nowhere, since a
-    // parent's socket never subscribes under its child's id).
-    const parents = await db.select({ parentId: parentStudentLink.parentId })
-      .from(parentStudentLink).where(eq(parentStudentLink.studentId, entry.studentId));
-    for (const p of parents) {
-      redis.publish(pollChannel(poll.classId, p.parentId), JSON.stringify({
-        event: 'POLL_YOUR_RESULT',
-        pollId,
-        rank: entry.rank,
-        isCorrect: entry.isCorrect,
-        timeTakenMs: entry.timeTakenMs,
-        totalSubmissions: leaderboard.totalSubmissions,
-        forChildId: entry.studentId,
-      }));
-    }
   }
 }
 
 // Covers the gap where an in-memory timer is lost on a service restart mid-poll
-// (very reproducible in dev under `bun run --watch`) — without this, a poll
+// (very reproducible in dev under `bun run --watch`) - without this, a poll
 // stuck OPEN past its deadline would never broadcast a leaderboard, even
 // though handlePollSubmit's own deadline check would still correctly reject
 // late answers. Call once at service boot, then periodically.

@@ -1,8 +1,9 @@
 import Script from "next/script";
 
-const SITE_URL = "https://www.flextudy.in";
+// Placeholder - real domain/socials not decided yet, see CLAUDE.md.
+const SITE_URL = "https://www.srcc.example";
 
-// JSON-LD structured data — tells Google what the organization is, its logo,
+// JSON-LD structured data - tells Google what the organization is, its logo,
 // and its real related properties (the portal subdomains). This is the
 // legitimate lever (alongside clean internal navigation + a sitemap) that
 // can influence sitelinks/rich results over time; Google's algorithm still
@@ -10,32 +11,21 @@ const SITE_URL = "https://www.flextudy.in";
 const ORGANIZATION_JSON_LD = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Flextudy",
+    name: "SRCC",
     url: SITE_URL,
     logo: `${SITE_URL}/icon-512.png`,
-    description: "Live 1:1 and group online tutoring with real teachers.",
-    sameAs: [
-        "https://auth.flextudy.in",
-        "https://learn.flextudy.in",
-        "https://host.flextudy.in",
-        "https://parents.flextudy.in",
-        "https://www.linkedin.com/company/flextudy-pvt-ltd/",
-        "https://www.youtube.com/@Flextudy",
-        "https://www.facebook.com/people/Flextudy-Private-Limited/61592190566493/",
-        "https://www.instagram.com/flextudy.in",
-        "https://x.com/tweetflextudy",
-    ],
+    description: "Coaching institute - live classes, recordings, and batch management.",
+    sameAs: [] as string[],
 };
 
 const WEBSITE_JSON_LD = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "Flextudy",
+    name: "SRCC",
     url: SITE_URL,
 };
 
-// Uses next/script (not a raw <script> in JSX) for the same reason
-// ColorSchemeInitScript.tsx does — React 19 flags a plain
+// Uses next/script (not a raw <script> in JSX) since React 19 flags a plain
 // `<script dangerouslySetInnerHTML={...} />` rendered from a component with
 // "Encountered a script tag while rendering React component" in Next 16.2's
 // dev overlay. next/script's beforeInteractive strategy still lands the tag

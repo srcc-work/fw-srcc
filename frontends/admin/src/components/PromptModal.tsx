@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { IconX } from "@tabler/icons-react";
-const X = (p: any) => <IconX {...p} />;
+import { Close } from "@tailgrids/icons";
+const X = (p: any) => <Close {...p} />;
 import { motion, AnimatePresence } from "motion/react";
 
 interface PromptModalProps {
@@ -47,7 +47,7 @@ export default function PromptModal({
                         className="relative w-full max-w-md bg-[var(--surface-card)] rounded-2xl shadow-xl border border-[var(--border)] p-6 overflow-hidden"
                     >
                         <div className="flex justify-between items-start mb-4">
-                            <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                            <h3 className="text-lg font-semibold text-[var(--text-primary)]">
                                 {title}
                             </h3>
                             <button
@@ -67,22 +67,22 @@ export default function PromptModal({
                             onChange={(e) => setValue(e.target.value)}
                             placeholder="Enter details here..."
                             rows={4}
-                            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm text-[var(--text-primary)] mb-6"
+                            className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl focus:ring-2 focus:ring-[#11224E]/30 focus:border-[#11224E] outline-none text-sm text-[var(--text-primary)] mb-6"
                             autoFocus
                         />
 
                         <div className="flex justify-end gap-3">
                             <button
-                                onClick={onCancel}
-                                className="px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] rounded-lg transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
                                 onClick={() => onConfirm(value)}
-                                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
+                                className="px-4 py-2 text-sm font-medium text-white bg-[#F87B1B] hover:bg-[#e06e15] rounded-lg transition-colors shadow-sm"
                             >
                                 {confirmText}
+                            </button>
+                            <button
+                                onClick={onCancel}
+                                className="px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] border border-[var(--border)] rounded-lg transition-colors"
+                            >
+                                Cancel
                             </button>
                         </div>
                     </motion.div>

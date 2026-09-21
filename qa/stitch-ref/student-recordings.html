@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SRCC Academic Suite - Recordings Library &amp; Interactive Player</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#11224E',
+              midnight: '#0B132B',
+              orange: '#F87B1B',
+              amber: '#D97706',
+              surface: '#F8FAFC',
+              card: '#FFFFFF'
+            }
+          },
+          borderRadius: {
+            DEFAULT: "0.5rem",
+            lg: "1rem",
+            xl: "1.5rem",
+            full: "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Public Sans", "sans-serif"],
+            body: ["Public Sans", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-body antialiased min-h-screen flex flex-col selection:bg-amber-100 selection:text-amber-900">
+<!-- ========================================================================= -->
+<!-- 1. TOP NAVIGATION SHELL (SRCC Academic Suite)                             -->
+<!-- ========================================================================= -->
+<header class="sticky top-0 z-50 bg-[#0B132B] text-white shadow-md border-b border-slate-800">
+<!-- Master Top Bar -->
+<div class="w-full px-6 flex justify-between items-center max-w-7xl mx-auto h-16">
+<!-- Brand & Product Title -->
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 cursor-pointer select-none">
+<span class="text-2xl font-black tracking-tight text-white font-headline bg-gradient-to-r from-white via-slate-100 to-amber-400 bg-clip-text text-transparent">SRCC</span>
+<span class="bg-[#F87B1B] text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm">v3 Suite</span>
+</div>
+<div class="h-5 w-[1px] bg-slate-700 hidden sm:block"></div>
+<span class="text-xs font-medium text-slate-300 hidden md:inline-block tracking-wide">Student Academic Suite</span>
+</div>
+<!-- Navigation Links (Recordings is Active) -->
+<nav class="hidden lg:flex items-center space-x-1 font-label text-sm">
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">Dashboard</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">My Courses</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">Live Classes</a>
+<a class="text-white font-bold px-3 py-2 border-b-2 border-[#F87B1B] bg-slate-800/70 rounded-t-lg transition-all flex items-center gap-1.5 shadow-sm" href="#">
+<span>Recordings</span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F87B1B] animate-pulse"></span>
+</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">Performance</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">Assignments</a>
+<a class="text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800/60 transition-colors" href="#">Fees</a>
+</nav>
+<!-- Right Action Cluster: Search, Actions, Profile -->
+<div class="flex items-center gap-3">
+<!-- Search bar -->
+<div class="relative hidden xl:flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-slate-400 text-lg">search</span>
+<input class="w-64 pl-9 pr-12 py-1.5 text-xs bg-slate-800/90 text-white placeholder-slate-400 rounded-lg border border-slate-700 focus:outline-none focus:ring-1 focus:ring-[#F87B1B] focus:border-[#F87B1B] transition-all" placeholder="Search lectures, formula timestamps..." type="text"/>
+<kbd class="absolute right-2.5 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-slate-900 border border-slate-700 rounded">⌘K</kbd>
+</div>
+<!-- Doubt Queue Pill -->
+<button class="bg-[#F87B1B]/15 hover:bg-[#F87B1B]/25 text-[#F87B1B] border border-[#F87B1B]/40 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm font-bold">help</span>
+<span>Ask Doubts</span>
+<span class="bg-[#F87B1B] text-white text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ml-0.5">2 Active</span>
+</button>
+<!-- Icon Actions -->
+<div class="flex items-center space-x-1">
+<button class="relative p-2 text-slate-300 hover:text-white hover:bg-slate-800/70 rounded-lg transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-400 rounded-full ring-2 ring-[#0B132B]"></span>
+</button>
+<button class="p-2 text-slate-300 hover:text-white hover:bg-slate-800/70 rounded-lg transition-colors hidden sm:block" title="Bookmarks">
+<span class="material-symbols-outlined text-xl">bookmark</span>
+</button>
+</div>
+<!-- User Profile Avatar -->
+<div class="flex items-center pl-2 border-l border-slate-800 cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-[#F87B1B] text-white flex items-center justify-center font-bold text-xs shadow-inner">
+            RS
+          </div>
+<div class="hidden 2xl:flex flex-col ml-2 text-left">
+<span class="text-xs font-semibold text-white leading-tight">Rohan Sharma</span>
+<span class="text-[10px] text-slate-400 leading-tight">Achiever XI-A • STU-0891</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sub-navigation Contextual Tab Bar -->
+<div class="bg-white border-b border-slate-200/90 text-slate-700 px-6 py-1">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2">
+<!-- Sub-tabs -->
+<div class="flex items-center space-x-1 overflow-x-auto custom-scrollbar text-xs font-semibold py-1">
+<button class="px-3 py-1.5 rounded-md bg-[#11224E] text-white flex items-center gap-1.5 whitespace-nowrap shadow-sm">
+<span>All Recordings</span>
+<span class="bg-white/20 text-[10px] px-1.5 py-0.2 rounded-full">64</span>
+</button>
+<button class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
+            Physics — Mechanics (24)
+          </button>
+<button class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
+            Mathematics — Calculus (18)
+          </button>
+<button class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
+            Chemistry — Physical &amp; Organic (22)
+          </button>
+<button class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-amber-500 text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>Bookmarked Key Moments (7)</span>
+</button>
+<button class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap">
+            Downloaded Offline (4)
+          </button>
+</div>
+<!-- Stream status badge -->
+<div class="flex items-center gap-2 text-[11px] font-medium text-slate-500 shrink-0 self-end md:self-center">
+<span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            North Campus Stream • 1080p 60fps Synced
+          </span>
+</div>
+</div>
+</div>
+</header>
+<!-- ========================================================================= -->
+<!-- 2. HERO FILTER & METRIC STRIP                                             -->
+<!-- ========================================================================= -->
+<section class="max-w-7xl mx-auto w-full px-6 pt-5 pb-3">
+<!-- Mini Stats Banner -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+<!-- Metric 1 -->
+<div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-blue-50 text-[#11224E] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">schedule</span>
+</div>
+<div>
+<p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Watched</p>
+<p class="text-lg font-bold text-slate-900">48.5 <span class="text-xs font-normal text-slate-500">hours</span></p>
+</div>
+</div>
+<!-- Metric 2 (Progress) -->
+<div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-sm flex flex-col justify-center">
+<div class="flex justify-between items-center mb-1">
+<span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Syllabus Coverage</span>
+<span class="text-xs font-bold text-[#F87B1B]">91.4%</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+<div class="bg-gradient-to-r from-amber-500 to-[#F87B1B] h-2 rounded-full" style="width: 91.4%"></div>
+</div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">functions</span>
+</div>
+<div>
+<p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Formulas Captured</p>
+<p class="text-lg font-bold text-slate-900">38 <span class="text-xs font-normal text-emerald-600 font-medium">+4 today</span></p>
+</div>
+</div>
+<!-- Metric 4 -->
+<div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">fact_check</span>
+</div>
+<div>
+<p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">DPPs Solved</p>
+<p class="text-lg font-bold text-slate-900">16 <span class="text-xs font-medium text-slate-400">/ 18 Completed</span></p>
+</div>
+</div>
+</div>
+<!-- Quick Filtering Bar -->
+<div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+<div class="flex flex-wrap items-center gap-2 flex-grow">
+<!-- Filter Search -->
+<div class="relative min-w-[200px] flex-grow sm:flex-grow-0">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+<input class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-[#F87B1B] transition" placeholder="Filter lectures by title or subtopic..." type="text"/>
+</div>
+<!-- Subject Dropdown -->
+<select class="py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:border-[#F87B1B]">
+<option value="all">All Subjects</option>
+<option selected="" value="phy">Physics (JEE Adv)</option>
+<option value="mth">Mathematics (Calculus)</option>
+<option value="chm">Chemistry (Organic/Physical)</option>
+</select>
+<!-- Faculty Selector -->
+<select class="py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:border-[#F87B1B]">
+<option value="">Faculty: All</option>
+<option selected="" value="kapoor">Prof. A. Kapoor</option>
+<option value="rao">Dr. Sandeep Rao</option>
+<option value="roy">Prof. Amitava Roy</option>
+<option value="iyer">Dr. V. Iyer</option>
+</select>
+<!-- Batch Selector -->
+<select class="py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:border-[#F87B1B]">
+<option selected="" value="achiever">Achiever XI-A Rankers</option>
+<option value="foundation">Foundation XI-B</option>
+<option value="accelerated">Accelerated Super-30</option>
+</select>
+<!-- Term Date -->
+<span class="hidden xl:inline-flex items-center gap-1 text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-xs">event</span>
+          Academic Term 2
+        </span>
+</div>
+<!-- Right Sort & Reset -->
+<div class="flex items-center gap-2">
+<span class="text-slate-400 text-xs">Sort:</span>
+<button class="flex items-center gap-1 font-semibold text-slate-700 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-100">
+<span>Newest First</span>
+<span class="material-symbols-outlined text-xs">swap_vert</span>
+</button>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 3. MAIN CONTENT: SPLIT LAYOUT                                             -->
+<!-- ========================================================================= -->
+<main class="max-w-7xl mx-auto w-full px-6 pb-12 flex-grow">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- ===================================================================== -->
+<!-- LEFT COLUMN: LECTURE ARCHIVE & PAST CLASSES (approx 40% -> 5 cols)    -->
+<!-- ===================================================================== -->
+<div class="lg:col-span-5 flex flex-col gap-4">
+<!-- Column Header -->
+<div class="flex items-center justify-between px-1">
+<div>
+<h2 class="text-base font-extrabold text-slate-900 font-headline tracking-tight">Lecture Archive</h2>
+<p class="text-xs text-slate-500">Showing 6 recent recordings in Achiever XI-A</p>
+</div>
+<div class="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-sm">
+<button class="p-1 rounded bg-slate-100 text-[#11224E] shadow-xs" title="List View">
+<span class="material-symbols-outlined text-base">view_list</span>
+</button>
+<button class="p-1 rounded text-slate-400 hover:text-slate-700" title="Grid View">
+<span class="material-symbols-outlined text-base">grid_view</span>
+</button>
+</div>
+</div>
+<!-- Scrollable Lecture Catalog List -->
+<div class="space-y-3.5 max-h-[1100px] overflow-y-auto pr-1 custom-scrollbar">
+<!-- CARD 1 (CURRENTLY PLAYING) -->
+<div class="bg-white rounded-xl p-3.5 border-2 border-[#F87B1B] shadow-md relative overflow-hidden transition-all duration-200 hover:shadow-lg">
+<div class="absolute top-0 right-0 bg-[#F87B1B] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-bl-lg flex items-center gap-1 shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+              Now Playing
+            </div>
+<div class="flex gap-3">
+<!-- Thumbnail -->
+<div class="relative w-32 h-20 bg-slate-900 rounded-lg overflow-hidden shrink-0 group border border-slate-800">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A focused high-angle view of a university physics chalkboard covered in precise rotational dynamics equations, vector calculus integrals, and an inverted geometric hollow cone diagram. Warm studio light glints off handwritten chalk dust in amber and cyan tones, evoking an intense academic rigor and modern linear coaching atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9qesynchMTFdBHs_D-lCjTgjrGb5o9c0iXQaRsbkwqHZtH8dFNT-2McbY0-6hOHBiH5-V9nXG1yvxUqyRRVpWUpnoc-ORlN4kVceNZBTbq0tci9BRa0vOBSVmIX73S7NMKS3jtcv-LVw8Q3FbP32HbeY85QplWatyf21hXYu42VinbR9Z2_ivXmET6CJ9aonaIrF5IqymGXxr8aBf0hBRlc6ZZ-YLPqfzO_0DpzNIxGUq67IC0uTqYk4Hanozw0tjlNCh8IWhdC6x"/>
+<div class="absolute inset-0 bg-slate-950/40 flex items-center justify-center">
+<div class="w-7 h-7 rounded-full bg-[#F87B1B] text-white flex items-center justify-center shadow-lg">
+<span class="material-symbols-outlined text-sm font-bold" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<span class="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-bold px-1 rounded">1h 48m</span>
+<span class="absolute top-1 left-1 bg-[#11224E]/90 text-amber-300 text-[8px] font-bold px-1 rounded">4K UHD</span>
+</div>
+<!-- Meta & Details -->
+<div class="flex-grow min-w-0 pr-10">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-indigo-200">Physics (JEE Adv)</span>
+<span class="text-[10px] text-slate-400 font-medium">Yesterday • 08:30 AM</span>
+</div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 hover:text-[#F87B1B] cursor-pointer">
+                  Rotational Dynamics: Moment of Inertia of Hollow Cone &amp; Composite Axis
+                </h3>
+<p class="text-[11px] text-slate-500 mt-0.5 font-medium truncate">Prof. A. Kapoor • Senior Physics Chair</p>
+</div>
+</div>
+<!-- Progress & Actions -->
+<div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
+<div class="flex items-center justify-between text-[11px]">
+<span class="font-semibold text-amber-600 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">play_circle</span>
+                  48m / 1h 48m (44% watched)
+                </span>
+<span class="text-slate-400 text-[10px]">Saved to cloud sync</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-[#F87B1B] h-1.5 rounded-full" style="width: 44%"></div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<button class="bg-[#11224E] hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition shadow-sm">
+<span>Resume from 48:15</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<div class="flex items-center gap-1">
+<button class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded text-[11px] font-semibold flex items-center gap-1" title="Download Practice Paper">
+<span class="material-symbols-outlined text-sm">download</span>
+                    DPP #08
+                  </button>
+<button class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded text-[11px] font-semibold flex items-center gap-1" title="Download Notes">
+<span class="material-symbols-outlined text-sm">description</span>
+                    PDF Notes
+                  </button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 2: Mathematics -->
+<div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition">
+<div class="flex gap-3">
+<div class="relative w-32 h-20 bg-slate-900 rounded-lg overflow-hidden shrink-0 group border border-slate-800">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" data-alt="A clean modern lecture slide on multivariable calculus showing piecewise integral curves, mathematical surface plots, and clean Greek notation for double integrals on a bright charcoal whiteboard in high resolution." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPBeqJFI5Tt7xirsNnDyDAtc-qwGiNRRsvSua1Y875FtMmkkdv00dHAYQ0RSRZp6bRsuYf9l71wdfeL5QnVtvbEqzGLtixnqOIKxXtaHEb8zfRpnmyCTNNpFUQjw5CNk54aEcD0oXHr9fgku0aKo9sBaL2gqFVVg39-YCDkTK_EmO4fTBvMNKFvVXpsnX2-gTUGIzXal86q7dVRvM7M8ZlMC-21jsswb_tSNkor1-7I8GmL61Cex6scuRZh1mQbxDTPPTTkj_mImWi"/>
+<span class="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-bold px-1 rounded">1h 32m</span>
+</div>
+<div class="flex-grow min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-emerald-200">Mathematics</span>
+<span class="text-[10px] text-slate-400">22 Oct • 11:30 AM</span>
+</div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 hover:text-[#11224E] cursor-pointer">
+                  Calculus III: Definite Integrals &amp; Piecewise Discontinuity Drills
+                </h3>
+<p class="text-[11px] text-slate-500 mt-0.5 truncate">Dr. Sandeep Rao • HOD Mathematics</p>
+<div class="mt-2 flex items-center justify-between">
+<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+<span class="material-symbols-outlined text-xs">check_circle</span>
+                    Completed (100%)
+                  </span>
+<button class="text-slate-400 hover:text-slate-700 p-1">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 3: Chemistry Organic -->
+<div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition">
+<div class="flex gap-3">
+<div class="relative w-32 h-20 bg-slate-900 rounded-lg overflow-hidden shrink-0 group border border-slate-800">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" data-alt="An advanced organic chemistry classroom screen displaying colorful benzene ring reaction mechanisms, nucleophilic arrows in bright crimson and amber, and resonance hybrids drawn on a digital lecture pad." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9EnhYunboEhBjfcC4GegTIk4gtyY6SIOfEietBTCfcVCfZWefnh9-1KYD2ZyelSkg26jEzyeIRQbZeXE-YEE2H2OoEqfLX8d0h24A6mt0534NIz4MkAlg5dsEBHzyrwNqCoOyP6Ag14SXZziSxa2HRDxqox0w0ACDJKpCUxYAM4aDa_zed_1xnkrhml5Z1Sii4Mz148pyFOQWVZW6TJIIpx0Qb9hoY6x6786uq2qd3biidV76qWHWeGRkVv4TPP1aic90KbiolxPd"/>
+<span class="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-bold px-1 rounded">1h 55m</span>
+</div>
+<div class="flex-grow min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="bg-amber-50 text-amber-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-200">Chemistry</span>
+<span class="text-[10px] text-slate-400">21 Oct • 03:00 PM</span>
+</div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 hover:text-[#11224E] cursor-pointer">
+                  Aromatic Electrophilic Substitution &amp; Reaction Kinetics
+                </h3>
+<p class="text-[11px] text-slate-500 mt-0.5 truncate">Prof. Amitava Roy • Dean Organic Wing</p>
+<div class="mt-2 flex items-center justify-between">
+<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                    Unwatched (New)
+                  </span>
+<button class="text-xs font-semibold text-[#11224E] hover:underline flex items-center gap-0.5">
+                    Start Lecture <span class="material-symbols-outlined text-xs">play_arrow</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 4: Physical Chemistry -->
+<div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition">
+<div class="flex gap-3">
+<div class="relative w-32 h-20 bg-slate-900 rounded-lg overflow-hidden shrink-0 group border border-slate-800">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" data-alt="A physics and physical chemistry thermodynamics graph diagram showing Carnot cycle isotherms and adiabats on an indicator diagram with thermodynamic equations in sharp white against dark blue grid." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIxNMZseJkbA84C5pYWtNmopd8PC7VMS1wBAIkz7ggPd8CbEP6_wMdCeGE4FIjr5-u5fcKLcioDXMKjUyTODNpueCGansxmYn8dbt4cHZZ9QKN1PGllZnaJONsZwYz3OlJrsY3Bjf5MHixr69KESkqo821Z_YVpoYHxbsIFfgx8cBxMtvtiD8qBD3XWaw4ZcfyE3TfTmImZhJ5F1alnS_SGIjWnZbQvS2vr0BPVTsIhxEt3NKLWluhAE6ie_By1imvRRxHjUoX1CL8"/>
+<span class="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-bold px-1 rounded">1h 40m</span>
+</div>
+<div class="flex-grow min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="bg-amber-50 text-amber-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-200">Chemistry</span>
+<span class="text-[10px] text-slate-400">19 Oct • 02:30 PM</span>
+</div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 hover:text-[#11224E] cursor-pointer">
+                  Thermodynamics: Entropy Changes &amp; Free Energy Equations
+                </h3>
+<p class="text-[11px] text-slate-500 mt-0.5 truncate">Dr. V. Iyer • Physical Chemistry Specialist</p>
+<div class="mt-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-16 bg-slate-100 rounded-full h-1.5">
+<div class="bg-emerald-500 h-1.5 rounded-full" style="width: 75%"></div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500">75% Watched</span>
+</div>
+<button class="text-slate-400 hover:text-slate-700 p-1">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 5: Wave Optics -->
+<div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition">
+<div class="flex gap-3">
+<div class="relative w-32 h-20 bg-slate-900 rounded-lg overflow-hidden shrink-0 group border border-slate-800">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" data-alt="An optical wave interference schematic showing monochromatic laser light passing through double slits with luminous fringe patterns and mathematical derivations sketched in chalk on blackboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKcgzOn-mkx141SzCZVW50YVP4xcUQlfH61jvcP5ZYjwBCWDd9faZ5vuL-FlIE1DTMDpNfCam90dTz2arepycg1-T2kYTd8_-_vG4InqQIZrPHMjQBDgn84GUCBU0gw4ewhduboQoSys8Zp7edT5bB_CDIhhf2qP7-I092pZfj1BdEft--qG1nPAQODGCkaToMumBJIPPNmuNBwMCqRkJnWJKomp_kjM--OWwE4PfoYdAEvOhxVNwhRayMWSoe8rwOFUskXzGhcxlE"/>
+<span class="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-bold px-1 rounded">1h 25m</span>
+</div>
+<div class="flex-grow min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-indigo-200">Physics</span>
+<span class="text-[10px] text-slate-400">18 Oct • 08:30 AM</span>
+</div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 hover:text-[#11224E] cursor-pointer">
+                  Wave Optics: Polarisation &amp; Thin Film Interference Proofs
+                </h3>
+<p class="text-[11px] text-slate-500 mt-0.5 truncate">Prof. A. Kapoor • Senior Physics Chair</p>
+<div class="mt-2 flex items-center justify-between">
+<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+<span class="material-symbols-outlined text-xs">check_circle</span>
+                    Completed
+                  </span>
+<button class="text-xs font-semibold text-slate-500 hover:text-slate-800">Review</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Pagination / View All -->
+<div class="text-center pt-2">
+<button class="w-full py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+<span>Load Remaining 58 Recorded Lectures</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- RIGHT COLUMN: INTERACTIVE VIDEO PLAYER & CONSOLE (approx 60% -> 7 col)-->
+<!-- ===================================================================== -->
+<div class="lg:col-span-7 flex flex-col gap-4">
+<!-- 1. VIDEO PLAYER STAGE -->
+<div class="bg-slate-950 rounded-2xl overflow-hidden shadow-xl border border-slate-800 flex flex-col">
+<!-- Video Canvas / Live Projection Area -->
+<div class="relative w-full aspect-video bg-black overflow-hidden select-none group">
+<!-- Video background simulation -->
+<img class="w-full h-full object-cover opacity-90 group-hover:opacity-95 transition-opacity" data-alt="A vivid widescreen classroom scene of an experienced senior Indian physics professor with glasses standing in front of a high-tech smart blackboard, pointing an amber laser to an integral formula for a hollow cone. The classroom ambient lighting is focused and warm, with high-definition digital chalk vectors and an authentic competitive coaching atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-WuSFRKuSMUpYeXTmXffm_A8nNHGO0bPPCIcFfwtYIhrUMMUPD--ofX8JKJutS4niUHVbKSjD4mEB1LRA_yoIqNAbcZmPGQzbF449I-GD9G_J7A0svu_LTV4WpDy1H9dPnjbTlkaDKcn-VWXVqPVT6w8sRJmBiJwaobzQYpEe_av8F_LmOdZpo400pFPZhajI7NBHm95U4Ei4KqwmdHnimZxvFfyPwpTAdEZm0AQZ2PM4M5VpLBb1chJysBs9Imvz7zsQmwTFNK2V"/>
+<!-- Top Overlay Pill / Badge -->
+<div class="absolute top-4 left-4 flex items-center gap-2">
+<span class="bg-black/75 backdrop-blur text-white text-[11px] font-semibold px-2.5 py-1 rounded-md border border-white/15 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                Lecture Hall B-101 Broadcast Sync
+              </span>
+<span class="bg-[#F87B1B]/90 text-white text-[10px] font-bold px-2 py-1 rounded-md">
+                JEE Adv 2026 Core
+              </span>
+</div>
+<!-- Student Gallery PIP in Corner -->
+<div class="absolute top-4 right-4 w-28 h-20 bg-slate-900/90 rounded-lg border border-white/20 overflow-hidden shadow-2xl hidden sm:block">
+<div class="p-1 bg-black/60 text-[9px] text-slate-300 font-mono flex items-center justify-between">
+<span>Auditorium Cam</span>
+<span class="text-emerald-400">LIVE</span>
+</div>
+<div class="w-full h-full bg-slate-800 flex items-center justify-center text-slate-400">
+<span class="material-symbols-outlined text-2xl">groups</span>
+</div>
+</div>
+<!-- Active Laser Annotation Pointer Effect -->
+<div class="absolute top-1/2 left-[58%] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+<div class="w-3 h-3 rounded-full bg-[#F87B1B] animate-ping opacity-75"></div>
+<div class="w-2 h-2 rounded-full bg-amber-400 -mt-2.5 ml-0.5 shadow-[0_0_12px_#F87B1B]"></div>
+</div>
+<!-- Scrim Gradient on Bottom for Controls -->
+<div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none"></div>
+<!-- On-Screen Custom Tailored Video Controls Bar -->
+<div class="absolute inset-x-0 bottom-0 p-4 flex flex-col gap-2 z-10">
+<!-- Timeline Scrubber with Chapters -->
+<div class="relative w-full group/scrubber cursor-pointer">
+<!-- Chapter Track Segments -->
+<div class="w-full h-1.5 bg-white/20 rounded-full flex overflow-hidden group-hover/scrubber:h-2.5 transition-all">
+<!-- Chapter 1: 0 to 15m (14%) -->
+<div class="h-full bg-[#F87B1B] relative" style="width: 14%;" title="Ch 1: Introduction"></div>
+<!-- Chapter 2: 15m to 35m (18%) -->
+<div class="h-full bg-[#F87B1B] relative border-l border-black/40" style="width: 18%;" title="Ch 2: Elemental Mass ring"></div>
+<!-- Chapter 3: 35m to 70m (Active playhead is at 44%) -->
+<div class="h-full bg-amber-400/90 relative border-l border-black/40" style="width: 12%;" title="Ch 3: Apical Integration (Current)"></div>
+<!-- Remaining Unwatched -->
+<div class="h-full bg-white/30 relative border-l border-black/40" style="width: 20%;" title="Ch 3 remaining"></div>
+<!-- Chapter 4: JEE Problem #14 -->
+<div class="h-full bg-white/30 relative border-l border-black/40" style="width: 36%;" title="Ch 4: JEE Adv Problem #14"></div>
+</div>
+<!-- Hover Marker Tooltip -->
+<div class="absolute -top-7 left-[44%] -translate-x-1/2 bg-slate-900/95 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-slate-700 shadow pointer-events-none">
+                  48:15
+                </div>
+<!-- Playhead Knob -->
+<div class="absolute top-1/2 left-[44%] -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow border-2 border-[#F87B1B] scale-100 group-hover/scrubber:scale-125 transition-transform"></div>
+</div>
+<!-- Main Control Buttons -->
+<div class="flex items-center justify-between text-white pt-1">
+<!-- Left Playback Controls -->
+<div class="flex items-center gap-2 sm:gap-3">
+<button class="w-9 h-9 rounded-full bg-[#F87B1B] hover:bg-orange-600 text-white flex items-center justify-center transition shadow-lg" title="Play/Pause">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">pause</span>
+</button>
+<button class="p-1.5 text-slate-300 hover:text-white transition" title="Rewind 10 seconds">
+<span class="material-symbols-outlined text-lg">replay_10</span>
+</button>
+<button class="p-1.5 text-slate-300 hover:text-white transition" title="Forward 10 seconds">
+<span class="material-symbols-outlined text-lg">forward_10</span>
+</button>
+<!-- Time indicator -->
+<div class="text-xs font-mono text-slate-200 tracking-wider ml-1">
+<span class="font-bold text-white">48:15</span>
+<span class="text-slate-400"> / 1:48:30</span>
+</div>
+</div>
+<!-- Center: Quick Whiteboard Snapshot Button -->
+<button class="hidden sm:flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/20 transition backdrop-blur active:scale-95 shadow">
+<span class="material-symbols-outlined text-sm text-amber-300">photo_camera</span>
+<span>Capture Board Note</span>
+</button>
+<!-- Right Audio & Settings Controls -->
+<div class="flex items-center gap-2 sm:gap-3">
+<!-- Speed Selector Pill Group -->
+<div class="hidden md:flex items-center bg-black/60 rounded-lg p-0.5 border border-white/10 text-[11px] font-bold">
+<button class="px-2 py-0.5 text-slate-400 hover:text-white rounded">0.75x</button>
+<button class="px-2 py-0.5 text-slate-400 hover:text-white rounded">1.0x</button>
+<button class="px-2 py-0.5 bg-[#F87B1B] text-white rounded shadow-xs">1.5x</button>
+<button class="px-2 py-0.5 text-slate-400 hover:text-white rounded">2.0x</button>
+</div>
+<!-- Audio clarity boost -->
+<button class="p-1.5 text-amber-400 hover:text-amber-300 transition" title="Audio Clarity Vocal Booster Active">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+</button>
+<!-- Quality Badge -->
+<span class="text-[10px] font-bold bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700">
+                    1080p60
+                  </span>
+<!-- Fullscreen -->
+<button class="p-1.5 text-slate-300 hover:text-white transition" title="Toggle Fullscreen">
+<span class="material-symbols-outlined text-lg">fullscreen</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. LECTURE HEADER & METADATA -->
+<div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+<div class="flex flex-wrap items-center gap-2">
+<span class="bg-[#11224E] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                Achiever XI-A (Rankers JEE 2026)
+              </span>
+<span class="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-slate-200">
+                Lecture #28 of 42
+              </span>
+<span class="text-xs text-slate-500 flex items-center gap-1 font-medium">
+<span class="material-symbols-outlined text-xs text-emerald-600">verified</span>
+                Verified SRCC Faculty Recording
+              </span>
+</div>
+<!-- Audio/Video report -->
+<button class="text-[11px] text-slate-400 hover:text-rose-600 flex items-center gap-1 transition">
+<span class="material-symbols-outlined text-xs">flag</span>
+              Report Audio/Video Issue
+            </button>
+</div>
+<h1 class="text-lg font-black text-slate-900 font-headline tracking-tight leading-snug">
+            Rotational Dynamics: Moment of Inertia of Hollow Cone &amp; Composite Axis
+          </h1>
+<!-- Quick Action Button Strip -->
+<div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+<a class="bg-[#11224E] hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition" href="#">
+<span class="material-symbols-outlined text-sm text-amber-300">download</span>
+<span>Download Lecture Notes (PDF 12.4 MB)</span>
+</a>
+<button class="bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-500/30 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+<span class="material-symbols-outlined text-sm text-amber-600">assignment</span>
+<span>Solve Linked DPP #08</span>
+</button>
+<button class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1 transition">
+<span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+<span>Bookmark Timestamp (48:15)</span>
+</button>
+</div>
+</div>
+<!-- 3. SYNCED REPLAY & STUDY TABS (Below Video) -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+<!-- Study Console Tab Headers -->
+<div class="flex border-b border-slate-200 bg-slate-50/70 text-xs font-bold px-4 pt-2">
+<button class="px-4 py-2.5 border-b-2 border-[#F87B1B] text-[#11224E] flex items-center gap-2 bg-white rounded-t-lg -mb-[1px] shadow-xs">
+<span class="material-symbols-outlined text-base text-[#F87B1B]">chat</span>
+<span>Synced Chat &amp; Doubts (14)</span>
+</button>
+<button class="px-4 py-2.5 text-slate-500 hover:text-slate-800 transition flex items-center gap-2">
+<span class="material-symbols-outlined text-base">segment</span>
+<span>Chapters &amp; Keyframes (4)</span>
+</button>
+<button class="px-4 py-2.5 text-slate-500 hover:text-slate-800 transition flex items-center gap-2">
+<span class="material-symbols-outlined text-base">auto_awesome</span>
+<span>Formula Cheat Sheet &amp; AI Summary</span>
+</button>
+</div>
+<!-- Study Console Content: Synced Chat Feed -->
+<div class="p-4 flex flex-col gap-4">
+<div class="space-y-3.5 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
+<!-- Chat Item 1: Linked near current 48:15 -->
+<div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<span class="bg-[#F87B1B] text-white text-[10px] font-bold font-mono px-1.5 py-0.5 rounded">47:30</span>
+<span class="text-xs font-bold text-slate-900">Rohan Sharma (You)</span>
+<span class="text-[10px] bg-slate-200 text-slate-700 px-1.5 rounded font-medium">Author</span>
+</div>
+<span class="text-[10px] text-slate-400">Class live stream</span>
+</div>
+<p class="text-xs text-slate-700 font-medium leading-relaxed">
+                  Sir, why does the cone height altitude $H$ cancel out in the final moment of inertia expression?
+                </p>
+<!-- Faculty Reply -->
+<div class="mt-2.5 pt-2 border-t border-amber-200/60 bg-white/70 p-2 rounded-lg flex items-start gap-2">
+<span class="material-symbols-outlined text-[#11224E] text-base shrink-0">verified</span>
+<div>
+<span class="text-[11px] font-bold text-[#11224E]">Prof. A. Kapoor (Instructor Reply):</span>
+<p class="text-xs text-slate-700 mt-0.5">
+                      Notice that the differential radius $r(z) = (R/H)z$. In both mass numerator and integration limits, the altitude $H$ scales uniformly with the area density distribution! Look closely at the blackboard at 48:20.
+                    </p>
+</div>
+</div>
+</div>
+<!-- Chat Item 2 -->
+<div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<button class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold font-mono px-1.5 py-0.5 rounded flex items-center gap-0.5 transition" title="Jump to timestamp">
+<span class="material-symbols-outlined text-[10px]">play_arrow</span>
+                      44:12
+                    </button>
+<span class="text-xs font-bold text-slate-900">Ananya Deshmukh</span>
+<span class="text-[10px] text-slate-400">Batch Rank #3</span>
+</div>
+<span class="text-[10px] text-slate-400">4 mins before current time</span>
+</div>
+<p class="text-xs text-slate-700 leading-relaxed">
+                  Can we apply this proof directly to a hollow truncated frustum?
+                </p>
+<!-- TA Note -->
+<div class="mt-1.5 text-[11px] text-emerald-800 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 font-medium">
+<strong>Teaching Assistant Note:</strong> Yes! Simply change the lower integral limit from $0$ to $h_1$.
+                </div>
+</div>
+<!-- Chat Item 3 -->
+<div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<button class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold font-mono px-1.5 py-0.5 rounded flex items-center gap-0.5 transition">
+<span class="material-symbols-outlined text-[10px]">play_arrow</span>
+                      38:05
+                    </button>
+<span class="text-xs font-bold text-slate-900">Kabir S.</span>
+</div>
+<span class="text-[10px] text-slate-400">10 mins before</span>
+</div>
+<p class="text-xs text-slate-700">
+                  Pinned formula slide at Page 14 of the master PDF. Axis of rotation passing through cone vertex.
+                </p>
+</div>
+</div>
+<!-- Doubts Quick Input -->
+<div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+<div class="relative flex-grow">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">link</span>
+<input class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-[#F87B1B] text-slate-800 placeholder-slate-400 font-medium" placeholder="Ask doubt linked to timestamp 48:15 (Notified to Prof. Kapoor)..." type="text"/>
+</div>
+<button class="bg-[#11224E] hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg shrink-0 flex items-center gap-1.5 shadow-sm transition active:scale-95">
+<span>Send to Doubt Queue</span>
+<span class="material-symbols-outlined text-sm text-[#F87B1B]">send</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- ========================================================================= -->
+<!-- 4. FOOTER & STATUS BAR                                                    -->
+<!-- ========================================================================= -->
+<footer class="bg-white border-t border-slate-200 mt-auto py-4 px-6 text-xs text-slate-500">
+<div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="font-black text-[#11224E]">SRCC</span>
+<span>•</span>
+<span>Student Academic Suite</span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Secure Stream Engine v4.8 • CDN North Hub Connected
+        </span>
+</div>
+<div class="flex items-center gap-4 text-slate-600 font-medium">
+<a class="hover:text-slate-900 transition" href="#">Digital Library</a>
+<a class="hover:text-slate-900 transition" href="#">DPP Portal</a>
+<a class="hover:text-slate-900 transition" href="#">Help &amp; Doubt Desk</a>
+<a class="hover:text-slate-900 transition" href="#">Keyboard Shortcuts [?]</a>
+</div>
+</div>
+</footer>
+</body></html>

@@ -1,5 +1,5 @@
 import { db } from '../../shared/db';
-import { classes, classEnrollments, parentStudentLink, classRecordings, teachers, students, parents, recordingIncidents } from '../../shared/schema';
+import { classes, classEnrollments, classRecordings, teachers, students, recordingIncidents } from '../../shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
@@ -104,18 +104,13 @@ export async function getSessionRecording({ params, headers, set }: any) {
       if (enrollment.length === 0) {
          set.status = 403; return { success: false, error: 'Forbidden: You must be enrolled in this classroom to view its recording session.' };
       }
-    } else if (user.roles.includes('PARENT')) {
-      const parentLink = await db.select().from(parentStudentLink).innerJoin(classEnrollments, eq(parentStudentLink.studentId, classEnrollments.studentId)).where(and(eq(parentStudentLink.parentId, user.id), eq(classEnrollments.classId, classId))).limit(1);
-      if (parentLink.length === 0) {
-        set.status = 403; return { success: false, error: 'Forbidden: You do not have registered permissions to monitor this class recording session.' };
-      }
     } else {
       set.status = 403; return { success: false, error: 'Forbidden: No permission to access recording assets.' };
     }
 
     // Fetch all recordings for this class. A client-mode row with endedAt
     // still null means /api/client-recording/complete never ran (teacher's
-    // tab crashed mid-upload) — the S3 object doesn't exist yet, so it's not
+    // tab crashed mid-upload) - the S3 object doesn't exist yet, so it's not
     // a playable track; excluded here so it falls through to lostRecordings
     // below instead of being handed back as a broken/404 video URL.
     const allRows = await db.select().from(classRecordings).where(eq(classRecordings.classId, classId));
@@ -136,14 +131,14 @@ export async function getSessionRecording({ params, headers, set }: any) {
 
     const signedRecordings = await signRecordingUrls(recordings);
 
-    // A participant present in the room whose track never actually got saved —
+    // A participant present in the room whose track never actually got saved -
     // client-mode (teacher's tab went away mid-upload/never got a turn,
-    // CLIENT_RECORDING_LOST) OR livekit-mode (egress failed to ever start —
-    // quota exceeded, a fatal LiveKit error — RECORDING_FAILED/EGRESS_TIMEOUT).
+    // CLIENT_RECORDING_LOST) OR livekit-mode (egress failed to ever start -
+    // quota exceeded, a fatal LiveKit error - RECORDING_FAILED/EGRESS_TIMEOUT).
     // Both leave a recordingIncidents row but no corresponding classRecordings
-    // entry — surfaced separately here so the REC page can render a "Recording
+    // entry - surfaced separately here so the REC page can render a "Recording
     // lost" placeholder instead of just silently having fewer tiles than
-    // participants. Unresolved only — recordingIncidents.resolved flips true
+    // participants. Unresolved only - recordingIncidents.resolved flips true
     // elsewhere once a genuine confirmation comes in for that identity, which
     // never happens for a lost track, so these stay visible.
     const LOST_RECORDING_INCIDENT_TYPES = ['CLIENT_RECORDING_LOST', 'RECORDING_FAILED', 'EGRESS_TIMEOUT'];

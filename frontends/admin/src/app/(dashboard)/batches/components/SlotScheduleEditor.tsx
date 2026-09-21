@@ -1,13 +1,16 @@
 "use client";
-import { ActionIcon, Badge, Button, Group, Paper, Select, Stack, Text, Tooltip, useMantineColorScheme } from "@mantine/core";
-import { IconAlertTriangle, IconCircleCheck, IconClock, IconPlus, IconTrash } from "@tabler/icons-react";
-import { colors, radii } from "@/theme/tokens";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { InfoTriangle, CheckCircle1, ClockThree, Plus, Trash1 } from "@tailgrids/icons";
+import { colors } from "@/theme/tokens";
 import { TeacherDirectoryEntry } from "../types";
 import { shortId } from "@/lib/shortId";
+import { Select } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 // One concrete weekly slot the batch will hold a class in. Subject/day come
 // from the bundle's per-subject schedule (or the batch's stored availability
-// when editing) and stay fixed; from/to are editable — the admin can shift
+// when editing) and stay fixed; from/to are editable - the admin can shift
 // timings without touching the subject/day pairing. `id` is a stable
 // identity independent of from/to so teacher assignments and edits don't
 // get scrambled when a time is changed.
@@ -23,7 +26,7 @@ const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "satu
 const DAY_OPTIONS = DAY_ORDER.map((d) => ({ value: d, label: d.charAt(0).toUpperCase() + d.slice(1) }));
 
 let slotIdCounter = 0;
-// A blank manually-added slot — day/subject/time all start at sane defaults
+// A blank manually-added slot - day/subject/time all start at sane defaults
 // and are immediately editable, for bundles with no schedule template (or
 // admins who just want one extra slot beyond the template).
 export function makeManualSlot(subjectOptions: string[]): ScheduleSlotDef {
@@ -127,7 +130,7 @@ function timeToMinutes(t: string): number {
 }
 
 // Does this specific slot collide with any of the teacher's existing batches?
-// Day names are compared case-insensitively — bundle schedules use "Monday",
+// Day names are compared case-insensitively - bundle schedules use "Monday",
 // demo availabilities use "sunday".
 export function findSlotTeacherConflict(
     slot: ScheduleSlotDef,
@@ -148,7 +151,7 @@ export function findSlotTeacherConflict(
             for (const bs of bSlots) {
                 if (!bs?.from || !bs?.to) continue;
                 if (from < timeToMinutes(bs.to) && to > timeToMinutes(bs.from)) {
-                    return `"${b.name}" (${bs.from}–${bs.to})`;
+                    return `"${b.name}" (${bs.from}-${bs.to})`;
                 }
             }
         }
@@ -162,13 +165,13 @@ export function formatTeacherSchedule(teacher: TeacherDirectoryEntry): string {
         for (const [day, val] of Object.entries(b.availability || {})) {
             if (!val?.enabled) continue;
             const slots = val.slots || (val.from && val.to ? [val] : []);
-            for (const s of slots) parts.push(`${day.slice(0, 3)} ${s.from}–${s.to}`);
+            for (const s of slots) parts.push(`${day.slice(0, 3)} ${s.from}-${s.to}`);
         }
     }
     return parts.join(" · ");
 }
 
-// Compact "who you picked" panel under the teacher MultiSelect — shows each
+// Compact "who you picked" panel under the teacher MultiSelect - shows each
 // selected teacher's current weekly commitments so the admin can slot-assign
 // with the availability picture in view.
 export function SelectedTeachersPanel({ teachers }: { teachers: TeacherDirectoryEntry[] }) {
@@ -176,35 +179,39 @@ export function SelectedTeachersPanel({ teachers }: { teachers: TeacherDirectory
     const c = colorScheme === "dark" ? colors.dark : colors;
     if (teachers.length === 0) return null;
     return (
-        <Stack gap={6}>
+        <div className="flex flex-col gap-1.5">
             {teachers.map((t) => {
                 const schedule = formatTeacherSchedule(t);
                 return (
-                    <Paper key={t.id} withBorder p="xs" radius={radii.md} style={{ borderColor: c.border, backgroundColor: c.surface }}>
-                        <Group justify="space-between" wrap="wrap" gap={6}>
+                    <div key={t.id} className="rounded-lg p-2.5" style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface }}>
+                        <div className="flex items-center justify-between flex-wrap gap-1.5">
                             <div>
-                                <Group gap={6}>
-                                    <Text size="sm" fw={600} style={{ color: c.textPrimary }}>{t.fullName}</Text>
-                                    <Badge variant="outline" size="xs" color="gray" style={{ fontFamily: "monospace" }}>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-semibold" style={{ color: c.textPrimary }}>{t.fullName}</span>
+                                    <span className="text-xs font-mono rounded-full px-1.5 py-0.5" style={{ border: `1px solid ${c.border}`, color: c.textMuted }}>
                                         ID {shortId(t.id)}
-                                    </Badge>
-                                    {t.flexibleHours && <Badge variant="light" size="xs" color="teal">Flexible timing</Badge>}
-                                </Group>
-                                <Text size="xs" c="dimmed">{t.email}{t.phone ? ` · ${t.phone}` : ""}</Text>
+                                    </span>
+                                    {t.flexibleHours && (
+                                        <span className="text-xs font-medium rounded-full px-1.5 py-0.5 text-white" style={{ backgroundColor: colors.success }}>
+                                            Flexible timing
+                                        </span>
+                                    )}
+                                </div>
+                                <p className="text-xs" style={{ color: c.textMuted }}>{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
                             </div>
-                            <Group gap={6} align="center">
-                                <IconClock size={13} color={c.textMuted} />
+                            <div className="flex items-center gap-1.5">
+                                <ClockThree size={13} color={c.textMuted} />
                                 {schedule ? (
-                                    <Text size="xs" c="dimmed" style={{ maxWidth: 380 }}>{schedule}</Text>
+                                    <p className="text-xs" style={{ color: c.textMuted, maxWidth: 380 }}>{schedule}</p>
                                 ) : (
-                                    <Text size="xs" c="var(--success)">No existing batches - fully available</Text>
+                                    <p className="text-xs" style={{ color: colors.success }}>No existing batches - fully available</p>
                                 )}
-                            </Group>
-                        </Group>
-                    </Paper>
+                            </div>
+                        </div>
+                    </div>
                 );
             })}
-        </Stack>
+        </div>
     );
 }
 
@@ -227,7 +234,7 @@ interface SlotScheduleEditorProps {
     excludeBatchId?: string;
 }
 
-// Fully-editable weekly slot list — day, subject, timing, and a teacher
+// Fully-editable weekly slot list - day, subject, timing, and a teacher
 // picker per slot, plus add/remove. Used both when a bundle's per-subject
 // schedule template prefills slots (admin can still tweak everything) and
 // when there's no template at all (admin builds the schedule from scratch).
@@ -250,12 +257,11 @@ export function SlotScheduleEditor({
 
     const teacherOptions = selectedTeachers.map((t) => ({ value: t.id, label: t.fullName }));
     const teachersById = new Map(selectedTeachers.map((t) => [t.id, t]));
-    const subjectSelectOptions = subjectOptions.map((s) => ({ value: s, label: s }));
 
     return (
-        <Stack gap="sm">
+        <div className="flex flex-col gap-3">
             {slots.length > 0 && (
-                <Stack gap={0} style={{ border: `1px solid ${c.border}`, borderRadius: 12, overflow: "hidden" }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${c.border}` }}>
                     {slots.map((slot, i) => {
                         const assignedId = slotTeachers[slot.id] || null;
                         const assigned = assignedId ? teachersById.get(assignedId) : undefined;
@@ -263,114 +269,101 @@ export function SlotScheduleEditor({
                         return (
                             <div
                                 key={slot.id}
+                                className="px-3 py-2.5"
                                 style={{
-                                    padding: "10px 12px",
                                     borderBottom: i === slots.length - 1 ? "none" : `1px solid ${c.border}`,
                                     backgroundColor: c.surfaceCard,
                                 }}
                             >
-                                <Group justify="space-between" wrap="wrap" gap="sm">
-                                    <Group gap="sm" wrap="wrap">
+                                <div className="flex items-center justify-between flex-wrap gap-2.5">
+                                    <div className="flex items-center gap-2.5 flex-wrap">
                                         <Select
-                                            size="xs"
-                                            w={110}
                                             data={DAY_OPTIONS}
                                             value={slot.day.toLowerCase()}
                                             onChange={(v) => v && onDayChange(slot.id, v)}
-                                            allowDeselect={false}
+                                            style={{ width: 110 }}
                                         />
                                         <input
                                             type="time"
                                             value={slot.from}
                                             onChange={(e) => onTimeChange(slot.id, "from", e.target.value)}
-                                            style={{
-                                                padding: "5px 8px",
-                                                borderRadius: 6,
-                                                border: `1px solid ${c.border}`,
-                                                fontSize: 12,
-                                                backgroundColor: c.surface,
-                                                color: c.textPrimary,
-                                            }}
+                                            className="text-xs rounded-md px-2 py-1.5"
+                                            style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
                                         />
-                                        <Text size="xs" c="dimmed">to</Text>
+                                        <span className="text-xs" style={{ color: c.textMuted }}>to</span>
                                         <input
                                             type="time"
                                             value={slot.to}
                                             onChange={(e) => onTimeChange(slot.id, "to", e.target.value)}
-                                            style={{
-                                                padding: "5px 8px",
-                                                borderRadius: 6,
-                                                border: `1px solid ${c.border}`,
-                                                fontSize: 12,
-                                                backgroundColor: c.surface,
-                                                color: c.textPrimary,
-                                            }}
+                                            className="text-xs rounded-md px-2 py-1.5"
+                                            style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
                                         />
                                         <Select
-                                            size="xs"
-                                            w={140}
                                             placeholder="Subject"
-                                            data={subjectSelectOptions}
+                                            data={subjectOptions}
                                             value={slot.subject || null}
                                             onChange={(v) => v && onSubjectChange(slot.id, v)}
-                                            allowDeselect={false}
+                                            style={{ width: 140 }}
                                         />
-                                    </Group>
-                                    <Group gap={6} wrap="nowrap">
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                         <Select
-                                            size="xs"
-                                            w={200}
                                             placeholder={ready ? "Assign teacher" : "Pick teacher & student first"}
                                             data={teacherOptions}
                                             value={assignedId}
                                             onChange={(v) => onAssignTeacher(slot.id, v)}
-                                            disabled={!ready}
-                                            searchable
                                             clearable
+                                            style={{ width: 200, opacity: ready ? 1 : 0.6, pointerEvents: ready ? "auto" : "none" }}
                                         />
-                                        <Tooltip label="Remove slot" withArrow>
-                                            <ActionIcon variant="light" color="red" onClick={() => onRemoveSlot(slot.id)}>
-                                                <IconTrash size={15} />
-                                            </ActionIcon>
+                                        <Tooltip label="Remove slot">
+                                            <button
+                                                onClick={() => onRemoveSlot(slot.id)}
+                                                className="rounded-lg p-1.5 hover:opacity-75 text-white"
+                                                style={{ backgroundColor: colors.danger }}
+                                                aria-label="Remove slot"
+                                            >
+                                                <Trash1 size={15} />
+                                            </button>
                                         </Tooltip>
-                                    </Group>
-                                </Group>
+                                    </div>
+                                </div>
                                 {assigned && (
-                                    <Group gap={6} mt={6} wrap="nowrap" align="flex-start">
+                                    <div className="flex items-start gap-1.5 mt-1.5">
                                         {conflict ? (
                                             <>
-                                                <IconAlertTriangle size={13} color="var(--danger)" style={{ flexShrink: 0, marginTop: 2 }} />
-                                                <Text size="xs" c="var(--danger)">
+                                                <InfoTriangle size={13} color={colors.danger} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                <p className="text-xs" style={{ color: colors.danger }}>
                                                     {assigned.fullName} already teaches {conflict} in this window.
-                                                </Text>
+                                                </p>
                                             </>
                                         ) : (
                                             <>
-                                                <IconCircleCheck size={13} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
-                                                <Text size="xs" c="var(--success)">
-                                                    {assigned.fullName} is available {slot.day} {slot.from}–{slot.to}
+                                                <CheckCircle1 size={13} color={colors.success} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                <p className="text-xs" style={{ color: colors.success }}>
+                                                    {assigned.fullName} is available {slot.day} {slot.from}-{slot.to}
                                                     {formatTeacherSchedule(assigned) ? ` (current: ${formatTeacherSchedule(assigned)})` : ""}.
-                                                </Text>
+                                                </p>
                                             </>
                                         )}
-                                    </Group>
+                                    </div>
                                 )}
                             </div>
                         );
                     })}
-                </Stack>
+                </div>
             )}
             <Button
                 size="xs"
-                variant="light"
-                color="ocean"
-                leftSection={<IconPlus size={14} />}
+                variant="outline"
+                color="primary"
+                leftSection={<Plus size={14} />}
                 onClick={onAddSlot}
                 disabled={subjectOptions.length === 0}
-                style={{ alignSelf: "flex-start" }}
+                className="self-start"
+                type="button"
             >
                 Add slot
             </Button>
-        </Stack>
+        </div>
     );
 }

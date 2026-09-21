@@ -34,7 +34,7 @@
   max-height: 640px;
   top: -12%;
   left: -8%;
-  background: radial-gradient(circle, #0369a1 0%, transparent 70%);
+  background: #11224E;
 }
 
 .blobTwo {
@@ -44,7 +44,7 @@
   max-height: 560px;
   top: 20%;
   right: -10%;
-  background: radial-gradient(circle, #06b6d4 0%, transparent 70%);
+  background: #F87B1B;
 }
 
 .blobThree {
@@ -54,5 +54,5 @@
   max-height: 480px;
   bottom: -10%;
   left: 22%;
-  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+  background: #11224E;
 }
