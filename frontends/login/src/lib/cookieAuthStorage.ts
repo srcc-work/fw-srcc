@@ -19,6 +19,16 @@
 // with no error.
 const MAX_COOKIE_CHUNK_SIZE = 3600;
 
+// "Remember me" toggle - module-level flag rather than a setItem() param
+// since GoTrueClient's storage adapter interface calls setItem(key, value)
+// with a fixed signature, no room for extra args. AuthForm calls
+// setRememberMe(checked) once before signInWithPassword(); every cookie
+// write after that respects the current flag until changed again.
+let rememberMe = true;
+export function setRememberMe(value: boolean): void {
+  rememberMe = value;
+}
+
 export const cookieAuthStorage = {
   getItem: (key: string): string | null => {
     if (typeof document === "undefined") return null;
@@ -43,13 +53,17 @@ export const cookieAuthStorage = {
     // shrinks between writes must not leave stale chunk tails behind.
     cookieAuthStorage.removeItem(key);
     const encoded = encodeURIComponent(value);
+    // Remember me on: persists a year like before. Off: a session cookie
+    // (no max-age at all) - cleared when the browser closes, not just when
+    // GoTrue's token would otherwise expire.
+    const age = rememberMe ? "; max-age=31536000" : "";
     if (encoded.length <= MAX_COOKIE_CHUNK_SIZE) {
-      document.cookie = `${key}=${encoded}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+      document.cookie = `${key}=${encoded}; path=/${age}; SameSite=Lax${secure}`;
       return;
     }
     for (let i = 0, offset = 0; offset < encoded.length; offset += MAX_COOKIE_CHUNK_SIZE, i++) {
       const chunk = encoded.slice(offset, offset + MAX_COOKIE_CHUNK_SIZE);
-      document.cookie = `${key}.${i}=${chunk}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+      document.cookie = `${key}.${i}=${chunk}; path=/${age}; SameSite=Lax${secure}`;
     }
   },
   removeItem: (key: string): void => {

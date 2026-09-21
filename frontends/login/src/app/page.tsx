@@ -10,7 +10,7 @@ export default function AuthPage() {
     return (
         <div className="h-screen w-full flex flex-col bg-white dark:bg-slate-950 transition-colors duration-500 overflow-hidden">
             <Navbar />
-            <div className="flex-1 min-h-0 pt-15 w-full flex flex-col md:flex-row">
+            <div className="flex-1 min-h-0 w-full flex flex-col md:flex-row">
                 {/* Left: Authentication core */}
                 <div className="w-full md:w-1/2 h-full flex flex-col justify-center items-center p-6 sm:p-8 bg-white dark:bg-slate-950 border-r border-neutral-200 dark:border-slate-800 min-h-0">
                     <div className="w-full max-w-lg">

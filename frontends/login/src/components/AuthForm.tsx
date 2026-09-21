@@ -19,9 +19,10 @@ const MailCheck = (p: any) => <TgMailCheck {...p} />;
 
 import { GoTrueClient } from "@supabase/gotrue-js";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { cookieAuthStorage, clearLegacyLocalStorageAuth } from "@/lib/cookieAuthStorage";
+import { cookieAuthStorage, clearLegacyLocalStorageAuth, setRememberMe } from "@/lib/cookieAuthStorage";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { Button as TgButton } from "@/components/tailgrids/core/button";
+import { Checkbox } from "@/components/tailgrids/core/checkbox";
 
 const AUTH_STORAGE_KEY = "auth-at";
 clearLegacyLocalStorageAuth(AUTH_STORAGE_KEY);
@@ -65,6 +66,9 @@ export default function AuthForm() {
     const [captchaToken, setCaptchaToken] = useState<string | null>(null);
     const turnstileRef = useRef<TurnstileInstance>(null);
     const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    const landingUrl = process.env.NEXT_PUBLIC_LANDING_URL || "http://localhost:3110";
+    const [rememberMe, setRememberMeChecked] = useState(true);
+    const [agreedToPolicy, setAgreedToPolicy] = useState(false);
 
     // Powers the "Continue as ..." shortcut below - only shown when a session
     // already exists AND that account actually has a DB row for the currently
@@ -155,6 +159,12 @@ export default function AuthForm() {
             return;
         }
 
+        if (mode === "login" && !agreedToPolicy) {
+            setError("Please agree to the Privacy Policy to continue.");
+            setLoading(false);
+            return;
+        }
+
         try {
             if (mode === "forgot-password") {
                 // Self-hosted GoTrue has no SMTP configured (see docker-compose.yml),
@@ -171,6 +181,7 @@ export default function AuthForm() {
                 return;
             }
 
+            setRememberMe(rememberMe);
             const { error: signInError } =
                 await supabase.signInWithPassword({
                     email: form.email,
@@ -366,6 +377,48 @@ export default function AuthForm() {
                         </motion.div>
                     </AnimatePresence>
 
+                    {mode === "login" && (
+                        <div className="flex flex-col gap-2.5">
+                            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                                <Checkbox
+                                    checked={rememberMe}
+                                    onChange={(e) => setRememberMeChecked(e.target.checked)}
+                                />
+                                <span className="text-sm text-neutral-600 dark:text-slate-300">
+                                    Remember me on this device
+                                </span>
+                            </label>
+                            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                                <Checkbox
+                                    className="mt-0.5"
+                                    checked={agreedToPolicy}
+                                    onChange={(e) => setAgreedToPolicy(e.target.checked)}
+                                    required
+                                />
+                                <span className="text-sm text-neutral-600 dark:text-slate-300">
+                                    I agree to the{" "}
+                                    <a
+                                        href={`${landingUrl}/privacy`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-semibold text-[#F87B1B] hover:underline"
+                                    >
+                                        Privacy Policy
+                                    </a>{" "}
+                                    and{" "}
+                                    <a
+                                        href={`${landingUrl}/terms`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-semibold text-[#F87B1B] hover:underline"
+                                    >
+                                        Terms of Service
+                                    </a>
+                                </span>
+                            </label>
+                        </div>
+                    )}
+
                     {turnstileSiteKey && (
                         <Turnstile
                             ref={turnstileRef}
@@ -385,7 +438,7 @@ export default function AuthForm() {
                     <div className="pt-1">
                         <TgButton
                             type="submit"
-                            disabled={loading}
+                            disabled={loading || (mode === "login" && !agreedToPolicy)}
                             pending={loading}
                             variant="primary"
                             className="w-full !justify-center"

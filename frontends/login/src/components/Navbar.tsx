@@ -1,28 +1,40 @@
 "use client";
 
-import ThemeToggle from "./ThemeToggle";
+import Link from "next/link";
 import Image from "next/image";
-import { Poppins } from "next/font/google";
+import Logo from "@public/logo.png";
+import ThemeToggle from "./ThemeToggle";
 
-const poppins = Poppins({ weight: ["600", "700", "800"], subsets: ["latin"] });
-const Logo = require("@public/logo.png");
-
+// Themed to match frontends/landing's LandingNavbar.tsx - same sticky h-20
+// bar, same 40x40 bare logo + two-line stacked text block. No mega-menu here
+// (single-purpose auth page), just a link back to the marketing site.
 export default function Navbar() {
+    const landingUrl = process.env.NEXT_PUBLIC_LANDING_URL || "http://localhost:3110";
+
     return (
-        <header className="fixed top-0 left-0 w-full h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex justify-between items-center px-6 z-50 transition-colors duration-300">
-            <div className={`flex items-center gap-2.5 text-xl tracking-tight ${poppins.className}`}>
+        <header className="sticky top-0 z-40 h-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_2px_rgba(17,34,78,0.04)] px-4 lg:px-8 flex items-center justify-between shrink-0">
+            <a
+                href={landingUrl}
+                className="flex items-center gap-2.5 text-xl tracking-tight font-bold"
+            >
                 {/* Never wrap the logo in a colored box/tile - locked 2026-09-11,
                     render it bare against whatever's behind it. */}
-                <Image src={Logo} alt="Logo" width={30} height={30} />
-                <span className="font-extrabold text-[#11224E] dark:text-[#E0F2FE] text-[20px]">
-                    SRCC
-                    <span className="text-[12px] font-medium text-slate-500 ml-2">
+                <Image src={Logo} alt="SRCC" width={40} height={40} className="shrink-0" />
+                <div className="flex flex-col leading-tight">
+                    <span className="font-extrabold text-[#11224E] dark:text-[#E0F2FE] text-[20px]">SRCC</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 -mt-0.5">
                         Login
                     </span>
-                </span>
-            </div>
+                </div>
+            </a>
 
             <div className="flex items-center gap-4">
+                <a
+                    href={landingUrl}
+                    className="hidden sm:inline text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#11224E] dark:hover:text-white transition-colors"
+                >
+                    &larr; Back to site
+                </a>
                 <ThemeToggle />
             </div>
         </header>
