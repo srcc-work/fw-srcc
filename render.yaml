@@ -2,15 +2,23 @@
 # Bun services + Nginx together (services/Dockerfile.render) - a single OOM
 # crash in any one service took the whole container's Nginx down with it
 # (shared process tree, confirmed via real prod 502s on unrelated routes at
-# the same time). Now: each backend is its own `pserv` (private service, no
-# public URL, reachable only over Render's internal network), fronted by a
-# dedicated `srcc-gateway` Nginx service that owns the public URL and does
-# the exact same path-based routing the old in-container Nginx did (see
-# services/nginx.gateway.conf). `api-srcclm` (the old monolith) is left
-# defined below, untouched, until the new gateway is verified end-to-end -
-# remove it once frontends are cut over.
+# the same time). Now: each backend is its own service/container (own
+# crash blast radius), fronted by a dedicated `srcc-gateway` Nginx service
+# that owns the public URL and does the exact same path-based routing the
+# old in-container Nginx did (see services/nginx.gateway.conf), reaching
+# each backend over Render's private network.
+# Backends are `type: web` (not `pserv`) deliberately - Render's private
+# services (pserv) have no free plan (paid minimum, ~$7+/mo each x5 = real
+# recurring cost), while `web` services are free-plan eligible AND still
+# reachable over the same private network Render gives every service in an
+# account. Tradeoff: each backend also gets its own public onrender.com URL
+# (harmless - each already requires a valid Supabase JWT per protected
+# route, same as before) rather than being fully unreachable from outside.
+# `api-srcclm` (the old monolith) is left defined below, untouched, until
+# the new gateway is verified end-to-end - remove it once frontends are cut
+# over.
 services:
-  - type: pserv
+  - type: web
     name: srcc-auth
     runtime: docker
     dockerfilePath: ./services/Dockerfile
@@ -63,7 +71,7 @@ services:
           name: srcc-redis
           property: connectionString
 
-  - type: pserv
+  - type: web
     name: srcc-scheduling
     runtime: docker
     dockerfilePath: ./services/Dockerfile
@@ -116,7 +124,7 @@ services:
           name: srcc-redis
           property: connectionString
 
-  - type: pserv
+  - type: web
     name: srcc-chat
     runtime: docker
     dockerfilePath: ./services/Dockerfile
@@ -169,7 +177,7 @@ services:
           name: srcc-redis
           property: connectionString
 
-  - type: pserv
+  - type: web
     name: srcc-exam
     runtime: docker
     dockerfilePath: ./services/Dockerfile
@@ -222,7 +230,7 @@ services:
           name: srcc-redis
           property: connectionString
 
-  - type: pserv
+  - type: web
     name: srcc-recording
     runtime: docker
     dockerfilePath: ./services/Dockerfile
