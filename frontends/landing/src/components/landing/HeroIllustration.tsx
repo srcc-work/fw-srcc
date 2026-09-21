@@ -1,9 +1,8 @@
-import { SrccOwlMascot } from "./SrccOwlMascot";
+import { HeroGraphic } from "./HeroGraphic";
 
-/** Hero right-column scene - the SRCC owl mascot (Stitch-generated,
- * layered SVG, see SrccOwlMascot.tsx) filling the frame, fading in
- * then idling via its own independently-animated parts (wings, cap,
- * eyes, sparkles) instead of one flattened static graphic. */
+/** Hero right-column scene - a flat education-themed SVG (open book +
+ * graduation cap, see HeroGraphic.tsx) filling the frame, fading in on
+ * mount with the surrounding floating accent dots. */
 export function HeroIllustration() {
     return (
         <div className="rounded-2xl border-2 border-white shadow-2xl bg-[#11224E] aspect-[4/3] w-full overflow-hidden relative">
@@ -28,7 +27,7 @@ export function HeroIllustration() {
                 className="absolute inset-0 flex items-center justify-center p-4 animate-srcc-fade-up"
                 style={{ animationDelay: "0.15s" }}
             >
-                <SrccOwlMascot className="w-full h-full max-w-none" />
+                <HeroGraphic />
             </div>
         </div>
     );
