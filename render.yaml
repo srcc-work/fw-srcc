@@ -1,4 +1,292 @@
+# Multi-service restructure - 2026-09-21. Was one container running all 5
+# Bun services + Nginx together (services/Dockerfile.render) - a single OOM
+# crash in any one service took the whole container's Nginx down with it
+# (shared process tree, confirmed via real prod 502s on unrelated routes at
+# the same time). Now: each backend is its own `pserv` (private service, no
+# public URL, reachable only over Render's internal network), fronted by a
+# dedicated `srcc-gateway` Nginx service that owns the public URL and does
+# the exact same path-based routing the old in-container Nginx did (see
+# services/nginx.gateway.conf). `api-srcclm` (the old monolith) is left
+# defined below, untouched, until the new gateway is verified end-to-end -
+# remove it once frontends are cut over.
 services:
+  - type: pserv
+    name: srcc-auth
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile
+    dockerContext: ./services
+    dockerCommand: bun run auth-service/src/index.ts
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3111
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: srcc-redis
+          property: connectionString
+
+  - type: pserv
+    name: srcc-scheduling
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile
+    dockerContext: ./services
+    dockerCommand: bun run scheduling-service/src/index.ts
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3112
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: srcc-redis
+          property: connectionString
+
+  - type: pserv
+    name: srcc-chat
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile
+    dockerContext: ./services
+    dockerCommand: bun run chat-webhook-service/src/index.ts
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3113
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: srcc-redis
+          property: connectionString
+
+  - type: pserv
+    name: srcc-exam
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile
+    dockerContext: ./services
+    dockerCommand: bun run exam-service/src/index.ts
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3114
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: srcc-redis
+          property: connectionString
+
+  - type: pserv
+    name: srcc-recording
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile
+    dockerContext: ./services
+    dockerCommand: bun run recording-service/src/index.ts
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3115
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: srcc-redis
+          property: connectionString
+
+  - type: web
+    name: srcc-gateway
+    runtime: docker
+    dockerfilePath: ./services/Dockerfile.gateway
+    dockerContext: ./services
+    plan: free
+    healthCheckPath: /health
+    envVars: []
+
+  # Old all-in-one monolith - kept running as a fallback until srcc-gateway
+  # is confirmed healthy end-to-end and frontends are repointed at it. Safe
+  # to delete after cutover.
   - type: web
     name: api-srcclm
     runtime: docker

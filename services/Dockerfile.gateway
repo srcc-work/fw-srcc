@@ -1,0 +1,16 @@
+# Pure routing layer - no Bun/app code, just Nginx proxying to the 5
+# independent backend `pserv` containers over Render's private network.
+# Splitting the old all-in-one container (services/Dockerfile.render) into
+# this gateway + 5 separate pserv services means one backend OOM-crashing
+# no longer takes the others down with it (they used to share one process
+# tree/container, one crash = shared 502s until the in-shell supervisor in
+# start.sh respawned it).
+FROM nginx:1.27-alpine
+
+COPY nginx.gateway.conf /etc/nginx/nginx.conf
+COPY start-gateway.sh /start-gateway.sh
+RUN chmod +x /start-gateway.sh
+
+EXPOSE 3101
+
+CMD ["/start-gateway.sh"]
