@@ -32,7 +32,7 @@ export function DropdownMenuContent({
   ...props
 }: DropdownContentProps) {
   return (
-    <Popover {...props}>
+    <Popover {...props} className="z-50">
       <Menu
         className={cn(
           "outline-hidden shadow-md rounded-xl overflow-clip min-w-40 bg-dropdown-background",

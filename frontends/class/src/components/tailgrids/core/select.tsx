@@ -226,7 +226,7 @@ function SelectContent({ children, className, ...props }: SelectContentProps) {
     return (
       <Popover
         className={cn(
-          "bg-dropdown-background w-(--trigger-width) overflow-auto rounded-xl border border-base-100 shadow-md",
+          "z-50 bg-dropdown-background w-(--trigger-width) overflow-auto rounded-xl border border-base-100 shadow-md",
           "entering:animate-in entering:fade-in-0 entering:zoom-in-95",
           "exiting:animate-out exiting:fade-out-0 exiting:zoom-out-95",
           className
@@ -257,7 +257,7 @@ function SelectContent({ children, className, ...props }: SelectContentProps) {
   return (
     <Popover
       className={cn(
-        "bg-dropdown-background w-(--trigger-width) overflow-auto rounded-xl border border-base-100 shadow-md",
+        "z-50 bg-dropdown-background w-(--trigger-width) overflow-auto rounded-xl border border-base-100 shadow-md",
         "entering:animate-in entering:fade-in-0 entering:zoom-in-95",
         "exiting:animate-out exiting:fade-out-0 exiting:zoom-out-95",
         className

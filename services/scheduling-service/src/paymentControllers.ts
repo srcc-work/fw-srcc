@@ -81,15 +81,14 @@ export async function getStudentPayments({ headers, set }: any) {
       .from(payments)
       .innerJoin(batches, eq(payments.batchId, batches.id))
       .where(eq(payments.studentId, user.id));
-    // Only rows already marked 'paid' need the live-Razorpay-existence check
-    // (guards against stale/fake paid records) - a 'pending' row has no
-    // razorpayPaymentId by definition (nothing's been paid yet) and would be
-    // wrongly dropped by filterRealPayments, hiding real fees-due from the
-    // student who's supposed to see and pay them.
-    const paidRows = allRows.filter((p) => p.status === 'paid');
-    const otherRows = allRows.filter((p) => p.status !== 'paid');
-    const verifiedPaidRows = await filterRealPayments(paidRows);
-    const rows = [...verifiedPaidRows, ...otherRows];
+    // No filterRealPayments here, unlike getAdminPayments below - that check
+    // exists to keep admin's aggregate revenue honest (exclude test-mode/
+    // mocked captures from what's reported as real income), but it has no
+    // business hiding a student's own confirmed payment from their own
+    // history. A 'paid' row with no razorpayPaymentId is a manually-recorded
+    // (e.g. cash/UPI) payment, not fake - the student already knows they
+    // paid it and must be able to see it here regardless.
+    const rows = allRows;
 
     return {
       success: true,
