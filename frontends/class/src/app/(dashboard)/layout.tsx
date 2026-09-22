@@ -19,7 +19,7 @@ function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="h-[100dvh] bg-slate-50 dark:bg-[#0B1121] text-slate-900 dark:text-slate-100 flex flex-col overflow-hidden font-sans">
             <GlobalNavbar session={session} avatarUrl={avatarUrl} onLogout={onLogout} />
 
-            <main className="flex-1 flex flex-col w-full overflow-y-auto relative pt-[104px] [scrollbar-gutter:stable]">
+            <main className="flex flex-col w-full overflow-y-auto relative mt-[104px] h-[calc(100dvh-104px)] [scrollbar-gutter:stable]">
                 <div className="flex-1 w-full mx-auto flex flex-col min-h-0">
                     <AnimatePresence mode="wait">{children}</AnimatePresence>
                 </div>

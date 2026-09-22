@@ -30,7 +30,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
                 unreadChatCount={unreadChatCount}
             />
 
-            <main className="flex-1 overflow-y-auto pt-[104px]">
+            <main className="overflow-y-auto mt-[104px] h-[calc(100dvh-104px)]">
                 <AnimatePresence mode="wait">{children}</AnimatePresence>
             </main>
         </div>
