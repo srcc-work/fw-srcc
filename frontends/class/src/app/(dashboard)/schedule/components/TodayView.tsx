@@ -23,7 +23,7 @@ export function TodayView({ todayClasses, now, statusFilter, getStatus, onJoin, 
     const router = useRouter();
 
     return (
-        <div className="flex-1 overflow-y-auto bg-slate-50/50 dark:bg-slate-900 relative">
+        <div className="flex-1 bg-slate-50/50 dark:bg-slate-900 relative">
             <div className="min-h-[2880px] relative mt-4 ml-16 mr-6 mb-10">
                 {Array.from({ length: 24 }).map((_, i) => (
                     <div

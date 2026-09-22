@@ -151,7 +151,7 @@ export default function Dashboard() {
 
     return (
         <PageTransition>
-            <div className="flex-1 overflow-y-auto no-scrollbar">
+            <div className="flex-1">
                 <div className="space-y-6 py-6 md:px-6 max-w-[1400px] mx-auto w-full">
                 <motion.div
                     initial={{ opacity: 0, y: -8 }}

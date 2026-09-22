@@ -137,7 +137,7 @@ export default function TeacherDoubtsPage() {
     return (
         <PageTransition>
             <PageShell title="Doubt Queue" icon={<Comment1 size={20} />}>
-                <div className="flex-1 overflow-auto p-6">
+                <div className="flex-1 p-6">
                     {isLoading ? (
                         <div className="flex justify-center py-24">
                             <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />

@@ -100,7 +100,7 @@ export default function AttendancePage() {
                     />
                 }
             >
-                <div className="flex-1 overflow-auto p-6 max-w-[1400px] mx-auto w-full">
+                <div className="flex-1 p-6 max-w-[1400px] mx-auto w-full">
                     {!classId ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center text-sm text-slate-500">
                             No classes yet - schedule one to take roll-call.

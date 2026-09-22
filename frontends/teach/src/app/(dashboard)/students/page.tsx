@@ -95,7 +95,7 @@ export default function Students() {
                     </div>
                 }
             >
-                <div className="flex-1 overflow-auto py-6">
+                <div className="flex-1 py-6">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 px-6">
                         <StatCard
                             label="Total Students"

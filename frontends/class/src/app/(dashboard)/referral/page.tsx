@@ -114,7 +114,7 @@ export default function ReferralPage() {
                         <div className="rounded-2xl p-5 bg-[#11224E] text-white flex flex-col gap-3">
                             <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Your referral code</p>
                             <p className="text-2xl font-extrabold tracking-widest">{referralCode || "—"}</p>
-                            <Button variant="outline" size="sm" onClick={copyCode} className="!text-white !border-white/30 self-start" leftSection={<Copy size={14} />}>Copy Code</Button>
+                            <Button variant="outline" size="sm" onClick={copyCode} className="!bg-transparent !text-white !border-white/30 hover:!bg-white/10 hover:!text-white self-start" leftSection={<Copy size={14} />}>Copy Code</Button>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <StatCard label="Total" value={stats.total} icon={<IconReferral size={18} />} />

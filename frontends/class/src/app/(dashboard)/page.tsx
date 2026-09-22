@@ -214,7 +214,7 @@ export default function Dashboard() {
 
     return (
         <PageTransition>
-            <div className="relative flex-1 overflow-y-auto no-scrollbar">
+            <div className="relative flex-1">
             <div className="relative z-10 space-y-6 py-6 px-4 md:px-8 max-w-[1400px] mx-auto w-full">
                 <motion.div
                     initial={{ opacity: 0, y: -8 }}
