@@ -477,3 +477,24 @@ export async function updateCounsellingBookingAdmin({ headers, params, body, set
   }
   return { success: true, booking: updated };
 }
+
+// ── Student: own registration fee (for the Fees tab's "full history" view) ──
+// Only the self-serve public-signup path ever creates a studentRegistrations
+// row (see registerPublic above) - an admin-direct-created student has none,
+// which is expected, not an error (see CLAUDE.md's "Admin-direct path").
+export async function getMyRegistrationFee({ headers, set }: any) {
+  try {
+    const user = await verifyToken(headers['authorization']);
+    const rows = await db.select({
+      registrationFeeAmount: studentRegistrations.registrationFeeAmount,
+      regFeePaidAt: studentRegistrations.regFeePaidAt,
+      razorpayPaymentId: studentRegistrations.razorpayPaymentId,
+      createdAt: studentRegistrations.createdAt,
+    }).from(studentRegistrations).where(eq(studentRegistrations.createdUserId, user.id)).limit(1);
+    return { success: true, registrationFee: rows[0] || null };
+  } catch (err: any) {
+    if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = 500;
+    return { success: false, error: err.message };
+  }
+}

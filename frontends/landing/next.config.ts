@@ -13,8 +13,7 @@ const nextConfig: NextConfig = {
     // "hostname not configured" instead of actually blocking silently.
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/**" },
-      { protocol: "https", hostname: "backend-fslms.onrender.com" },
-      { protocol: "https", hostname: "api.flextudy.in" },
+      { protocol: "https", hostname: "srcc-gateway.onrender.com" },
       { protocol: "http", hostname: "localhost" },
     ],
   },

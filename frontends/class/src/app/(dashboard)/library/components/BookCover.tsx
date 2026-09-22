@@ -21,7 +21,7 @@ export function BookCover({ title, author, category }: { title: string; author?:
 
     return (
         <div
-            className="relative w-full aspect-[2/3] rounded-md shrink-0 shadow-md"
+            className="relative w-full aspect-[2/3] rounded-md shrink-0 shadow-md overflow-hidden"
             style={{ backgroundColor: bg }}
         >
             {/* Spine */}

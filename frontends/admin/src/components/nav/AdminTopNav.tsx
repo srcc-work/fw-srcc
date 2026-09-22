@@ -18,6 +18,7 @@ import { rewriteAssetUrl } from "@/lib/portal";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useDismissable } from "@/hooks/useDismissable";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
+import { getNotificationRoute } from "@/lib/notificationRouting";
 import { ADMIN_NAV, groupForPath, groupItems } from "./navConfig";
 import { NavGroupMenu } from "./NavGroupMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "../tailgrids/core/avatar";
@@ -28,14 +29,6 @@ const poppins = Poppins({ weight: ["700", "800"], subsets: ["latin"], display: "
 type PortalSession = {
     access_token: string;
     user: { id?: string; email?: string; user_metadata?: { full_name?: string; avatar_url?: string } };
-};
-
-// Maps each real admin-facing notification `type` to where it actually lives
-// in the app - keep in sync with the `createNotification`/`notifyAdmins`
-// call sites in services/scheduling-service and services/auth-service.
-const ENROLLMENT_ROUTE_BY_TYPE: Record<string, (n: any) => string> = {
-    REGISTRATION_PENDING: (n) => `/enrollment?tab=registrations${n.metadata?.registrationId ? `&highlight=${n.metadata.registrationId}` : ""}`,
-    COUNSELLING_BOOKED: (n) => `/enrollment?tab=counselling${n.metadata?.bookingId ? `&highlight=${n.metadata.bookingId}` : ""}`,
 };
 
 export default function AdminTopNav({
@@ -85,30 +78,8 @@ export default function AdminTopNav({
     const handleNotificationClick = (n: any) => {
         markRead(n.id);
         setNotifOpen(false);
-        if (n.category === "CHAT" && n.metadata?.conversationId) {
-            router.push(`/chat?convId=${n.metadata.conversationId}`);
-        } else if (n.category === "EXAM") {
-            router.push(`/exercises`);
-        } else if (n.category === "ENROLLMENT") {
-            const route = ENROLLMENT_ROUTE_BY_TYPE[n.type];
-            router.push(route ? route(n) : `/enrollment`);
-        } else if (n.category === "BATCH") {
-            router.push(
-                n.metadata?.requestId
-                    ? `/batches?highlight=${n.metadata.requestId}&tab=change-requests`
-                    : `/batches?tab=change-requests`,
-            );
-        } else if (n.category === "SYSTEM") {
-            if (n.type === "NEW_TEACHER_APPLICATION" && n.metadata?.applicationId) {
-                router.push(`/career-applications?highlight=${n.metadata.applicationId}`);
-            } else if (n.type === "TEACHER_PAYMENT_REQUESTED" && n.metadata?.teacherPaymentId) {
-                router.push(`/payroll?highlight=${n.metadata.teacherPaymentId}`);
-            } else if (n.type === "AUDIT_LOG") {
-                router.push(`/audit-logs`);
-            }
-        } else if (n.category === "BROADCAST" && n.metadata?.url) {
-            router.push(n.metadata.url);
-        }
+        const route = getNotificationRoute(n);
+        if (route) router.push(route);
     };
 
     const copyUid = () => {

@@ -29,7 +29,7 @@ import {
   verifyRegistrationFeePublic, getCohortsPublic, selectCohortPublic, getRegistrationsAdmin,
   getRegistrationBatchOptionsAdmin, reviewRegistrationAdmin, getCounsellingSessionTypesAdmin,
   createCounsellingSessionTypeAdmin, updateCounsellingSessionTypeAdmin, deleteCounsellingSessionTypeAdmin,
-  getCounsellingBookingsAdmin, updateCounsellingBookingAdmin,
+  getCounsellingBookingsAdmin, updateCounsellingBookingAdmin, getMyRegistrationFee,
 } from './studentRegistrationControllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
@@ -259,6 +259,7 @@ const app = new Elysia()
   .post('/admin/classes/:classId/observe', adminObserveRoom)
   .post('/admin/classes/:classId/terminate', terminateClass)
   .get('/student/payments/history', getStudentPaymentHistory)
+  .get('/student/registration-fee', getMyRegistrationFee)
   .get('/admin/promo-codes', getPromoCodesAdmin)
   .post('/admin/promo-codes', createPromoCodeAdmin)
   .patch('/admin/promo-codes/:id', updatePromoCodeAdmin)

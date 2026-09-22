@@ -9,6 +9,7 @@ import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
 import { useNotifications } from "@/hooks/useNotifications";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
+import { getNotificationRoute } from "@/lib/notificationRouting";
 
 const COLOR_HEX: Record<string, string> = {
     ocean: "#11224E", cyan: "#0EA5E9", teal: "#0ca678", grape: "#9C36B5", orange: "#F87B1B", gray: "#64748B",
@@ -21,29 +22,8 @@ export default function NotificationsPage() {
 
     const handleNotificationClick = (n: any) => {
         markRead(n.id);
-        if (n.metadata?.action === "OPEN_NOTES" && n.metadata?.classId) {
-            router.push(`/schedule?notesOpen=${n.metadata.classId}`);
-        } else if (n.category === "CHAT" && n.metadata?.conversationId) {
-            router.push(`/chat?convId=${n.metadata.conversationId}`);
-        } else if (n.category === "CLASS" || n.category === "SCHEDULE") {
-            router.push(
-                n.metadata?.classId ? `/schedule?highlight=${n.metadata.classId}` : `/schedule`,
-            );
-        } else if (n.category === "EXAM") {
-            router.push(
-                n.metadata?.examId ? `/exercises?highlight=${n.metadata.examId}` : `/exercises`,
-            );
-        } else if (n.category === "ENROLLMENT") {
-            router.push(
-                n.metadata?.batchId ? `/batches?highlight=${n.metadata.batchId}` : `/batches`,
-            );
-        } else if (n.category === "BATCH") {
-            router.push(`/batches?tab=change-request`);
-        } else if (n.category === "SYSTEM" && n.metadata?.doubtId) {
-            router.push(`/doubts?highlight=${n.metadata.doubtId}`);
-        } else if (n.category === "SYSTEM") {
-            router.push(`/schedule`);
-        }
+        const route = getNotificationRoute(n);
+        if (route) router.push(route);
     };
 
     const visible = useMemo(

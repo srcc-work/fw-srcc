@@ -555,9 +555,22 @@ export async function sendMessage({ params, body, headers, set }: any) {
       message: messagePayload
     });
 
+    // The message is already durably persisted above - a live-push failure
+    // here must never fail the request (redis.publish() rejects immediately
+    // rather than queuing/retrying, see shared/redis.ts's enableOfflineQueue:
+    // false). This `await` inside the try block used to propagate straight
+    // into the catch below, turning a transient Redis hiccup into a
+    // `success: false` response for an already-saved message - the sender's
+    // own client would then skip its optimistic append entirely, looking
+    // exactly like "message never sent" even though it was in the DB the
+    // whole time and every other participant would see it on next load.
     for (const part of allP) {
       // Don't need to push to self, but nice for other tabs
-      await redis.publish(`chat:user:${part.userId}`, payload);
+      try {
+        await redis.publish(`chat:user:${part.userId}`, payload);
+      } catch (err: any) {
+        console.error(`[Redis publish failed] channel=chat:user:${part.userId}:`, err?.message);
+      }
     }
 
     // Trigger notification for other participants

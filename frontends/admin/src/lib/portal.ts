@@ -93,7 +93,7 @@ export function getWsBaseUrl() {
   if (typeof window !== "undefined") {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     if (isLocal) return `ws://${window.location.hostname}:3101`;
-    return "wss://api.flextudy.in";
+    return "wss://srcc-gateway.onrender.com";
   }
   return "ws://localhost:3101";
 }
@@ -103,7 +103,7 @@ export function getApiBaseUrl() {
   if (typeof window !=="undefined") {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     if (isLocal) return `http://${window.location.hostname}:3101`;
-    return "https://api.flextudy.in";
+    return "https://srcc-gateway.onrender.com";
   }
   return "http://localhost:3101";
 }

@@ -9,6 +9,7 @@ import { rewriteAssetUrl } from "@/lib/portal";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useDismissable } from "@/hooks/useDismissable";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
+import { getNotificationRoute } from "@/lib/notificationRouting";
 import { shortId } from "@/lib/shortId";
 import { TEACH_NAV, groupForPath, groupItems } from "./navConfig";
 import { NavGroupMenu } from "./NavGroupMenu";
@@ -64,10 +65,7 @@ export default function TeachTopNav({
     const handleNotificationClick = (n: any) => {
         markRead(n.id);
         setNotifOpen(false);
-        if (n.category === "CHAT" && n.metadata?.conversationId) router.push(`/chat?convId=${n.metadata.conversationId}`);
-        else if (n.category === "EXAM") router.push(`/exercises`);
-        else if (n.category === "SYSTEM" && n.metadata?.doubtId) router.push(`/doubts`);
-        else router.push(`/notifications`);
+        router.push(getNotificationRoute(n) ?? `/notifications`);
     };
 
     return (

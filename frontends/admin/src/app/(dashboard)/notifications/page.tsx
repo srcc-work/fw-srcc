@@ -7,6 +7,7 @@ import { SegmentedControl } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/hooks/useNotifications";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
+import { getNotificationRoute } from "@/lib/notificationRouting";
 import { resolveChartColor } from "@/lib/chartColors";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -23,17 +24,8 @@ export default function NotificationsPage() {
 
     const handleNotificationClick = (n: any) => {
         markRead(n.id);
-        if (n.category === "CHAT" && n.metadata?.conversationId) {
-            router.push(`/chat?convId=${n.metadata.conversationId}`);
-        } else if (n.category === "EXAM") {
-            router.push(`/exercises`);
-        } else if (n.category === "ENROLLMENT") {
-            router.push(`/batches`);
-        } else if (n.category === "SYSTEM") {
-            if (n.type === "AUDIT_LOG") {
-                router.push(`/audit-logs`);
-            }
-        }
+        const route = getNotificationRoute(n);
+        if (route) router.push(route);
     };
 
     const visible = useMemo(

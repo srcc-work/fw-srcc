@@ -26,12 +26,26 @@ interface Payment {
     batch: { name: string; subject: string; grade: string };
 }
 
+interface RegistrationFee {
+    registrationFeeAmount: number;
+    regFeePaidAt: string | null;
+    razorpayPaymentId: string | null;
+    createdAt: string;
+}
+
 export default function FeesPage() {
     const { session } = useStudent();
     const token = session?.access_token || "";
     const notifications = useNotifications();
     const { data, isLoading, mutate, error } = useSWR(token ? ["/student/payments", token] : null, swrFetcher);
+    const { data: regFeeData } = useSWR(token ? ["/student/registration-fee", token] : null, swrFetcher);
     const payments: Payment[] = data?.payments || [];
+    // Only the public self-serve signup path ever has one (see CLAUDE.md's
+    // "Admin-direct path" - a walk-in student has no studentRegistrations row
+    // at all, not an error). Distinct one-time fee from the per-cohort
+    // payments above - shown as its own history row, never merged into
+    // dueAmount/paidAmount below since it's already settled pre-account.
+    const registrationFee: RegistrationFee | null = regFeeData?.registrationFee || null;
     const [payingId, setPayingId] = useState<string | null>(null);
     const [successOpen, setSuccessOpen] = useState(false);
 
@@ -71,7 +85,7 @@ export default function FeesPage() {
                     <div className="flex justify-center py-8">
                         <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
                     </div>
-                ) : payments.length === 0 ? (
+                ) : payments.length === 0 && !registrationFee ? (
                     <EmptyState icon={<IconFees size={26} />} title="No fees on record" description="Fee records appear here once you're enrolled in a batch." />
                 ) : (
     <>
@@ -119,6 +133,14 @@ export default function FeesPage() {
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                {registrationFee && (
+                                                    <tr>
+                                                        <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">Registration Fee</td>
+                                                        <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">₹{registrationFee.registrationFeeAmount.toLocaleString("en-IN")}</td>
+                                                        <td className="px-4 py-2.5"><Chip tone={PAYMENT_STATUS_TONE[registrationFee.regFeePaidAt ? "paid" : "pending"]}>{registrationFee.regFeePaidAt ? "paid" : "pending"}</Chip></td>
+                                                        <td className="px-4 py-2.5 text-slate-500">{registrationFee.regFeePaidAt ? new Date(registrationFee.regFeePaidAt).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
+                                                    </tr>
+                                                )}
                                                 {payments.map((p) => (
                                                     <tr key={p.id}>
                                                         <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">{p.batch.name}</td>

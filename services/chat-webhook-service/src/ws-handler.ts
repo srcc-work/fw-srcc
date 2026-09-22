@@ -22,6 +22,19 @@ const ATTACHMENT_MIME_ALLOWLIST = new Set([
 ]);
 const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024; // 20MB
 
+// redis.publish() rejects immediately (no retry/queue, see shared/redis.ts's
+// enableOfflineQueue: false) if the connection is mid-reconnect - every OTHER
+// Redis call site in this codebase catches that and degrades gracefully, but
+// the three raw publish() calls below had no handler at all, so a publish
+// failure during a brief connection blip silently dropped that message for
+// every listener with zero trace in the logs. Doesn't fix the drop itself,
+// but makes it diagnosable instead of invisible.
+function publishSafe(channel: string, message: string) {
+  redis.publish(channel, message).catch((err) => {
+    console.error(`[Redis publish failed] channel=${channel}:`, (err as any)?.message);
+  });
+}
+
 // Storage bucket is private (see storageUrl.ts) - only ever the object
 // `path` is persisted/relayed, never a public URL; every read path (live
 // broadcast here, chat_history in ws-controllers.ts/classroom-controllers.ts)
@@ -261,7 +274,7 @@ export async function handleChatMessage(ws: any, message: any) {
   // of which classroom-UI tab they're on.
   if (payload.type === 'JOIN_CONSENT_REQUEST') {
     if (user.role !== 'ADMIN') return;
-    redis.publish(`classroom:chat:${classId}`, JSON.stringify({
+    publishSafe(`classroom:chat:${classId}`, JSON.stringify({
       event: 'join_consent_request',
       requesterId: user.id,
       requesterName: payload.requesterName || 'Someone',
@@ -278,7 +291,7 @@ export async function handleChatMessage(ws: any, message: any) {
     if (user.role !== 'TEACHER') return;
     if (payload.decision !== 'approved' && payload.decision !== 'denied') return;
     if (typeof payload.requesterId !== 'string') return;
-    redis.publish(`classroom:chat:${classId}`, JSON.stringify({
+    publishSafe(`classroom:chat:${classId}`, JSON.stringify({
       event: 'join_consent_response',
       requesterId: payload.requesterId,
       decision: payload.decision,
@@ -438,7 +451,7 @@ export async function handleChatMessage(ws: any, message: any) {
   };
 
   // Broadcast the chat message exclusively to clients subscribed to the specific class topic via Redis
-  redis.publish(`classroom:chat:${classId}`, JSON.stringify(chatMessage));
+  publishSafe(`classroom:chat:${classId}`, JSON.stringify(chatMessage));
 }
 
 // Track last system event per user per session to suppress false join/leave pairs

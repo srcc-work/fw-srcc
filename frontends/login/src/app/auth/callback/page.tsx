@@ -37,7 +37,7 @@ const getApiBaseUrl = () => {
         // health checks always failed and burned the full ~60s timeout regardless
         // of whether the backend was actually awake, and admin logins always hit
         // "Verification failed" since /auth/verify-admin could never be reached.
-        return "https://api.flextudy.in";
+        return "https://srcc-gateway.onrender.com";
     }
     return "http://localhost:3101";
 };

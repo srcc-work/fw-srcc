@@ -47,7 +47,7 @@ const getApiBaseUrl = () => {
         // production fallback entirely, so the pre-warm ping below silently hit
         // localhost:3101 and failed on every real login, never actually warming
         // anything up.
-        return "https://api.flextudy.in";
+        return "https://srcc-gateway.onrender.com";
     }
     return "http://localhost:3101";
 };

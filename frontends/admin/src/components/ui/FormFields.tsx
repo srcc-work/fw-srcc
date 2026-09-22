@@ -182,7 +182,7 @@ export function Select({ label, placeholder, description, required, data, value,
                     placeholder={placeholder ?? "Select..."}
                     aria-label={label || placeholder || "Select"}
                 >
-                    <TgSelectTrigger className={clearable && value ? "w-full pr-8" : "w-full"} isInvalid={!!error}>
+                    <TgSelectTrigger className={clearable && value ? "w-full pr-9" : "w-full"} isInvalid={!!error}>
                         <TgSelectValue />
                         <TgSelectIndicator />
                     </TgSelectTrigger>
@@ -196,7 +196,7 @@ export function Select({ label, placeholder, description, required, data, value,
                     <button
                         type="button"
                         onClick={() => onChange(null)}
-                        className="absolute right-8 top-1/2 -translate-y-1/2 text-text-100 z-10"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-text-100 z-10"
                         aria-label="Clear"
                     >
                         <Close size={14} />

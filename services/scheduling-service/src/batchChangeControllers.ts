@@ -1,10 +1,10 @@
 import { db } from '../../shared/db';
-import { batchChangeRequests, batches, batchStudents, users } from '../../shared/schema';
+import { batchChangeRequests, batches, batchStudents, users, admins } from '../../shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { isStudentInBatch } from './batchAccess';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
-import { createNotification } from '../../shared/notificationHelper';
+import { createNotification, createBulkNotifications } from '../../shared/notificationHelper';
 
 function serialize(b: any) {
   return {
@@ -92,6 +92,22 @@ export const createBatchChangeRequest = async ({ headers, body, set }: any) => {
   const [row] = await db.insert(batchChangeRequests).values({
     studentId: user.id, currentBatchId, targetBatchId, reason, attachmentPath: attachmentPath || null,
   }).returning();
+
+  try {
+    const [currentBatch] = await db.select({ name: batches.name }).from(batches).where(eq(batches.id, currentBatchId)).limit(1);
+    const [targetBatch] = await db.select({ name: batches.name }).from(batches).where(eq(batches.id, targetBatchId)).limit(1);
+    const adminRows = await db.select({ id: admins.id }).from(admins);
+    await createBulkNotifications(adminRows.map((a) => a.id), {
+      category: 'BATCH',
+      type: 'BATCH_CHANGE_REQUESTED',
+      title: 'New batch change request',
+      message: `${user.fullName || user.email} requested to move from "${currentBatch?.name || 'their batch'}" to "${targetBatch?.name || 'a new batch'}".`,
+      metadata: { requestId: row.id },
+    });
+  } catch (err) {
+    console.error('Error notifying admins of batch-change request:', err);
+  }
+
   return { success: true, request: row };
 };
 
