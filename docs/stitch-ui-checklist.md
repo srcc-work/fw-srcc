@@ -1008,3 +1008,15 @@ Swept all 5 frontends for any remaining raw `<select` - only hits left are each 
 **Files**: `teach/src/components/ui/FormFields.tsx`, `class/src/components/ui/FormFields.tsx`, `teach/src/components/PollTeacherPanel.tsx`.
 
 **Verification**: `bunx tsc --noEmit -p .` clean in `teach`/`class`. Not screenshot-verified, same standing Playwright-environment gap as above.
+
+### 2026-09-22 (7th round) - `shared/redis.ts`: `enableOfflineQueue` flipped back to `true`
+
+User asked whether Redis is actively working in prod - confirmed via `render.yaml` that a real managed `srcc-redis` (Render `keyvalue` service, free plan) is provisioned and every backend service gets `REDIS_URL` wired via `fromService`, so it's genuinely live, not a local-only stub. While looking at it, user then asked to flip `enableOfflineQueue` (in `services/shared/redis.ts`) from `false` back to `true`.
+
+Context: `enableOfflineQueue: false` was a deliberate earlier fix (see file's own prior comment) to stop cache lookups blocking for seconds during a Redis disconnect - `getCache`/`setCache`/`delCache` already treat Redis as best-effort (try/catch, fall back to a miss), so that part of the reasoning still holds. But this same setting was also the root cause identified earlier this session (2026-09-22, chat-receive-bug fork, see above) of chat/notification `publish()` calls rejecting *immediately* on any transient disconnect - a real problem given this backend's known Render free-tier cold-start/sleep churn. That was patched at the symptom level (`publishSafe()` wrappers catching and logging per call site) rather than by touching this config. Flipping to `true` now fixes it closer to the root: queued commands buffer during a disconnect and flush once reconnected, instead of failing outright - a brief blip no longer drops a publish. The cache helpers' worst case goes from "instant miss" to "briefly queued then still just as fast once reconnected" (no correctness change, they already tolerate the delay via their own try/catch).
+
+**Files**: `services/shared/redis.ts`.
+
+**Verification**: `bunx tsc --noEmit -p .` clean in `services`. No other file reads `enableOfflineQueue` or assumes fail-fast Redis behavior (checked - only this one config site).
+
+**Follow-up same round**: flagged to the user that `enableOfflineQueue: true` alone reintroduces the exact problem the earlier `false` setting fixed, just wider - every awaited Redis call (not just publish, also `getCache`/`setCache`/`delCache`) now queues and can block a request for as long as an outage lasts, and ioredis's offline queue has no size cap, so a long (not brief) outage grows it unbounded - real risk given this project already hit OOM severe enough to justify the 2026-09-21 five-service Render split. Added `commandTimeout: 3000` to bound the worst case: a queued command errors out after 3s instead of hanging indefinitely, while still giving the common case (a few-second Render free-tier cold start) a real chance to reconnect and flush before then.

@@ -4,12 +4,27 @@ const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 
 console.log(`[Redis] Initializing connection to: ${redisUrl}`);
 export const redis = new Redis(redisUrl, {
-  // Every call site already treats Redis as best-effort (getCache/setCache/delCache
-  // wrap in try/catch and fall back to a cache miss) - but the old config still
-  // queued commands and retried with backoff while disconnected, so a request
-  // could block for seconds per cache lookup instead of failing immediately.
+  // getCache/setCache/delCache already treat Redis as best-effort (try/catch,
+  // fall back to a cache miss), so queuing doesn't cost them correctness -
+  // only latency during a reconnect, which they already tolerate. But
+  // enableOfflineQueue: false previously made chat/notification publish()
+  // calls reject immediately on any transient disconnect (Render free-tier
+  // services sleep/cold-start), which silently dropped messages - see the
+  // 2026-09-22 chat-receive-bug fix in docs/stitch-ui-checklist.md. Queuing
+  // (true) buffers those commands and flushes them once reconnected instead
+  // of failing instantly, so a brief blip no longer drops a publish outright.
   maxRetriesPerRequest: 1,
-  enableOfflineQueue: false,
+  enableOfflineQueue: true,
+  // Bounds the worst case reintroduced by enableOfflineQueue: true - without
+  // this, a queued command waits indefinitely for reconnect, which could hang
+  // any awaited Redis call (not just publish) for as long as an outage lasts,
+  // and the offline queue itself has no size cap so a long outage grows it
+  // unbounded. A 3s timeout errors a stuck command out (all 3 cache helpers
+  // already catch and fall back to a miss; publish call sites already use
+  // publishSafe/per-call try-catch) instead of blocking the request forever,
+  // while still giving reconnects within a few seconds - the common case for
+  // Render free-tier cold starts - a real chance to flush and succeed.
+  commandTimeout: 3000,
   retryStrategy(times) {
     const delay = Math.min(times * 50, 2000);
     return delay;
