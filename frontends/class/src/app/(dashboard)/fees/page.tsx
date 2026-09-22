@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Wallet2 as IconFees, CreditCard, CheckCircle1 as CheckCircle } from "@tailgrids/icons";
+import { Wallet2 as IconFees, CreditCard, CheckCircle1 as CheckCircle, InfoCircle } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,6 +13,7 @@ import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 import { useStudent } from "@/modules/student/StudentContext";
 import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
+import { PaymentDetailModal } from "./components/PaymentDetailModal";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -48,6 +49,31 @@ export default function FeesPage() {
     const registrationFee: RegistrationFee | null = regFeeData?.registrationFee || null;
     const [payingId, setPayingId] = useState<string | null>(null);
     const [successOpen, setSuccessOpen] = useState(false);
+    const [detailModal, setDetailModal] = useState<{
+        url: string;
+        local: { label: string; subtitle?: string; amount: number; status: string; createdAt: string | null; paidAt: string | null };
+    } | null>(null);
+
+    const openPaymentDetails = (p: Payment) => {
+        setDetailModal({
+            url: `/student/payments/${p.id}/razorpay-details`,
+            local: { label: p.batch.name, subtitle: `${p.batch.subject} · ${p.batch.grade}`, amount: p.amount, status: p.status, createdAt: p.createdAt, paidAt: p.paidAt },
+        });
+    };
+
+    const openRegistrationFeeDetails = () => {
+        if (!registrationFee) return;
+        setDetailModal({
+            url: `/student/registration-fee/details`,
+            local: {
+                label: "Registration Fee",
+                amount: registrationFee.registrationFeeAmount,
+                status: registrationFee.regFeePaidAt ? "paid" : "pending",
+                createdAt: registrationFee.createdAt,
+                paidAt: registrationFee.regFeePaidAt,
+            },
+        });
+    };
 
     const { due, paid, dueAmount, paidAmount, lastPaid } = useMemo(() => {
         const dueRows = payments.filter((p) => p.status === "pending" || p.status === "failed");
@@ -110,6 +136,14 @@ export default function FeesPage() {
                                                     <div className="flex items-center gap-3">
                                                         <span className="text-lg font-bold text-slate-900 dark:text-white">₹{p.amount.toLocaleString("en-IN")}</span>
                                                         <Chip tone={PAYMENT_STATUS_TONE[p.status]}>{p.status}</Chip>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openPaymentDetails(p)}
+                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#11224E] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                                            aria-label="View payment details"
+                                                        >
+                                                            <InfoCircle size={16} />
+                                                        </button>
                                                         <Button size="sm" loading={payingId === p.id} onClick={() => handlePay(p.id)} leftSection={<CreditCard size={13} />}>
                                                             Pay Now
                                                         </Button>
@@ -130,6 +164,7 @@ export default function FeesPage() {
                                                     <th className="text-left px-4 py-2.5 font-semibold">Amount</th>
                                                     <th className="text-left px-4 py-2.5 font-semibold">Status</th>
                                                     <th className="text-left px-4 py-2.5 font-semibold">Paid On</th>
+                                                    <th className="text-right px-4 py-2.5 font-semibold">Details</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -139,6 +174,16 @@ export default function FeesPage() {
                                                         <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">₹{registrationFee.registrationFeeAmount.toLocaleString("en-IN")}</td>
                                                         <td className="px-4 py-2.5"><Chip tone={PAYMENT_STATUS_TONE[registrationFee.regFeePaidAt ? "paid" : "pending"]}>{registrationFee.regFeePaidAt ? "paid" : "pending"}</Chip></td>
                                                         <td className="px-4 py-2.5 text-slate-500">{registrationFee.regFeePaidAt ? new Date(registrationFee.regFeePaidAt).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
+                                                        <td className="px-4 py-2.5 text-right">
+                                                            <button
+                                                                type="button"
+                                                                onClick={openRegistrationFeeDetails}
+                                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#11224E] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                                                aria-label="View registration fee details"
+                                                            >
+                                                                <InfoCircle size={16} />
+                                                            </button>
+                                                        </td>
                                                     </tr>
                                                 )}
                                                 {payments.map((p) => (
@@ -147,6 +192,16 @@ export default function FeesPage() {
                                                         <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">₹{p.amount.toLocaleString("en-IN")}</td>
                                                         <td className="px-4 py-2.5"><Chip tone={PAYMENT_STATUS_TONE[p.status]}>{p.status}</Chip></td>
                                                         <td className="px-4 py-2.5 text-slate-500">{p.paidAt ? new Date(p.paidAt).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
+                                                        <td className="px-4 py-2.5 text-right">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openPaymentDetails(p)}
+                                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#11224E] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                                                aria-label="View payment details"
+                                                            >
+                                                                <InfoCircle size={16} />
+                                                            </button>
+                                                        </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -178,6 +233,15 @@ export default function FeesPage() {
                 )}
             </div>
             <PaymentSuccessModal opened={successOpen} onClose={() => setSuccessOpen(false)} message="Your fee payment was received." />
+            {detailModal && (
+                <PaymentDetailModal
+                    opened={!!detailModal}
+                    onClose={() => setDetailModal(null)}
+                    token={token}
+                    detailsUrl={detailModal.url}
+                    local={detailModal.local}
+                />
+            )}
         </PageShell>
     );
 }

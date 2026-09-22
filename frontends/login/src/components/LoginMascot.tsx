@@ -13,7 +13,7 @@ import mascotArt from "@public/illustrations/login-mascot-minimal.png";
 export default function LoginMascot() {
     return (
         <motion.div
-            className="relative w-72 h-72 lg:w-96 lg:h-96 flex items-center justify-center rounded-3xl bg-[#FAF7F2] shadow-sm border border-neutral-200 dark:border-transparent p-8"
+            className="relative w-72 h-72 lg:w-96 lg:h-96 flex items-center justify-center rounded-3xl bg-[#F4F6FB] dark:bg-[#11224E] shadow-sm border border-[#D9DEEA] dark:border-transparent p-8"
             animate={{ y: [0, -6, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
         >

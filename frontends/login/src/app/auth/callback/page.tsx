@@ -329,11 +329,11 @@ export default function AuthCallback() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f3f7fb] dark:bg-slate-950 flex flex-col items-center justify-center p-4 transition-colors duration-500 gap-4">
+        <div className="min-h-screen bg-[#F4F6FB] dark:bg-[#0A1836] flex flex-col items-center justify-center p-4 transition-colors duration-500 gap-4">
             <div className="bg-white dark:bg-slate-900 rounded-[28px] p-8 max-w-sm w-full text-center shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col items-center gap-4">
                 {/* Never wrap the logo in a colored box/tile - locked 2026-09-11. */}
                 <Image src={Logo} alt="SRCC" width={30} height={30} />
-                <span className="text-sm font-extrabold text-[#0F172A] dark:text-[#E0F2FE]">
+                <span className="text-sm font-extrabold text-[#11224E] dark:text-[#F4F6FB]">
                     SRCC
                 </span>
                 <Loader2 className="animate-spin text-[#11224E] dark:text-[#F87B1B]" size={32} />

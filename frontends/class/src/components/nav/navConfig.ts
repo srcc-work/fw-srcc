@@ -111,3 +111,16 @@ export const CLASS_NAV: NavGroup[] = [
 export function groupItems(group: NavGroup): NavItem[] {
     return group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
 }
+
+export function groupForPath(pathname: string): NavGroup {
+    for (const group of CLASS_NAV) {
+        if (groupItems(group).some((i) => pathname === i.href || pathname.startsWith(i.href + "/"))) {
+            return group;
+        }
+    }
+    return CLASS_NAV[0];
+}
+
+export function firstHref(group: NavGroup): string {
+    return groupItems(group)[0]?.href ?? "/";
+}

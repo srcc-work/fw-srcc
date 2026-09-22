@@ -134,7 +134,7 @@ export default function ResetPasswordPage() {
     const stepIndex = done ? 2 : ready ? 1 : 0;
 
     return (
-        <div className="relative min-h-screen bg-[#f3f7fb] dark:bg-slate-950 flex flex-col items-center justify-center p-4 overflow-hidden">
+        <div className="relative min-h-screen bg-[#F4F6FB] dark:bg-[#0A1836] flex flex-col items-center justify-center p-4 overflow-hidden">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -160,7 +160,7 @@ export default function ResetPasswordPage() {
                                             state === "done"
                                                 ? "#11224E"
                                                 : state === "current"
-                                                    ? "#5B7BB8"
+                                                    ? "#F87B1B"
                                                     : "#E2E8F0",
                                         transition: "background-color 200ms ease",
                                     }}
@@ -194,7 +194,7 @@ export default function ResetPasswordPage() {
 
                     {!linkError && !ready && !done && (
                         <>
-                            <span className="w-8 h-8 rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-sky-500 animate-spin inline-block" />
+                            <span className="w-8 h-8 rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-[#F87B1B] animate-spin inline-block" />
                             <p className="text-center font-medium text-slate-700 dark:text-slate-300">
                                 Verifying your reset link...
                             </p>

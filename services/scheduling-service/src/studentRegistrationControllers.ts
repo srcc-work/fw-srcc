@@ -8,7 +8,7 @@ import { verifyToken } from '../../shared/authMiddleware';
 import { enforceRateLimit, clientIp } from '../../shared/rateLimiter';
 import { provisionInvitedAccount } from '../../shared/accountProvisioning';
 import { createNotification } from '../../shared/notificationHelper';
-import { createOrder, verifyOrderPaymentSignature } from './razorpay';
+import { createOrder, verifyOrderPaymentSignature, fetchPaymentDetails } from './razorpay';
 import { verifyTurnstileToken } from '../../shared/turnstile';
 
 async function getRegistrationFeeAmount(): Promise<number> {
@@ -495,6 +495,51 @@ export async function getMyRegistrationFee({ headers, set }: any) {
   } catch (err: any) {
     if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
     set.status = 500;
+    return { success: false, error: err.message };
+  }
+}
+
+// Same live-fetch-on-demand shape as paymentControllers.ts's
+// getStudentPaymentRazorpayDetails - the registration fee's own
+// razorpayPaymentId lives on studentRegistrations, not the payments table,
+// so it needs its own small lookup rather than sharing that endpoint.
+export async function getMyRegistrationFeeDetails({ headers, set }: any) {
+  try {
+    const user = await verifyToken(headers['authorization']);
+    const rows = await db.select().from(studentRegistrations).where(eq(studentRegistrations.createdUserId, user.id)).limit(1);
+    const registration = rows[0];
+    if (!registration) {
+      set.status = 404;
+      return { success: false, error: 'No registration fee on record.' };
+    }
+
+    if (!registration.razorpayPaymentId) {
+      return { success: true, hasRazorpayPayment: false };
+    }
+
+    try {
+      const details = await fetchPaymentDetails(registration.razorpayPaymentId);
+      return { success: true, hasRazorpayPayment: true, details };
+    } catch (gatewayErr: any) {
+      return {
+        success: true,
+        hasRazorpayPayment: true,
+        gatewayUnavailable: true,
+        gatewayError: gatewayErr.message,
+        fallback: {
+          id: registration.razorpayPaymentId,
+          orderId: registration.razorpayOrderId,
+          amount: registration.registrationFeeAmount,
+          status: registration.regFeePaidAt ? 'paid' : 'pending',
+          createdAt: registration.createdAt,
+          paidAt: registration.regFeePaidAt,
+        },
+      };
+    }
+  } catch (err: any) {
+    console.error('getMyRegistrationFeeDetails Error:', err);
+    if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = 502;
     return { success: false, error: err.message };
   }
 }

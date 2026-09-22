@@ -110,6 +110,55 @@ export async function getStudentPayments({ headers, set }: any) {
   }
 }
 
+// Student-facing counterpart of getAdminPaymentRazorpayDetails below - same
+// live-fetch-on-demand shape, just ownership-scoped to the caller's own
+// payment instead of admin-only. A student can see the full Razorpay detail
+// (method/bank/UPI/card/failure reason) of their own payment, never anyone
+// else's.
+export async function getStudentPaymentRazorpayDetails({ params, headers, set }: any) {
+  try {
+    const user = await verifyToken(headers['authorization']);
+
+    const rows = await db.select().from(payments).where(eq(payments.id, params.id)).limit(1);
+    if (rows.length === 0) {
+      set.status = 404; return { success: false, error: 'Payment record not found.' };
+    }
+    const payment = rows[0];
+    if (payment.studentId !== user.id) {
+      set.status = 403; return { success: false, error: 'Forbidden: not your payment.' };
+    }
+
+    if (!payment.razorpayPaymentId) {
+      return { success: true, hasRazorpayPayment: false };
+    }
+
+    try {
+      const details = await fetchPaymentDetails(payment.razorpayPaymentId);
+      return { success: true, hasRazorpayPayment: true, details };
+    } catch (gatewayErr: any) {
+      return {
+        success: true,
+        hasRazorpayPayment: true,
+        gatewayUnavailable: true,
+        gatewayError: gatewayErr.message,
+        fallback: {
+          id: payment.razorpayPaymentId,
+          orderId: payment.razorpayOrderId,
+          amount: payment.amount,
+          status: payment.status,
+          createdAt: payment.createdAt,
+          paidAt: payment.paidAt,
+        },
+      };
+    }
+  } catch (err: any) {
+    console.error('getStudentPaymentRazorpayDetails Error:', err);
+    if (err.message.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = 502;
+    return { success: false, error: err.message };
+  }
+}
+
 /**
  * Marks a payment as paid. Razorpay is bypassed for now - this is a direct mock
  * "success" - but the shape (razorpayOrderId/razorpayPaymentId columns already on

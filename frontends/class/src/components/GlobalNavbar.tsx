@@ -22,7 +22,7 @@ import { useDismissable } from "@/hooks/useDismissable";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
 import { getNotificationRoute } from "@/lib/notificationRouting";
 import { useChat } from "@/hooks/useChat";
-import { CLASS_NAV, groupItems } from "./nav/navConfig";
+import { CLASS_NAV, groupItems, groupForPath } from "./nav/navConfig";
 import { NavGroupMenu } from "./nav/NavGroupMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "./tailgrids/core/avatar";
 
@@ -78,7 +78,7 @@ export default function GlobalNavbar({ session, avatarUrl, onLogout }: GlobalNav
     const notifRef = useDismissable<HTMLDivElement>(() => setNotifOpen(false));
     const menuRef = useDismissable<HTMLDivElement>(() => setMenuOpen(false));
 
-    const activeGroup = CLASS_NAV.find((g) => groupItems(g).some((i) => pathname === i.href || (i.href !== "/" && pathname.startsWith(i.href + "/")))) ?? CLASS_NAV[0];
+    const activeGroup = groupForPath(pathname);
     const badgeFor = (key?: "chat") => (key === "chat" ? unreadChatCount : 0);
 
     const handleNotificationClick = (n: any) => {
@@ -89,8 +89,8 @@ export default function GlobalNavbar({ session, avatarUrl, onLogout }: GlobalNav
     };
 
     return (
-        <header className="relative z-40 shrink-0 bg-[#11224E] border-b-2 border-[#F87B1B]">
-            <div className="flex items-center gap-2 h-16 px-4 sm:px-6">
+        <header className="fixed top-0 left-0 right-0 z-40">
+            <div className="flex items-center gap-2 h-14 px-4 sm:px-6 bg-[#11224E] border-b-2 border-[#F87B1B]">
                 <button
                     onClick={() => setMobileOpen((o) => !o)}
                     aria-label="Toggle menu"
@@ -269,6 +269,39 @@ export default function GlobalNavbar({ session, avatarUrl, onLogout }: GlobalNav
                         )}
                     </div>
                 </div>
+            </div>
+
+            {/* Contextual sub-tab strip - appears once inside a domain group,
+                matching admin/teach's shell. Shown at every breakpoint (mobile
+                gets horizontal scroll) - the hamburger below still covers
+                cross-group switching on small screens. */}
+            <div className="h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center px-4 sm:px-6 overflow-x-auto no-scrollbar">
+                <nav className="flex items-center gap-6 text-xs font-medium whitespace-nowrap">
+                    {groupItems(activeGroup).map((item) => {
+                        const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+                        const Icon = item.icon;
+                        const badge = badgeFor(item.badgeKey);
+                        return (
+                            <button
+                                key={item.href}
+                                onClick={() => router.push(item.href)}
+                                className={`flex items-center gap-1.5 pb-3.5 pt-4 border-b-2 transition-colors ${
+                                    active
+                                        ? "border-[#11224E] dark:border-[#F87B1B] text-[#11224E] dark:text-white font-bold"
+                                        : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700"
+                                }`}
+                            >
+                                <Icon size={16} className={active ? "text-[#F87B1B]" : ""} />
+                                {item.label}
+                                {badge > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold">
+                                        {badge > 99 ? "99+" : badge}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </nav>
             </div>
 
             {mobileOpen && (

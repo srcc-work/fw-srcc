@@ -2,7 +2,7 @@ import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { approveSchedule, teacherJoinRoom, studentJoinRoom, createClass, getClasses, getStudentClasses, endClass, getTeacherStudents, getTeacherEarnings, getTeacherDashboardData, getTeachers, getTeacherRecordings, updateTimetableAgenda, getClassParticipants, deleteClass, deleteClassRecording, getClassAttendance, getStudentAttendanceSummary, getStudentAttendanceList, getTeacherAttendanceList, getStudentDetailForTeacher, muteClassParticipant, kickClassParticipant, restrictStudentFromCourse, overrideCourseRestriction, getCourseRestrictions, adminObserveRoom, terminateClass } from './controllers';
 import { getTeacherBatches, getStudentBatches, getStudentsDirectory, getTeachersDirectory, getBatchFormData, getTeacherDetailAdmin, updateTeacherAdmin, getStudentDetailAdmin, updateStudentAdmin, getTeacherDetailForStudent, createManualBatch, getAllBatches, deleteBatchesAdmin, restoreBatchesAdmin, permanentlyDeleteBatchesAdmin, getBatchesStats, getStudentPaymentHistory, editBatch, getAdminSchedule, getBatchTimetableAdmin, updateClassAdmin, getPromoCodesAdmin, createPromoCodeAdmin, updatePromoCodeAdmin, deletePromoCodeAdmin } from './preferenceControllers';
-import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAdminPaymentRazorpayDetails } from './paymentControllers';
+import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAdminPaymentRazorpayDetails, getStudentPaymentRazorpayDetails } from './paymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
 import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote } from './notesControllers';
@@ -30,6 +30,7 @@ import {
   getRegistrationBatchOptionsAdmin, reviewRegistrationAdmin, getCounsellingSessionTypesAdmin,
   createCounsellingSessionTypeAdmin, updateCounsellingSessionTypeAdmin, deleteCounsellingSessionTypeAdmin,
   getCounsellingBookingsAdmin, updateCounsellingBookingAdmin, getMyRegistrationFee,
+  getMyRegistrationFeeDetails,
 } from './studentRegistrationControllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
@@ -116,6 +117,7 @@ const app = new Elysia()
   .post('/admin/broadcasts/send', sendBroadcast)
   .get('/admin/broadcasts', listBroadcasts)
   .get('/student/payments', getStudentPayments)
+  .get('/student/payments/:id/razorpay-details', getStudentPaymentRazorpayDetails)
   .post('/student/payments/:id/pay', payForBatch)
   .get('/admin/payments', getAdminPayments)
   .get('/admin/payments/:id/razorpay-details', getAdminPaymentRazorpayDetails)
@@ -260,6 +262,7 @@ const app = new Elysia()
   .post('/admin/classes/:classId/terminate', terminateClass)
   .get('/student/payments/history', getStudentPaymentHistory)
   .get('/student/registration-fee', getMyRegistrationFee)
+  .get('/student/registration-fee/details', getMyRegistrationFeeDetails)
   .get('/admin/promo-codes', getPromoCodesAdmin)
   .post('/admin/promo-codes', createPromoCodeAdmin)
   .patch('/admin/promo-codes/:id', updatePromoCodeAdmin)
