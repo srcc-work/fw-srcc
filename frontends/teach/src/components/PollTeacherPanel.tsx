@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Plus, Trash1, ClockThree, BarChart2 } from "@tailgrids/icons";
+import { Select } from "@/components/ui/FormFields";
 
 type QuestionType = "OBJECTIVE" | "SUBJECTIVE";
 
@@ -172,18 +173,12 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
                     {questionType === "OBJECTIVE" ? "Correct option" : "Reference answer"}
                 </label>
                 {questionType === "OBJECTIVE" ? (
-                    <select
-                        value={correctAnswer}
-                        onChange={(e) => setCorrectAnswer(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                        <option value="">Select the correct option</option>
-                        {options.filter((o) => o.trim()).map((o, i) => (
-                            <option key={i} value={o}>
-                                {o}
-                            </option>
-                        ))}
-                    </select>
+                    <Select
+                        value={correctAnswer || null}
+                        onChange={(v) => setCorrectAnswer(v ?? "")}
+                        placeholder="Select the correct option"
+                        data={options.filter((o) => o.trim()).map((o) => ({ label: o, value: o }))}
+                    />
                 ) : (
                     <input
                         value={correctAnswer}

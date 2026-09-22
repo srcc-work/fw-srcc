@@ -1,22 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Close, ChevronDown, Search1, Check } from "@tailgrids/icons";
+import { Close, Search1, Check } from "@tailgrids/icons";
 import { colors } from "@/theme/tokens";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { TextArea as TgTextArea } from "@/components/tailgrids/core/text-area";
 import { Checkbox as TgCheckbox } from "@/components/tailgrids/core/checkbox";
 import { Toggle as TgToggle } from "@/components/tailgrids/core/toggle";
+import {
+    Select as TgSelectRoot,
+    SelectTrigger as TgSelectTrigger,
+    SelectValue as TgSelectValue,
+    SelectIndicator as TgSelectIndicator,
+    SelectContent as TgSelectContent,
+    SelectItem as TgSelectItem,
+} from "@/components/tailgrids/core/select";
 
-// Real TailGrid Input/TextArea/Checkbox/Toggle (react-aria-components + cva,
-// tokens recolored in globals.css) power TextInput/Textarea/Checkbox/Switch
-// below. Select/NumberInput/MultiSelect/TagsInput/DateInput/SegmentedControl
-// stay on native controls restyled with the same token classes - TailGrid's
-// own Select is built on react-aria's Collection/Key API (items/selectedKey),
-// a genuinely different shape from this file's data:[]/value:string/onChange
-// contract used across every form in this app; swapping it would mean
-// rewriting every call site's data model, not just this file. Deliberately
-// deferred, see docs/stitch-ui-checklist.md 2026-09-15 entry.
+// Real TailGrid Input/TextArea/Checkbox/Toggle/Select (react-aria-components
+// + cva, tokens recolored in globals.css) power TextInput/Textarea/Checkbox/
+// Switch/Select below - Select is an adapter translating this file's
+// data:[]/value:string|null/onChange contract to/from TailGrid's own
+// items/selectedKey shape so every call site stays unchanged (same pattern
+// `admin` already uses, see docs/stitch-ui-checklist.md 2026-09-22 entry -
+// supersedes this file's own 2026-09-15 "deliberately deferred" note, which
+// assumed a full call-site rewrite was needed; it wasn't).
+// NumberInput/MultiSelect/TagsInput/DateInput/SegmentedControl still stay on
+// native/custom controls restyled with the same token classes.
 
 function FieldLabel({ label, required }: { label?: string; required?: boolean }) {
     if (!label) return null;
@@ -158,8 +167,9 @@ export interface SelectProps {
     style?: React.CSSProperties;
 }
 
-/** Native `<select>`, restyled with the same input-* tokens as TgInput
- * (see file header for why this isn't TailGrid's own Select primitive). */
+/** Real TailGrid Select (react-aria-components Select/ListBox), translating
+ * this file's data:[]/value:string|null/onChange contract to/from TailGrid's
+ * own items/selectedKey shape so every call site stays unchanged. */
 export function Select({ label, placeholder, description, required, data, value, onChange, clearable, disabled, error, className = "", style }: SelectProps) {
     const options = data.map((d) => (typeof d === "string" ? { label: d, value: d } : d));
     return (
@@ -167,29 +177,32 @@ export function Select({ label, placeholder, description, required, data, value,
             <FieldLabel label={label} required={required} />
             <FieldDescription description={description} />
             <div className="relative">
-                <select
-                    value={value ?? ""}
-                    onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-                    disabled={disabled}
-                    className="w-full rounded-lg px-3 py-2 text-sm outline-none transition-colors focus:ring-4 disabled:opacity-60 appearance-none pr-8 bg-input-background border border-base-300 text-title-50 focus:border-input-primary-focus-border focus:ring-input-primary-focus-border/20 disabled:text-input-disabled-text"
-                    style={error ? { borderColor: colors.danger } : undefined}
+                <TgSelectRoot
+                    value={(value ?? null) as any}
+                    onChange={(key) => onChange(key == null ? null : String(key))}
+                    isDisabled={disabled}
+                    placeholder={placeholder ?? "Select..."}
+                    aria-label={label || placeholder || "Select"}
                 >
-                    <option value="">{placeholder ?? "Select..."}</option>
-                    {options.map((o) => (
-                        <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                </select>
-                {clearable && value ? (
+                    <TgSelectTrigger className={clearable && value ? "w-full pr-9" : "w-full"} isInvalid={!!error}>
+                        <TgSelectValue />
+                        <TgSelectIndicator />
+                    </TgSelectTrigger>
+                    <TgSelectContent>
+                        {options.map((o) => (
+                            <TgSelectItem key={o.value} id={o.value}>{o.label}</TgSelectItem>
+                        ))}
+                    </TgSelectContent>
+                </TgSelectRoot>
+                {clearable && value && (
                     <button
                         type="button"
                         onClick={() => onChange(null)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-100"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-text-100 z-10"
                         aria-label="Clear"
                     >
                         <Close size={14} />
                     </button>
-                ) : (
-                    <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-text-100" />
                 )}
             </div>
             <FieldError error={error} />
