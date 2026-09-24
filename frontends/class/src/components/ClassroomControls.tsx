@@ -5,6 +5,7 @@ import { useLocalParticipant } from "@livekit/components-react";
 import { useNotifications } from "@/lib/toast";
 import { useDismissable } from "@/hooks/useDismissable";
 import { Microphone1, Video, LaptopPhone, SparkleFill, Check } from "@tailgrids/icons";
+import { VIRTUAL_BACKGROUND_OPTIONS } from "@/lib/backgroundImages";
 import { MicrophoneOff as IconMicrophoneOff, VideoOff as IconVideoOff, ScreenShareOff as IconDeviceDesktopOff, PhoneOff as IconPhoneOff } from "@/components/icons/ClassroomIcons";
 const Sparkles = (p: any) => <SparkleFill {...p} />;
 const Mic = (p: any) => <Microphone1 {...p} />;
@@ -22,6 +23,8 @@ interface ClassroomControlsProps {
     onToggleEffect?: (key: "watermark" | "pip" | "captions") => void;
     blurOn?: boolean;
     onToggleBlur?: () => void;
+    bgImagePath?: string | null;
+    onSetBackgroundImage?: (path: string) => void;
 }
 
 export default function ClassroomControls({
@@ -32,6 +35,8 @@ export default function ClassroomControls({
     onToggleEffect,
     blurOn = false,
     onToggleBlur,
+    bgImagePath = null,
+    onSetBackgroundImage,
 }: ClassroomControlsProps) {
     const notifications = useNotifications();
     const { localParticipant } = useLocalParticipant();
@@ -138,7 +143,7 @@ export default function ClassroomControls({
 
             <div className="relative" ref={effectsRef}>
                 <button
-                    className={btn(effects.watermark || effects.pip || effects.captions || blurOn)}
+                    className={btn(effects.watermark || effects.pip || effects.captions || blurOn || !!bgImagePath)}
                     title="Effects"
                     onClick={() => setEffectsOpen((o) => !o)}
                 >
@@ -149,6 +154,21 @@ export default function ClassroomControls({
                     <div className="absolute bottom-full mb-2 right-0 w-[260px] rounded-lg shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1.5 z-30">
                         <p className="px-3 pt-1.5 pb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Video effects</p>
                         {menuItem("Background blur", blurOn, false, () => onToggleBlur?.())}
+                        <p className="px-3 pt-1.5 pb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Custom background</p>
+                        <div className="flex gap-1.5 px-3 pb-2 flex-wrap">
+                            {VIRTUAL_BACKGROUND_OPTIONS.map((opt) => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => onSetBackgroundImage?.(opt.path)}
+                                    title={opt.label}
+                                    className={`w-11 h-11 rounded-lg overflow-hidden border-2 ${bgImagePath === opt.path ? "border-[#F87B1B]" : "border-transparent"}`}
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={opt.thumbPath} alt={opt.label} className="w-full h-full object-cover block" />
+                                </button>
+                            ))}
+                        </div>
                         {menuItem("Watermark / timestamp", effects.watermark, false, () => onToggleEffect?.("watermark"))}
                         {menuItem("Webcam bubble on screen-share", effects.pip, !screenOn, () => screenOn && onToggleEffect?.("pip"))}
                         {menuItem("Live captions", effects.captions, !captionsSupported, () => captionsSupported && onToggleEffect?.("captions"))}

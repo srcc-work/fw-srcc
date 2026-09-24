@@ -27,6 +27,7 @@ import { useNotifications } from "@/lib/toast";
 import ExamResultViewer from "./ExamResultViewer";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { resolveChartColor } from "@/lib/chartColors";
+import { useStudent } from "./StudentContext";
 const Clock = (p: any) => <IconClock {...p} />;
 const AlertTriangle = (p: any) => <IconAlertTriangle {...p} />;
 const CheckCircle = (p: any) => <IconCircleCheck {...p} />;
@@ -47,6 +48,7 @@ export default function ExamTaker({
     onExit: () => void;
 }) {
     const notifications = useNotifications();
+    const { refreshData } = useStudent();
     const [exam, setExam] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -212,6 +214,7 @@ export default function ExamTaker({
                     feedback: "Terminated: exceeded the integrity strike limit.",
                 },
             );
+            refreshData();
         }
     }, [examId, session]);
 
@@ -414,6 +417,12 @@ export default function ExamTaker({
         }
         await loadExam();
         setIsSubmitting(false);
+        // Revalidate the dashboard-wide exams list (StudentContext's SWR
+        // cache) so completion counters/progress bars elsewhere (the
+        // /exercises "Completion Progress" bar, dashboard stat tiles) reflect
+        // this attempt immediately instead of showing stale pre-submit data
+        // until the next unrelated refetch.
+        refreshData();
     };
 
     const formatTime = (secs: number) => {

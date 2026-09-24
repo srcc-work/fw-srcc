@@ -3,7 +3,7 @@ import { cors } from '@elysiajs/cors';
 import { getMe, completeProfile, updateProfile, getUserById, getAuditLogs, verifyAdmin, activatePortalSession, suspendUser, banUser, reinstateUser, generateAvatarUploadUrl, setAvatar, forgotPassword } from './controllers';
 import { listAuthUsers, deleteAuthUser, confirmAuthUserEmail, deleteUser } from './adminUsersControllers';
 import { getEmailSettings, updateEmailSettings, getEmailLogs, resendConfirmation, sendPasswordReset, sendInvite, bulkResendTeacherConfirmation } from './emailSettingsControllers';
-import { generateTeacherApplicationUploadUrl, submitTeacherApplication, getTeacherApplications, updateTeacherApplication } from './teacherApplicationControllers';
+import { generateTeacherApplicationUploadUrl, submitTeacherApplication, getTeacherApplications, updateTeacherApplication, adminCreateTeacherApplication } from './teacherApplicationControllers';
 import { workerData } from 'worker_threads';
 
 const port = workerData?.port || process.env.PORT || 3101;
@@ -150,6 +150,7 @@ const app = new Elysia()
   .post('/public/teacher-applications/upload-url', generateTeacherApplicationUploadUrl)
   .post('/public/teacher-applications', submitTeacherApplication)
   .get('/admin/teacher-applications', getTeacherApplications)
+  .post('/admin/teacher-applications', adminCreateTeacherApplication)
   .patch('/admin/teacher-applications/:applicationId', updateTeacherApplication);
 
 app.listen({

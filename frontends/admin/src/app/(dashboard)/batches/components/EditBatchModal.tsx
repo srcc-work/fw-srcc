@@ -54,7 +54,7 @@ interface FormValues {
     studentMicEnabled: boolean;
     studentScreenshareEnabled: boolean;
     recordingEnabled: boolean;
-    recordingMode: "livekit" | "client";
+    recordingMode: "livekit" | "client" | "economy";
     whiteboardMode: "whiteboard" | "screenshare";
     teacherPaymentRate: number | "";
 }
@@ -323,12 +323,21 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                             <SegmentedControl
                                 fullWidth
                                 value={form.values.recordingMode}
-                                onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client")}
+                                onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client" | "economy")}
                                 data={[
                                     { label: "Client-side (browser)", value: "client" },
                                     { label: "LiveKit egress", value: "livekit" },
+                                    { label: "Economy (screenshare only)", value: "economy" },
                                 ]}
                             />
+                            {form.values.recordingMode === "economy" && (
+                                <p className="text-xs mt-2" style={{ color: c.textMuted }}>
+                                    Only the screenshare gets recorded — camera/mic streams keep playing live for
+                                    everyone as normal, they just aren&apos;t saved. Saved audio is a client-side
+                                    mix of the teacher&apos;s mic and every student&apos;s mic. Zero LiveKit
+                                    egress cost, same as Client-side.
+                                </p>
+                            )}
                         </div>
                     )}
 

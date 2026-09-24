@@ -44,7 +44,7 @@ export default function TeacherClassroomPage({
     const [roomData, setRoomData] = useState<{
         token: string;
         ws_url: string;
-        recordingMode?: "livekit" | "client";
+        recordingMode?: "livekit" | "client" | "economy";
         recordingEnabled?: boolean;
         whiteboardMode?: "whiteboard" | "screenshare";
     } | null>(null);

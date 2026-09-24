@@ -977,7 +977,7 @@ async function generateBatchSchedule(
   studentCamEnabled: boolean = true,
   studentMicEnabled: boolean = true,
   studentScreenshareEnabled: boolean = true,
-  recordingMode: 'livekit' | 'client' = 'client',
+  recordingMode: 'livekit' | 'client' | 'economy' = 'client',
   whiteboardMode: 'whiteboard' | 'screenshare' = 'screenshare',
 ) {
   // Resolve every teacher any slot references (plus the batch default) in one query.
@@ -1150,9 +1150,9 @@ export async function createManualBatch({ body, headers, set }: any) {
       set.status = 400;
       return { success: false, error: 'cohortId is required.' };
     }
-    if (requestedRecordingMode !== undefined && !['livekit', 'client'].includes(requestedRecordingMode)) {
+    if (requestedRecordingMode !== undefined && !['livekit', 'client', 'economy'].includes(requestedRecordingMode)) {
       set.status = 400;
-      return { success: false, error: "recordingMode must be 'livekit' or 'client'." };
+      return { success: false, error: "recordingMode must be 'livekit', 'client', or 'economy'." };
     }
     if (requestedWhiteboardMode !== undefined && !['whiteboard', 'screenshare'].includes(requestedWhiteboardMode)) {
       set.status = 400;
@@ -1201,7 +1201,7 @@ export async function createManualBatch({ body, headers, set }: any) {
     // same inheritance shape the old bundle-driven creation used.
     let recordingEnabled = cohort.recordingEnabled;
     let recordingExpiryDays = cohort.recordingExpiryDays;
-    let recordingMode: 'livekit' | 'client' = cohort.recordingMode;
+    let recordingMode: 'livekit' | 'client' | 'economy' = cohort.recordingMode;
     let whiteboardMode: 'whiteboard' | 'screenshare' = cohort.whiteboardMode;
 
     if (requestedRecordingMode !== undefined) recordingMode = requestedRecordingMode;
@@ -1300,9 +1300,9 @@ export async function editBatch({ params, body, headers, set }: any) {
     }
 
     const { name, description, maxStudents, startDate, endDate, studentIds, schedule, studentCamEnabled, studentMicEnabled, studentScreenshareEnabled, recordingEnabled, recordingMode, whiteboardMode } = body;
-    if (recordingMode !== undefined && !['livekit', 'client'].includes(recordingMode)) {
+    if (recordingMode !== undefined && !['livekit', 'client', 'economy'].includes(recordingMode)) {
       set.status = 400;
-      return { success: false, error: "recordingMode must be 'livekit' or 'client'." };
+      return { success: false, error: "recordingMode must be 'livekit', 'client', or 'economy'." };
     }
     if (whiteboardMode !== undefined && !['whiteboard', 'screenshare'].includes(whiteboardMode)) {
       set.status = 400;

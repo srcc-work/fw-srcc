@@ -862,7 +862,7 @@ function splitCompositeIdentity(composite: string | null): { identity: string; t
 async function sweepUnfinishedClientRecordings(classId: string) {
   try {
     const classRow = await db.select({ recordingMode: classes.recordingMode }).from(classes).where(eq(classes.id, classId)).limit(1);
-    if (classRow[0]?.recordingMode !== 'client') return;
+    if (classRow[0]?.recordingMode !== 'client' && classRow[0]?.recordingMode !== 'economy') return;
 
     const unfinished = await db.select({ identity: classRecordings.identity, trackType: classRecordings.trackType })
       .from(classRecordings)
@@ -1141,7 +1141,7 @@ const app = new Elysia()
 
     const classRow = await db.select({ recordingMode: classes.recordingMode }).from(classes).where(eq(classes.id, classId)).limit(1);
     if (classRow.length === 0) { set.status = 404; return { success: false, error: 'Class not found.' }; }
-    if (classRow[0].recordingMode !== 'client') {
+    if (classRow[0].recordingMode !== 'client' && classRow[0].recordingMode !== 'economy') {
       set.status = 400;
       return { success: false, error: 'This class is not configured for client-side recording.' };
     }

@@ -108,6 +108,16 @@ export const EXAM_STATUS_TONE: Record<string, ChipTone> = {
     ARCHIVED: "neutral",
 };
 
+// Student-facing exercise/test attempt status (class app's /exercises list +
+// card) - distinct from EXAM_STATUS_TONE above, which is the teacher/admin
+// publish-state vocabulary, not the student's per-attempt vocabulary.
+export const EXERCISE_ATTEMPT_STATUS_TONE: Record<string, ChipTone> = {
+    COMPLETED: "success",
+    MISSED: "danger",
+    SCHEDULED: "warning",
+    AVAILABLE: "brand",
+};
+
 export function Chip({ tone = "neutral", children, dot = true }: { tone?: ChipTone; children: ReactNode; dot?: boolean }) {
     return (
         <TgBadge

@@ -12,6 +12,7 @@ import { StudentExerciseCard } from "./components/StudentExerciseCard";
 import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
 import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function Page() {
     const { exams } = useStudent();
@@ -86,7 +87,7 @@ function Exercises({
 
                     {exams.length > 0 && (
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                            <div className="lg:col-span-1 rounded-lg p-5" style={{ border: `1px solid ${tColors.border}` }}>
+                            <div className="lg:col-span-1 rounded-2xl p-5" style={{ border: `1px solid ${tColors.border}`, backgroundColor: tColors.surfaceCard }}>
                                 <p className="text-xs font-bold uppercase mb-1.5" style={{ color: tColors.textMuted }}>
                                     Completion Progress
                                 </p>
@@ -97,10 +98,13 @@ function Exercises({
                                         style={{ width: `${completionPct}%`, backgroundColor: colors.primary }}
                                     />
                                 </div>
+                                <p className="text-xs mt-2" style={{ color: tColors.textMuted }}>
+                                    {completedCount} of {exams.length} attempted
+                                </p>
                             </div>
 
                             <div
-                                className="lg:col-span-2 rounded-lg p-5"
+                                className="lg:col-span-2 rounded-2xl p-5"
                                 style={{ backgroundColor: colors.primary }}
                             >
                                 {nextDeadline ? (
@@ -152,51 +156,12 @@ function Exercises({
                             </div>
                         ))}
                         {filtered.length === 0 && (
-                            <div
-                                style={{
-                                    gridColumn: "1 / -1",
-                                    padding: "80px 0",
-                                    textAlign: "center",
-                                    border: `1px dashed ${tColors.border}`,
-                                    borderRadius: 24,
-                                    backgroundColor: tColors.surfaceCard,
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        width: 64,
-                                        height: 64,
-                                        borderRadius: 9999,
-                                        backgroundColor: tColors.surface,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        margin: "0 auto 16px",
-                                    }}
-                                >
-                                    <IconClipboardList
-                                        size={32}
-                                        color={tColors.textMuted}
-                                    />
-                                </div>
-                                <p
-                                    style={{
-                                        color: tColors.textPrimary,
-                                        fontWeight: 700,
-                                        fontSize: 18,
-                                        marginBottom: 4,
-                                    }}
-                                >
-                                    {exams.length === 0 ? "No active exercises" : "No exercises match this filter"}
-                                </p>
-                                <p
-                                    style={{
-                                        color: tColors.textMuted,
-                                        fontSize: 14,
-                                    }}
-                                >
-                                    {exams.length === 0 ? "Your teachers will assign tests here." : "Try a different tab or search term."}
-                                </p>
+                            <div style={{ gridColumn: "1 / -1" }}>
+                                <EmptyState
+                                    icon={<IconClipboardList size={32} />}
+                                    title={exams.length === 0 ? "No active exercises" : "No exercises match this filter"}
+                                    description={exams.length === 0 ? "Your teachers will assign tests here." : "Try a different tab or search term."}
+                                />
                             </div>
                         )}
                     </div>

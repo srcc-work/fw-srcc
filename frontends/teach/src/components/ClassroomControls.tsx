@@ -5,6 +5,7 @@ import { useLocalParticipant, useTracks } from "@livekit/components-react";
 import { Track } from "livekit-client";
 import { useDismissable } from "@/hooks/useDismissable";
 import { Microphone1, Video, SparkleFill, Check } from "@tailgrids/icons";
+import { VIRTUAL_BACKGROUND_OPTIONS } from "@/lib/backgroundImages";
 import { MicrophoneOff as IconMicrophoneOff, VideoOff as IconVideoOff, ScreenShare as IconScreenShare, ScreenShareOff as IconScreenShareOff, PhoneOff as IconPhoneOff } from "@/components/icons/ClassroomIcons";
 const Mic = (p: any) => <Microphone1 {...p} />;
 const MicOff = (p: any) => <IconMicrophoneOff {...p} />;
@@ -35,6 +36,12 @@ interface ClassroomControlsProps {
     // toggleBlur.
     blurOn?: boolean;
     onToggleBlur?: () => void;
+    // #1b custom background image - same setProcessor() mechanism as blur
+    // above (mutually exclusive with it), see TeacherClassroom.tsx's
+    // setBackgroundImage. bgImagePath is the currently-selected image's
+    // `path` (from VIRTUAL_BACKGROUND_OPTIONS), or null when off.
+    bgImagePath?: string | null;
+    onSetBackgroundImage?: (path: string) => void;
 }
 
 export default function ClassroomControls({
@@ -46,6 +53,8 @@ export default function ClassroomControls({
     onToggleEffect,
     blurOn = false,
     onToggleBlur,
+    bgImagePath = null,
+    onSetBackgroundImage,
 }: ClassroomControlsProps) {
     const { localParticipant } = useLocalParticipant();
     const cameraTracks = useTracks([Track.Source.Camera]);
@@ -179,7 +188,7 @@ export default function ClassroomControls({
             <div className="relative" ref={effectsRef}>
                 <button
                     onClick={() => setEffectsOpen((v) => !v)}
-                    className={btn(effects.watermark || effects.pip || effects.captions || blurOn)}
+                    className={btn(effects.watermark || effects.pip || effects.captions || blurOn || !!bgImagePath)}
                     title="Effects"
                 >
                     <Sparkles size={16} />
@@ -196,6 +205,21 @@ export default function ClassroomControls({
                             {blurOn ? <Check size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
                             Background blur
                         </button>
+                        <p className="text-xs font-bold uppercase text-slate-500 px-2.5 pt-2 pb-1">Custom background</p>
+                        <div className="flex gap-1.5 px-2.5 pb-2 flex-wrap">
+                            {VIRTUAL_BACKGROUND_OPTIONS.map((opt) => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => onSetBackgroundImage?.(opt.path)}
+                                    title={opt.label}
+                                    className={`w-11 h-11 rounded-lg overflow-hidden border-2 ${bgImagePath === opt.path ? "border-[#F87B1B]" : "border-transparent"}`}
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={opt.thumbPath} alt={opt.label} className="w-full h-full object-cover block" />
+                                </button>
+                            ))}
+                        </div>
                         <button
                             type="button"
                             onClick={() => onToggleEffect?.("watermark")}

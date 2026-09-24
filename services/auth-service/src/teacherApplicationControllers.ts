@@ -116,6 +116,60 @@ export async function submitTeacherApplication({ headers, body, set }: any) {
   return { success: true, application };
 }
 
+// ── Admin: create on a candidate's behalf ────────────────────────────────────
+// Same insert shape as the public submitTeacherApplication above, for a
+// phone/email lead the admin is onboarding manually instead of having them
+// fill the public apply page themselves. Admin is already authenticated, so
+// this skips the public path's captcha check and IP rate-limit (neither
+// guards anything here) but keeps the duplicate-email/duplicate-open-
+// application checks - still meaningful, stops an admin from double-creating
+// an application for someone who already applied or already has an account.
+// Inserted with the same PENDING status and flows through the exact same
+// review queue (getTeacherApplications/updateTeacherApplication) as any
+// public submission - no separate admin-only status path.
+
+export async function adminCreateTeacherApplication({ headers, body, set }: any) {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || !user.roles.includes('ADMIN')) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+
+  const { fullName, email, phone, qualification, yearsExperience, subjects, preferredMode, availability } = body || {};
+  if (!fullName || !email || !qualification) {
+    set.status = 400;
+    return { success: false, error: 'fullName, email, and qualification are required.' };
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+
+  const existingUser = await db.select({ id: users.id }).from(users).where(eq(users.email, normalizedEmail)).limit(1);
+  if (existingUser.length > 0) {
+    set.status = 400;
+    return { success: false, error: 'An account with this email already exists.' };
+  }
+
+  const existingApplication = await db.select({ id: teacherApplications.id, status: teacherApplications.status })
+    .from(teacherApplications).where(eq(teacherApplications.email, normalizedEmail)).orderBy(desc(teacherApplications.createdAt)).limit(1);
+  if (existingApplication.length > 0 && existingApplication[0].status !== 'REJECTED') {
+    set.status = 400;
+    return { success: false, error: 'An application with this email is already under review.' };
+  }
+
+  const [application] = await db.insert(teacherApplications).values({
+    fullName,
+    email: normalizedEmail,
+    phone: phone || null,
+    qualification,
+    yearsExperience: yearsExperience ?? null,
+    subjects: subjects ? JSON.stringify(subjects) : null,
+    preferredMode: preferredMode || null,
+    availability: availability || null,
+    resumePath: null,
+  }).returning();
+
+  return { success: true, application };
+}
+
 // ── Admin: review queue ──────────────────────────────────────────────────────
 
 export async function getTeacherApplications({ headers, set }: any) {

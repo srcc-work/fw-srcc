@@ -44,7 +44,7 @@ export interface Cohort {
   subjectSchedule: Record<string, Record<string, { enabled: boolean; slots?: { from: string; to: string }[] }>> | null;
   recordingEnabled: boolean;
   recordingExpiryDays: number;
-  recordingMode: "livekit" | "client";
+  recordingMode: "livekit" | "client" | "economy";
   whiteboardMode: "whiteboard" | "screenshare";
   isActive: boolean;
   createdAt: string;
@@ -80,9 +80,12 @@ export interface Batch {
   recordingExpiryDays?: number;
   // 'client' = teacher's browser captures + uploads via MediaRecorder (default,
   // zero LiveKit egress cost). 'livekit' = LiveKit Cloud per-track egress.
-  // Independently editable per batch anytime, never re-read from the cohort
-  // after creation - see the identical schema comment on batches.recordingMode.
-  recordingMode?: "livekit" | "client";
+  // 'economy' = same browser/direct-S3 path as 'client', but only screenshare
+  // + a client-mixed teacher+student audio track is recorded - no individual
+  // camera/mic tracks, still zero egress cost. Independently editable per
+  // batch anytime, never re-read from the cohort after creation - see the
+  // identical schema comment on batches.recordingMode.
+  recordingMode?: "livekit" | "client" | "economy";
   // 'whiteboard' = teacher's Excalidraw live-syncs to students (today's
   // behavior). 'screenshare' = teacher's whiteboard only reaches students via
   // a real screenshare track, no live data-channel sync. Independently

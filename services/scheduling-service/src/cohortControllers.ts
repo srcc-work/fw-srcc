@@ -49,8 +49,8 @@ export async function upsertCohortAdmin({ params, body, headers, set }: any) {
     if (fee !== undefined && (typeof fee !== 'number' || fee < 0)) {
       set.status = 400; return { success: false, error: 'fee must be a non-negative number.' };
     }
-    if (recordingMode !== undefined && !['livekit', 'client'].includes(recordingMode)) {
-      set.status = 400; return { success: false, error: "recordingMode must be 'livekit' or 'client'." };
+    if (recordingMode !== undefined && !['livekit', 'client', 'economy'].includes(recordingMode)) {
+      set.status = 400; return { success: false, error: "recordingMode must be 'livekit', 'client', or 'economy'." };
     }
     if (whiteboardMode !== undefined && !['whiteboard', 'screenshare'].includes(whiteboardMode)) {
       set.status = 400; return { success: false, error: "whiteboardMode must be 'whiteboard' or 'screenshare'." };

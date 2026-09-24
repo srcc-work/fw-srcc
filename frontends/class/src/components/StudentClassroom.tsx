@@ -109,7 +109,7 @@ export default function StudentClassroom({
     // track - a student's fate is 100% tied to the teacher's tab, so the
     // wait-to-leave gate below is skipped entirely rather than risk hanging
     // on a confirmation that depends on a connection the student can't see.
-    recordingMode?: "livekit" | "client";
+    recordingMode?: "livekit" | "client" | "economy";
     // 'screenshare' = this class has no student-side whiteboard at all - the
     // teacher's board only ever reaches this student via a real screenshare
     // track. 'whiteboard'/undefined = today's live-synced mirror, unchanged.
@@ -272,9 +272,12 @@ export default function StudentClassroom({
     const screenCompositorDriverRef = useRef<CompositorDriver | null>(null);
     const cameraCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
     const screenCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
-    // #1 background blur - track.setProcessor()-based (like Krisp); see
-    // toggleBlur below for why it can't just be another compositor layer.
+    // #1 background blur / #1b custom background image - both
+    // track.setProcessor()-based (like Krisp); see toggleBlur/
+    // setBackgroundImage below for why neither can just be another
+    // compositor layer.
     const [blurOn, setBlurOn] = useState(false);
+    const [bgImagePath, setBgImagePath] = useState<string | null>(null);
 
     const watermarkDraw = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number) => {
         const text = `SRCC · ${studentNameRef.current} · ${new Date().toLocaleTimeString()}`;
@@ -600,25 +603,25 @@ export default function StudentClassroom({
         return () => document.removeEventListener("visibilitychange", onVisibilityChange);
     }, [localParticipant, activateCameraCompositor, deactivateCameraCompositor, activateScreenCompositor, deactivateScreenCompositor]);
 
-    // #1 background blur - see TeacherClassroom.tsx's identical toggleBlur.
-    const toggleBlur = useCallback(async () => {
+    // #1 background blur / #1b custom background image - see
+    // TeacherClassroom.tsx's identical applyBackgroundProcessor/toggleBlur/
+    // setBackgroundImage.
+    const applyBackgroundProcessor = useCallback(async (
+        opts: { mode: "background-blur"; blurRadius: number } | { mode: "virtual-background"; imagePath: string } | { mode: "disabled" },
+    ): Promise<boolean> => {
         const pub = localParticipant.getTrackPublication(Track.Source.Camera);
-        if (!pub?.track) return;
-        const turningOn = !blurOn;
+        if (!pub?.track) return false;
         try {
-            if (turningOn) {
-                const { BackgroundProcessor } = await import("@livekit/track-processors");
-                await pub.track.setProcessor(
-                    BackgroundProcessor({ mode: "background-blur", blurRadius: 10 }) as any,
-                );
-            } else {
+            if (opts.mode === "disabled") {
                 await pub.track.stopProcessor();
+            } else {
+                const { BackgroundProcessor } = await import("@livekit/track-processors");
+                await pub.track.setProcessor(BackgroundProcessor(opts) as any);
             }
         } catch (err) {
-            console.error("[Video] background blur failed to toggle:", err);
-            return;
+            console.error("[Video] background processor failed to apply:", err);
+            return false;
         }
-        setBlurOn(turningOn);
         const freshTrack = pub.track.mediaStreamTrack;
         setCameraSourceTrack(freshTrack ?? null);
         if (cameraCompositorDriverRef.current && freshTrack) {
@@ -626,7 +629,28 @@ export default function StudentClassroom({
             await pub.track.sender?.replaceTrack(cameraCompositorDriverRef.current.outputTrack);
             syncLocalPreviewElements(pub, cameraCompositorDriverRef.current.outputTrack);
         }
-    }, [localParticipant, blurOn]);
+        return true;
+    }, [localParticipant]);
+
+    const toggleBlur = useCallback(async () => {
+        const turningOn = !blurOn;
+        const ok = await applyBackgroundProcessor(
+            turningOn ? { mode: "background-blur", blurRadius: 10 } : { mode: "disabled" },
+        );
+        if (!ok) return;
+        setBlurOn(turningOn);
+        if (turningOn) setBgImagePath(null);
+    }, [blurOn, applyBackgroundProcessor]);
+
+    const setBackgroundImage = useCallback(async (path: string) => {
+        const turningOff = bgImagePath === path;
+        const ok = await applyBackgroundProcessor(
+            turningOff ? { mode: "disabled" } : { mode: "virtual-background", imagePath: path },
+        );
+        if (!ok) return;
+        setBgImagePath(turningOff ? null : path);
+        if (!turningOff) setBlurOn(false);
+    }, [bgImagePath, applyBackgroundProcessor]);
 
     // See TeacherClassroom.tsx's identical toggleEffect.
     const toggleEffect = useCallback(
@@ -756,11 +780,13 @@ export default function StudentClassroom({
     // they've been saved (or a countdown timeout), then actually disconnect.
     const startGracefulExit = useCallback(
         async (classEnding = false) => {
-            // Client-mode recording is captured/uploaded entirely by the
-            // teacher's browser - nothing here for this student's own tab to
-            // wait on, and waiting anyway would risk hanging forever if the
-            // teacher's tab is already gone. Leave immediately, no modal.
-            if (recordingMode === "client") {
+            // Client/economy-mode recording is captured/uploaded entirely by
+            // the teacher's browser - nothing here for this student's own tab
+            // to wait on, and waiting anyway would risk hanging forever if the
+            // teacher's tab is already gone (economy mode never runs LiveKit
+            // Egress for student tracks at all, so all_tracks_confirmed would
+            // simply never arrive). Leave immediately, no modal.
+            if (recordingMode === "client" || recordingMode === "economy") {
                 room.disconnect();
                 return;
             }
@@ -1788,6 +1814,8 @@ export default function StudentClassroom({
                             onToggleEffect={toggleEffect}
                             blurOn={blurOn}
                             onToggleBlur={toggleBlur}
+                            bgImagePath={bgImagePath}
+                            onSetBackgroundImage={setBackgroundImage}
                         />
                     </div>
                 </div>

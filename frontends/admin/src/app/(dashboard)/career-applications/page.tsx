@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
-import { UserMultiple1, Check, Close, FileText, User2 } from "@tailgrids/icons";
+import { UserMultiple1, Check, Close, FileText, User2, Plus } from "@tailgrids/icons";
+import { CreateTeacherApplicationModal } from "./components/CreateTeacherApplicationModal";
 import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
@@ -171,6 +172,7 @@ export default function CareerApplicationsPage() {
     const applications: Application[] = data?.applications || [];
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [selected, setSelected] = useState<Application | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
 
     // Auto-open the flagged application from a NEW_TEACHER_APPLICATION notification.
     useEffect(() => {
@@ -259,18 +261,23 @@ export default function CareerApplicationsPage() {
 
                         <div className="flex items-center justify-between flex-wrap gap-3">
                             <p className="font-semibold" style={{ color: c.textPrimary }}>Applications</p>
-                            <Select
-                                value={statusFilter}
-                                onChange={(v) => setStatusFilter(v || "all")}
-                                data={[
-                                    { value: "all", label: "All" },
-                                    { value: "PENDING", label: "Pending" },
-                                    { value: "SHORTLISTED", label: "Shortlisted" },
-                                    { value: "APPROVED", label: "Approved" },
-                                    { value: "REJECTED", label: "Rejected" },
-                                ]}
-                                style={{ width: 160 }}
-                            />
+                            <div className="flex items-center gap-2">
+                                <Select
+                                    value={statusFilter}
+                                    onChange={(v) => setStatusFilter(v || "all")}
+                                    data={[
+                                        { value: "all", label: "All" },
+                                        { value: "PENDING", label: "Pending" },
+                                        { value: "SHORTLISTED", label: "Shortlisted" },
+                                        { value: "APPROVED", label: "Approved" },
+                                        { value: "REJECTED", label: "Rejected" },
+                                    ]}
+                                    style={{ width: 160 }}
+                                />
+                                <Button color="primary" leftSection={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
+                                    Create Application
+                                </Button>
+                            </div>
                         </div>
 
                         <ManagementTable
@@ -287,6 +294,7 @@ export default function CareerApplicationsPage() {
             </div>
 
             <DossierModal application={selected} token={token} onClose={() => setSelected(null)} onUpdated={mutate} />
+            <CreateTeacherApplicationModal opened={createOpen} onClose={() => setCreateOpen(false)} token={token} onCreated={mutate} />
         </div>
     );
 }

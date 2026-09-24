@@ -10,10 +10,17 @@ export const attendanceStatusEnum = pgEnum('attendance_status', ['PRESENT', 'ABS
 // counts against the account's egress-minute quota). 'client' = the teacher's own
 // browser captures every participant's tracks via MediaRecorder and uploads them
 // directly to S3 - zero LiveKit egress cost, but capture only exists inside the
-// teacher's open tab. Defined here (not next to bundles/batches further down)
-// because classes.recordingMode below references it, and pgEnum consts aren't
-// hoisted - declaring it after first use throws a TDZ ReferenceError at module load.
-export const recordingModeEnum = pgEnum('recording_mode', ['livekit', 'client']);
+// teacher's open tab. 'economy' = also teacher-browser/direct-S3 (same zero-egress-
+// cost path as 'client'), but records ONLY the screenshare video track, with its
+// audio built by mixing the teacher's mic + every subscribed student's mic
+// client-side via WebAudio into one track - see frontends/teach/src/lib/
+// economyAudioMixer.ts and clientRecorder.ts's 'economy' TrackType. Live
+// camera/mic streaming between participants is completely unaffected either way;
+// this only controls what gets recorded. Defined here (not next to bundles/batches
+// further down) because classes.recordingMode below references it, and pgEnum
+// consts aren't hoisted - declaring it after first use throws a TDZ
+// ReferenceError at module load.
+export const recordingModeEnum = pgEnum('recording_mode', ['livekit', 'client', 'economy']);
 // 'whiteboard' = today's behavior: teacher's Excalidraw strokes live-sync to
 // students over a LiveKit data-channel + get relayed/persisted through
 // chat-webhook-service's ws-handler for history/replay. 'screenshare' = the

@@ -38,7 +38,11 @@
 // no reason. The only thing that stops a retry loop is this.destroyed (tab/
 // session actually ending).
 
-export type TrackType = "camera" | "microphone" | "screen" | "screen_audio";
+// "economy" is a single combined job (not per-participant): the screenshare
+// video track plus a pre-mixed audio track (teacher + every subscribed
+// student mic, mixed client-side via economyAudioMixer.ts) fed into ONE
+// MediaStream/MediaRecorder - see Job.getExtraAudioTrack and armRecorder.
+export type TrackType = "camera" | "microphone" | "screen" | "screen_audio" | "economy";
 export type JobStatus = "queued" | "recording" | "uploading" | "confirmed" | "failed";
 
 export interface RecorderProgress {
@@ -151,8 +155,17 @@ const STALL_CHECK_MS = 500;
 // comment); a sustained gap just means buffered-but-unsent bytes climb
 // toward BUFFERED_BYTES_HARD_LIMIT. Stepping down trades quality for a
 // better chance of the upload actually keeping up.
-const DEFAULT_VIDEO_BITRATE_BPS = 2_500_000;
+// Screen content (slides/text/code) needs far more bits-per-pixel than a
+// talking-head webcam to stay legible, and - see MAX_RECORDED_HEIGHT_SCREEN
+// below - is also recorded at a much larger frame size, which alone would
+// make a shared 2.5Mbps default look badly under-bitrated on screen/economy
+// jobs even though it was fine for camera.
+const CAMERA_DEFAULT_VIDEO_BITRATE_BPS = 2_500_000;
+const SCREEN_DEFAULT_VIDEO_BITRATE_BPS = 4_500_000;
 const MIN_VIDEO_BITRATE_BPS = 400_000;
+function defaultBitrateFor(trackType: TrackType): number {
+  return trackType === "camera" ? CAMERA_DEFAULT_VIDEO_BITRATE_BPS : SCREEN_DEFAULT_VIDEO_BITRATE_BPS;
+}
 const BITRATE_STEP_DOWN_FACTOR = 0.6;
 const BITRATE_STEP_UP_FACTOR = 1.4;
 // Applying a new bitrate requires a real MediaRecorder restart (rotateSegment)
@@ -172,13 +185,25 @@ const THROUGHPUT_SAMPLE_WINDOW = 4;
 // in armRecorder, only when the live track's current height exceeds it - a
 // track already below this is left alone rather than upscaled or re-
 // constrained for no reason.
-const MAX_RECORDED_HEIGHT = 480;
+const MAX_RECORDED_HEIGHT_CAMERA = 480;
+// Screen/economy jobs used to share the camera's 480p ceiling - badly
+// under-legible for shared text/slides/code, which is exactly the "bitrate
+// looks very bad" symptom: the encoder was spending 2.5Mbps on a needlessly
+// small frame instead of a genuinely low bitrate. A shared screen benefits
+// from real resolution far more than a webcam does.
+const MAX_RECORDED_HEIGHT_SCREEN = 1080;
 // Save-mode resolution ceiling, engaged the instant setSaveMode(true) fires
 // (LiveKit's own ConnectionQuality signal going Poor/Lost - see
 // TeacherClassroom.tsx's ConnectionQualityChanged handler) rather than
 // waiting for the slower throughput-sample-based adapter below to notice.
 // This is the "go directly into save mode" path - immediate, not stepped.
-const SAVE_MODE_HEIGHT = 270;
+const SAVE_MODE_HEIGHT_CAMERA = 270;
+const SAVE_MODE_HEIGHT_SCREEN = 480;
+function maxHeightFor(trackType: TrackType, saveMode: boolean): number {
+  const isCamera = trackType === "camera";
+  if (saveMode) return isCamera ? SAVE_MODE_HEIGHT_CAMERA : SAVE_MODE_HEIGHT_SCREEN;
+  return isCamera ? MAX_RECORDED_HEIGHT_CAMERA : MAX_RECORDED_HEIGHT_SCREEN;
+}
 
 interface Job {
   classId: string;
@@ -194,6 +219,12 @@ interface Job {
   // whatever pre-processor/raw track happened to exist the instant the track
   // published.
   getTrack: () => MediaStreamTrack | undefined;
+  // 'economy' jobs only - resolved lazily at (re)arm time, same reasoning as
+  // getTrack above: reads whatever the mixer's output track currently is
+  // (its identity is actually stable across the job's lifetime, but reading
+  // it fresh here costs nothing and keeps the two symmetric). undefined for
+  // every other trackType.
+  getExtraAudioTrack?: () => MediaStreamTrack | undefined;
   enqueuedAt: number;
   status: JobStatus;
   // Set once startJob's /init call has returned.
@@ -249,7 +280,7 @@ interface Job {
   // Set by setSaveMode() in direct response to LiveKit's own ConnectionQuality
   // signal (not the throughput adapter) - undefined for audio jobs, same gate
   // as currentVideoBitrateBps. While true, armRecorder constrains this job's
-  // track to SAVE_MODE_HEIGHT instead of the general MAX_RECORDED_HEIGHT.
+  // track to its save-mode height ceiling instead of its general one - see maxHeightFor.
   saveMode?: boolean;
 }
 
@@ -401,15 +432,15 @@ export class ClientRecorder {
    * (which needs THROUGHPUT_SAMPLE_WINDOW real upload samples and respects
    * BITRATE_ADAPT_COOLDOWN_MS before it'll act), entering save mode forces
    * every one of this identity's video jobs straight to MIN_VIDEO_BITRATE_BPS
-   * and SAVE_MODE_HEIGHT immediately - the whole point is not waiting for
-   * the slower signal to catch up once LiveKit itself has already reported
-   * real trouble. Recovery is deliberately NOT the mirror of that: only the
-   * resolution cap lifts immediately back to the general MAX_RECORDED_HEIGHT
-   * ceiling; bitrate is left for checkBitrateAdaptation's existing gradual
-   * step-up (fresh throughput samples after this reset) rather than jumping
-   * straight back to DEFAULT_VIDEO_BITRATE_BPS the instant quality recovers,
-   * which risked immediately re-triggering the same problem on a
-   * still-marginal connection.
+   * and its save-mode height ceiling immediately - the whole point is not
+   * waiting for the slower signal to catch up once LiveKit itself has
+   * already reported real trouble. Recovery is deliberately NOT the mirror
+   * of that: only the resolution cap lifts immediately back to the job's
+   * general height ceiling (see maxHeightFor); bitrate is left for
+   * checkBitrateAdaptation's existing gradual step-up (fresh throughput
+   * samples after this reset) rather than jumping straight back to the
+   * default the instant quality recovers, which risked immediately
+   * re-triggering the same problem on a still-marginal connection.
    */
   setSaveMode(identity: string, enabled: boolean) {
     for (const job of this.active) {
@@ -426,7 +457,7 @@ export class ClientRecorder {
         job.saveMode = false;
         job.uploadThroughputSamples = [];
         const track = job.getTrack();
-        if (track) capTrackHeight(track, MAX_RECORDED_HEIGHT).catch(() => {});
+        if (track) capTrackHeight(track, maxHeightFor(job.trackType, false)).catch(() => {});
       }
     }
   }
@@ -443,7 +474,12 @@ export class ClientRecorder {
    * (Krisp today, future addons) actually get captured instead of silently
    * recording the raw pre-processor track underneath a processed live call.
    */
-  enqueue(identity: string, trackType: TrackType, getTrack: () => MediaStreamTrack | undefined) {
+  enqueue(
+    identity: string,
+    trackType: TrackType,
+    getTrack: () => MediaStreamTrack | undefined,
+    getExtraAudioTrack?: () => MediaStreamTrack | undefined,
+  ) {
     if (this.destroyed || !this.armed) return;
     // Dedup: a rejoin/republish of a track already recording is a no-op here
     // - the real "new segment" case is handled by trackEnded() clearing the
@@ -466,6 +502,7 @@ export class ClientRecorder {
       identity,
       trackType,
       getTrack,
+      getExtraAudioTrack,
       enqueuedAt: Date.now(),
       status: "queued",
       parts: [],
@@ -478,7 +515,7 @@ export class ClientRecorder {
       lastDataAt: 0, // real value set in armRecorder once a MediaRecorder is actually attached
       finalizing: false,
       rotating: false,
-      currentVideoBitrateBps: trackType === "camera" || trackType === "screen" ? DEFAULT_VIDEO_BITRATE_BPS : undefined,
+      currentVideoBitrateBps: trackType === "camera" || trackType === "screen" || trackType === "economy" ? defaultBitrateFor(trackType) : undefined,
       uploadThroughputSamples: [],
       lastBitrateAdaptAt: Date.now(),
     };
@@ -621,9 +658,15 @@ export class ClientRecorder {
     // asynchronously regardless of whether MediaRecorder has already
     // attached to it, so this never needs to block recorder start.
     if (job.currentVideoBitrateBps !== undefined) {
-      capTrackHeight(track, job.saveMode ? SAVE_MODE_HEIGHT : MAX_RECORDED_HEIGHT).catch(() => {});
+      capTrackHeight(track, maxHeightFor(job.trackType, !!job.saveMode)).catch(() => {});
     }
-    const stream = new MediaStream([track]);
+    // 'economy' jobs combine the screenshare video track with a separately
+    // mixed audio track (see Job.getExtraAudioTrack) into ONE MediaStream -
+    // MediaRecorder natively muxes both into a single webm with no extra
+    // sync/post-processing needed. Every other trackType is video-only or
+    // audio-only, same as before.
+    const extraAudio = job.getExtraAudioTrack?.();
+    const stream = new MediaStream(extraAudio ? [track, extraAudio] : [track]);
     const options: MediaRecorderOptions = { mimeType: pickMimeType(job.trackType) };
     // #9 adaptive bitrate -- only meaningful for video job types (undefined
     // for audio, matching enqueue()'s own gate). Takes effect from this
@@ -714,7 +757,7 @@ export class ClientRecorder {
       } else if (avgThroughputBps > requiredBytesPerSec * 3) {
         // Comfortable headroom - recover toward the default rather than
         // staying permanently degraded from one earlier bad patch.
-        nextBitrate = Math.min(DEFAULT_VIDEO_BITRATE_BPS, Math.round(job.currentVideoBitrateBps * BITRATE_STEP_UP_FACTOR));
+        nextBitrate = Math.min(defaultBitrateFor(job.trackType), Math.round(job.currentVideoBitrateBps * BITRATE_STEP_UP_FACTOR));
       }
 
       if (nextBitrate !== job.currentVideoBitrateBps) {
@@ -1096,7 +1139,7 @@ export class ClientRecorder {
     // Screen-share tracks can legitimately stay gone longer than camera
     // tracks mid-rotation (OS re-permission prompt, display change) --
     // give them a longer budget before abandoning the job.
-    const maxAttempts = job.trackType === "screen" ? 10 : 5;
+    const maxAttempts = job.trackType === "screen" || job.trackType === "economy" ? 10 : 5;
     for (let attempt = 0; !track && attempt < maxAttempts; attempt++) {
       staleAttempts++;
       await new Promise((r) => setTimeout(r, 300));

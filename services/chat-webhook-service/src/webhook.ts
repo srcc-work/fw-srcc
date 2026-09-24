@@ -114,15 +114,17 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
             .from(classes).where(eq(classes.id, room)).limit(1);
           if (classRow[0]?.recordingEnabled === false) {
             console.log(`[Webhook] Recording disabled for class ${room} - skipping ${normalizedSource} track recording.`);
-          } else if (classRow[0]?.recordingMode === 'client') {
-            // Client-mode classes are captured entirely by the teacher's own
-            // browser (clientRecorder.ts) -- this webhook predates that feature
-            // and would otherwise start a REAL LiveKit egress job for every
-            // published track regardless of recordingMode, silently burning
-            // egress-minute quota and creating a duplicate class_recordings row
-            // (source=null) alongside the correct client-captured one
-            // (source='client') for the same identity/trackType.
-            console.log(`[Webhook] Class ${room} is recordingMode='client' - skipping server-side egress for ${normalizedSource} track.`);
+          } else if (classRow[0]?.recordingMode === 'client' || classRow[0]?.recordingMode === 'economy') {
+            // Client-mode AND economy-mode classes are captured entirely by the
+            // teacher's own browser (clientRecorder.ts) -- this webhook predates
+            // that feature and would otherwise start a REAL LiveKit egress job
+            // for every published track regardless of recordingMode, silently
+            // burning egress-minute quota and creating a duplicate
+            // class_recordings row (source=null) alongside the correct
+            // client-captured one (source='client') for the same
+            // identity/trackType. Economy mode never wants server-side egress
+            // at all -- avoiding that cost is the entire point of the mode.
+            console.log(`[Webhook] Class ${room} is recordingMode='${classRow[0]?.recordingMode}' - skipping server-side egress for ${normalizedSource} track.`);
           } else {
             fetchRecordingService('/api/start-track-recording', {
               method: 'POST',

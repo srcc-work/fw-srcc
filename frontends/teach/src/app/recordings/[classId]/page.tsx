@@ -802,8 +802,16 @@ export default function InteractiveRecordingPlayer() {
             const roleStr = role.toLowerCase();
             const identPrefix = `${participantId.toLowerCase()}-${roleStr}`;
 
+            // Economy-mode jobs are one combined class-wide recording, not
+            // per-participant - clientRecorder.ts enqueues them under a fixed
+            // synthetic identity (ECONOMY_JOB_IDENTITY = "class-recording",
+            // stored as "class-recording_[economy]"), which never starts with
+            // any real `${userId}-${role}` prefix. Attach it to the teacher's
+            // tile (it's their screenshare) rather than dropping it entirely.
             const matchesParticipant = (r: { identity?: string | null }) => {
                 const ident = (r.identity || "").toLowerCase();
+                if (roleStr === "teacher" && ident.startsWith("class-recording_["))
+                    return true;
                 return ident.startsWith(identPrefix);
             };
 
@@ -819,7 +827,12 @@ export default function InteractiveRecordingPlayer() {
                 // this payload, accept either name defensively.
                 const tt = (r.trackType || r.type || "").toLowerCase();
                 if (tt === "camera" || tt === "cam") return "camera";
-                if (tt === "screen" || tt === "screen_share") return "screen";
+                // Economy-mode's single job already muxes the mixed
+                // teacher+student audio into the same file as the
+                // screenshare video (see economyAudioMixer.ts) - treat it as
+                // the "screen" track, no separate screen_audio/mic track
+                // ever exists for it.
+                if (tt === "screen" || tt === "screen_share" || tt === "economy") return "screen";
                 if (tt === "microphone" || tt === "mic") return "microphone";
                 if (tt === "screen_audio") return "screen_audio";
                 if (tt === "participant" || r.type === "PARTICIPANT")

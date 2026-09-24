@@ -75,6 +75,7 @@ import { UserProfileModal } from "@/components/UserProfileModal";
 import { getWsBaseUrl } from "@/lib/portal";
 import { ClientRecorder, TrackType as ClientTrackType } from "@/lib/clientRecorder";
 import { createMicAudioGraph, type MicAudioGraphHandle } from "@/lib/micAudioGraph";
+import { createEconomyAudioMixer, type EconomyAudioMixerHandle } from "@/lib/economyAudioMixer";
 import {
     registerCompositorCallback,
     registerLayer,
@@ -167,9 +168,12 @@ export default function TeacherClassroom({
     // triggers the real room.disconnect() itself via startGracefulExit.
     onEndClassRequest: () => Promise<void>;
     // 'client' = this browser captures/uploads every participant's tracks -
-    // see @/lib/clientRecorder. 'livekit'/undefined = today's server-side
-    // egress path, entirely unchanged.
-    recordingMode?: "livekit" | "client";
+    // see @/lib/clientRecorder. 'economy' = same browser/direct-S3 path, but
+    // only the screenshare + a client-mixed teacher+student audio track gets
+    // recorded (see @/lib/economyAudioMixer) - camera/mic tracks are never
+    // individually recorded. 'livekit'/undefined = today's server-side egress
+    // path, entirely unchanged.
+    recordingMode?: "livekit" | "client" | "economy";
     // From classes.recordingEnabled (teacherJoinRoom's response) - gates the
     // client-mode auto-arm effect below. The livekit path's equivalent
     // auto-start already happens server-side in teacherJoinRoom.
@@ -256,9 +260,12 @@ export default function TeacherClassroom({
     const screenCompositorDriverRef = useRef<CompositorDriver | null>(null);
     const cameraCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
     const screenCompositorOutputTrackRef = useRef<MediaStreamTrack | null>(null);
-    // #1 background blur - track.setProcessor()-based (like Krisp); see
-    // toggleBlur below for why it can't just be another compositor layer.
+    // #1 background blur / #1b custom background image - both
+    // track.setProcessor()-based (like Krisp); see toggleBlur/
+    // setBackgroundImage below for why neither can just be another
+    // compositor layer.
     const [blurOn, setBlurOn] = useState(false);
+    const [bgImagePath, setBgImagePath] = useState<string | null>(null);
 
     // Single source of truth for "what track should the recorder actually
     // capture for this LOCAL track type" - mic prefers the audio graph's
@@ -423,6 +430,22 @@ export default function TeacherClassroom({
     // startGracefulExit gate as the ClassroomControls Leave button, since a
     // client-mode class can't let ANY exit path skip the upload wait.
     const [showEndModal, setShowEndModal] = useState(false);
+    // Re-entrancy guard for startGracefulExit - "End Session for Everyone"
+    // calls it directly after onEndClassRequest() resolves, AND the server's
+    // broadcast-class-ending WS event (sent to the whole room, including the
+    // teacher who just ended it) echoes back to this same tab's class_ending
+    // handler below, which also calls startGracefulExit. A ref (not
+    // exitState itself - setState is async/batched, so a same-tick second
+    // call could still read the stale "IDLE" value) makes the second call an
+    // outright no-op instead of racing finalizeAll(): finalizeJob's own
+    // per-job `finalizing` flag treats an already-in-progress job as done
+    // and returns immediately, so a second finalizeAll() resolves in ~0ms
+    // while the real upload from the first call is still running - the
+    // second call's 800ms setTimeout(() => room.disconnect()) then fires and
+    // tears down the connection well before /api/client-recording/complete
+    // ever lands, leaving class_recordings.endedAt permanently null for
+    // client/economy-mode recordings.
+    const gracefulExitInFlightRef = useRef(false);
 
     // Client-side recording (recordingMode === 'client') - see @/lib/clientRecorder.
     // null when in LiveKit mode (the entire rest of this component's existing
@@ -458,9 +481,12 @@ export default function TeacherClassroom({
     sessionRef.current = session;
 
     // Instantiate once per room (not per render) - destroyed on unmount/classId
-    // change. LiveKit-mode classes never construct one at all.
+    // change. LiveKit-mode classes never construct one at all. Economy mode
+    // reuses the exact same ClientRecorder engine (upload queue, retry,
+    // finalize) - only what gets enqueue()'d differs, see the economy-mode
+    // effect further below.
     useEffect(() => {
-        if (recordingMode !== "client") return;
+        if (recordingMode !== "client" && recordingMode !== "economy") return;
         const recorder = new ClientRecorder({
             classId,
             apiBase: getApiBaseUrl(),
@@ -499,6 +525,23 @@ export default function TeacherClassroom({
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [recordingMode, classId]);
+
+    // Economy mode: mixer lives for the whole class (collects every mic
+    // track that comes and goes), but the recorder job itself only spans
+    // however long a screenshare is actually live - camera/mic keep
+    // streaming live to every viewer exactly as normal either way, only the
+    // screenshare (+ mixed audio) ever gets written to a recording. See
+    // @/lib/economyAudioMixer.
+    const economyMixerRef = useRef<EconomyAudioMixerHandle | null>(null);
+    useEffect(() => {
+        if (recordingMode !== "economy") return;
+        const mixer = createEconomyAudioMixer();
+        economyMixerRef.current = mixer;
+        return () => {
+            mixer?.destroy();
+            economyMixerRef.current = null;
+        };
+    }, [recordingMode]);
 
     // Mic audio graph teardown on unmount - a live-call quality feature, not
     // tied to recording mode, so it's not covered by the ClientRecorder
@@ -793,30 +836,32 @@ export default function TeacherClassroom({
         return () => document.removeEventListener("visibilitychange", onVisibilityChange);
     }, [localParticipant, activateCameraCompositor, deactivateCameraCompositor, activateScreenCompositor, deactivateScreenCompositor]);
 
-    // #1 background blur - uses track.setProcessor() directly (like Krisp),
-    // since @livekit/track-processors' BackgroundProcessor expects that
-    // slot. The compositor above (watermark/PiP/captions) stacks on TOP of
-    // whatever this produces via its own bypass, so toggling blur while a
-    // compositor layer is active must re-source the running driver from the
-    // freshly (un)blurred track - see startCompositorDriver's `restart`.
-    const toggleBlur = useCallback(async () => {
+    // #1 background blur / #1b custom background image - both
+    // track.setProcessor()-based (like Krisp); see toggleBlur/
+    // setBackgroundImage below for why neither can just be another
+    // compositor layer. Mutually exclusive: picking one clears the other,
+    // matching @livekit/track-processors' own BackgroundProcessor, which
+    // only ever runs one mode ('background-blur' | 'virtual-background') at
+    // a time. The compositor above (watermark/PiP/captions) stacks on TOP of
+    // whatever this produces via its own bypass, so switching background
+    // while a compositor layer is active must re-source the running driver
+    // from the freshly-processed track - see startCompositorDriver's `restart`.
+    const applyBackgroundProcessor = useCallback(async (
+        opts: { mode: "background-blur"; blurRadius: number } | { mode: "virtual-background"; imagePath: string } | { mode: "disabled" },
+    ): Promise<boolean> => {
         const pub = localParticipant.getTrackPublication(Track.Source.Camera);
-        if (!pub?.track) return;
-        const turningOn = !blurOn;
+        if (!pub?.track) return false;
         try {
-            if (turningOn) {
-                const { BackgroundProcessor } = await import("@livekit/track-processors");
-                await pub.track.setProcessor(
-                    BackgroundProcessor({ mode: "background-blur", blurRadius: 10 }) as any,
-                );
-            } else {
+            if (opts.mode === "disabled") {
                 await pub.track.stopProcessor();
+            } else {
+                const { BackgroundProcessor } = await import("@livekit/track-processors");
+                await pub.track.setProcessor(BackgroundProcessor(opts) as any);
             }
         } catch (err) {
-            console.error("[Video] background blur failed to toggle:", err);
-            return;
+            console.error("[Video] background processor failed to apply:", err);
+            return false;
         }
-        setBlurOn(turningOn);
         // setProcessor()/stopProcessor() above each call their own
         // sender.replaceTrack() internally (confirmed in livekit-client's
         // source) - that clobbers whatever the compositor's bypass had
@@ -824,7 +869,7 @@ export default function TeacherClassroom({
         // (restart) only changes what it draws FROM; its output must be
         // explicitly put back on the sender too, or the compositor's layers
         // (watermark/PiP/captions) silently vanish from what's actually
-        // published/recorded the instant blur is toggled either way.
+        // published/recorded the instant background is switched either way.
         const freshTrack = pub.track.mediaStreamTrack;
         setCameraSourceTrack(freshTrack ?? null);
         if (cameraCompositorDriverRef.current && freshTrack) {
@@ -832,7 +877,31 @@ export default function TeacherClassroom({
             await pub.track.sender?.replaceTrack(cameraCompositorDriverRef.current.outputTrack);
             syncLocalPreviewElements(pub, cameraCompositorDriverRef.current.outputTrack);
         }
-    }, [localParticipant, blurOn]);
+        return true;
+    }, [localParticipant]);
+
+    const toggleBlur = useCallback(async () => {
+        const turningOn = !blurOn;
+        const ok = await applyBackgroundProcessor(
+            turningOn ? { mode: "background-blur", blurRadius: 10 } : { mode: "disabled" },
+        );
+        if (!ok) return;
+        setBlurOn(turningOn);
+        if (turningOn) setBgImagePath(null);
+    }, [blurOn, applyBackgroundProcessor]);
+
+    // #1b custom background image - mutually exclusive with blur (see state
+    // comment above). Selecting the same image again turns it off (back to
+    // no processor), matching the blur button's own toggle behavior.
+    const setBackgroundImage = useCallback(async (path: string) => {
+        const turningOff = bgImagePath === path;
+        const ok = await applyBackgroundProcessor(
+            turningOff ? { mode: "disabled" } : { mode: "virtual-background", imagePath: path },
+        );
+        if (!ok) return;
+        setBgImagePath(turningOff ? null : path);
+        if (!turningOff) setBlurOn(false);
+    }, [bgImagePath, applyBackgroundProcessor]);
 
     const toggleEffect = useCallback(
         (key: "watermark" | "pip" | "captions") => {
@@ -991,6 +1060,85 @@ export default function TeacherClassroom({
             room.off(RoomEvent.LocalTrackUnpublished, handleLocalUnpublished);
         };
     }, [recordingMode, room, localParticipant]);
+
+    // Not per-participant - economy mode records at most one combined
+    // screenshare+audio job at a time. If two participants somehow share
+    // screen simultaneously, the first one active wins (enqueue's own
+    // identity+trackType dedup); the second is simply not recorded until the
+    // first ends. Accepted simplification for v1 - the overwhelmingly common
+    // case is a single teacher screenshare.
+    const ECONOMY_JOB_IDENTITY = "class-recording";
+
+    useEffect(() => {
+        if (recordingMode !== "economy") return;
+
+        const sourceKind = (source: Track.Source | undefined): "mic" | "screen" | null => {
+            if (source === Track.Source.Microphone) return "mic";
+            if (source === Track.Source.ScreenShare) return "screen";
+            return null;
+        };
+
+        const handleSubscribed = (track: any, _pub: any, participant: any) => {
+            const kind = sourceKind(track.source);
+            if (!kind || !track.mediaStreamTrack) return;
+            if (kind === "mic") {
+                economyMixerRef.current?.addSource(participant.identity, track.mediaStreamTrack);
+            } else {
+                clientRecorderRef.current?.enqueue(
+                    ECONOMY_JOB_IDENTITY,
+                    "economy",
+                    () => track.mediaStreamTrack,
+                    () => economyMixerRef.current?.outputTrack,
+                );
+            }
+        };
+        const handleUnsubscribed = (track: any, _pub: any, participant: any) => {
+            const kind = sourceKind(track.source);
+            if (!kind) return;
+            if (kind === "mic") {
+                economyMixerRef.current?.removeSource(participant.identity);
+            } else {
+                clientRecorderRef.current?.trackEnded(ECONOMY_JOB_IDENTITY, "economy");
+            }
+        };
+        const handleLocalPublished = (pub: any) => {
+            const kind = sourceKind(pub.track?.source);
+            if (!kind || !pub.track?.mediaStreamTrack) return;
+            if (kind === "mic") {
+                economyMixerRef.current?.addSource(
+                    localParticipant.identity,
+                    micGraphOutputTrackRef.current ?? pub.track.mediaStreamTrack,
+                );
+            } else {
+                clientRecorderRef.current?.enqueue(
+                    ECONOMY_JOB_IDENTITY,
+                    "economy",
+                    buildLocalGetTrack("screen", pub),
+                    () => economyMixerRef.current?.outputTrack,
+                );
+            }
+        };
+        const handleLocalUnpublished = (pub: any) => {
+            const kind = sourceKind(pub.track?.source);
+            if (!kind) return;
+            if (kind === "mic") {
+                economyMixerRef.current?.removeSource(localParticipant.identity);
+            } else {
+                clientRecorderRef.current?.trackEnded(ECONOMY_JOB_IDENTITY, "economy");
+            }
+        };
+
+        room.on(RoomEvent.TrackSubscribed, handleSubscribed);
+        room.on(RoomEvent.TrackUnsubscribed, handleUnsubscribed);
+        room.on(RoomEvent.LocalTrackPublished, handleLocalPublished);
+        room.on(RoomEvent.LocalTrackUnpublished, handleLocalUnpublished);
+        return () => {
+            room.off(RoomEvent.TrackSubscribed, handleSubscribed);
+            room.off(RoomEvent.TrackUnsubscribed, handleUnsubscribed);
+            room.off(RoomEvent.LocalTrackPublished, handleLocalPublished);
+            room.off(RoomEvent.LocalTrackUnpublished, handleLocalUnpublished);
+        };
+    }, [recordingMode, room, localParticipant, buildLocalGetTrack]);
 
     // Reconnecting indicator - until now the teacher got zero feedback that
     // LiveKit was mid-reconnect after a network blip (only RoomEvent.Connected
@@ -1362,13 +1510,21 @@ export default function TeacherClassroom({
     // they've been saved (or a countdown timeout), then actually disconnect.
     const startGracefulExit = useCallback(
         async (classEnding = false) => {
-            // Client-mode recording: this tab is the only thing capturing/
-            // uploading ANYONE's media, so both Leave and End Class must block
-            // until every track this session ever claimed a slot for has
-            // actually finished uploading - there is no server-side egress to
-            // fall back on. Entirely separate flow from the LiveKit-mode logic
-            // below (which stays byte-for-byte unchanged).
-            if (recordingMode === "client") {
+            // See gracefulExitInFlightRef's own comment above - a second call
+            // while one's already running (End Session button + its own
+            // class_ending broadcast echo) must be a hard no-op, not just
+            // rely on finalizeAll()'s per-job guard, which resolves the
+            // second call instantly and disconnects early.
+            if (gracefulExitInFlightRef.current) return;
+            gracefulExitInFlightRef.current = true;
+            // Client-mode (and economy-mode) recording: this tab is the only
+            // thing capturing/uploading anyone's media, so both Leave and End
+            // Class must block until every job this session ever claimed a
+            // slot for has actually finished uploading - there is no
+            // server-side egress to fall back on. Entirely separate flow from
+            // the LiveKit-mode logic below (which stays byte-for-byte
+            // unchanged).
+            if (recordingMode === "client" || recordingMode === "economy") {
                 setIsClassEnding(classEnding);
                 setExitState("LEAVING");
                 const recorder = clientRecorderRef.current;
@@ -1591,14 +1747,15 @@ export default function TeacherClassroom({
                     },
                 }),
             );
-            // Client-mode: this tab going away mid-upload doesn't just lose the
-            // teacher's own track like the UNCLEAN_EXIT above - nothing else
-            // was ever going to capture/upload anyone else's media either, so
-            // every job that hadn't reached /complete yet is genuinely gone.
-            // sendBeacon (not fetch) since the page is tearing down; best-effort
-            // like every other beforeunload report - the dead-class watchdog
-            // sweep is the real backstop if this doesn't land.
-            if (recordingMode === "client") {
+            // Client-mode (and economy-mode): this tab going away mid-upload
+            // doesn't just lose the teacher's own track like the UNCLEAN_EXIT
+            // above - nothing else was ever going to capture/upload anyone
+            // else's media either, so every job that hadn't reached /complete
+            // yet is genuinely gone. sendBeacon (not fetch) since the page is
+            // tearing down; best-effort like every other beforeunload report
+            // - the dead-class watchdog sweep is the real backstop if this
+            // doesn't land.
+            if (recordingMode === "client" || recordingMode === "economy") {
                 const unfinished = clientRecorderRef.current?.getUnfinishedForBeacon() ?? [];
                 for (const t of unfinished) {
                     navigator.sendBeacon(
@@ -2350,6 +2507,39 @@ export default function TeacherClassroom({
         for (const p of room.remoteParticipants.values()) scanParticipant(p as any);
     };
 
+    // Economy-mode twin of handleStartRecordingClient above - arms the
+    // recorder + mixer, then scans every currently-live participant: mic
+    // tracks seed the mixer, a live screenshare (if any) starts the one
+    // combined economy job right away instead of waiting for a fresh
+    // TrackSubscribed/LocalTrackPublished event.
+    const handleStartRecordingEconomy = () => {
+        const recorder = clientRecorderRef.current;
+        const mixer = economyMixerRef.current;
+        if (!recorder || !mixer) return;
+        recorder.arm();
+        setRecordingActive(true);
+
+        const scanParticipant = (participant: typeof localParticipant) => {
+            const isLocal = participant.identity === localParticipant.identity;
+            for (const pub of participant.trackPublications.values()) {
+                if (!pub.track?.mediaStreamTrack) continue;
+                if (pub.source === Track.Source.Microphone) {
+                    mixer.addSource(
+                        participant.identity,
+                        isLocal ? (micGraphOutputTrackRef.current ?? pub.track.mediaStreamTrack) : pub.track.mediaStreamTrack,
+                    );
+                } else if (pub.source === Track.Source.ScreenShare) {
+                    const getTrack = isLocal
+                        ? buildLocalGetTrack("screen", pub)
+                        : () => pub.track?.mediaStreamTrack;
+                    recorder.enqueue(ECONOMY_JOB_IDENTITY, "economy", getTrack, () => economyMixerRef.current?.outputTrack);
+                }
+            }
+        };
+        scanParticipant(localParticipant);
+        for (const p of room.remoteParticipants.values()) scanParticipant(p as any);
+    };
+
     // Client-mode recording used to be opt-in (teacher had to click Record
     // every time), which meant a class with recordingEnabled=true - same DB
     // flag the livekit path already auto-starts from server-side in
@@ -2360,20 +2550,31 @@ export default function TeacherClassroom({
     // same semantics the livekit path already documents for its own button.
     const autoRecordArmedRef = useRef(false);
     useEffect(() => {
-        if (recordingMode !== "client" || !recordingEnabled) return;
+        if ((recordingMode !== "client" && recordingMode !== "economy") || !recordingEnabled) return;
         if (autoRecordArmedRef.current) return;
         // The recorder-construction effect above runs earlier in this same
         // component (declared first, same commit) so clientRecorderRef.current
         // is already populated by the time this runs, even on first mount.
+        // For economy mode, the mixer-construction effect is declared right
+        // alongside it, so economyMixerRef.current is equally ready here.
         if (!clientRecorderRef.current) return;
+        if (recordingMode === "economy" && !economyMixerRef.current) return;
         autoRecordArmedRef.current = true;
-        handleStartRecordingClient();
+        if (recordingMode === "economy") {
+            handleStartRecordingEconomy();
+        } else {
+            handleStartRecordingClient();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [recordingMode, recordingEnabled]);
 
     const handleStartRecording = async () => {
         if (recordingMode === "client") {
             handleStartRecordingClient();
+            return;
+        }
+        if (recordingMode === "economy") {
+            handleStartRecordingEconomy();
             return;
         }
         if (syncState === "syncing") return;
@@ -2406,7 +2607,7 @@ export default function TeacherClassroom({
 
     const recordingStatus: "idle" | "starting" | "recording" = !recordingActive
         ? "idle"
-        : recordingMode === "client"
+        : recordingMode === "client" || recordingMode === "economy"
           ? "recording"
           : queuedTrackTypes.length > 0
             ? "starting"
@@ -2712,7 +2913,7 @@ export default function TeacherClassroom({
                 pendingTracks={pendingTracks}
                 isClassEnding={isClassEnding}
                 endedByAdmin={endedByAdmin}
-                tracks={recordingMode === "client" ? clientProgress : undefined}
+                tracks={recordingMode === "client" || recordingMode === "economy" ? clientProgress : undefined}
             />
             {showScreenshareNudge && (
                 <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2759,7 +2960,7 @@ export default function TeacherClassroom({
                         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
                             Would you like to just leave the room, or
                             permanently end the session for everyone?
-                            {recordingMode === "client" && (
+                            {(recordingMode === "client" || recordingMode === "economy") && (
                                 <span className="block mt-1 text-xs">
                                     Your browser is recording - either option waits for every
                                     upload to finish before you can leave.
@@ -2930,7 +3131,7 @@ export default function TeacherClassroom({
                                                 : "Record"}
                                 </span>
                             </button>
-                            {recordingMode === "client" && recordingActive && (() => {
+                            {(recordingMode === "client" || recordingMode === "economy") && recordingActive && (() => {
                                 // Named once instead of re-filtering the same array 3-4x per
                                 // render, and - more importantly - drives a friendlier summary
                                 // than the old permanent "0/5 success" framing, which reads as
@@ -3083,6 +3284,8 @@ export default function TeacherClassroom({
                             onToggleEffect={toggleEffect}
                             blurOn={blurOn}
                             onToggleBlur={toggleBlur}
+                            bgImagePath={bgImagePath}
+                            onSetBackgroundImage={setBackgroundImage}
                             onLeave={() => startGracefulExit(false)}
                             leaveDisabledReason={
                                 recordingActive && queuedTrackTypes.length > 0
