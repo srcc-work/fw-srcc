@@ -6,6 +6,7 @@ import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
 import { fetchRecordingService, muteParticipantTracks, kickParticipant } from '../../shared/liveKitServiceClient';
 import { enforceSingleActiveClass } from '../../shared/roomSessionGuard';
+import { getFeeBlockStatus } from '../../shared/feeAccessGuard';
 import { createNotification, createBulkNotifications, createAuditLog } from '../../shared/notificationHelper';
 import { deleteClassRecordingAssets } from './cron/recordingCleanupJob';
 
@@ -794,6 +795,12 @@ export async function studentJoinRoom({ params, headers, set }: any) {
         r.type === 'MUTE_COURSE_N_DAYS' && r.expiresAt && r.expiresAt.getTime() > nowMs
       );
       if (activeMute) forceMuted = true;
+
+      const feeBlock = await getFeeBlockStatus(tRecords[0].batchId, user.id);
+      if (feeBlock.blocked) {
+        set.status = 403;
+        return { success: false, error: feeBlock.reason, feeBlocked: true };
+      }
     }
 
     // Only one active class per user -- kick any stale room this student's

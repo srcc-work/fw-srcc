@@ -1,0 +1,51 @@
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImIxMzQ3MmJmLWVkNjItNDg1OC1iYzk0LWJmOTIyNjYzODE4OSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2t6dXZzZ3hxYW5hd3lkZ2hmcXFwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIyNmUwMDNjNS0wZjMzLTQxNjAtOTllNS1iMzY5NjcwMTY5ZmIiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzkwMzM4Njc3LCJpYXQiOjE3OTAzMzUwNzcsImVtYWlsIjoidGVhY2hlcjJAc3JjYy5leGFtcGxlIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZnVsbF9uYW1lIjoiUmFodWwgVmVybWEiLCJob3N0X3JvbGUiOiJURUFDSEVSIiwicm9sZSI6IlRFQUNIRVIifSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc5MDMzNTA3N31dLCJzZXNzaW9uX2lkIjoiMzM2N2ViYzQtMTJmOC00N2U2LThiYTAtOTQ0ZWIyNjk5ZmE4IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.d5cnMkh4Sa_q0l_SLlf8NE-Xkqs9jUWmGo3NfR5v1TnOREqVhHdsn9csaAcR0qr2_79N4BO_v6Pf4WZUYRDWvg",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "expires_at": 1790338677,
+  "refresh_token": "r3hfk673wpom",
+  "user": {
+    "id": "26e003c5-0f33-4160-99e5-b369670169fb",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "teacher2@srcc.example",
+    "email_confirmed_at": "2026-09-12T04:10:22.823053Z",
+    "phone": "",
+    "confirmed_at": "2026-09-12T04:10:22.823053Z",
+    "last_sign_in_at": "2026-09-25T11:17:57.611154295Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true,
+      "full_name": "Rahul Verma",
+      "host_role": "TEACHER",
+      "role": "TEACHER"
+    },
+    "identities": [
+      {
+        "identity_id": "22a66715-38ad-4fae-a649-bf392b125915",
+        "id": "26e003c5-0f33-4160-99e5-b369670169fb",
+        "user_id": "26e003c5-0f33-4160-99e5-b369670169fb",
+        "identity_data": {
+          "email": "teacher2@srcc.example",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "26e003c5-0f33-4160-99e5-b369670169fb"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2026-09-12T04:10:22.821714Z",
+        "created_at": "2026-09-12T04:10:22.821774Z",
+        "updated_at": "2026-09-12T04:10:22.821774Z",
+        "email": "teacher2@srcc.example"
+      }
+    ],
+    "created_at": "2026-09-12T04:10:22.820819Z",
+    "updated_at": "2026-09-25T11:17:57.646767Z",
+    "is_anonymous": false
+  },
+  "weak_password": null
+}

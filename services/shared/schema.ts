@@ -654,7 +654,10 @@ export const auditLogActionEnum = pgEnum('audit_log_action', [
   'PRELAUNCH_USERS_NOTIFIED',
   'BROADCAST_SENT',
   'USER_DELETED',
-  'USER_EMAIL_CONFIRMED'
+  'USER_EMAIL_CONFIRMED',
+  'FEE_PLAN_CREATED',
+  'FEE_PLAN_CANCELLED',
+  'FEE_OVERRIDE_GRANTED'
 ]);
 
 export const auditLogs = pgTable('audit_logs', {
@@ -1080,6 +1083,56 @@ export const payments = pgTable('payments', {
   paidAt: timestamp('paid_at'),
 }, (table) => ({
   uniqueBatchStudent: unique().on(table.batchId, table.studentId),
+}));
+
+// --- Fee plans / EMI ----------------------------------------------------------------
+// Real per-cohort fee ledger. A student gets one feePlan per batch enrollment (full
+// payment = 1 installment, EMI = N installments). Independent of the old `payments`
+// table above (kept as-is, still used by the registration-fee flow).
+
+export const feePlanTypeEnum = pgEnum('fee_plan_type', ['FULL', 'EMI']);
+export const feePlanStatusEnum = pgEnum('fee_plan_status', ['ACTIVE', 'COMPLETED', 'CANCELLED']);
+export const feeInstallmentStatusEnum = pgEnum('fee_installment_status', [
+  'PENDING', // not yet due, order not issued
+  'DUE',     // order issued, awaiting payment
+  'PAID',
+  'OVERDUE', // past due date, still within grace period
+  'BLOCKED', // past grace period, unpaid - drives feeAccessGuard
+]);
+
+export const feePlans = pgTable('fee_plans', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  batchId: uuid('batch_id').references(() => batches.id, { onDelete: 'cascade' }).notNull(),
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  totalAmount: integer('total_amount').notNull(), // ₹, sum of all installments
+  planType: feePlanTypeEnum('plan_type'), // null until the student picks Full/EMI in their fees tab
+  installmentCount: integer('installment_count').notNull().default(1), // admin-set EMI month count offered; irrelevant until planType='EMI' is chosen
+  status: feePlanStatusEnum('status').default('ACTIVE').notNull(),
+  overrideUntil: timestamp('override_until'), // admin grace override - cron won't (re)block while in the future
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+}, (table) => ({
+  // At most one ACTIVE plan per (batch, student) - feeAccessGuard.ts takes
+  // the first ACTIVE row it finds, so more than one would make block-status
+  // nondeterministic. COMPLETED/CANCELLED plans are unaffected, a batch can
+  // have any number of those.
+  oneActivePlanPerBatchStudent: uniqueIndex('fee_plans_one_active_per_batch_student')
+    .on(table.batchId, table.studentId).where(sql`${table.status} = 'ACTIVE'`),
+}));
+
+export const feeInstallments = pgTable('fee_installments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  feePlanId: uuid('fee_plan_id').references(() => feePlans.id, { onDelete: 'cascade' }).notNull(),
+  installmentNumber: integer('installment_number').notNull(), // 1-indexed
+  amount: integer('amount').notNull(), // ₹, last installment absorbs any rounding remainder
+  dueDate: timestamp('due_date').notNull(),
+  status: feeInstallmentStatusEnum('status').default('PENDING').notNull(),
+  razorpayOrderId: text('razorpay_order_id'),
+  razorpayPaymentId: text('razorpay_payment_id'),
+  paidAt: timestamp('paid_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  uniquePlanInstallment: unique().on(table.feePlanId, table.installmentNumber),
 }));
 
 // --- Promo codes --------------------------------------------------------------------

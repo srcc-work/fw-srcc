@@ -4,6 +4,7 @@ import { eq, and, inArray } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
 import { signRecordingUrls } from '../../shared/storageUrl';
+import { getFeeBlockStatus } from '../../shared/feeAccessGuard';
 
 // 1. Teacher Endpoint: Save recording identity/metadata
 export async function saveRecordingMetadata({ body, headers, set }: any) {
@@ -103,6 +104,12 @@ export async function getSessionRecording({ params, headers, set }: any) {
       const enrollment = await db.select().from(classEnrollments).where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.studentId, user.id))).limit(1);
       if (enrollment.length === 0) {
          set.status = 403; return { success: false, error: 'Forbidden: You must be enrolled in this classroom to view its recording session.' };
+      }
+      if (targetClass.batchId) {
+        const feeBlock = await getFeeBlockStatus(targetClass.batchId, user.id);
+        if (feeBlock.blocked) {
+          set.status = 403; return { success: false, error: feeBlock.reason, feeBlocked: true };
+        }
       }
     } else {
       set.status = 403; return { success: false, error: 'Forbidden: No permission to access recording assets.' };

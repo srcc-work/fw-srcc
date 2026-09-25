@@ -30,10 +30,36 @@ const fetchPayments = async () => {
     return res.payments || [];
 };
 
+const fetchFeePlans = async () => {
+    const { data } = await supabase.getSession();
+    if (!data.session) return [];
+    const res = await apiFetch("/student/fee-plans", data.session.access_token);
+    return res.feePlans || [];
+};
+
 export function MyBatchesTab() {
     const { data: batches, error, isLoading } = useSWR("/student/batches", fetchBatches);
     const { data: payments, mutate: mutatePayments } = useSWR("/student/payments", fetchPayments);
+    const { data: feePlans } = useSWR("/student/fee-plans", fetchFeePlans);
     const paymentsByBatch = new Map((payments || []).map((p: any) => [p.batchId, p]));
+    // Per-batch block reason, derived client-side - a plan only carries a
+    // user-facing block reason once its cron pass has flagged an installment
+    // BLOCKED (see feeAccessGuard.ts), so absence here just means "not blocked".
+    const feeBlockByBatch = new Map(
+        (feePlans || [])
+            .filter((p: any) => {
+                if (p.status !== "ACTIVE") return false;
+                if (p.overrideUntil && new Date(p.overrideUntil).getTime() > Date.now()) return false; // mirrors feeAccessGuard.ts
+                return p.installments?.some((i: any) => i.status === "BLOCKED");
+            })
+            .map((p: any) => {
+                const blockedInstallment = p.installments.find((i: any) => i.status === "BLOCKED");
+                return [
+                    p.batchId,
+                    `Installment ${blockedInstallment.installmentNumber} overdue - pay to restore access.`,
+                ];
+            }),
+    );
     const { session, classes } = useStudent();
     const router = useRouter();
     const notifications = useNotifications();
@@ -162,6 +188,7 @@ export function MyBatchesTab() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {filteredBatches.map((batch: any) => {
                         const payment: any = paymentsByBatch.get(batch.id);
+                        const feeBlockReason = feeBlockByBatch.get(batch.id) as string | undefined;
                         return (
                             <BatchCard
                                 key={batch.id}
@@ -172,6 +199,7 @@ export function MyBatchesTab() {
                                 onPay={handlePay}
                                 onMessageTeacher={handleMessageTeacher}
                                 onSelectTeacher={setSelectedTeacher}
+                                feeBlockReason={feeBlockReason}
                             />
                         );
                     })}

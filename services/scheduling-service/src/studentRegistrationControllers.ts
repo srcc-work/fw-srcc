@@ -9,6 +9,7 @@ import { enforceRateLimit, clientIp } from '../../shared/rateLimiter';
 import { provisionInvitedAccount } from '../../shared/accountProvisioning';
 import { createNotification } from '../../shared/notificationHelper';
 import { createOrder, verifyOrderPaymentSignature, fetchPaymentDetails } from './razorpay';
+import { allocateFeePlan } from './feePlanControllers';
 import { verifyTurnstileToken } from '../../shared/turnstile';
 
 async function getRegistrationFeeAmount(): Promise<number> {
@@ -364,6 +365,7 @@ export async function reviewRegistrationAdmin({ headers, params, body, set }: an
   }
 
   await db.insert(batchStudents).values({ batchId: assignedBatchId, studentId: provisioned.userId }).onConflictDoNothing();
+  await allocateFeePlan({ batchId: assignedBatchId, studentId: provisioned.userId, createdBy: user.id });
 
   const [updated] = await db.update(studentRegistrations).set({
     status: 'APPROVED', reviewNote: reviewNote || null, reviewedBy: user.id, reviewedAt: new Date(),

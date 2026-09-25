@@ -26,6 +26,7 @@ import {
     QuestionMarkCircle,
     Briefcase4,
     HandShake,
+    CreditCard,
     type IconComponent,
 } from "@/lib/navIcons";
 
@@ -109,6 +110,7 @@ export const ADMIN_NAV: NavGroup[] = [
         icon: Wallet2,
         items: [
             { href: "/payments", label: "Fee Ledger", icon: Wallet2, description: "Per-cohort billing" },
+            { href: "/fees", label: "Fees & EMI", icon: CreditCard, description: "Installment plans & overrides" },
             { href: "/promo-codes", label: "Promo Codes", icon: LabelPercent1, description: "Discount codes" },
             { href: "/payroll", label: "Payroll", icon: HandTakingCoins, description: "Salary, bonuses, earnings" },
         ],

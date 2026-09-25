@@ -41,6 +41,7 @@ export default function StudentClassroomPage({
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [tokenLoading, setTokenLoading] = useState(false);
+    const [feeBlocked, setFeeBlocked] = useState(false);
     const [roomData, setRoomData] = useState<{
         token: string;
         ws_url: string;
@@ -140,6 +141,7 @@ export default function StudentClassroomPage({
             if (data.success) {
                 setRoomData({ token: data.token, ws_url: data.ws_url, recordingMode: data.recordingMode, whiteboardMode: data.whiteboardMode });
             } else {
+                setFeeBlocked(!!data.feeBlocked);
                 setErrorMsg(data.error || "Failed to join the classroom.");
             }
         } catch (err) {
@@ -175,10 +177,10 @@ export default function StudentClassroomPage({
                     </h1>
                     <p className="text-slate-500 mb-6">{errorMsg}</p>
                     <button
-                        onClick={() => router.push("/")}
-                        className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                        onClick={() => router.push(feeBlocked ? "/fees" : "/")}
+                        className="w-full bg-[#F87B1B] hover:bg-[#e56f10] text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
                     >
-                        <ArrowLeft size={18} /> Back to Dashboard
+                        {feeBlocked ? "Go to Fees" : (<><ArrowLeft size={18} /> Back to Dashboard</>)}
                     </button>
                 </div>
             </div>

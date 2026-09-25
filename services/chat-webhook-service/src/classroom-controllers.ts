@@ -193,8 +193,9 @@ export const getWhiteboardImageUploadUrl = async ({ params, query, body, headers
     const token = authHeader.replace('Bearer ', '');
     await validateChatConnection(token, params.classId);
   } catch (err: any) {
+    const isFeeBlock = err.message.includes('Forbidden: Fee block -');
     set.status = err.message.includes('Forbidden') ? 403 : 401;
-    return { success: false, error: err.message };
+    return { success: false, error: err.message.replace('Forbidden: Fee block - ', ''), feeBlocked: isFeeBlock };
   }
   const fileName = body?.fileName || `image-${Date.now()}`;
   const result = await generateUploadUrl(fileName, `whiteboard-images/${params.classId}`);
@@ -218,8 +219,9 @@ export const signWhiteboardImagePaths = async ({ params, body, headers, set }: a
     const token = authHeader.replace('Bearer ', '');
     await validateChatConnection(token, params.classId);
   } catch (err: any) {
+    const isFeeBlock = err.message.includes('Forbidden: Fee block -');
     set.status = err.message.includes('Forbidden') ? 403 : 401;
-    return { success: false, error: err.message };
+    return { success: false, error: err.message.replace('Forbidden: Fee block - ', ''), feeBlocked: isFeeBlock };
   }
   const paths: string[] = Array.isArray(body?.paths) ? body.paths.slice(0, 50) : [];
   const entries = await Promise.all(paths.map(async (p) => [p, await signRecordingUrl(p)] as const));
@@ -344,8 +346,9 @@ export const getRecordingReplay = async ({ params, headers, set }: any) => {
     const token = authHeader.replace('Bearer ', '');
     await validateChatConnection(token, params.classId);
   } catch (err: any) {
+    const isFeeBlock = err.message.includes('Forbidden: Fee block -');
     set.status = err.message.includes('Forbidden') ? 403 : 401;
-    return { success: false, error: err.message };
+    return { success: false, error: err.message.replace('Forbidden: Fee block - ', ''), feeBlocked: isFeeBlock };
   }
 
   const classId = params.classId;
@@ -650,8 +653,9 @@ export const getWhiteboardReplayWindow = async ({ params, query, headers, set }:
     const token = authHeader.replace('Bearer ', '');
     await validateChatConnection(token, params.classId);
   } catch (err: any) {
+    const isFeeBlock = err.message.includes('Forbidden: Fee block -');
     set.status = err.message.includes('Forbidden') ? 403 : 401;
-    return { success: false, error: err.message };
+    return { success: false, error: err.message.replace('Forbidden: Fee block - ', ''), feeBlocked: isFeeBlock };
   }
 
   const classId = params.classId;

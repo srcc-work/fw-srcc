@@ -3,6 +3,8 @@ import { cors } from '@elysiajs/cors';
 import { approveSchedule, teacherJoinRoom, studentJoinRoom, createClass, getClasses, getStudentClasses, endClass, getTeacherStudents, getTeacherEarnings, getTeacherDashboardData, getTeachers, getTeacherRecordings, updateTimetableAgenda, getClassParticipants, deleteClass, deleteClassRecording, getClassAttendance, getStudentAttendanceSummary, getStudentAttendanceList, getTeacherAttendanceList, getStudentDetailForTeacher, muteClassParticipant, kickClassParticipant, restrictStudentFromCourse, overrideCourseRestriction, getCourseRestrictions, adminObserveRoom, terminateClass } from './controllers';
 import { getTeacherBatches, getStudentBatches, getStudentsDirectory, getTeachersDirectory, getBatchFormData, getTeacherDetailAdmin, updateTeacherAdmin, getStudentDetailAdmin, updateStudentAdmin, getTeacherDetailForStudent, createManualBatch, getAllBatches, deleteBatchesAdmin, restoreBatchesAdmin, permanentlyDeleteBatchesAdmin, getBatchesStats, getStudentPaymentHistory, editBatch, getAdminSchedule, getBatchTimetableAdmin, updateClassAdmin, getPromoCodesAdmin, createPromoCodeAdmin, updatePromoCodeAdmin, deletePromoCodeAdmin } from './preferenceControllers';
 import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAdminPaymentRazorpayDetails, getStudentPaymentRazorpayDetails } from './paymentControllers';
+import { listFeePlansAdmin, createAdHocFeeAdmin, updateFeePlanAdmin, cancelFeePlanAdmin, grantOverrideAdmin, getMyFeePlansStudent, chooseFeePlanTypeStudent } from './feePlanControllers';
+import { createInstallmentOrderStudent, verifyInstallmentPaymentStudent, createPayoffOrderStudent, verifyPayoffStudent } from './feePaymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
 import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote } from './notesControllers';
@@ -48,6 +50,7 @@ import { startRecordingCleanupJob } from './cron/recordingCleanupJob';
 import { startDiagnosticsCleanupJob } from './cron/diagnosticsCleanupJob';
 import { startHealthCheckJob } from './cron/healthCheckJob';
 import { startTeacherPaymentReminderJob } from './cron/teacherPaymentReminderJob';
+import { startFeeInstallmentJob } from './cron/feeInstallmentJob';
 import { getPlatformStatus, getPlatformSettingsAdmin, updatePlatformSettingsAdmin, getServiceHealthAdmin } from './platformControllers';
 import { getBroadcastRecipients, sendBroadcast, listBroadcasts } from './broadcastControllers';
 import { createMaintenanceGuard } from '../../shared/maintenanceGuard';
@@ -69,6 +72,7 @@ const app = new Elysia()
     startDiagnosticsCleanupJob();
     startHealthCheckJob();
     startTeacherPaymentReminderJob();
+    startFeeInstallmentJob();
   })
   .onBeforeHandle(({ request }: any) => {
     const url = new URL(request.url);
@@ -122,6 +126,17 @@ const app = new Elysia()
   .get('/admin/payments', getAdminPayments)
   .get('/admin/payments/:id/razorpay-details', getAdminPaymentRazorpayDetails)
   .post('/admin/payments/:id/remind', remindPayment)
+  .get('/student/fee-plans', getMyFeePlansStudent)
+  .post('/student/fee-plans/:id/choose', chooseFeePlanTypeStudent)
+  .post('/student/fee-plans/:id/payoff/order', createPayoffOrderStudent)
+  .post('/student/fee-plans/:id/payoff/verify', verifyPayoffStudent)
+  .post('/student/fee-installments/:id/order', createInstallmentOrderStudent)
+  .post('/student/fee-installments/:id/verify', verifyInstallmentPaymentStudent)
+  .get('/admin/fee-plans', listFeePlansAdmin)
+  .post('/admin/fee-plans', createAdHocFeeAdmin)
+  .patch('/admin/fee-plans/:id', updateFeePlanAdmin)
+  .post('/admin/fee-plans/:id/cancel', cancelFeePlanAdmin)
+  .post('/admin/fee-plans/:id/override', grantOverrideAdmin)
   .get('/teacher/classes', getClasses)
   .get('/classes/:classId/roll-call', getClassRollCall)
   .post('/classes/:classId/roll-call', markRollCall)

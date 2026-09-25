@@ -416,6 +416,7 @@ export default function InteractiveRecordingPlayer() {
     const [session, setSession] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [classInfo, setClassInfo] = useState<any>(null);
+    const [feeBlockReason, setFeeBlockReason] = useState<string | null>(null);
     const [recordings, setRecordings] = useState<any[]>([]);
     // Client-mode-only: {identity, trackType} pairs the backend confirms have
     // an unresolved CLIENT_RECORDING_LOST incident - see loadReplayData below.
@@ -1177,6 +1178,8 @@ export default function InteractiveRecordingPlayer() {
                 setSessionStart(data.sessionStart ?? null);
                 setTotalDuration(data.totalDuration || 0);
                 setLostRecordings(data.lostRecordings || []);
+            } else if (data.feeBlocked) {
+                setFeeBlockReason(data.error || "Fees overdue for this batch.");
             }
             setCurrentTime(0);
             lastTimeRef.current = null;
@@ -1633,18 +1636,16 @@ export default function InteractiveRecordingPlayer() {
                             className="mx-auto mb-4 text-slate-300 dark:text-slate-700"
                         />
                         <h1 className="text-xl font-bold mb-2">
-                            No Recording Available
+                            {feeBlockReason ? "Access Paused" : "No Recording Available"}
                         </h1>
                         <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm">
-                            This class has no video, whiteboard, or chat
-                            history to replay - it may not have actually been
-                            held yet.
+                            {feeBlockReason || "This class has no video, whiteboard, or chat history to replay - it may not have actually been held yet."}
                         </p>
                         <button
-                            onClick={() => router.push("/recordings")}
+                            onClick={() => router.push(feeBlockReason ? "/fees" : "/recordings")}
                             className="w-full bg-[#F87B1B] hover:bg-[#E06A0F] text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
                         >
-                            <ArrowLeft size={18} /> Back to Recordings
+                            {feeBlockReason ? "Go to Fees" : (<><ArrowLeft size={18} /> Back to Recordings</>)}
                         </button>
                     </div>
                 </div>

@@ -42,4 +42,5 @@ export {
     Exit,
     ArrowRight,
     Gear1,
+    CreditCard,
 } from "@tailgrids/icons";

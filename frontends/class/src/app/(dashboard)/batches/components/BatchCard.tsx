@@ -51,6 +51,7 @@ export function BatchCard({
     onPay,
     onMessageTeacher,
     onSelectTeacher,
+    feeBlockReason,
 }: {
     batch: any;
     payment: any;
@@ -59,10 +60,11 @@ export function BatchCard({
     onPay: (paymentId: string) => void;
     onMessageTeacher: (teacherId: string) => void;
     onSelectTeacher: (teacher: any) => void;
+    feeBlockReason?: string | null;
 }) {
     const router = useRouter();
     const isPaid = payment?.status === "paid";
-    const locked = payment && !isPaid;
+    const locked = (payment && !isPaid) || !!feeBlockReason;
     const accent = accentForSubject(batch.subject || "");
     const accentHex = resolveChartColor(`${accent}.6`);
     const students = batch.students || [];
@@ -91,7 +93,19 @@ export function BatchCard({
                 )}
             </div>
 
-            {locked && (
+            {feeBlockReason ? (
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-2 mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20">
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">{feeBlockReason}</p>
+                    <Button
+                        size="xs"
+                        color="red"
+                        onClick={() => router.push("/fees")}
+                        className="w-full sm:w-auto"
+                    >
+                        Go to Fees
+                    </Button>
+                </div>
+            ) : locked && payment ? (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-2 mb-3 px-3 py-2 rounded-lg bg-yellow-50 dark:bg-yellow-900/20">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
                         ₹{payment.amount} due to join classes
@@ -106,7 +120,7 @@ export function BatchCard({
                         Pay Now
                     </Button>
                 </div>
-            )}
+            ) : null}
 
             <div
                 className="flex flex-col gap-2"

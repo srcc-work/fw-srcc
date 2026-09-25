@@ -10,6 +10,7 @@ import {
 import { invalidateCachePattern } from '../../shared/redis';
 import { requireAdmin } from './authHelpers';
 import { filterRealPayments } from './paymentControllers';
+import { allocateFeePlan } from './feePlanControllers';
 import { signAvatarUrls } from '../../shared/storageUrl';
 import { deleteClassRecordingAssets } from './cron/recordingCleanupJob';
 
@@ -1231,12 +1232,10 @@ export async function createManualBatch({ body, headers, set }: any) {
     for (const studentId of studentIds) {
       try {
         await db.insert(batchStudents).values({ batchId: batch.id, studentId }).onConflictDoNothing();
+        await allocateFeePlan({ batchId: batch.id, studentId, createdBy: admin.id });
       } catch (e) {
         console.warn('Failed to add student to batch:', studentId, e);
       }
-      // No payment row is created here - per-cohort fee billing is a separate,
-      // later Finance-module task (see CLAUDE.md's Payments section), not
-      // built as part of batch creation.
     }
 
     try {
@@ -1374,6 +1373,7 @@ export async function editBatch({ params, body, headers, set }: any) {
     for (const studentId of finalStudentIds) {
       if (!currentStudentIds.has(studentId)) {
         await db.insert(batchStudents).values({ batchId: batch.id, studentId }).onConflictDoNothing();
+        await allocateFeePlan({ batchId: batch.id, studentId, createdBy: admin.id });
       }
     }
     for (const studentId of currentStudentIds) {

@@ -1,0 +1,50 @@
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImIxMzQ3MmJmLWVkNjItNDg1OC1iYzk0LWJmOTIyNjYzODE4OSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2t6dXZzZ3hxYW5hd3lkZ2hmcXFwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI2MDEwOWU5Yi1hODMxLTRhNDgtYjY5My02Y2RhMzIwMmFlNjEiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzkwMzM4Njc3LCJpYXQiOjE3OTAzMzUwNzcsImVtYWlsIjoiMHgwaXMxQHByb3Rvbm1haWwuY29tIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwicm9sZSI6IlRFQUNIRVIifSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc5MDMzNTA3N31dLCJzZXNzaW9uX2lkIjoiMGMwYzY0MjQtMmI3OS00YTc3LWFmMDQtMTFkZTQ0MzRiMDM5IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.jHF6jOv_BYpV86gJdVsibirIXKHmVRfMjshEI7oIKwPHe3ajm2JMtzUkM59l3cZHzBYBhJPi6p1oROxgLPHnDQ",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "expires_at": 1790338677,
+  "refresh_token": "bao4qjvsgo3y",
+  "user": {
+    "id": "60109e9b-a831-4a48-b693-6cda3202ae61",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "0x0is1@protonmail.com",
+    "email_confirmed_at": "2026-09-17T07:27:28.795724Z",
+    "invited_at": "2026-09-17T07:19:01.493962Z",
+    "phone": "",
+    "confirmed_at": "2026-09-17T07:27:28.795724Z",
+    "last_sign_in_at": "2026-09-25T11:17:57.822609879Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true,
+      "role": "TEACHER"
+    },
+    "identities": [
+      {
+        "identity_id": "e8908cbf-58f7-49ef-8e50-869338a2b17c",
+        "id": "60109e9b-a831-4a48-b693-6cda3202ae61",
+        "user_id": "60109e9b-a831-4a48-b693-6cda3202ae61",
+        "identity_data": {
+          "email": "0x0is1@protonmail.com",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "60109e9b-a831-4a48-b693-6cda3202ae61"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2026-09-17T07:19:01.53531Z",
+        "created_at": "2026-09-17T07:19:01.535367Z",
+        "updated_at": "2026-09-17T07:19:01.535367Z",
+        "email": "0x0is1@protonmail.com"
+      }
+    ],
+    "created_at": "2026-09-17T07:19:01.505209Z",
+    "updated_at": "2026-09-25T11:17:57.825806Z",
+    "is_anonymous": false
+  },
+  "weak_password": null
+}

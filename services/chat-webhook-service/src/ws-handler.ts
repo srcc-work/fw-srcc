@@ -5,6 +5,7 @@ import { verifyToken, AuthUser } from '../../shared/authMiddleware';
 import { redis } from '../../shared/redis';
 import { handlePollCreate, handlePollSubmit, handlePollClose } from './poll-handler';
 import { signRecordingUrl } from '../../shared/storageUrl';
+import { getFeeBlockStatus } from '../../shared/feeAccessGuard';
 
 // Same allowlist enforced both when minting the upload URL
 // (classroom-controllers.ts's generateChatAttachmentUploadUrl) and here when
@@ -214,6 +215,16 @@ export async function validateChatConnection(token: string, classId: string) {
 
     if (enrollment.length === 0) {
       // throw new Error('Forbidden: You are not enrolled in this classroom session.');
+    }
+    if (targetClass.batchId) {
+      const feeBlock = await getFeeBlockStatus(targetClass.batchId, user.id);
+      if (feeBlock.blocked) {
+        // "Forbidden: Fee block - " prefix is a stable marker callers (e.g.
+        // getRecordingReplay) match on to distinguish this from a generic
+        // 401/403 and surface `feeBlocked: true` to the frontend - don't
+        // change the prefix without updating those call sites too.
+        throw new Error(`Forbidden: Fee block - ${feeBlock.reason || 'fees overdue for this batch.'}`);
+      }
     }
     effectiveRole = 'STUDENT';
     return { ...user, role: effectiveRole };

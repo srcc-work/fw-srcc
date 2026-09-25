@@ -101,6 +101,23 @@ export const EXAM_STATUS_TONE: Record<string, ChipTone> = {
     ARCHIVED: "neutral",
 };
 
+// Per-installment payment status - shared between the admin Fees & EMI page
+// and the student fees page.
+export const FEE_INSTALLMENT_STATUS_TONE: Record<string, ChipTone> = {
+    PENDING: "neutral",
+    DUE: "info",
+    PAID: "success",
+    OVERDUE: "warning",
+    BLOCKED: "danger",
+};
+
+// Fee plan (not per-installment) lifecycle status.
+export const FEE_PLAN_STATUS_TONE: Record<string, ChipTone> = {
+    ACTIVE: "info",
+    COMPLETED: "success",
+    CANCELLED: "danger",
+};
+
 export function Chip({ tone = "neutral", children, dot = true }: { tone?: ChipTone; children: ReactNode; dot?: boolean }) {
     return (
         <TgBadge

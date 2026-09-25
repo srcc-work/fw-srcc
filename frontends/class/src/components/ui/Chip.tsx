@@ -118,6 +118,23 @@ export const EXERCISE_ATTEMPT_STATUS_TONE: Record<string, ChipTone> = {
     AVAILABLE: "brand",
 };
 
+// Per-installment payment status - shared between the student Fees page and
+// the admin Fees & EMI page (separate copy there, see that Chip.tsx).
+export const FEE_INSTALLMENT_STATUS_TONE: Record<string, ChipTone> = {
+    PENDING: "neutral",
+    DUE: "info",
+    PAID: "success",
+    OVERDUE: "warning",
+    BLOCKED: "danger",
+};
+
+// Fee plan (not per-installment) lifecycle status.
+export const FEE_PLAN_STATUS_TONE: Record<string, ChipTone> = {
+    ACTIVE: "info",
+    COMPLETED: "success",
+    CANCELLED: "danger",
+};
+
 export function Chip({ tone = "neutral", children, dot = true }: { tone?: ChipTone; children: ReactNode; dot?: boolean }) {
     return (
         <TgBadge
