@@ -55,11 +55,11 @@ export default function RecordingsArchive({ items, onOpen }: RecordingsArchivePr
 
     return (
         <div className="flex flex-col gap-8">
-            <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#11224E] p-5 sm:p-6 text-white">
+            <section className="dark flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-room-surface p-5 sm:p-6 text-room-fg">
                 <div className="min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#F87B1B]">Latest session</p>
                     <h2 className="mt-1 text-lg sm:text-xl font-bold leading-snug line-clamp-2">{spotlight.title}</h2>
-                    <p className="mt-1 text-xs sm:text-sm text-[#9AA8C7]">
+                    <p className="mt-1 text-xs sm:text-sm text-room-muted">
                         {new Date(spotlight.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
                         {spotlightRange && ` · ${spotlightRange}`}
                         {spotlight.durationMin ? ` · ${spotlight.durationMin} min` : ""}
@@ -71,7 +71,7 @@ export default function RecordingsArchive({ items, onOpen }: RecordingsArchivePr
                     <button
                         type="button"
                         onClick={() => onOpen(spotlight)}
-                        className="flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-[#F87B1B] hover:bg-[#E06A0F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#11224E]"
+                        className="flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-[#F87B1B] hover:bg-[#E06A0F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-room-surface"
                     >
                         <Play size={16} />
                         Watch
@@ -95,9 +95,9 @@ export default function RecordingsArchive({ items, onOpen }: RecordingsArchivePr
                                 const range = timeRange(item);
                                 return (
                                     <li key={item.id} className="flex items-center gap-4 py-3">
-                                        <div className="flex flex-col items-center justify-center w-14 h-14 shrink-0 rounded-lg bg-[#11224E] text-white" aria-hidden>
+                                        <div className="flex flex-col items-center justify-center w-14 h-14 shrink-0 rounded-lg bg-room-surface text-room-fg" aria-hidden>
                                             <span className="text-lg font-bold leading-none tabular-nums">{d.getDate()}</span>
-                                            <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#9AA8C7]">
+                                            <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-room-muted">
                                                 {d.toLocaleDateString(undefined, { weekday: "short" })}
                                             </span>
                                         </div>
@@ -126,7 +126,7 @@ export default function RecordingsArchive({ items, onOpen }: RecordingsArchivePr
                                                 type="button"
                                                 onClick={() => onOpen(item)}
                                                 aria-label={`Watch ${item.title}`}
-                                                className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-[#11224E] hover:bg-[#1D3163] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2"
+                                                className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-room-surface hover:bg-room-line text-room-fg text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2"
                                             >
                                                 <Play size={14} />
                                                 <span className="hidden sm:inline">Watch</span>

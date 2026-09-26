@@ -74,7 +74,7 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
                     <ol className="mt-3 divide-y divide-slate-100 border-y border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-700">
                         {openPoll.options.map((o, i) => (
                             <li key={i} className="flex gap-3 py-2 text-slate-600 dark:text-slate-300">
-                                <span className="w-4 font-semibold text-slate-400">{OPTION_LETTERS[i]}</span>
+                                <span className="w-4 font-semibold text-room-muted">{OPTION_LETTERS[i]}</span>
                                 <span className="min-w-0 break-words">{o}</span>
                             </li>
                         ))}
@@ -178,7 +178,7 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
                                         aria-label={`Mark option ${OPTION_LETTERS[i]} as correct`}
                                         className="h-4 w-4 shrink-0 accent-[#F87B1B]"
                                     />
-                                    <span className="w-4 shrink-0 text-sm font-semibold text-slate-400">{OPTION_LETTERS[i]}</span>
+                                    <span className="w-4 shrink-0 text-sm font-semibold text-room-muted">{OPTION_LETTERS[i]}</span>
                                     <input
                                         value={opt}
                                         onChange={(e) => setOptions((prev) => prev.map((o, idx) => (idx === i ? e.target.value : o)))}
@@ -190,7 +190,7 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
                                             type="button"
                                             onClick={() => removeOption(i)}
                                             aria-label={`Remove option ${OPTION_LETTERS[i]}`}
-                                            className="shrink-0 text-slate-400 hover:text-red-600"
+                                            className="shrink-0 text-room-muted hover:text-red-600"
                                         >
                                             <Trash1 size={16} />
                                         </button>

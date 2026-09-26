@@ -138,7 +138,7 @@ export default function GracefulExitModal({
                     </div>
                     <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                            className="h-full rounded-full bg-[#11224E] transition-all duration-500 ease-out"
+                            className="h-full rounded-full bg-[#11224E] dark:bg-[#F87B1B] transition-all duration-500 ease-out"
                             style={{ width: totalCount > 0 ? `${(settledCount / totalCount) * 100}%` : "0%" }}
                         />
                     </div>
@@ -149,7 +149,7 @@ export default function GracefulExitModal({
                             const failed = t.status === "failed";
                             return (
                                 <li key={`${t.identity}-${t.trackType}`} className="flex items-center gap-3 py-2.5">
-                                    <Icon size={16} className="shrink-0 text-slate-400" />
+                                    <Icon size={16} className="shrink-0 text-room-muted" />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">{shortIdentity(t.identity)}</p>
                                         <p className="truncate text-xs text-slate-500">{TRACK_LABEL[t.trackType] ?? t.trackType}</p>
@@ -197,7 +197,7 @@ export default function GracefulExitModal({
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                            className="h-full rounded-full bg-[#11224E] transition-all duration-1000 ease-linear"
+                            className="h-full rounded-full bg-[#11224E] dark:bg-[#F87B1B] transition-all duration-1000 ease-linear"
                             style={{ width: `${(countdown / EXIT_TIMEOUT_SEC) * 100}%` }}
                         />
                     </div>

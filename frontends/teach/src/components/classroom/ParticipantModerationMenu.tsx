@@ -63,7 +63,7 @@ export function ParticipantModerationMenu({
     };
 
     const mutePath = `/teacher/classes/${classId}/participants/${targetUserId}/mute`;
-    const idle = "border-[#1D3163] text-slate-300 hover:border-white hover:text-white";
+    const idle = "border-room-line text-room-muted hover:border-white hover:text-room-fg";
     const off = "border-red-600 bg-red-600 text-white";
 
     if (confirmingKick) {
@@ -83,7 +83,7 @@ export function ParticipantModerationMenu({
                 <button
                     type="button"
                     onClick={() => setConfirmingKick(false)}
-                    className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-300 hover:text-white"
+                    className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-room-muted hover:text-room-fg"
                 >
                     No
                 </button>
@@ -133,7 +133,7 @@ export function ParticipantModerationMenu({
                 aria-label="Remove from class"
                 title="Remove from class"
                 onClick={() => setConfirmingKick(true)}
-                className={`${BTN} border-[#1D3163] text-red-400 hover:border-red-600 hover:bg-red-600 hover:text-white`}
+                className={`${BTN} border-room-line text-red-400 hover:border-red-600 hover:bg-red-600 hover:text-white`}
             >
                 <XmarkCircle size={14} />
             </button>
