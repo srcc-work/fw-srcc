@@ -13,9 +13,9 @@ import {
 } from "@livekit/components-react";
 import "@livekit/components-styles";
 import dynamic from "next/dynamic";
-import { useColorScheme as useMantineColorScheme, ForcedColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import ClassroomShell from "./classroom/ClassroomShell";
-import LeaveButton from "./classroom/LeaveButton";
+import { VideoStrip } from "./classroom/VideoStrip";
 import ClassroomStageHeader from "./classroom/ClassroomStageHeader";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "./classroom/ParticipantTile";
 import { shortId } from "@/lib/shortId";
@@ -1064,7 +1064,7 @@ export default function StudentClassroom({
     // this triggers isn't misread as the student manually panning away again.
     const applyingRemoteUpdateRef = useRef(false);
     const [pinnedIdentity, setPinnedIdentity] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<"people" | "chat">("people");
+    const [activeTab, setActiveTab] = useState<"chat">("chat");
     // Screenshare-mode classes have no whiteboard pane to switch away from -
     // the screenshare is the only thing there is to show, always.
     const [localView, setLocalView] = useState<"WHITEBOARD" | "SCREENSHARE">(
@@ -1496,7 +1496,7 @@ export default function StudentClassroom({
                         height: "100%",
                     }}
                 />
-                <div className="absolute top-3 left-3 bg-[#11224E]/90 text-white text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                <div className="absolute top-3 left-3 bg-room-surface/90 text-room-fg text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
                     <svg
                         width="10"
                         height="10"
@@ -1635,7 +1635,7 @@ export default function StudentClassroom({
                             }}
                         />
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center text-slate-400">
+                        <div className="absolute inset-0 flex items-center justify-center text-room-muted">
                             <div className="text-center">
                                 <Presentation
                                     size={48}
@@ -1648,7 +1648,7 @@ export default function StudentClassroom({
                 </div>
             )}
             {isScreenshareWhiteboard && screenShareTracks.length === 0 && (
-                <div className="absolute inset-0 z-0 flex items-center justify-center text-slate-400 bg-slate-950">
+                <div className="absolute inset-0 z-0 flex items-center justify-center text-room-muted bg-slate-950">
                     <div className="text-center">
                         <ScreenShare
                             size={48}
@@ -1679,14 +1679,14 @@ export default function StudentClassroom({
 
     const panelOpen = !isMaximized;
     const iconBtn =
-        "flex items-center justify-center h-9 w-9 rounded-lg bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]";
+        "flex items-center justify-center h-9 w-9 rounded-full border border-room-line bg-room-bar text-room-fg hover:bg-room-line transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";
     const leaveReason =
         recordingActive && queuedTrackTypes.length > 0
             ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
             : null;
 
     return (
-        <ForcedColorScheme scheme="dark">
+        <>
             <GracefulExitModal
                 exitState={exitState}
                 countdown={countdown}
@@ -1710,13 +1710,13 @@ export default function StudentClassroom({
                         />
                         {!forceLandscape && <NetworkDiagnosisButton authToken={session?.access_token} compact />}
                         {!isScreenshareWhiteboard && screenShareTracks.length > 0 && (
-                            <div className="flex bg-[#1D3163] p-1 rounded-lg shrink-0">
+                            <div className="flex bg-room-line p-1 rounded-lg shrink-0">
                                 {(["WHITEBOARD", "SCREENSHARE"] as const).map((v) => (
                                     <button
                                         key={v}
                                         type="button"
                                         onClick={() => setLocalView(v)}
-                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${localView === v ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${localView === v ? "bg-[#F87B1B] text-white" : "text-room-muted hover:text-white"}`}
                                     >
                                         {v === "WHITEBOARD" ? "Whiteboard" : "Screen"}
                                     </button>
@@ -1727,7 +1727,6 @@ export default function StudentClassroom({
                 }
                 controls={
                     <ClassroomControls
-                        bar
                         onLeave={() => startGracefulExit(false)}
                         leaveDisabledReason={leaveReason}
                         effects={effectsState}
@@ -1772,7 +1771,6 @@ export default function StudentClassroom({
                         >
                             {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                         </button>
-                        <LeaveButton onLeave={() => startGracefulExit(false)} disabledReason={leaveReason} />
                     </>
                 }
                 stage={
@@ -1790,32 +1788,20 @@ export default function StudentClassroom({
                 }
                 stageFooter={
                     !isFullscreen && !forceLandscape ? (
-                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-[#9AA8C7] shrink-0 border-t border-[#1D3163]">
+                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-room-muted shrink-0 border-t border-room-line">
                             <Reload size={12} />
                             Rotate your device for a better view
                         </div>
                     ) : null
                 }
-                tabs={[
-                    { id: "people", label: "People", icon: <Users size={13} />, badge: participants.length },
-                    { id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" },
-                ]}
+                strip={<VideoStrip pinnedIdentity={pinnedIdentity} onPin={setPinnedIdentity} incidents={incidents} />}
+                tabs={[{ id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" }]}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 panelOpen={panelOpen}
                 onPanelOpenChange={(open) => setIsMaximized(!open)}
                 unreadCount={unreadCount}
                 panels={[
-                    {
-                        id: "people",
-                        node: (
-                            <VerticalVideoLayout
-                                pinnedIdentity={pinnedIdentity}
-                                onPin={setPinnedIdentity}
-                                incidents={incidents}
-                            />
-                        ),
-                    },
                     {
                         id: "chat",
                         node: (
@@ -1863,6 +1849,6 @@ export default function StudentClassroom({
             />
 
             <TabPip pinnedIdentity={pinnedIdentity} onLeave={() => startGracefulExit(false)} />
-        </ForcedColorScheme>
+        </>
     );
 }

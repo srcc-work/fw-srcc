@@ -218,7 +218,7 @@ function VideoWithLoader({
             />
             {loading && !hasError && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none z-10">
-                    <Loader2 size={22} className="animate-spin text-white/90" />
+                    <Loader2 size={22} className="animate-spin text-room-fg/90" />
                 </div>
             )}
             {hasError && (
@@ -475,7 +475,7 @@ export default function InteractiveRecordingPlayer() {
     useEffect(() => {
         if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(true);
     }, []);
-    const [activeTab, setActiveTab] = useState<"people" | "chat" | "polls">("chat");
+    const [activeTab, setActiveTab] = useState<"chat">("chat");
     const [allPolls, setAllPolls] = useState<
         {
             id: string;
@@ -1532,7 +1532,7 @@ export default function InteractiveRecordingPlayer() {
                         }
                     />
                 ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-slate-400 text-center">
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-room-muted text-center">
                         <Presentation
                             size={48}
                             className="mx-auto mb-4 opacity-50"
@@ -1565,7 +1565,7 @@ export default function InteractiveRecordingPlayer() {
                         }
                     />
                 ) : null}
-                <div className="absolute top-3 left-3 bg-[#11224E]/90 text-white text-xs font-bold px-2.5 py-1 rounded-full z-20">
+                <div className="absolute top-3 left-3 bg-room-surface/90 text-room-fg text-xs font-bold px-2.5 py-1 rounded-full z-20">
                     {displayName}
                 </div>
                 <button
@@ -1578,7 +1578,7 @@ export default function InteractiveRecordingPlayer() {
         );
     } else if (isScreenshareWhiteboard) {
         MainPaneContent = (
-            <div className="absolute inset-0 flex items-center justify-center text-slate-400">
+            <div className="absolute inset-0 flex items-center justify-center text-room-muted">
                 <div className="text-center">
                     <Monitor size={48} className="mx-auto mb-4 opacity-50" />
                     <p>
@@ -1759,7 +1759,7 @@ export default function InteractiveRecordingPlayer() {
                         onClick={() => router.push("/recordings")}
                         aria-label="Back to recordings"
                         title="Back to recordings"
-                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 shrink-0"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] shrink-0"
                     >
                         <ArrowLeft size={16} />
                     </button>
@@ -1768,7 +1768,7 @@ export default function InteractiveRecordingPlayer() {
                             <h1 className="text-sm font-bold truncate" title={classInfo?.title}>{classInfo?.title || "Recording"}</h1>
                         </div>
                         {classInfo && (
-                            <p className="text-[11px] text-[#9AA8C7] truncate">
+                            <p className="text-[11px] text-room-muted truncate">
                                 {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                                 {" · "}
                                 {formatTime(totalDuration)} duration
@@ -1804,7 +1804,7 @@ export default function InteractiveRecordingPlayer() {
                             }
                             setForceLandscape(!forceLandscape);
                         }}
-                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 lg:hidden"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] lg:hidden"
                         title={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
                         aria-label={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
                     >
@@ -1818,7 +1818,7 @@ export default function InteractiveRecordingPlayer() {
                         onClick={() => setIsFullscreen((f) => !f)}
                         aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                         title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
                     >
                         {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                     </button>
@@ -1843,95 +1843,10 @@ export default function InteractiveRecordingPlayer() {
                         hoverFrac={hoverFrac}
                         hoverTime={hoverTime}
                         onHover={(frac, seconds) => { setHoverFrac(frac); setHoverTime(seconds); }}
-                        trailing={
-                            <>
-                            {isFullscreen && (
-                                <button
-                                    type="button"
-                                    onClick={() => setIsFullscreen(false)}
-                                    aria-label="Exit fullscreen"
-                                    title="Exit fullscreen"
-                                    className="flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
-                                >
-                                    <Minimize2 size={16} />
-                                    <span className="hidden sm:inline">Exit</span>
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setPanelOpen((o) => !o)}
-                                aria-pressed={panelOpen}
-                                title={panelOpen ? "Hide panel" : "Show panel"}
-                                className={`flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${panelOpen ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
-                            >
-                                <MessageSquare size={16} />
-                                <span className="hidden sm:inline">Panel</span>
-                            </button>
-                            </>
-                        }
                     />
                 }
-                tabs={[
-                { id: "people", label: "People", icon: <Users size={14} /> },
-                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
-                ...(allPolls.length > 0 ? [{ id: "polls" as const, label: "Polls", icon: <BarChart2 size={14} /> }] : []),
-            ]}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                panelOpen={panelOpen}
-                onPanelOpenChange={setPanelOpen}
-                panels={[
-                    { id: "polls", node: (
-                        <div className="p-3">
-                            {visiblePoll ? (
-                                <div className="bg-white dark:bg-[#11224E] rounded-2xl border border-slate-200 dark:border-[#1D3163] p-4 flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <CertificateBadge1 size={18} className="text-amber-500" />
-                                        <p className="text-sm font-bold text-slate-900 dark:text-white">
-                                            {visiblePoll.questionText}
-                                        </p>
-                                    </div>
-                                    {visiblePoll.top10.length === 0 ? (
-                                        <p className="text-xs text-slate-400">
-                                            No submissions yet at this point in the class.
-                                        </p>
-                                    ) : (
-                                        <div className="flex flex-col gap-1.5">
-                                            {visiblePoll.top10.map((entry) => (
-                                                <div
-                                                    key={entry.studentId}
-                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1D3163]"
-                                                >
-                                                    <div className="flex items-center gap-2.5">
-                                                        <span className="text-xs font-bold text-slate-400 w-5">
-                                                            #{entry.rank}
-                                                        </span>
-                                                        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                                                            {entry.name} <span className="text-slate-400 font-mono text-xs">[{shortId(entry.studentId)}]</span>
-                                                        </span>
-                                                    </div>
-                                                    <span className="text-xs text-slate-400 font-medium">
-                                                        {(entry.timeTakenMs / 1000).toFixed(2)}s
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                    <p className="text-[11px] text-slate-400">
-                                        {visiblePoll.totalSubmissions} submission
-                                        {visiblePoll.totalSubmissions === 1 ? "" : "s"}
-                                    </p>
-                                </div>
-                            ) : (
-                                <p className="text-center text-slate-400 text-sm mt-8">
-                                    No poll running at this point in the class.
-                                </p>
-                            )}
-                        </div>
-                    ) },
-                    { id: "people", node: (
-                        <div className="p-3">
-                            <div className="grid grid-cols-2 lg:flex lg:flex-col gap-2 sm:gap-3">
+                strip={
+                        <div role="list" className="flex w-full gap-2 max-lg:overflow-x-auto max-lg:pb-1 lg:h-full lg:flex-col lg:overflow-y-auto lg:pr-1 [&>*]:max-lg:w-[132px] [&>*]:max-lg:shrink-0">
                                 {visibleEntries.map((entry, idx) => {
                                     const isTeacher = entry.role === "TEACHER";
                                     const isAdmin = entry.role === "ADMIN";
@@ -1984,7 +1899,7 @@ export default function InteractiveRecordingPlayer() {
                                                         {initial}
                                                     </div>
                                                     <span className="flex-1 min-w-0 truncate text-slate-800 dark:text-white text-xs font-medium">
-                                                        {entry.name} <span className="text-slate-400 font-mono">[{shortId(entry.id)}]</span>
+                                                        {entry.name} <span className="text-room-muted font-mono">[{shortId(entry.id)}]</span>
                                                     </span>
                                                     <span className="shrink-0 text-white text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#11224E]">
                                                         Admin
@@ -2118,7 +2033,7 @@ export default function InteractiveRecordingPlayer() {
                                                         className={`absolute top-2 right-2 z-10 px-2 py-1 rounded-md text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all shadow-sm ${
                                                             isPinned
                                                                 ? "bg-[#F87B1B] text-white border border-[#E06A0F]"
-                                                                : "bg-black/60 text-white/90 hover:bg-black/80 hover:scale-105 border border-white/10"
+                                                                : "bg-black/60 text-white/90 hover:bg-black/80 hover:scale-105 border border-room-fg/10"
                                                         }`}
                                                         title={
                                                             isPinned
@@ -2222,14 +2137,21 @@ export default function InteractiveRecordingPlayer() {
                                     );
                                 })}
                                 {visibleEntries.length === 0 && (
-                                    <div className="col-span-2 lg:col-span-1 h-full min-h-[200px] flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-600 gap-2">
+                                    <div className="h-full min-h-[120px] w-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-600 gap-2">
                                         <Users size={28} className="opacity-40" />
                                         <p className="text-xs lg:text-sm">Waiting for participants to join...</p>
                                     </div>
                                 )}
                             </div>
-                        </div>
-                    ) },
+                }
+                tabs={[
+                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
+            ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={setPanelOpen}
+                panels={[
                     { id: "chat", node: (
                         <div className="p-3 flex flex-col gap-3 min-h-full">
                             {allChatMessages.filter((m) => ((m.timestamp || 0) - (sessionStart || 0)) / 1000 <= currentTime).length === 0 && (
@@ -2374,6 +2296,30 @@ export default function InteractiveRecordingPlayer() {
                                         </div>
                                     );
                                 })}
+
+                            {allPolls
+                                .filter((p) => p.closedAt && ((p.closedAt - (sessionStart || 0)) / 1000) <= currentTime)
+                                .map((p) => (
+                                    <div key={`pollres-${p.id}`} className="w-full rounded-xl border border-room-line bg-room-surface px-3 py-2.5">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-room-muted">Poll results</p>
+                                        <p className="mt-0.5 text-sm font-semibold text-room-fg">{p.questionText || "Poll"}</p>
+                                        {p.top10.length === 0 ? (
+                                            <p className="mt-1 text-xs text-room-muted">No answers submitted.</p>
+                                        ) : (
+                                            <ol className="mt-1.5 divide-y divide-room-line border-y border-room-line text-xs text-room-fg-soft">
+                                                {p.top10.slice(0, 3).map((t) => (
+                                                    <li key={t.studentId} className="flex items-center gap-2 py-1">
+                                                        <span className={`w-4 font-bold tabular-nums ${t.rank === 1 ? "text-[#F87B1B]" : "text-room-muted"}`}>{t.rank}</span>
+                                                        <span className="min-w-0 truncate">{t.name}</span>
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                        )}
+                                        <p className="mt-1 text-[10px] text-room-muted">
+                                            {p.totalSubmissions} {p.totalSubmissions === 1 ? "answer" : "answers"}
+                                        </p>
+                                    </div>
+                                ))}
                             <div ref={chatBottomRef} />
                         </div>
                     ) },
