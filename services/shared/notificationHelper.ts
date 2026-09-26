@@ -27,14 +27,14 @@ interface NotificationParams {
 // recipient can tell what kind of update it is before opening it - mirrors
 // deriveGroupKey's per-category treatment on the push side.
 const CATEGORY_SENDER_NAMES: Record<NotificationCategory, string> = {
-  CLASS: 'Flextudy Classes',
-  SCHEDULE: 'Flextudy Classes',
-  EXAM: 'Flextudy Exams',
-  BATCH: 'Flextudy Enrollment',
-  ENROLLMENT: 'Flextudy Enrollment',
-  SYSTEM: 'Flextudy Alerts',
-  CHAT: 'Flextudy Messages',
-  BROADCAST: 'Flextudy Announcements',
+  CLASS: 'SRCC Classes',
+  SCHEDULE: 'SRCC Classes',
+  EXAM: 'SRCC Exams',
+  BATCH: 'SRCC Enrollment',
+  ENROLLMENT: 'SRCC Enrollment',
+  SYSTEM: 'SRCC Alerts',
+  CHAT: 'SRCC Messages',
+  BROADCAST: 'SRCC Announcements',
 };
 
 async function emailRecipients(userIds: string[], subject: string, body: string, category: NotificationCategory): Promise<void> {

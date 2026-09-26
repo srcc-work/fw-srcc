@@ -49,7 +49,7 @@ export async function generateAuthLink(
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: process.env.SUPABASE_SERVICE_ROLE_KEY! },
     // redirect_to tells GoTrue where to redirect the user AFTER token verification.
-    // Omitting it means GoTrue uses GOTRUE_SITE_URL (api.flextudy.in = the API
+    // Omitting it means GoTrue uses GOTRUE_SITE_URL (the API host = the API
     // gateway), landing users on a JSON response page instead of the auth UI.
     body: JSON.stringify({ type: linkType, email, redirect_to: AUTH_FRONTEND_CALLBACK }),
   });
@@ -76,7 +76,7 @@ export async function generateAuthLink(
 
   let emailError: string | null = null;
   try {
-    await sendEmail({ to: email, subject, body, fromName: "Flextudy" });
+    await sendEmail({ to: email, subject, body, fromName: "SRCC" });
   } catch (err: any) {
     emailError = err.message || "Email send failed";
   }

@@ -6,25 +6,25 @@
 export type AuthLinkType = "recovery" | "signup" | "invite" | "email_change";
 
 const SUBJECTS: Record<AuthLinkType, string> = {
-  recovery: "Reset your Flextudy password",
-  signup: "Confirm your Flextudy account",
-  invite: "You've been invited to Flextudy",
-  email_change: "Confirm your new email address on Flextudy",
+  recovery: "Reset your SRCC password",
+  signup: "Confirm your SRCC account",
+  invite: "You've been invited to SRCC",
+  email_change: "Confirm your new email address on SRCC",
 };
 
 export function authLinkSubject(linkType: AuthLinkType): string {
-  return SUBJECTS[linkType] || "Action required on your Flextudy account";
+  return SUBJECTS[linkType] || "Action required on your SRCC account";
 }
 
 export function authLinkBody(linkType: AuthLinkType, actionLink: string): string {
   if (linkType === "recovery") {
-    return `Click the link below to reset your Flextudy password. This link expires in 1 hour and can only be used once.\n\n${actionLink}\n\nIf you didn't request a password reset, you can safely ignore this email.`;
+    return `Click the link below to reset your SRCC password. This link expires in 1 hour and can only be used once.\n\n${actionLink}\n\nIf you didn't request a password reset, you can safely ignore this email.`;
   }
   if (linkType === "signup") {
-    return `Click the link below to confirm your Flextudy account.\n\n${actionLink}\n\nIf you didn't sign up, you can safely ignore this email.`;
+    return `Click the link below to confirm your SRCC account.\n\n${actionLink}\n\nIf you didn't sign up, you can safely ignore this email.`;
   }
   if (linkType === "invite") {
-    return `You've been invited to join Flextudy. Click the link below to accept your invitation and set up your account.\n\n${actionLink}`;
+    return `You've been invited to join SRCC. Click the link below to accept your invitation and set up your account.\n\n${actionLink}`;
   }
   return `Click the link below to complete your request.\n\n${actionLink}`;
 }

@@ -9,7 +9,7 @@ import { join } from 'path';
 // multipart/related part in gmailClient.ts - this just exposes the raw
 // bytes for that, and the HTML below points at the fixed `cid:` name both
 // sides agree on rather than embedding the image data itself.
-export const LOGO_CID = 'flextudy-logo';
+export const LOGO_CID = 'srcc-logo';
 
 let logoBytes: Buffer | null = null;
 export function getLogoBytes(): Buffer {
@@ -17,8 +17,8 @@ export function getLogoBytes(): Buffer {
   return logoBytes;
 }
 
-const BRAND_NAVY = '#0f172a';
-const BRAND_ACCENT = '#0ea5e9';
+const BRAND_NAVY = '#11224E';
+const BRAND_ACCENT = '#f87b1b';
 const BRAND_MUTED = '#64748b';
 
 function escapeHtml(s: string): string {
@@ -29,7 +29,7 @@ function bodyToHtml(body: string): string {
   let escaped = escapeHtml(body);
   const urlRegex = /(https?:\/\/[^\s]+[^.,;?!\s"'>])/g;
   escaped = escaped.replace(urlRegex, (url) => {
-    return `<span style="display:block; margin: 16px 0;"><a href="${url}" style="display:inline-block; padding: 10px 20px; background-color: ${BRAND_ACCENT}; color: #ffffff; font-size: 14px; text-decoration: none; border-radius: 6px; font-weight: 600;">Open Link</a></span>`;
+    return `<span style="display:block; margin: 20px 0;"><a href="${url}" style="display:inline-block; padding: 12px 24px; background-color: ${BRAND_NAVY}; color: #ffffff; font-size: 14px; text-decoration: none; border-radius: 8px; font-weight: 600;">Continue</a></span>`;
   });
   return escaped.replace(/\n/g, '<br>');
 }
@@ -40,11 +40,11 @@ export interface BrandedEmailParams {
   body: string;
 }
 
-/** Wraps a plain-text notification body in a branded HTML shell - logo,
- * "Flextudy" wordmark, and the sender label (varies per notification
- * category, e.g. "Flextudy Classes" vs "Flextudy Announcements") so a
- * recipient can tell at a glance what kind of update this is, matching how
- * the subject/from name already differ per category everywhere else. */
+/** Wraps a plain-text notification body in a branded HTML sheet: bare logo on
+ * the left and the sender label on the right of one masthead row, a hairline
+ * rule, the subject, the body, and a two-part footer. The sender label varies
+ * per notification category (e.g. "SRCC Classes" vs "SRCC Announcements") so a
+ * recipient can tell at a glance what kind of update this is. */
 export function renderBrandedEmailHtml({ senderLabel, subject, body }: BrandedEmailParams): string {
   const logo = `cid:${LOGO_CID}`;
   return `<!doctype html>
@@ -54,44 +54,45 @@ export function renderBrandedEmailHtml({ senderLabel, subject, body }: BrandedEm
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#eef1f6;font-family:Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef1f6;padding:40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,0.08);">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border:1px solid #d9dfe9;border-radius:12px;">
           <tr>
-            <td style="background-color:${BRAND_NAVY};padding:24px 32px;">
-              <table role="presentation" cellpadding="0" cellspacing="0">
+            <td style="padding:28px 36px 20px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="vertical-align:middle;padding-right:10px;">
-                    <img src="${logo}" width="32" height="32" alt="Flextudy" style="display:block;border-radius:8px;">
-                  </td>
                   <td style="vertical-align:middle;">
-                    <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.2px;">Flextudy</span>
+                    <img src="${logo}" width="28" height="33" alt="SRCC" style="display:block;border:0;">
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="color:${BRAND_ACCENT};font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">${escapeHtml(senderLabel)}</span>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:8px 32px 0;">
-              <span style="display:inline-block;margin-top:20px;padding:4px 10px;background-color:#e0f2fe;color:#0369a1;font-size:12px;font-weight:600;border-radius:999px;letter-spacing:0.3px;text-transform:uppercase;">${escapeHtml(senderLabel)}</span>
+            <td style="padding:0 36px;">
+              <div style="height:1px;line-height:1px;font-size:1px;background-color:#d9dfe9;">&nbsp;</div>
             </td>
           </tr>
           <tr>
-            <td style="padding:14px 32px 4px;">
-              <h1 style="margin:0;color:${BRAND_NAVY};font-size:20px;line-height:1.35;font-weight:700;">${escapeHtml(subject)}</h1>
+            <td style="padding:28px 36px 0;">
+              <h1 style="margin:0;color:${BRAND_NAVY};font-size:22px;line-height:1.3;font-weight:700;">${escapeHtml(subject)}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:12px 32px 28px;">
-              <p style="margin:0;color:#334155;font-size:15px;line-height:1.6;">${bodyToHtml(body)}</p>
+            <td style="padding:14px 36px 32px;">
+              <p style="margin:0;color:#334155;font-size:15px;line-height:1.65;">${bodyToHtml(body)}</p>
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 32px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0;color:${BRAND_MUTED};font-size:12px;line-height:1.5;">
-                Sent by <strong>${escapeHtml(senderLabel)}</strong> on behalf of Flextudy. You're receiving this because of activity on your Flextudy account.
+            <td style="padding:0 36px 28px;">
+              <p style="margin:0;color:${BRAND_MUTED};font-size:12px;line-height:1.6;">
+                You are receiving this because of activity on your SRCC account.<br>
+                Sent by ${escapeHtml(senderLabel)}.
               </p>
             </td>
           </tr>
@@ -104,7 +105,7 @@ export function renderBrandedEmailHtml({ senderLabel, subject, body }: BrandedEm
 }
 
 export function bodyToPlainText(body: string, senderLabel: string): string {
-  return `${body}\n\n-\nSent by ${senderLabel} on behalf of Flextudy.`;
+  return `${body}\n\n-\nSent by ${senderLabel}.`;
 }
 
 export { BRAND_NAVY, BRAND_ACCENT };

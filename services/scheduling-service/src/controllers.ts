@@ -1,7 +1,8 @@
 import { AccessToken, TrackSource } from 'livekit-server-sdk';
 import { db } from '../../shared/db';
-import { classes, classEnrollments, users, teachers, students, timetables, submissions, exams, batches, batchStudents, payments, classParticipantSessions, courseRestrictions, admins, classRecordings, teacherPayments } from '../../shared/schema';
+import { classes, classEnrollments, users, teachers, students, timetables, submissions, exams, batches, batchStudents, payments, classParticipantSessions, courseRestrictions, admins, classRecordings, teacherPayments, payslips, payrollRuns } from '../../shared/schema';
 import { eq, and, inArray, like, sql, isNotNull, desc, or, count } from 'drizzle-orm';
+import { formatPeriodLabel } from './payrollPeriod';
 import { verifyToken } from '../../shared/authMiddleware';
 import { getCache, setCache, invalidateCachePattern } from '../../shared/redis';
 import { fetchRecordingService, muteParticipantTracks, kickParticipant } from '../../shared/liveKitServiceClient';
@@ -1210,14 +1211,11 @@ export async function getTeacherStudents({ headers, query, set }: any) {
   }
 }
 
-// 5. Teacher Endpoint: Get earnings - one row per batch payout request
-// (teacher_payments), same source of truth as the Withdraw tab's eligibility/
-// history endpoints (teacherPaymentControllers.ts). Payouts are per-batch,
-// not per-class (batches.teacherPaymentRate, falling back to
-// platformSettings.teacherPaymentDefaultRate) - there is no per-class amount.
-// `classTitle` below actually holds the batch name; kept under that key
-// since that's what every existing frontend consumer (Overview tab, teacher
-// dashboard summary, profile, billing tab) already reads.
+// 5. Teacher Endpoint: Get earnings - one row per finalized/paid payslip (payroll
+// runs, payrollControllers.ts) plus legacy teacher_payments rows (the retired
+// request cycle, kept as history). `classTitle` below holds a display label
+// ("Payslip Sep 2026" or the legacy batch name); kept under that key since
+// every existing frontend consumer (dashboard summary, profile) reads it.
 // Lifetime/this-month/last-payout totals have to be computed from the FULL
 // earnings list, not whichever page a paginated request happens to be
 // on - mirrors getTeacherAttendanceList's summary-before-slice approach.
@@ -1253,14 +1251,26 @@ export async function getTeacherEarnings({ headers, query, set }: any) {
     const myPayments = await db.select().from(teacherPayments)
       .where(and(eq(teacherPayments.teacherId, user.id), sql`${teacherPayments.status} != 'rejected'`, sql`${teacherPayments.status} != 'failed'`));
 
-    const earnings = myPayments
+    const mySlips = await db.select({ slip: payslips, period: payrollRuns.period }).from(payslips)
+      .innerJoin(payrollRuns, eq(payslips.runId, payrollRuns.id))
+      .where(and(eq(payslips.teacherId, user.id), inArray(payslips.status, ['FINALIZED', 'PAID'])));
+
+    const slipEarnings = mySlips.map(({ slip, period }) => ({
+      id: slip.id,
+      amount: slip.netAmount,
+      classTitle: `Payslip ${formatPeriodLabel(period)}`,
+      date: (slip.paidAt ?? slip.createdAt).toISOString(),
+      status: slip.status === 'PAID' ? 'PAID' : 'PENDING',
+    }));
+
+    const earnings = [...slipEarnings, ...myPayments
       .map(p => ({
         id: p.id,
         amount: p.approvedAmount ?? p.requestedAmount,
         classTitle: p.batchName,
         date: (p.paidAt ?? p.decidedAt ?? p.requestedAt).toISOString(),
         status: p.status === 'paid' ? 'PAID' : 'PENDING',
-      }))
+      }))]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     const resultPayload = { success: true, earnings };
@@ -2395,7 +2405,7 @@ export async function adminObserveRoom({ params, headers, set }: any) {
       // never shown in the room, only their role (see ParticipantTile's badge,
       // which reads the identity's "-admin" suffix, not this string, to decide
       // whether to render the Admin badge).
-      name: 'Flextudy Admin',
+      name: 'SRCC Admin',
     });
     at.addGrant({
       roomJoin: true,

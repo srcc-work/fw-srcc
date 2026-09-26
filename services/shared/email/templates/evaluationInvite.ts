@@ -21,5 +21,5 @@ ${evalLink}
 If you have any questions or need to reschedule, please contact our support team.
 
 Best regards,
-The Flextudy Team`;
+The SRCC Team`;
 }

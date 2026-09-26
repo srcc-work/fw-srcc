@@ -1,18 +1,12 @@
 import { db } from '../../shared/db';
-import { batches, classes, users, teachers, admins, platformSettings, teacherPayoutDetails, teacherPayments } from '../../shared/schema';
-import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
+import { batches, classes, users, teacherPayoutDetails, teacherPayments } from '../../shared/schema';
+import { eq, and, gte, lte, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { requireAdmin } from './authHelpers';
-import { createNotification, createBulkNotifications } from '../../shared/notificationHelper';
-import { payoutRequested, payoutRejected, payoutSent } from '../../shared/email/templates/teacherPaymentNotifications';
+import { createNotification } from '../../shared/notificationHelper';
+import { payoutRejected, payoutSent } from '../../shared/email/templates/teacherPaymentNotifications';
 import { invalidateCachePattern } from '../../shared/redis';
 import { generateUploadUrl, signRecordingUrl } from '../../shared/storageUrl';
-import { resolveEffectiveTeacherIds, enumerateEligiblePeriods, type BatchForPayout } from './teacherPayoutEligibility';
-
-function formatPeriodLabel(period: string): string {
-  const [y, m] = period.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
 
 // user@handle - handle checked against a curated list of real PSP handles
 // below (not just "looks alpha") so a typo like "name@okaxsi" gets caught
@@ -66,11 +60,6 @@ async function requireTeacher(headers: any) {
     throw err;
   }
   return user;
-}
-
-async function getDefaultRate(): Promise<number> {
-  const rows = await db.select({ rate: platformSettings.teacherPaymentDefaultRate }).from(platformSettings).where(eq(platformSettings.id, 'default')).limit(1);
-  return rows[0]?.rate ?? 3000;
 }
 
 // ── Teacher: payout details (bank/UPI) ───────────────────────────────────
@@ -142,130 +131,12 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
   }
 }
 
-// ── Teacher: eligibility + request + history ─────────────────────────────
+// ── Teacher: legacy payment history (read-only) ──────────────────────────
 //
-// Cohort batches run indefinitely (no fixed lifetime), so payout is a
-// recurring per-calendar-month cycle, not a one-shot-per-batch-lifetime
-// payment: a teacher can request payment for the same ongoing batch every
-// month they actually taught it. One `teacherPayments` row per
-// (batchId, teacherId, period), upserted across request/reject/retry
-// cycles - see teacherPayoutEligibility.ts for the shared period math, used
-// here and by cron/teacherPaymentReminderJob.ts.
-//
-// A batch can have more than one teacher (one per subject-slot, embedded in
-// `availability`) - eligibility/request are scoped per (batch, teacher)
-// pair via resolveEffectiveTeacherIds, not just the batch's single primary
-// teacherId, so each teacher is independently paid for the month(s) they
-// personally taught.
-
-export async function getTeacherPaymentEligibility({ headers, set }: any) {
-  try {
-    const user = await requireTeacher(headers);
-    const defaultRate = await getDefaultRate();
-    const allBatches = await db.select().from(batches)
-      .where(and(eq(batches.isDeleted, false), eq(batches.isEvaluation, false)));
-
-    const myBatches = allBatches.filter((b) => resolveEffectiveTeacherIds(b as BatchForPayout).includes(user.id));
-
-    const out: any[] = [];
-    for (const b of myBatches) {
-      const periods = await enumerateEligiblePeriods(b as BatchForPayout, user.id);
-      for (const p of periods) {
-        out.push({
-          batchId: b.id,
-          batchName: b.name,
-          rate: b.teacherPaymentRate ?? defaultRate,
-          period: p.period,
-          periodLabel: formatPeriodLabel(p.period),
-          periodStart: p.periodStart.toISOString(),
-          periodEnd: p.periodEnd.toISOString(),
-          classesCompleted: p.classesCompleted,
-          eligible: p.eligible,
-          pendingRequest: p.existing && !p.eligible
-            ? { id: p.existing.id, status: p.existing.status, requestedAmount: p.existing.requestedAmount, requestedAt: p.existing.requestedAt }
-            : null,
-        });
-      }
-    }
-
-    return { success: true, batches: out };
-  } catch (err: any) {
-    if (err.forbidden) { set.status = 403; return { success: false, error: err.message }; }
-    set.status = 401; return { success: false, error: err.message };
-  }
-}
-
-export async function requestTeacherPayment({ params, body, headers, set }: any) {
-  try {
-    const user = await requireTeacher(headers);
-    const { batchId } = params;
-    const period = String(body?.period || '');
-    if (!/^\d{4}-\d{2}$/.test(period)) { set.status = 400; return { success: false, error: 'A valid period ("YYYY-MM") is required.' }; }
-
-    const batchRows = await db.select().from(batches).where(eq(batches.id, batchId)).limit(1);
-    if (batchRows.length === 0) { set.status = 404; return { success: false, error: 'Batch not found.' }; }
-    const batch = batchRows[0];
-    if (!resolveEffectiveTeacherIds(batch as BatchForPayout).includes(user.id)) {
-      set.status = 403; return { success: false, error: 'Forbidden: not your batch.' };
-    }
-
-    const payoutRows = await db.select().from(teacherPayoutDetails).where(eq(teacherPayoutDetails.teacherId, user.id)).limit(1);
-    if (payoutRows.length === 0) { set.status = 400; return { success: false, error: 'Add your payout details before requesting a withdrawal.' }; }
-
-    // Never trust a client-claimed eligible period - recompute server-side.
-    const periods = await enumerateEligiblePeriods(batch as BatchForPayout, user.id);
-    const match = periods.find((p) => p.period === period);
-    if (!match) { set.status = 400; return { success: false, error: 'No completed classes for you on this batch in that period.' }; }
-    if (!match.eligible) {
-      set.status = 400;
-      return { success: false, error: `A payment for ${formatPeriodLabel(period)} has already been requested.` };
-    }
-
-    const defaultRate = await getDefaultRate();
-    const amount = batch.teacherPaymentRate ?? defaultRate;
-
-    const values = {
-      teacherId: user.id,
-      batchId: batch.id,
-      batchName: batch.name,
-      period,
-      periodStart: match.periodStart,
-      periodEnd: match.periodEnd,
-      classesCompleted: match.classesCompleted,
-      requestedAmount: amount,
-      status: 'requested' as const,
-      requestedAt: new Date(),
-      rejectionReason: null,
-    };
-
-    const [payment] = await db.insert(teacherPayments).values(values)
-      .onConflictDoUpdate({
-        target: [teacherPayments.batchId, teacherPayments.teacherId, teacherPayments.period],
-        set: values,
-      })
-      .returning();
-    // getTeacherEarnings/getTeacherPaymentEligibility both cache under this
-    // prefix for 5 min - without invalidating, the teacher's own Earnings
-    // page kept showing "not requested" for up to 5 min right after they'd
-    // just requested it.
-    await invalidateCachePattern('schedule:*').catch(() => {});
-
-    const adminRows = await db.select({ id: admins.id }).from(admins);
-    await createBulkNotifications(adminRows.map((a) => a.id), {
-      category: 'SYSTEM',
-      type: 'TEACHER_PAYMENT_REQUESTED',
-      title: 'Teacher payment request',
-      message: payoutRequested(user.fullName, amount, `${batch.name} (${formatPeriodLabel(period)})`),
-      metadata: { teacherPaymentId: payment.id, batchId: batch.id, period },
-    });
-
-    return { success: true, payment };
-  } catch (err: any) {
-    if (err.forbidden) { set.status = 403; return { success: false, error: err.message }; }
-    console.error('requestTeacherPayment Error:', err);
-    set.status = 401; return { success: false, error: err.message };
-  }
-}
+// The request/approve/reject cycle was retired when payroll runs replaced it
+// (see payrollControllers.ts). Existing teacher_payments rows are financial
+// records: teachers can still read them, and admin can still settle any
+// in-flight requested/approved row below.
 
 export async function getMyTeacherPayments({ headers, set }: any) {
   try {
@@ -310,7 +181,7 @@ export async function getTeacherPaymentInvoice({ params, headers, set }: any) {
     return {
       success: true,
       invoice: {
-        invoiceNumber: `FLX-TP-${payment!.id.slice(0, 8).toUpperCase()}`,
+        invoiceNumber: `TP-${payment!.id.slice(0, 8).toUpperCase()}`,
         teacherName: user.fullName,
         batchName: payment!.batchName,
         periodStart: payment!.periodStart,

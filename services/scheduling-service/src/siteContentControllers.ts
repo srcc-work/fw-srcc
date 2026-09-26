@@ -1,7 +1,7 @@
 import { db } from '../../shared/db';
 import {
   testimonials, teamMembers, socialLinks, aboutValues, aboutCommitments, siteSettings, landingSections,
-  contactSubmissions,
+  contactSubmissions, faqs,
 } from '../../shared/schema';
 import { eq, asc, desc } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
@@ -16,6 +16,7 @@ const LIST_TABLES = {
   aboutValues,
   aboutCommitments,
   landingSections,
+  faqs,
 } as const;
 
 type ListType = keyof typeof LIST_TABLES;
@@ -90,6 +91,7 @@ export async function getSiteContent() {
   const valueRows = await db.select().from(aboutValues).where(eq(aboutValues.isVisible, true)).orderBy(asc(aboutValues.sortOrder));
   const commitmentRows = await db.select().from(aboutCommitments).where(eq(aboutCommitments.isVisible, true)).orderBy(asc(aboutCommitments.sortOrder));
   const sectionRows = await db.select().from(landingSections).where(eq(landingSections.isVisible, true)).orderBy(asc(landingSections.sortOrder));
+  const faqRows = await db.select().from(faqs).where(eq(faqs.isVisible, true)).orderBy(asc(faqs.sortOrder));
   const settings = await loadSiteSettings();
   const data = {
     testimonials: testimonialRows,
@@ -98,6 +100,7 @@ export async function getSiteContent() {
     aboutValues: valueRows,
     aboutCommitments: commitmentRows,
     sections: groupLandingSections(sectionRows),
+    faqs: faqRows,
     settings,
   };
   cachedSiteContent = { timestamp: now, data };

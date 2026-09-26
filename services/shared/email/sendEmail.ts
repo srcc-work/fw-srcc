@@ -11,23 +11,23 @@ import { isGmailConfigured, sendGmailMessage } from './gmailClient';
 // GMAIL_REFRESH_TOKEN (confirmed 2026-08-23 via a real send + inbox check).
 // Every call site used to fall through to GMAIL_SENDER_EMAIL (a personal
 // gmail.com inbox) for From - these two replace that as the actual sending
-// identity so recipients see a flextudy.in address, not a personal one.
-const DEFAULT_FROM_ADDRESS = process.env.GMAIL_NOREPLY_EMAIL || 'noreply@flextudy.in';
-const DEFAULT_REPLY_TO = process.env.GMAIL_SUPPORT_EMAIL || 'support@flextudy.in';
+// identity so recipients see an SRCC address, not a personal one.
+const DEFAULT_FROM_ADDRESS = process.env.GMAIL_NOREPLY_EMAIL || 'noreply@srcc.example';
+const DEFAULT_REPLY_TO = process.env.GMAIL_SUPPORT_EMAIL || 'support@srcc.example';
 
 export interface SendEmailParams {
   to: string;
   subject: string;
   body: string;
-  // Display name shown as the sender (e.g. "Flextudy Classes" vs "Flextudy
+  // Display name shown as the sender (e.g. "SRCC Classes" vs "SRCC
   // Announcements") - lets a recipient tell what kind of email this is at a
-  // glance. Defaults to the generic "Flextudy" brand name.
+  // glance. Defaults to the generic "SRCC" brand name.
   fromName?: string;
   // Sender address override. Must be a verified "Send mail as" alias on the
   // Gmail account, or Gmail rewrites it back to the primary address.
-  // Defaults to noreply@flextudy.in.
+  // Defaults to noreply@srcc.example.
   from?: string;
-  // Where replies actually land. Defaults to support@flextudy.in since the
+  // Where replies actually land. Defaults to support@srcc.example since the
   // From address above is a noreply mailbox nobody should reply into.
   // Pass null to omit the header entirely (rare - only if a specific email
   // truly shouldn't invite replies anywhere).

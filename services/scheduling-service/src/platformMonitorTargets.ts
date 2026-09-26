@@ -25,20 +25,26 @@ const chatServiceUrl = process.env.CHAT_SERVICE_URL || 'http://127.0.0.1:3113';
 const examServiceUrl = process.env.EXAM_SERVICE_URL || 'http://127.0.0.1:3114';
 const recordingServiceUrl = process.env.RECORDING_SERVICE_URL || 'http://127.0.0.1:3115';
 
+function frontendTarget(name: string, description: string, url?: string): MonitorTarget[] {
+  return url ? [{ name, type: 'frontend', description, checkUrl: url }] : [];
+}
+
 export const MONITOR_TARGETS: MonitorTarget[] = [
   { name: 'auth-service', type: 'backend', description: 'Auth & Identity microservice - Bun/Elysia, Render', checkUrl: `${authServiceUrl}/health` },
   { name: 'scheduling-service', type: 'backend', description: 'Scheduling & Session Host microservice - Bun/Elysia, Render', checkUrl: `${schedulingServiceUrl}/health` },
   { name: 'chat-webhook-service', type: 'backend', description: 'Chat/Whiteboard relay + Webhooks microservice - Bun/Elysia, Render', checkUrl: `${chatServiceUrl}/health` },
   { name: 'exam-service', type: 'backend', description: 'Exams microservice - Bun/Elysia, Render', checkUrl: `${examServiceUrl}/health` },
   { name: 'recording-service', type: 'backend', description: 'Recording orchestration microservice - Bun/Elysia, Render', checkUrl: `${recordingServiceUrl}/health` },
-  { name: 'host.flextudy.in', type: 'frontend', description: 'Teacher portal - Next.js, Vercel', checkUrl: 'https://host.flextudy.in/' },
-  { name: 'learn.flextudy.in', type: 'frontend', description: 'Student portal - Next.js, Vercel', checkUrl: 'https://learn.flextudy.in/' },
-  { name: 'admin.flextudy.in', type: 'frontend', description: 'Admin portal - Next.js, Vercel', checkUrl: 'https://admin.flextudy.in/' },
-  { name: 'auth.flextudy.in', type: 'frontend', description: 'Centralized login - Next.js, Vercel', checkUrl: 'https://auth.flextudy.in/' },
-  { name: 'www.flextudy.in', type: 'frontend', description: 'Public marketing site - Next.js, Vercel', checkUrl: 'https://www.flextudy.in/' },
+  // Frontend checks are env-driven (no default domain exists yet) - a target is
+  // only monitored once its URL env var is set.
+  ...frontendTarget('teach-frontend', 'Teacher portal - Next.js', process.env.TEACH_FRONTEND_URL),
+  ...frontendTarget('class-frontend', 'Student portal - Next.js', process.env.CLASS_FRONTEND_URL),
+  ...frontendTarget('admin-frontend', 'Admin portal - Next.js', process.env.ADMIN_FRONTEND_URL),
+  ...frontendTarget('login-frontend', 'Centralized login - Next.js', process.env.LOGIN_FRONTEND_URL),
+  ...frontendTarget('landing-frontend', 'Public marketing site - Next.js', process.env.LANDING_FRONTEND_URL),
   // Self-hosted, not a managed service - runs as its own container on the
   // same EC2 box/docker network as the backend (see deploy-ec2.sh's
-  // `--network flextudy-net` + `REDIS_URL=redis://redis:6379`), so there's
+  // `--network` docker network + `REDIS_URL=redis://redis:6379`), so there's
   // no separate "Redis platform" to check the status of - checkRedis()
   // (healthCheckJob.ts) pings it directly instead.
   { name: 'redis', type: 'infra', description: 'Redis cache/pub-sub - ioredis, self-hosted Docker container on the EC2 box' },
@@ -46,11 +52,11 @@ export const MONITOR_TARGETS: MonitorTarget[] = [
   // Render (see CLAUDE.md's EC2 deploy section) and a raw EC2 instance has
   // no equivalent public status-page feed. This is the actually-useful
   // signal in its place: an EXTERNAL check through the real public gateway
-  // (nginx on the box, api.flextudy.in), unlike the 5 backend checks above
+  // (nginx on the box, the public API gateway), unlike the 5 backend checks above
   // which hit 127.0.0.1 loopback and only prove the individual service
   // process is alive - not that the box itself is reachable, nginx is
   // routing, DNS/TLS/Cloudflare in front of it are fine, etc.
-  { name: 'ec2-backend', type: 'infra', description: 'EC2 host - nginx gateway + all 5 services in one Docker container, checked externally via api.flextudy.in', checkUrl: 'https://api.flextudy.in/health' },
+  { name: 'ec2-backend', type: 'infra', description: 'EC2 host - nginx gateway + all 5 services in one Docker container, checked externally via the public API gateway', ...(process.env.PUBLIC_GATEWAY_URL ? { checkUrl: `${process.env.PUBLIC_GATEWAY_URL}/health` } : {}) },
   { name: 'cloudflare', type: 'third-party', description: 'Cloudflare (Turnstile captcha provider) platform status' },
   { name: 'livekit', type: 'third-party', description: 'LiveKit Cloud (audio/video/whiteboard realtime) platform status' },
 ];

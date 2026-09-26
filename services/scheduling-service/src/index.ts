@@ -7,7 +7,7 @@ import { listFeePlansAdmin, createAdHocFeeAdmin, updateFeePlanAdmin, cancelFeePl
 import { createInstallmentOrderStudent, verifyInstallmentPaymentStudent, createPayoffOrderStudent, verifyPayoffStudent } from './feePaymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
 import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
-import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote } from './notesControllers';
+import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote, getBatchResources } from './notesControllers';
 import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getStudentAllHomework, getTeacherAllHomework, getHomeworkSubmissions, gradeHomeworkSubmission } from './homeworkControllers';
 import { getStudentFeedbackQueue, submitClassFeedback, getAdminTeacherRatings } from './feedbackControllers';
 import { getStudentReferrals, createReferral, getAdminReferrals, updateReferralStatusAdmin } from './referralControllers';
@@ -17,7 +17,8 @@ import { getLibraryCatalog, getStudentBookIssues, generateLibraryCoverUploadUrl,
 import { getStudentBatchChangeOptions, generateBatchChangeUploadUrl, createBatchChangeRequest, getStudentBatchChangeRequests, getAdminBatchChangeRequests, decideBatchChangeRequestAdmin } from './batchChangeControllers';
 import { createCourse, updateCourse, deleteCourse, submitCourseForReview, createModule, deleteModule, generateEpisodeUploadUrl, createEpisode, deleteEpisode, getCourseDetail, getTeacherCourses, getTeacherBatchOptionsForCourses, getStudentCourses, getAdminCourseReviewQueue, reviewCourseAdmin } from './courseControllers';
 import { getAdminDashboardStats } from './adminDashboardController';
-import { getTeacherPayoutDetails, setTeacherPayoutDetails, getTeacherPaymentEligibility, requestTeacherPayment, getMyTeacherPayments, getTeacherPaymentDetail, getTeacherPaymentInvoice, getAdminTeacherPayments, getAdminTeacherPaymentReport, getAdminPaymentPayoutDetails, generateTeacherPaymentProofUploadUrl, updateAdminTeacherPayment, rejectAdminTeacherPayment, payAdminTeacherPayment, setBatchTeacherPaymentRate } from './teacherPaymentControllers';
+import { getTeacherPayoutDetails, setTeacherPayoutDetails, getMyTeacherPayments, getTeacherPaymentDetail, getTeacherPaymentInvoice, getAdminTeacherPayments, getAdminTeacherPaymentReport, getAdminPaymentPayoutDetails, generateTeacherPaymentProofUploadUrl, updateAdminTeacherPayment, rejectAdminTeacherPayment, payAdminTeacherPayment, setBatchTeacherPaymentRate } from './teacherPaymentControllers';
+import { getPayProfilesAdmin, setPayProfileAdmin, listPayrollRunsAdmin, createPayrollRunAdmin, getPayrollRunAdmin, deletePayrollRunAdmin, recomputePayrollRunAdmin, addPayslipToRunAdmin, finalizePayrollRunAdmin, addPayslipLineAdmin, updatePayslipLineAdmin, deletePayslipLineAdmin, removePayslipAdmin, getPayslipPayoutDetailsAdmin, payPayslipAdmin, getMyPayslips, getMyPayslipDetail, getMyCurrentPayroll } from './payrollControllers';
 import { getCohortsAdmin, upsertCohortAdmin, deleteCohortAdmin, seedDefaultCohortsAdmin } from './cohortControllers';
 import { getClassRollCall, markRollCall, getAdminRollCallOverview } from './attendanceControllers';
 import {
@@ -49,8 +50,8 @@ import { startNotificationJobs, startAttendanceFinalizer } from './cron/notifica
 import { startRecordingCleanupJob } from './cron/recordingCleanupJob';
 import { startDiagnosticsCleanupJob } from './cron/diagnosticsCleanupJob';
 import { startHealthCheckJob } from './cron/healthCheckJob';
-import { startTeacherPaymentReminderJob } from './cron/teacherPaymentReminderJob';
 import { startFeeInstallmentJob } from './cron/feeInstallmentJob';
+import { startCertificateAutoIssueJob } from './cron/certificateAutoIssueJob';
 import { getPlatformStatus, getPlatformSettingsAdmin, updatePlatformSettingsAdmin, getServiceHealthAdmin } from './platformControllers';
 import { getBroadcastRecipients, sendBroadcast, listBroadcasts } from './broadcastControllers';
 import { createMaintenanceGuard } from '../../shared/maintenanceGuard';
@@ -71,8 +72,8 @@ const app = new Elysia()
     startRecordingCleanupJob();
     startDiagnosticsCleanupJob();
     startHealthCheckJob();
-    startTeacherPaymentReminderJob();
     startFeeInstallmentJob();
+    startCertificateAutoIssueJob();
   })
   .onBeforeHandle(({ request }: any) => {
     const url = new URL(request.url);
@@ -168,6 +169,7 @@ const app = new Elysia()
   .get('/classes/:classId/notes', getClassNotes)
   .get('/classes/:classId/notes/:noteId/view', viewClassNote)
   .delete('/teacher/classes/:classId/notes/:noteId', deleteClassNote)
+  .get('/batches/:batchId/resources', getBatchResources)
   .post('/teacher/classes/:classId/homework/upload-url', generateHomeworkUploadUrl)
   .post('/teacher/classes/:classId/homework', createHomework)
   .delete('/teacher/homework/:homeworkId', deleteHomework)
@@ -242,8 +244,6 @@ const app = new Elysia()
   .get('/teacher/earnings', getTeacherEarnings)
   .get('/teacher/payout-details', getTeacherPayoutDetails)
   .post('/teacher/payout-details', setTeacherPayoutDetails)
-  .get('/teacher/payments/eligibility', getTeacherPaymentEligibility)
-  .post('/teacher/payments/:batchId/request', requestTeacherPayment)
   .get('/teacher/payments', getMyTeacherPayments)
   .get('/teacher/payments/:paymentId', getTeacherPaymentDetail)
   .get('/teacher/payments/:paymentId/invoice', getTeacherPaymentInvoice)
@@ -255,6 +255,25 @@ const app = new Elysia()
   .post('/admin/teacher-payments/:paymentId/reject', rejectAdminTeacherPayment)
   .post('/admin/teacher-payments/:paymentId/pay', payAdminTeacherPayment)
   .patch('/admin/batches/:id/teacher-payment-rate', setBatchTeacherPaymentRate)
+  .get('/admin/payroll/profiles', getPayProfilesAdmin)
+  .put('/admin/payroll/profiles/:teacherId', setPayProfileAdmin)
+  .get('/admin/payroll/runs', listPayrollRunsAdmin)
+  .post('/admin/payroll/runs', createPayrollRunAdmin)
+  .get('/admin/payroll/runs/:id', getPayrollRunAdmin)
+  .delete('/admin/payroll/runs/:id', deletePayrollRunAdmin)
+  .post('/admin/payroll/runs/:id/recompute', recomputePayrollRunAdmin)
+  .post('/admin/payroll/runs/:id/payslips', addPayslipToRunAdmin)
+  .post('/admin/payroll/runs/:id/finalize', finalizePayrollRunAdmin)
+  .post('/admin/payroll/proof/upload-url', generateTeacherPaymentProofUploadUrl)
+  .post('/admin/payroll/payslips/:id/lines', addPayslipLineAdmin)
+  .patch('/admin/payroll/payslips/:id/lines/:lineId', updatePayslipLineAdmin)
+  .delete('/admin/payroll/payslips/:id/lines/:lineId', deletePayslipLineAdmin)
+  .delete('/admin/payroll/payslips/:id', removePayslipAdmin)
+  .get('/admin/payroll/payslips/:id/payout-details', getPayslipPayoutDetailsAdmin)
+  .post('/admin/payroll/payslips/:id/pay', payPayslipAdmin)
+  .get('/teacher/payslips', getMyPayslips)
+  .get('/teacher/payslips/:id', getMyPayslipDetail)
+  .get('/teacher/payroll/current', getMyCurrentPayroll)
   .get('/teacher/dashboard-data', getTeacherDashboardData)
   .get('/student/classes', getStudentClasses)
   // --- Removed: Course CRUD routes (obsolete) ---

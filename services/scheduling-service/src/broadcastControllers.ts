@@ -197,7 +197,7 @@ export async function sendBroadcast({ body, headers, set }: any) {
       const { sendEmail } = await import('../../shared/email/sendEmail');
       await Promise.allSettled(recipients.map((r) => {
         const vars = buildVars(targetRole, r);
-        return sendEmail({ to: r.email, subject: renderTemplate(subject, vars), body: renderTemplate(messageTemplate, vars), fromName: 'Flextudy Announcements' });
+        return sendEmail({ to: r.email, subject: renderTemplate(subject, vars), body: renderTemplate(messageTemplate, vars), fromName: 'SRCC Announcements' });
       }));
     }
 

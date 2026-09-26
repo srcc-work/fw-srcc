@@ -30,5 +30,11 @@ const queryClient = postgres(databaseUrl, {
   idle_timeout: 20,
   connect_timeout: 10,
   ssl: 'require',
+  // Supabase's transaction-mode pooler (port 6543) multiplexes clients over
+  // shared backends, so postgres.js's per-connection prepared statements
+  // misfire and a transaction's INSERT can return success without persisting
+  // (reproduced 2026-09-25: ~1 in 3 writes lost with prepare on, 0 of 8 with it
+  // off). Direct/session connections keep prepared statements.
+  prepare: !/:6543\b/.test(databaseUrl),
 });
 export const db = drizzle(queryClient, { schema });

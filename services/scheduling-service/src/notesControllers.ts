@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { classNotes, classes, classEnrollments, batchStudents, timetables } from '../../shared/schema';
-import { eq, and } from 'drizzle-orm';
+import { classNotes, classes, classEnrollments, batchStudents, timetables, topics } from '../../shared/schema';
+import { eq, and, inArray } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { generateUploadUrl, signRecordingUrl, signRecordingUrls } from '../../shared/storageUrl';
 import { createBulkNotifications } from '../../shared/notificationHelper';
@@ -37,11 +37,22 @@ export const createClassNote = async ({ headers, params, body, set }: any) => {
   }
 
   const { classId } = params;
-  const { fileName, fileUrl, fileType } = body;
+  const { fileName, fileUrl, fileType, topicId } = body;
 
   if (!fileName || !fileUrl) {
     set.status = 400;
     return { success: false, error: 'fileName and fileUrl are required.' };
+  }
+
+  // Validate topicId (if given) belongs to this class's own batch, same
+  // cross-batch guard as toggleClassTopicCovered in topicsControllers.ts.
+  let validTopicId: string | null = null;
+  if (topicId) {
+    const classRow = await db.select({ batchId: classes.batchId }).from(classes).where(eq(classes.id, classId)).limit(1);
+    const topicRow = await db.select({ batchId: topics.batchId }).from(topics).where(eq(topics.id, topicId)).limit(1);
+    if (topicRow[0] && classRow[0] && topicRow[0].batchId === classRow[0].batchId) {
+      validTopicId = topicId;
+    }
   }
 
   // Insert note
@@ -50,7 +61,8 @@ export const createClassNote = async ({ headers, params, body, set }: any) => {
     teacherId: user.id,
     fileName,
     fileUrl,
-    fileType
+    fileType,
+    topicId: validTopicId,
   }).returning();
 
   // Send notifications
@@ -175,6 +187,54 @@ export const deleteClassNote = async ({ headers, params, set }: any) => {
   const { noteId } = params;
   
   await db.delete(classNotes).where(and(eq(classNotes.id, noteId), eq(classNotes.teacherId, user.id)));
-  
+
   return { success: true };
+};
+
+// ── Resources page (student/teacher/admin): batch-wide notes grouped by
+// topic/chapter - locked scope 2026-09-25, see CLAUDE.md "Still OPEN" item.
+// Resources stays its own flat-file-upload area (not merged into the
+// separate Course->Module->Episode "Courses" system) but groups by the
+// batch's existing topics list instead of a flat per-class list. Notes with
+// no topicId land in a synthetic "Uncategorized" group (id: null).
+export const getBatchResources = async ({ headers, params, set }: any) => {
+  const user = await verifyToken(headers['authorization']);
+  if (!user) {
+    set.status = 401;
+    return { success: false, error: 'Unauthorized' };
+  }
+  const { batchId } = params;
+
+  if (user.roles.includes('STUDENT')) {
+    const membership = await db.select().from(batchStudents)
+      .where(and(eq(batchStudents.batchId, batchId), eq(batchStudents.studentId, user.id))).limit(1);
+    if (membership.length === 0) {
+      set.status = 403;
+      return { success: false, error: 'You are not enrolled in this batch.' };
+    }
+  }
+
+  const [topicRows, classIdRows] = await Promise.all([
+    db.select().from(topics).where(eq(topics.batchId, batchId)),
+    db.select({ id: classes.id }).from(classes).where(eq(classes.batchId, batchId)),
+  ]);
+  const classIds = classIdRows.map((c) => c.id);
+  const noteRows = classIds.length === 0 ? [] : await db.select().from(classNotes).where(inArray(classNotes.classId, classIds));
+
+  const withUrlField = noteRows.map(({ fileUrl, ...n }) => ({ ...n, url: fileUrl }));
+  const signedNotes = await signRecordingUrls(withUrlField);
+
+  const groups = topicRows
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((t) => ({
+      topicId: t.id,
+      title: t.title,
+      notes: signedNotes.filter((n: any) => n.topicId === t.id),
+    }));
+  const uncategorized = signedNotes.filter((n: any) => !n.topicId);
+  if (uncategorized.length > 0 || groups.length === 0) {
+    groups.push({ topicId: null as any, title: 'Uncategorized', notes: uncategorized });
+  }
+
+  return { success: true, groups };
 };

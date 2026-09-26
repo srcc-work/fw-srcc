@@ -214,7 +214,7 @@ export async function deleteUser({ params, body, headers, cookie, set }: any) {
     }
 
     const now = new Date();
-    const freedEmail = `deleted+${params.id}@deleted.flextudy.internal`;
+    const freedEmail = `deleted+${params.id}@deleted.srcc.internal`;
     const updated = await db.update(users)
       .set({
         email: freedEmail,

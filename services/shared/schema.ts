@@ -657,7 +657,10 @@ export const auditLogActionEnum = pgEnum('audit_log_action', [
   'USER_EMAIL_CONFIRMED',
   'FEE_PLAN_CREATED',
   'FEE_PLAN_CANCELLED',
-  'FEE_OVERRIDE_GRANTED'
+  'FEE_OVERRIDE_GRANTED',
+  'PAYROLL_RUN_CREATED',
+  'PAYROLL_RUN_FINALIZED',
+  'PAYSLIP_PAID'
 ]);
 
 export const auditLogs = pgTable('audit_logs', {
@@ -792,6 +795,24 @@ export const aboutCommitments = pgTable('about_commitments', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+// Admin-managed FAQ list for landing's public /faq page - one row per
+// question, same "one row per item" convention as testimonials/aboutValues
+// above (not folded into landingSections' generic payload despite that
+// table's own comment mentioning FAQ items, since a dedicated table gets
+// per-item add/edit/delete/reorder through the existing generic
+// /admin/site-content/:type CRUD for free, whereas a single landingSections
+// row holding a JSON array would need bespoke array-editing UI instead).
+export const faqs = pgTable('faqs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  category: text('category'),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  isVisible: boolean('is_visible').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // Fixed-id singleton, same convention as recommendationSettings/platformSettings
 // below - one row holding every misc scalar field for contact/about-hero/map.
 export const siteSettings = pgTable('site_settings', {
@@ -914,8 +935,8 @@ export const emailSettings = pgTable('email_settings', {
   smtpHost: text('smtp_host').default('smtp.gmail.com').notNull(),
   smtpPort: integer('smtp_port').default(465).notNull(),
   smtpUser: text('smtp_user').default('').notNull(),
-  smtpSenderEmail: text('smtp_sender_email').default('noreply@flextudy.in').notNull(),
-  smtpSenderName: text('smtp_sender_name').default('Flextudy').notNull(),
+  smtpSenderEmail: text('smtp_sender_email').default('noreply@srcc.example').notNull(),
+  smtpSenderName: text('smtp_sender_name').default('SRCC').notNull(),
   // Mailer flags
   autoConfirm: boolean('auto_confirm').default(true).notNull(),        // GOTRUE_MAILER_AUTOCONFIRM
   enableSignupConfirmation: boolean('enable_signup_confirmation').default(false).notNull(),
@@ -1161,6 +1182,11 @@ export const classNotes = pgTable('class_notes', {
   fileName: text('file_name').notNull(),
   fileUrl: text('file_url').notNull(),
   fileType: text('file_type'),
+  // Optional tag into the class's batch topic/chapter list (see `topics`
+  // above) - lets the student-facing Resources page group uploaded files by
+  // topic instead of a flat per-class list. Nullable: existing/untagged notes
+  // simply render under an "Uncategorized" group, no backfill needed.
+  topicId: uuid('topic_id').references(() => topics.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -1309,6 +1335,84 @@ export const teacherPayments = pgTable('teacher_payments', {
 }, (table) => ({
   uniqueBatchTeacherPeriod: unique().on(table.batchId, table.teacherId, table.period),
 }));
+
+// ── Payroll (locked 2026-09-25, supersedes the request/approve/reject cycle above) ──
+// Admin generates one payroll run per calendar month for all teachers. A
+// teacher is either SALARIED (fixed monthly base) or PER_CLASS (COMPLETED
+// classes x the batch's per-class rate: batches.teacherPaymentRate falling
+// back to platformSettings.teacherPaymentDefaultRate - both now mean "per
+// completed class", not the old flat-per-batch-month amount). Admin-entered
+// BONUS/INCENTIVE/DEDUCTION line items apply on top of either. Payouts stay
+// manual (bank/UPI + txn id + proof screenshot), no gateway. `teacher_payments`
+// is kept read-only as legacy history (plus settling any in-flight rows) -
+// never dropped, it's financial records.
+
+export const teacherPayTypeEnum = pgEnum('teacher_pay_type', ['SALARIED', 'PER_CLASS']);
+export const payrollRunStatusEnum = pgEnum('payroll_run_status', ['DRAFT', 'FINALIZED']);
+export const payslipStatusEnum = pgEnum('payslip_status', ['DRAFT', 'FINALIZED', 'PAID']);
+export const payslipLineTypeEnum = pgEnum('payslip_line_type', ['BONUS', 'INCENTIVE', 'DEDUCTION']);
+
+// One row per teacher; a teacher with no row is treated as PER_CLASS, no base.
+export const teacherPayProfiles = pgTable('teacher_pay_profiles', {
+  teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
+  payType: teacherPayTypeEnum('pay_type').default('PER_CLASS').notNull(),
+  baseSalary: integer('base_salary').default(0).notNull(), // ₹/month, only used when payType = SALARIED
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+});
+
+export const payrollRuns = pgTable('payroll_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  period: text('period').notNull().unique(), // "YYYY-MM" (IST calendar month)
+  periodStart: timestamp('period_start').notNull(),
+  periodEnd: timestamp('period_end').notNull(),
+  status: payrollRunStatusEnum('status').default('DRAFT').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  finalizedAt: timestamp('finalized_at'),
+  finalizedBy: uuid('finalized_by').references(() => users.id, { onDelete: 'set null' }),
+});
+
+export type PayslipClassBreakdownEntry = { batchId: string | null; batchName: string; classes: number; rate: number; amount: number };
+
+export const payslips = pgTable('payslips', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  runId: uuid('run_id').references(() => payrollRuns.id, { onDelete: 'cascade' }).notNull(),
+  teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  // Snapshots taken at generate/recompute time so later profile/rate edits
+  // never silently rewrite a payslip that's already been issued.
+  payType: teacherPayTypeEnum('pay_type').notNull(),
+  baseSalary: integer('base_salary').default(0).notNull(),
+  classesCompleted: integer('classes_completed').default(0).notNull(),
+  classBreakdown: jsonb('class_breakdown').$type<PayslipClassBreakdownEntry[]>().default([]).notNull(),
+  earningsAmount: integer('earnings_amount').default(0).notNull(), // baseSalary (SALARIED) or sum of class amounts (PER_CLASS)
+  bonusTotal: integer('bonus_total').default(0).notNull(),
+  incentiveTotal: integer('incentive_total').default(0).notNull(),
+  deductionTotal: integer('deduction_total').default(0).notNull(),
+  grossAmount: integer('gross_amount').default(0).notNull(), // earnings + bonus + incentive
+  netAmount: integer('net_amount').default(0).notNull(), // gross - deductions
+  status: payslipStatusEnum('status').default('DRAFT').notNull(),
+  transactionId: text('transaction_id'),
+  proofUrl: text('proof_url'), // storage path, never a raw URL (see storageUrl.ts)
+  paidNotes: text('paid_notes'),
+  paidAt: timestamp('paid_at'),
+  paidBy: uuid('paid_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  uniqueRunTeacher: unique().on(table.runId, table.teacherId),
+  teacherIdx: index('payslips_teacher_idx').on(table.teacherId),
+}));
+
+export const payslipLineItems = pgTable('payslip_line_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  payslipId: uuid('payslip_id').references(() => payslips.id, { onDelete: 'cascade' }).notNull(),
+  type: payslipLineTypeEnum('type').notNull(),
+  label: text('label').notNull(),
+  amount: integer('amount').notNull(), // always positive ₹; the type decides whether it adds or subtracts
+  reason: text('reason'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
 
 // --- Student Feedback (per-class/teacher rating) -----------------------------------
 // Locked scope (CLAUDE.md "Student dashboard"): student rates a specific

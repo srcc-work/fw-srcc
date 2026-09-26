@@ -74,8 +74,8 @@ async function getSenderAddress(gmail: any): Promise<string> {
 // HTML) instead of a `data:` URI, which Gmail strips from message bodies
 // entirely (renders broken, dumps the base64 as a stray attachment).
 function encodeMimeMessage(fromAddress: string, fromName: string, to: string, subject: string, body: string, replyTo?: string): string {
-  const relatedBoundary = `flextudy_rel_${randomBytes(12).toString('hex')}`;
-  const altBoundary = `flextudy_alt_${randomBytes(12).toString('hex')}`;
+  const relatedBoundary = `srcc_rel_${randomBytes(12).toString('hex')}`;
+  const altBoundary = `srcc_alt_${randomBytes(12).toString('hex')}`;
   const html = renderBrandedEmailHtml({ senderLabel: fromName, subject, body });
   const text = bodyToPlainText(body, fromName);
   const logoBase64 = wrapBase64(getLogoBytes().toString('base64'));
@@ -122,10 +122,10 @@ function encodeMimeMessage(fromAddress: string, fromName: string, to: string, su
 // fromAddress override must be a verified "Send mail as" alias on the
 // authenticated Gmail account (Settings -> Accounts and Import) - Gmail
 // silently rewrites the From header back to the primary address otherwise.
-// noreply@flextudy.in and support@flextudy.in are both verified aliases as
+// noreply@srcc.example and support@srcc.example are both verified aliases as
 // of 2026-08-23 (confirmed via a real send + inbox check) - see
 // sendEmail.ts for the actual defaults every call site gets.
-export async function sendGmailMessage(to: string, subject: string, body: string, fromName = 'Flextudy', fromAddress?: string, replyTo?: string): Promise<void> {
+export async function sendGmailMessage(to: string, subject: string, body: string, fromName = 'SRCC', fromAddress?: string, replyTo?: string): Promise<void> {
   const gmail = await getGmailClient();
   const resolvedFrom = fromAddress || await getSenderAddress(gmail);
   await gmail.users.messages.send({
