@@ -18,7 +18,7 @@ interface PaymentRow {
 }
 
 const STATUS_HEX: Record<PaymentRow["status"], string> = {
-    paid: "#0D9488",
+    paid: "#11224E",
     pending: "#CA8A04",
     failed: "#DC2626",
     refunded: "#64748B",

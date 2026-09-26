@@ -60,27 +60,24 @@ export function NotesModal({
                         No documents have been attached to this class by the teacher.
                     </p>
                 ) : (
-                    <div className="flex flex-col gap-2">
-                        {notes.map(note => (
-                            <div key={note.id} className="p-2.5 rounded-lg border border-[var(--border)]">
-                                <div className="flex items-center justify-between gap-3 flex-nowrap">
-                                    <div className="flex items-center gap-3 flex-nowrap overflow-hidden">
-                                        <FileText size={20} className="text-[#F87B1B] shrink-0" />
-                                        <span className="text-sm truncate">{note.fileName}</span>
-                                    </div>
-                                    <a
-                                        href={note.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-xs font-medium rounded-lg px-2.5 py-1 shrink-0"
-                                        style={{ backgroundColor: "#11224E", color: "#fff" }}
-                                    >
-                                        View
-                                    </a>
-                                </div>
-                            </div>
+                    <ul className="-mx-6 divide-y divide-slate-100 dark:divide-slate-800">
+                        {notes.map((note) => (
+                            <li key={note.id} className="flex items-center justify-between gap-4 px-6 py-3">
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <FileText size={18} className="shrink-0 text-slate-400" />
+                                    <span className="truncate text-sm text-slate-900 dark:text-white">{note.fileName}</span>
+                                </span>
+                                <a
+                                    href={note.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="shrink-0 text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]"
+                                >
+                                    Open
+                                </a>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
             </div>
         </Modal>

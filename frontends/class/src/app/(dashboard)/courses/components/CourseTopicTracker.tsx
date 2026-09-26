@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
-import { DoubleCheckMark } from "@tailgrids/icons";
 import { Select } from "@/components/ui/FormFields";
 import { apiFetch } from "@/lib/portal";
 
@@ -44,12 +43,9 @@ export function CourseTopicTracker({ token }: { token: string }) {
     if (batches.length === 0) return null;
 
     return (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-                <div className="flex items-center gap-2">
-                    <DoubleCheckMark size={18} className="text-[#11224E] dark:text-[#F87B1B]" />
-                    <p className="font-semibold text-sm text-slate-900 dark:text-white">Syllabus Progress</p>
-                </div>
+        <section>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Syllabus progress</h2>
                 <Select
                     placeholder="Select a batch"
                     value={batchId}
@@ -62,27 +58,29 @@ export function CourseTopicTracker({ token }: { token: string }) {
             {isLoading ? (
                 <p className="text-sm text-slate-500">Loading syllabus...</p>
             ) : topics.length === 0 ? (
-                <p className="text-sm text-slate-500">No syllabus has been set up for this batch yet.</p>
+                <p className="border-y border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">No syllabus has been set up for this batch yet.</p>
             ) : (
-                <div className="flex flex-col gap-4">
-                    <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-medium text-slate-500">Topics covered</span>
-                            <span className="text-xs font-bold text-slate-900 dark:text-white">{coveredCount}/{topics.length}</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                            <div
-                                className="h-full rounded-full bg-[#11224E] dark:bg-[#F87B1B] transition-[width] duration-300"
-                                style={{ width: `${topics.length > 0 ? Math.round((coveredCount / topics.length) * 100) : 0}%` }}
-                            />
+                <>
+                    <div className="mb-3 flex items-center gap-4">
+                        <p className="text-3xl font-bold tabular-nums text-[#11224E] dark:text-white">
+                            {topics.length > 0 ? Math.round((coveredCount / topics.length) * 100) : 0}%
+                        </p>
+                        <div className="flex-1">
+                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                <div
+                                    className="h-full rounded-full bg-[#F87B1B] transition-[width] duration-300"
+                                    style={{ width: `${topics.length > 0 ? Math.round((coveredCount / topics.length) * 100) : 0}%` }}
+                                />
+                            </div>
+                            <p className="mt-1.5 text-xs text-slate-500">{coveredCount} of {topics.length} topics covered</p>
                         </div>
                     </div>
-                    <ul className="flex flex-col gap-1.5">
+                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                         {topics.map((t) => (
-                            <li key={t.id} className="flex items-center gap-2.5 text-sm">
+                            <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                                 <span
-                                    className={`shrink-0 w-4 h-4 rounded flex items-center justify-center ${
-                                        t.covered ? "bg-[#11224E] dark:bg-[#F87B1B]" : "border border-slate-300 dark:border-slate-600"
+                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${
+                                        t.covered ? "bg-[#11224E]" : "border border-slate-300 dark:border-slate-600"
                                     }`}
                                 >
                                     {t.covered && (
@@ -91,12 +89,17 @@ export function CourseTopicTracker({ token }: { token: string }) {
                                         </svg>
                                     )}
                                 </span>
-                                <span className={t.covered ? "text-slate-900 dark:text-white" : "text-slate-500"}>{t.title}</span>
+                                <span className={`flex-1 ${t.covered ? "text-slate-900 dark:text-white" : "text-slate-500"}`}>{t.title}</span>
+                                {t.covered && t.coveredAt && (
+                                    <span className="text-xs tabular-nums text-slate-400">
+                                        {new Date(t.coveredAt).toLocaleDateString([], { day: "2-digit", month: "short" })}
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>
-                </div>
+                </>
             )}
-        </div>
+        </section>
     );
 }

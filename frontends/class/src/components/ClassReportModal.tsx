@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { User2 } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 
 interface AttendanceRow {
@@ -15,7 +14,7 @@ interface AttendanceRow {
 }
 
 const STATUS_HEX: Record<AttendanceRow["status"], string> = {
-    PRESENT: "#0D9488",
+    PRESENT: "#11224E",
     PARTIAL: "#CA8A04",
     ABSENT: "#DC2626",
 };
@@ -30,33 +29,6 @@ function formatDuration(seconds: number) {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}m ${secs}s`;
-}
-
-function RingProgress({ value, color, size = 120, thickness = 10 }: { value: number; color: string; size?: number; thickness?: number }) {
-    const radius = (size - thickness) / 2;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference * (1 - Math.min(value, 100) / 100);
-    return (
-        <div className="relative shrink-0" style={{ width: size, height: size }}>
-            <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-                <circle cx={size / 2} cy={size / 2} r={radius} stroke="#E2E8F0" strokeWidth={thickness} fill="none" className="dark:opacity-20" />
-                <circle
-                    cx={size / 2}
-                    cy={size / 2}
-                    r={radius}
-                    stroke={color}
-                    strokeWidth={thickness}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={offset}
-                />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center font-bold text-lg">
-                {value}%
-            </div>
-        </div>
-    );
 }
 
 /**
@@ -96,40 +68,36 @@ export function ClassReportModal({
     }, [opened, classId, token]);
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={
-                <div className="flex items-center gap-2">
-                    <User2 size={18} />
-                    <span className="font-bold">My Attendance{classTitle ? ` - ${classTitle}` : ""}</span>
-                </div>
-            }
-            size="md"
-        >
+        <Modal opened={opened} onClose={onClose} title={`My attendance${classTitle ? ` - ${classTitle}` : ""}`} size="sm">
             {loading ? (
-                <div className="flex justify-center items-center py-8">
-                    <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                <div className="flex justify-center py-8">
+                    <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
                 </div>
             ) : !row ? (
-                <div className="flex flex-col items-center gap-1 py-8">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                        No attendance recorded for this class yet.
-                    </p>
-                </div>
+                <p className="py-8 text-center text-sm text-slate-500">No attendance recorded for this class yet.</p>
             ) : (
-                <div className="flex flex-col items-center gap-3 py-4">
-                    <RingProgress value={row.percentage} color={STATUS_HEX[row.status]} />
-                    <span
-                        className="text-sm font-semibold rounded-full px-3 py-1.5"
-                        style={{ backgroundColor: `${STATUS_HEX[row.status]}1A`, color: STATUS_HEX[row.status] }}
-                    >
-                        {STATUS_LABEL[row.status]}
-                    </span>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                        You were present for {formatDuration(row.totalSeconds)}
-                        {durationMinutes != null ? ` of ${durationMinutes} min scheduled` : ""}
-                    </p>
+                <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Attendance</p>
+                    <p className="mt-1 text-5xl font-bold tabular-nums text-[#11224E] dark:text-white">{row.percentage}%</p>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div className="h-full rounded-full" style={{ width: `${Math.min(row.percentage, 100)}%`, backgroundColor: STATUS_HEX[row.status] }} />
+                    </div>
+                    <dl className="mt-6 divide-y divide-slate-100 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                        <div className="flex items-center justify-between py-3">
+                            <dt className="text-sm text-slate-500">Status</dt>
+                            <dd className="text-sm font-semibold" style={{ color: STATUS_HEX[row.status] }}>{STATUS_LABEL[row.status]}</dd>
+                        </div>
+                        <div className="flex items-center justify-between py-3">
+                            <dt className="text-sm text-slate-500">Time in class</dt>
+                            <dd className="text-sm font-semibold text-slate-900 dark:text-white">{formatDuration(row.totalSeconds)}</dd>
+                        </div>
+                        {durationMinutes != null && (
+                            <div className="flex items-center justify-between py-3">
+                                <dt className="text-sm text-slate-500">Scheduled</dt>
+                                <dd className="text-sm font-semibold text-slate-900 dark:text-white">{durationMinutes} min</dd>
+                            </div>
+                        )}
+                    </dl>
                 </div>
             )}
         </Modal>

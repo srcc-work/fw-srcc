@@ -11,6 +11,45 @@ interface PreJoinScreenProps {
     avatarUrl?: string | null;
 }
 
+function SwitchRow({
+    label,
+    hint,
+    on,
+    onToggle,
+    icon,
+}: {
+    label: string;
+    hint: string;
+    on: boolean;
+    onToggle: () => void;
+    icon: React.ReactNode;
+}) {
+    return (
+    <div className="flex items-center gap-3 border-b border-[#1D3163] py-4">
+        <span className={`shrink-0 ${on ? "text-[#F87B1B]" : "text-[#9AA8C7]"}`}>{icon}</span>
+        <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-white">{label}</p>
+            <p className="text-xs text-[#9AA8C7]">{hint}</p>
+        </div>
+        <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label={label}
+            onClick={onToggle}
+            className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                on ? "border-[#F87B1B] bg-[#F87B1B]" : "border-[#25417F] bg-[#0A1836]"
+            }`}
+        >
+            <span
+                className={`absolute top-0.5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`}
+                style={{ width: 18, height: 18 }}
+            />
+        </button>
+    </div>
+    );
+}
+
 // Pre-join screen where the user selects their camera/mic state before entering
 // the LiveKit room. Shows a camera preview if enabled.
 export default function PreJoinScreen({
@@ -83,93 +122,62 @@ export default function PreJoinScreen({
         });
     };
 
+    const joinLabel = role === "TEACHER" ? "Start class" : "Join class";
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950">
-            <div className="w-full max-w-lg mx-4 bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
-                <div className="px-6 pt-6 pb-4 border-b border-slate-800 flex items-center gap-3">
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#0A1836] lg:flex-row">
+            <div className="relative flex min-h-[260px] flex-1 items-center justify-center bg-[#0A1836]">
+                {camEnabled && !camError ? (
+                    <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full scale-x-[-1] object-cover" />
+                ) : (
+                    <div className="flex flex-col items-center gap-3 px-6 text-center text-[#9AA8C7]">
+                        <IconVideoOff size={40} />
+                        <p className="text-sm">{camError || "Camera is off"}</p>
+                    </div>
+                )}
+                <div className="absolute left-4 top-4 flex items-center gap-3 bg-[#11224E] px-3 py-2">
                     {avatarUrl ? (
-                        <img
-                            src={avatarUrl}
-                            alt={displayName}
-                            className="w-10 h-10 rounded-full object-cover"
-                        />
+                        <img src={avatarUrl} alt={displayName} className="h-8 w-8 rounded object-cover" />
                     ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#11224E] flex items-center justify-center text-white font-bold text-lg">
+                        <span className="flex h-8 w-8 items-center justify-center rounded bg-[#F87B1B] text-sm font-bold text-white">
                             {displayName.charAt(0).toUpperCase()}
-                        </div>
+                        </span>
                     )}
-                    <div>
-                        <p className="text-white font-semibold text-sm">
-                            {displayName}
-                        </p>
-                        <p className="text-slate-400 text-xs">
-                            {role === "TEACHER" ? "Teacher" : "Student"}
-                        </p>
+                    <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
+                        <p className="text-[11px] leading-tight text-[#9AA8C7]">{role === "TEACHER" ? "Teacher" : "Student"}</p>
                     </div>
                 </div>
+            </div>
 
-                <div className="relative aspect-video bg-slate-800 flex items-center justify-center">
-                    {camEnabled && !camError ? (
-                        <video
-                            ref={videoRef}
-                            autoPlay
-                            muted
-                            playsInline
-                            className="w-full h-full object-cover scale-x-[-1]"
-                        />
-                    ) : (
-                        <div className="flex flex-col items-center gap-3 text-slate-500">
-                            <IconVideoOff size={48} />
-                            <p className="text-sm">
-                                {camError || "Camera is off"}
-                            </p>
-                        </div>
-                    )}
+            <aside className="flex w-full shrink-0 flex-col border-t border-[#1D3163] bg-[#11224E] px-6 py-6 lg:w-[380px] lg:border-l lg:border-t-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA8C7]">Before you enter</p>
+                <h1 className="mt-1 text-xl font-semibold text-white">Check your setup</h1>
+                <p className="mt-1 text-sm text-[#9AA8C7]">You can change both again inside the classroom.</p>
 
-                    <div
-                        className={`absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm transition-all ${micEnabled ? "bg-emerald-500/90 text-white" : "bg-slate-700/90 text-slate-300"}`}
-                    >
-                        {micEnabled ? (
-                            <Microphone1 size={13} />
-                        ) : (
-                            <IconMicrophoneOff size={13} />
-                        )}
-                        {micEnabled ? "Mic On" : "Mic Off"}
-                    </div>
+                <div className="mt-4 border-t border-[#1D3163]">
+                    <SwitchRow
+                        label="Camera"
+                        hint={camEnabled ? "Others will see you" : "Joining with video off"}
+                        on={camEnabled}
+                        onToggle={() => setCamEnabled((v) => !v)}
+                        icon={camEnabled ? <Video size={20} /> : <IconVideoOff size={20} />}
+                    />
+                    <SwitchRow
+                        label="Microphone"
+                        hint={micEnabled ? "Others will hear you" : "Joining muted"}
+                        on={micEnabled}
+                        onToggle={() => setMicEnabled((v) => !v)}
+                        icon={micEnabled ? <Microphone1 size={20} /> : <IconMicrophoneOff size={20} />}
+                    />
                 </div>
 
-                <div className="px-6 py-5 flex flex-col gap-4">
-                    <div className="flex gap-3">
-                        <button
-                            onClick={() => setCamEnabled((v) => !v)}
-                            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-sm transition-all ${camEnabled ? "bg-slate-700 text-white hover:bg-slate-600" : "bg-slate-800 text-slate-400 hover:bg-slate-700"}`}
-                        >
-                            {camEnabled ? (
-                                <Video size={16} />
-                            ) : (
-                                <IconVideoOff size={16} />
-                            )}
-                            {camEnabled ? "Camera On" : "Camera Off"}
-                        </button>
-
-                        <button
-                            onClick={() => setMicEnabled((v) => !v)}
-                            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-sm transition-all ${micEnabled ? "bg-slate-700 text-white hover:bg-slate-600" : "bg-slate-800 text-slate-400 hover:bg-slate-700"}`}
-                        >
-                            {micEnabled ? (
-                                <Microphone1 size={16} />
-                            ) : (
-                                <IconMicrophoneOff size={16} />
-                            )}
-                            {micEnabled ? "Mic On" : "Mic Off"}
-                        </button>
-                    </div>
-
+                <div className="mt-auto flex flex-col gap-3 pt-8">
                     <button
                         onClick={() => handleJoin()}
-                        className="w-full py-3.5 rounded-2xl bg-[#F87B1B] hover:bg-[#e06d0f] text-white font-bold text-sm transition-all shadow-lg shadow-[#F87B1B]/25"
+                        className="w-full rounded-md bg-[#F87B1B] py-3 text-sm font-semibold text-white outline-none transition-colors hover:bg-[#E06A0F] focus-visible:ring-2 focus-visible:ring-white"
                     >
-                        Join Class
+                        {joinLabel}
                     </button>
                     <button
                         onClick={() => {
@@ -177,12 +185,12 @@ export default function PreJoinScreen({
                             setMicEnabled(false);
                             handleJoin(false, false);
                         }}
-                        className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-slate-800 text-slate-400 hover:text-slate-300 font-medium text-sm transition-all border border-slate-700"
+                        className="text-sm font-medium text-[#9AA8C7] underline-offset-4 hover:text-white hover:underline"
                     >
-                        Join without Camera &amp; Mic
+                        Join without camera and microphone
                     </button>
                 </div>
-            </div>
+            </aside>
         </div>
     );
 }

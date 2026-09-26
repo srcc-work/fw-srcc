@@ -2,17 +2,17 @@
 
 import React, { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Book4, UserMultiple1, CalendarTime, OpenBook } from "@tailgrids/icons";
+import { Book4, OpenBook } from "@tailgrids/icons";
 import { supabase, apiFetch } from "@/lib/portal";
 import { Select } from "@/components/ui/FormFields";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/ui/StatCard";
 import { useNotifications } from "@/lib/toast";
 import { useChat } from "@/hooks/useChat";
+import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
 import { useStudent } from "@/modules/student/StudentContext";
 import { TeacherProfileModal } from "@/components/TeacherProfileModal";
 import { ApiErrorState } from "@/components/ApiErrorState";
-import { BatchCard } from "./BatchCard";
+import { CohortPanel } from "./CohortPanel";
 import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
 import { useRouter } from "next/navigation";
 
@@ -41,7 +41,7 @@ export function MyBatchesTab() {
     const { data: batches, error, isLoading } = useSWR("/student/batches", fetchBatches);
     const { data: payments, mutate: mutatePayments } = useSWR("/student/payments", fetchPayments);
     const { data: feePlans } = useSWR("/student/fee-plans", fetchFeePlans);
-    const paymentsByBatch = new Map((payments || []).map((p: any) => [p.batchId, p]));
+    const paymentsByBatch = new Map<string, any>((payments || []).map((p: any) => [p.batchId, p] as [string, any]));
     // Per-batch block reason, derived client-side - a plan only carries a
     // user-facing block reason once its cron pass has flagged an installment
     // BLOCKED (see feeAccessGuard.ts), so absence here just means "not blocked".
@@ -63,6 +63,7 @@ export function MyBatchesTab() {
     const { session, classes } = useStudent();
     const router = useRouter();
     const notifications = useNotifications();
+    useHighlightFromQuery("batch");
 
     const { startDirectMessage } = useChat();
     const [startingDm, setStartingDm] = useState<string | null>(null);
@@ -101,6 +102,16 @@ export function MyBatchesTab() {
         [batches, subjectFilter, gradeFilter],
     );
 
+    const cohorts = useMemo(() => {
+        const map = new Map<string, { key: string; name: string; batches: any[] }>();
+        for (const b of filteredBatches) {
+            const key = `${b.name}|${b.sectionName || ""}`;
+            if (!map.has(key)) map.set(key, { key, name: b.sectionName ? `${b.name} - ${b.sectionName}` : b.name, batches: [] });
+            map.get(key)!.batches.push(b);
+        }
+        return Array.from(map.values());
+    }, [filteredBatches]);
+
     const handlePay = async (paymentId: string) => {
         if (!session?.access_token) return;
         setPayingId(paymentId);
@@ -130,17 +141,22 @@ export function MyBatchesTab() {
     return (
         <div className="w-full">
             {!error && !isLoading && (batches?.length || 0) > 0 && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <StatCard label="Enrolled Batches" value={batches?.length || 0} icon={<Book4 size={20} />} />
-                    <StatCard label="Subjects" value={subjectOptions.length} icon={<OpenBook size={20} />} />
-                    <StatCard label="Faculty" value={teacherCount} icon={<UserMultiple1 size={20} />} />
-                    <StatCard
-                        label="Next Class"
-                        value={nextClass ? new Date(nextClass.scheduledFor).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"}
-                        hint={nextClass ? new Date(nextClass.scheduledFor).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "No upcoming class"}
-                        icon={<CalendarTime size={20} />}
-                    />
-                </div>
+                <p className="mb-5 text-sm text-slate-500">
+                    <span className="font-semibold text-[#11224E] dark:text-white">{cohorts.length}</span> cohort{cohorts.length === 1 ? "" : "s"}
+                    {" · "}
+                    <span className="font-semibold text-[#11224E] dark:text-white">{subjectOptions.length}</span> subject{subjectOptions.length === 1 ? "" : "s"}
+                    {" · "}
+                    <span className="font-semibold text-[#11224E] dark:text-white">{teacherCount}</span> faculty
+                    {nextClass && (
+                        <>
+                            {" · next class "}
+                            <span className="font-semibold text-[#11224E] dark:text-white">
+                                {new Date(nextClass.scheduledFor).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })},{" "}
+                                {new Date(nextClass.scheduledFor).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                        </>
+                    )}
+                </p>
             )}
 
             {error ? (
@@ -185,24 +201,21 @@ export function MyBatchesTab() {
             )}
 
             {!error && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {filteredBatches.map((batch: any) => {
-                        const payment: any = paymentsByBatch.get(batch.id);
-                        const feeBlockReason = feeBlockByBatch.get(batch.id) as string | undefined;
-                        return (
-                            <BatchCard
-                                key={batch.id}
-                                batch={batch}
-                                payment={payment}
-                                payingId={payingId}
-                                startingDm={startingDm}
-                                onPay={handlePay}
-                                onMessageTeacher={handleMessageTeacher}
-                                onSelectTeacher={setSelectedTeacher}
-                                feeBlockReason={feeBlockReason}
-                            />
-                        );
-                    })}
+                <div className="flex flex-col gap-5">
+                    {cohorts.map((cohort) => (
+                        <CohortPanel
+                            key={cohort.key}
+                            name={cohort.name}
+                            batches={cohort.batches}
+                            paymentsByBatch={paymentsByBatch}
+                            feeBlockByBatch={feeBlockByBatch as Map<string, string>}
+                            payingId={payingId}
+                            startingDm={startingDm}
+                            onPay={handlePay}
+                            onMessageTeacher={handleMessageTeacher}
+                            onSelectTeacher={setSelectedTeacher}
+                        />
+                    ))}
                 </div>
             )}
 

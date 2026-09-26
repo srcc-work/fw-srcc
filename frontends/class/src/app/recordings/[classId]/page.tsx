@@ -11,6 +11,8 @@ import { rewriteAssetUrl, supabase } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
+import ReplayerShell from "@/components/replayer/ReplayerShell";
+import ReplayerTransport from "@/components/replayer/ReplayerTransport";
 
 import { ArrowLeft, Video, Play, Comment1, SparkleFill, Calendar, Layers2, QuestionMarkCircle, ExpandSquare4, UserMultiple1, LaptopPhone, Pin, BarChart2, CertificateBadge1, Paperclip2, InfoTriangle } from "@tailgrids/icons";
 import { Presentation, LayoutGrid, VideoOff as IconVideoOff, VolumeOff as IconVolumeOff, MicrophoneOff as IconMicrophoneOff, Spinner } from "@/components/icons/ClassroomIcons";
@@ -25,7 +27,6 @@ const Minimize2 = (p: any) => <ExpandSquare4 {...p} />;
 const Users = (p: any) => <UserMultiple1 {...p} />;
 const Monitor = (p: any) => <LaptopPhone {...p} />;
 import Navbar from "../../../components/Navbar";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 
 const Excalidraw = dynamic(
     async () => (await import("@excalidraw/excalidraw")).Excalidraw,
@@ -411,7 +412,7 @@ function AudioEqualizerBars({ isSpeaking }: { isSpeaking: boolean }) {
 export default function InteractiveRecordingPlayer() {
     const router = useRouter();
     const { classId } = useParams() as { classId: string };
-    const { colorScheme } = useMantineColorScheme();
+    const colorScheme = "dark" as const;
 
     const [session, setSession] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -470,6 +471,10 @@ export default function InteractiveRecordingPlayer() {
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [isFullscreen]);
+    const [panelOpen, setPanelOpen] = useState(false);
+    useEffect(() => {
+        if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(true);
+    }, []);
     const [activeTab, setActiveTab] = useState<"people" | "chat" | "polls">("chat");
     const [allPolls, setAllPolls] = useState<
         {
@@ -1509,7 +1514,7 @@ export default function InteractiveRecordingPlayer() {
                 ? isTeacher
                     ? `${prettyName} (Host)`
                     : prettyName
-                : `${prettyName}'s Screen`;
+                : prettyName;
 
         MainPaneContent = (
             <div className="flex-grow relative bg-slate-950 overflow-hidden">
@@ -1610,7 +1615,7 @@ export default function InteractiveRecordingPlayer() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0B1121] gap-4">
+            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0A1836] gap-4">
                 <Loader2 className="animate-spin text-[#F87B1B]" size={44} />
                 <p className="text-slate-500 dark:text-slate-400 font-medium">
                     Loading recording...
@@ -1629,8 +1634,8 @@ export default function InteractiveRecordingPlayer() {
                         router.push("/");
                     }}
                 />
-                <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0B1121] pt-16 px-4">
-                    <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-slate-800 max-w-md w-full">
+                <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0A1836] pt-14 px-4">
+                    <div className="bg-white dark:bg-[#11224E] p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-[#1D3163] max-w-md w-full">
                         <MonitorPlay
                             size={40}
                             className="mx-auto mb-4 text-slate-300 dark:text-slate-700"
@@ -1664,16 +1669,7 @@ export default function InteractiveRecordingPlayer() {
                     }}
                 />
             )}
-            <div className={`flex bg-slate-50 dark:bg-[#0B1121] overflow-hidden text-slate-900 dark:text-slate-100 ${forceLandscape ? "fixed inset-0 z-50 h-[100dvh] flex-row" : "h-[100dvh] pt-16 flex-col lg:flex-row"}`}>
-                {/* Hidden pre-loader for duration gathering - ONLY for segments
-                    near the current playhead (or coming up soon), not every
-                    segment of every participant for the whole class. A class
-                    with many participants/segment-restarts (one crash class
-                    had 82 class_recordings rows) used to mount a preload
-                    element for all 82 on page load regardless of whether
-                    they'd ever be watched; this mirrors the same
-                    current-position-plus-lookahead buffering used for
-                    whiteboard windowing and, going forward, video decode. */}
+            <div className="dark contents">
                 <div className="hidden">
                     {participants.map((p) => {
                         const playheadMs = sessionStart != null ? sessionStart + currentTime * 1000 : null;
@@ -1753,200 +1749,142 @@ export default function InteractiveRecordingPlayer() {
                         );
                     })}
                 </div>
-
-                <div className={`flex flex-col relative min-w-0 ${forceLandscape ? "flex-grow p-2 sm:p-4" : "w-full h-[40vh] sm:h-[45vh] lg:h-auto lg:flex-grow p-0 lg:p-6 shrink-0 lg:shrink"}`}>
-                    <div className={`bg-white dark:bg-slate-900 shadow-sm flex-grow relative overflow-hidden flex flex-col ${forceLandscape ? "rounded-xl lg:rounded-2xl border border-slate-200 dark:border-slate-800" : "rounded-none lg:rounded-2xl border-b lg:border border-slate-200 dark:border-slate-800"}`}>
-                        
-                        <div className="p-2 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50 lg:pl-4 shrink-0">
-                            <div className="flex items-center gap-2">
-                                <MonitorPlay
-                                    size={18}
-                                    className="text-[#F87B1B] hidden sm:block"
-                                />
-                                <h2 className="font-bold text-sm md:text-base">
-                                    Replayer
-                                </h2>
-                                {classInfo?.recordingStartedAt && classInfo?.endedAt && (
-                                    <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <ReplayerShell<typeof activeTab>
+                pinned={forceLandscape}
+                isFullscreen={isFullscreen}
+                identity={
+                    <>
+                    <button
+                        type="button"
+                        onClick={() => router.push("/recordings")}
+                        aria-label="Back to recordings"
+                        title="Back to recordings"
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 shrink-0"
+                    >
+                        <ArrowLeft size={16} />
+                    </button>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <h1 className="text-sm font-bold truncate" title={classInfo?.title}>{classInfo?.title || "Recording"}</h1>
+                        </div>
+                        {classInfo && (
+                            <p className="text-[11px] text-[#9AA8C7] truncate">
+                                {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                {" · "}
+                                {formatTime(totalDuration)} duration
+                                {classInfo.recordingStartedAt && classInfo.endedAt && (
+                                    <>
+                                        {" · "}
                                         {new Date(classInfo.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                                         {" - "}
                                         {new Date(classInfo.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                    </span>
+                                    </>
                                 )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-[10px] sm:text-xs font-semibold px-2 py-1 bg-[#11224E] text-white rounded-full select-none tracking-tight hidden sm:inline-block">
-                                    Timestamped Tracks
-                                </span>
-                                
-                                <button 
-                                    onClick={() => {
-                                        if (!forceLandscape && document.documentElement.requestFullscreen) {
-                                            document.documentElement.requestFullscreen().catch(()=>{});
-                                            if (window.screen && window.screen.orientation && (window.screen.orientation as any).lock) {
-                                                (window.screen.orientation as any).lock("landscape").catch(()=>{});
-                                            }
-                                        } else if (forceLandscape && document.exitFullscreen) {
-                                            document.exitFullscreen().catch(()=>{});
-                                            if (window.screen && window.screen.orientation && (window.screen.orientation as any).unlock) {
-                                                (window.screen.orientation as any).unlock();
-                                            }
-                                        }
-                                        setForceLandscape(!forceLandscape);
-                                    }}
-                                    className={`p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 lg:hidden transition-transform`}
-                                    title={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                        <path d="M3 3v5h5" />
-                                    </svg>
-                                </button>
-
-                                <button
-                                    onClick={() => setIsFullscreen((f) => !f)}
-                                    className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
-                                >
-                                    {isFullscreen ? (
-                                        <Minimize2 size={14} />
-                                    ) : (
-                                        <Maximize2 size={14} />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                        <div
-                            className={
-                                isFullscreen
-                                    ? "fixed inset-0 z-[100] bg-black flex flex-col p-4"
-                                    : "flex-grow flex flex-col min-h-0 relative"
-                            }
-                        >
-                            <div className="flex-grow relative min-h-0 flex flex-col">
-                                {MainPaneContent}
-                                {isFullscreen && (
-                                    <button
-                                        onClick={() => setIsFullscreen(false)}
-                                        className="absolute top-4 right-4 z-[9999] bg-black/60 hover:bg-black/80 text-white rounded-full p-2 transition-all"
-                                    >
-                                        <Minimize2 size={18} />
-                                    </button>
-                                )}
-                            </div>
-
-                            <div
-                                className={`w-full flex items-center gap-2 sm:gap-4 px-3 sm:px-6 py-2 sm:py-4 shrink-0 ${isFullscreen ? "bg-slate-900 border-t border-slate-800 text-white" : "bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800"}`}
-                            >
-                                <button
-                                    onClick={() => {
-                                        const willPlay = !isPlaying;
-                                        setIsPlaying(willPlay);
-                                    }}
-                                    disabled={isBuffering}
-                                    title={isBuffering ? "Buffering…" : undefined}
-                                    className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#F87B1B] hover:bg-[#E06A0F] disabled:opacity-60 disabled:cursor-wait text-white transition-all active:scale-95 shadow-sm flex-shrink-0"
-                                >
-                                    {isBuffering ? (
-                                        <Loader2 size={16} className="animate-spin" />
-                                    ) : isPlaying ? (
-                                        <svg
-                                            className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                        </svg>
-                                    ) : (
-                                        <svg
-                                            className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current ml-0.5"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path d="M8 5v14l11-7z" />
-                                        </svg>
-                                    )}
-                                </button>
-
-                                <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 min-w-[65px] sm:min-w-[75px] text-center select-none flex-shrink-0">
-                                    {isBuffering ? "Buffering…" : `${formatTime(currentTime)} / ${formatTime(totalDuration)}`}
-                                </span>
-
-                                <div className="relative flex-grow">
-                                    {hoverFrac !== null && !isBuffering && (
-                                        <div
-                                            className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-semibold pointer-events-none whitespace-nowrap shadow-lg z-10"
-                                            style={{ left: `${hoverFrac * 100}%` }}
-                                        >
-                                            {formatTime(hoverTime ?? 0)}
-                                        </div>
-                                    )}
-                                    <input
-                                        type="range"
-                                        min={0}
-                                        max={totalDuration}
-                                        step={0.1}
-                                        value={currentTime}
-                                        disabled={isBuffering}
-                                        onChange={(e) => {
-                                            const val = parseFloat(e.target.value);
-                                            setCurrentTime(val);
-                                        }}
-                                        onMouseMove={(e) => {
-                                            const rect = e.currentTarget.getBoundingClientRect();
-                                            const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                                            setHoverTime(frac * totalDuration);
-                                            setHoverFrac(frac);
-                                        }}
-                                        onMouseLeave={() => { setHoverTime(null); setHoverFrac(null); }}
-                                        className="w-full accent-[#F87B1B] h-1 sm:h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer disabled:cursor-wait disabled:opacity-60 outline-none focus:outline-none focus-visible:outline-none [&::-webkit-slider-thumb]:shadow-none [&::-moz-range-thumb]:shadow-none"
-                                    />
-                                </div>
-
-                                <div className="flex items-center bg-slate-200/60 dark:bg-slate-800 p-0.5 rounded-xl flex-shrink-0">
-                                    {[1, 1.5, 2].map((speed) => (
-                                        <button
-                                            key={speed}
-                                            onClick={() => {
-                                                setPlaybackSpeed(speed);
-                                            }}
-                                            className={`px-1.5 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all ${playbackSpeed === speed ? "bg-white dark:bg-slate-700 text-[#F87B1B] shadow-sm" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
-                                        >
-                                            {speed}x
-                                        </button>
-                                    ))}
-                                </div>
-
-                            </div>
-                        </div>
+                                {classInfo.teacherName && ` · ${classInfo.teacherName}`}
+                            </p>
+                        )}
                     </div>
-                </div>
-                <div className={`${forceLandscape ? "w-[280px] sm:w-[320px] p-2 sm:p-4 pl-0 lg:flex-none" : "flex-1 w-full lg:flex-none lg:w-[380px] p-0 lg:p-6 lg:pl-0"} flex-shrink-0 flex flex-col transition-all min-h-0`}>
-                    <div className={`flex-1 flex flex-col bg-white dark:bg-slate-900 shadow-sm overflow-hidden min-h-0 ${forceLandscape ? "rounded-xl lg:rounded-2xl border border-slate-200 dark:border-slate-800" : "rounded-none border-t lg:border border-slate-200 dark:border-slate-800 lg:rounded-2xl lg:border-t"}`}>
-                        <div className="flex-shrink-0 flex border-b border-slate-200 dark:border-slate-800 px-2 pt-2 bg-slate-50/50 dark:bg-slate-900/50">
-                            <button
-                                onClick={() => setActiveTab("people")}
-                                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold sm:font-semibold border-b-2 transition-colors ${activeTab === "people" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500"}`}
-                            >
-                                <Users size={13} className="sm:w-[14px] sm:h-[14px]" /> People
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("chat")}
-                                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold sm:font-semibold border-b-2 transition-colors ${activeTab === "chat" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500"}`}
-                            >
-                                <MessageSquare size={13} className="sm:w-[14px] sm:h-[14px]" /> Chat
-                            </button>
-                            {allPolls.length > 0 && (
+                    </>
+                }
+                actions={
+                    <>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (!forceLandscape && document.documentElement.requestFullscreen) {
+                                document.documentElement.requestFullscreen().catch(() => {});
+                                if (window.screen && window.screen.orientation && (window.screen.orientation as any).lock) {
+                                    (window.screen.orientation as any).lock("landscape").catch(() => {});
+                                }
+                            } else if (forceLandscape && document.exitFullscreen) {
+                                document.exitFullscreen().catch(() => {});
+                                if (window.screen && window.screen.orientation && (window.screen.orientation as any).unlock) {
+                                    (window.screen.orientation as any).unlock();
+                                }
+                            }
+                            setForceLandscape(!forceLandscape);
+                        }}
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 lg:hidden"
+                        title={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
+                        aria-label={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsFullscreen((f) => !f)}
+                        aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9"
+                    >
+                        {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                    </button>
+                    </>
+                }
+                stage={
+                    <div className="flex-1 min-h-0 relative flex flex-col">
+                        {MainPaneContent}
+                    </div>
+                }
+                transport={
+                    <ReplayerTransport
+                        isPlaying={isPlaying}
+                        isBuffering={isBuffering}
+                        onTogglePlay={() => setIsPlaying(!isPlaying)}
+                        currentTime={currentTime}
+                        totalDuration={totalDuration}
+                        onSeek={setCurrentTime}
+                        playbackSpeed={playbackSpeed}
+                        onSpeedChange={setPlaybackSpeed}
+                        formatTime={formatTime}
+                        hoverFrac={hoverFrac}
+                        hoverTime={hoverTime}
+                        onHover={(frac, seconds) => { setHoverFrac(frac); setHoverTime(seconds); }}
+                        trailing={
+                            <>
+                            {isFullscreen && (
                                 <button
-                                    onClick={() => setActiveTab("polls")}
-                                    className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold sm:font-semibold border-b-2 transition-colors ${activeTab === "polls" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500"}`}
+                                    type="button"
+                                    onClick={() => setIsFullscreen(false)}
+                                    aria-label="Exit fullscreen"
+                                    title="Exit fullscreen"
+                                    className="flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
                                 >
-                                    <BarChart2 size={13} className="sm:w-[14px] sm:h-[14px]" /> Polls
+                                    <Minimize2 size={16} />
+                                    <span className="hidden sm:inline">Exit</span>
                                 </button>
                             )}
-                        </div>
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-2 sm:p-4 overflow-y-auto ${activeTab === "polls" ? "block" : "hidden"}`}
-                        >
+                            <button
+                                type="button"
+                                onClick={() => setPanelOpen((o) => !o)}
+                                aria-pressed={panelOpen}
+                                title={panelOpen ? "Hide panel" : "Show panel"}
+                                className={`flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${panelOpen ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
+                            >
+                                <MessageSquare size={16} />
+                                <span className="hidden sm:inline">Panel</span>
+                            </button>
+                            </>
+                        }
+                    />
+                }
+                tabs={[
+                { id: "people", label: "People", icon: <Users size={14} /> },
+                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
+                ...(allPolls.length > 0 ? [{ id: "polls" as const, label: "Polls", icon: <BarChart2 size={14} /> }] : []),
+            ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={setPanelOpen}
+                panels={[
+                    { id: "polls", node: (
+                        <div className="p-3">
                             {visiblePoll ? (
-                                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3">
+                                <div className="bg-white dark:bg-[#11224E] rounded-2xl border border-slate-200 dark:border-[#1D3163] p-4 flex flex-col gap-3">
                                     <div className="flex items-center gap-2">
                                         <CertificateBadge1 size={18} className="text-amber-500" />
                                         <p className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1962,7 +1900,7 @@ export default function InteractiveRecordingPlayer() {
                                             {visiblePoll.top10.map((entry) => (
                                                 <div
                                                     key={entry.studentId}
-                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60"
+                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1D3163]"
                                                 >
                                                     <div className="flex items-center gap-2.5">
                                                         <span className="text-xs font-bold text-slate-400 w-5">
@@ -1990,9 +1928,9 @@ export default function InteractiveRecordingPlayer() {
                                 </p>
                             )}
                         </div>
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-2 sm:p-4 overflow-y-auto ${activeTab === "people" ? "block" : "hidden"}`}
-                        >
+                    ) },
+                    { id: "people", node: (
+                        <div className="p-3">
                             <div className="grid grid-cols-2 lg:flex lg:flex-col gap-2 sm:gap-3">
                                 {visibleEntries.map((entry, idx) => {
                                     const isTeacher = entry.role === "TEACHER";
@@ -2007,7 +1945,7 @@ export default function InteractiveRecordingPlayer() {
                                             ? isTeacher
                                                 ? `${prettyName} (Host)`
                                                 : prettyName
-                                            : `${prettyName}'s Screen`;
+                                            : prettyName;
 
                                     const initial = prettyName
                                         .charAt(0)
@@ -2039,9 +1977,9 @@ export default function InteractiveRecordingPlayer() {
                                         return (
                                             <div
                                                 key={`${entry.id}-${entry.type}`}
-                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700/50"
+                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-slate-200 dark:border-[#1D3163]"
                                             >
-                                                <div className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-100 dark:bg-slate-800/60">
+                                                <div className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-100 dark:bg-[#1D3163]">
                                                     <div className="w-8 h-8 shrink-0 rounded-full bg-slate-400 dark:bg-slate-600 flex items-center justify-center text-white font-bold text-xs">
                                                         {initial}
                                                     </div>
@@ -2095,7 +2033,7 @@ export default function InteractiveRecordingPlayer() {
                                         return (
                                             <div
                                                 key={`${entry.id}-${entry.type}`}
-                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-[#F87B1B]/60"
+                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-[#F87B1B]/60"
                                             >
                                                 <div className="w-full aspect-video flex flex-col items-center justify-center gap-2">
                                                     <div className="w-12 h-12 rounded-full bg-slate-400 flex items-center justify-center text-white font-bold text-lg">
@@ -2126,7 +2064,7 @@ export default function InteractiveRecordingPlayer() {
                                     return (
                                         <div
                                             key={`${entry.id}-${entry.type}`}
-                                            className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700/50"
+                                            className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-slate-200 dark:border-[#1D3163]"
                                         >
                                             {entry.track ? (
                                                 // Real live decode per tile (per user request - the earlier
@@ -2207,8 +2145,8 @@ export default function InteractiveRecordingPlayer() {
                                                 <div
                                                     className={`w-full aspect-video flex flex-col items-center justify-center gap-1 lg:gap-2 ${
                                                         isGenuinelyLost(entry, videoTrackKind, entry.type === "SCREEN" ? "screenTracks" : "cameraTracks")
-                                                            ? "bg-slate-100 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700"
-                                                            : "bg-slate-200 dark:bg-slate-800"
+                                                            ? "bg-slate-100 dark:bg-[#1D3163] border border-dashed border-slate-300 dark:border-[#1D3163]"
+                                                            : "bg-slate-200 dark:bg-[#1D3163]"
                                                     }`}
                                                 >
                                                     <div className="w-8 h-8 lg:w-12 lg:h-12 rounded-full bg-slate-400 flex items-center justify-center text-white font-bold text-sm lg:text-lg">
@@ -2270,12 +2208,12 @@ export default function InteractiveRecordingPlayer() {
                                                     onSpeakingChange={(speaking) => handleSpeakingChange(entry.audioTrack.url, speaking)}
                                                 />
                                             ) : isGenuinelyLost(entry, audioTrackKind, entry.type === "SCREEN" ? "screenAudioTracks" : "micTracks") ? (
-                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 text-[#F87B1B] text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
+                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-[#1D3163]/80 text-[#F87B1B] text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
                                                     <IconVolumeOff size={10} />
                                                     No audio recorded
                                                 </div>
                                             ) : (
-                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
+                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-[#1D3163]/80 text-slate-500 dark:text-slate-400 text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
                                                     <IconMicrophoneOff size={10} />
                                                     Mic off
                                                 </div>
@@ -2291,9 +2229,9 @@ export default function InteractiveRecordingPlayer() {
                                 )}
                             </div>
                         </div>
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-4 flex flex-col gap-3 overflow-y-auto ${activeTab === "chat" ? "flex" : "hidden"}`}
-                        >
+                    ) },
+                    { id: "chat", node: (
+                        <div className="p-3 flex flex-col gap-3 min-h-full">
                             {allChatMessages.filter((m) => ((m.timestamp || 0) - (sessionStart || 0)) / 1000 <= currentTime).length === 0 && (
                                 <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-600 gap-2">
                                     <MessageSquare size={28} className="opacity-40" />
@@ -2344,7 +2282,7 @@ export default function InteractiveRecordingPlayer() {
                                                                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold ${
                                                                     isJoin
                                                                         ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30"
-                                                                        : "bg-slate-100 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-slate-800/50"
+                                                                        : "bg-slate-100 dark:bg-[#1D3163]/40 text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-[#1D3163]"
                                                                 }`}
                                                             >
                                                                 <span
@@ -2400,7 +2338,7 @@ export default function InteractiveRecordingPlayer() {
                                                             href={parsed.url}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#11224E] text-white rounded-tr-none"}`}
+                                                            className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                                         >
                                                             <Paperclip2 size={14} className="shrink-0" />
                                                             <span className="truncate max-w-[160px] font-semibold">
@@ -2409,7 +2347,7 @@ export default function InteractiveRecordingPlayer() {
                                                         </a>
                                                         {parsed.text && (
                                                             <div
-                                                                className={`mt-1 px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#11224E] text-white rounded-tr-none"}`}
+                                                                className={`mt-1 break-words [overflow-wrap:anywhere] px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                                             >
                                                                 {parsed.text}
                                                             </div>
@@ -2429,7 +2367,7 @@ export default function InteractiveRecordingPlayer() {
                                                 {msg.senderName}
                                             </span>
                                             <div
-                                                className={`px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#11224E] text-white rounded-tr-none"}`}
+                                                className={`break-words [overflow-wrap:anywhere] px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                             >
                                                 {msg.content}
                                             </div>
@@ -2438,8 +2376,9 @@ export default function InteractiveRecordingPlayer() {
                                 })}
                             <div ref={chatBottomRef} />
                         </div>
-                    </div>
-                </div>
+                    ) },
+                ]}
+            />
             </div>
         </>
     );

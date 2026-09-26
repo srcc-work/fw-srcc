@@ -7,9 +7,9 @@ interface SubjectStat {
 }
 
 function accuracyTone(accuracy: number) {
-    if (accuracy >= 75) return "bg-emerald-500";
+    if (accuracy >= 75) return "bg-emerald-600";
     if (accuracy >= 50) return "bg-[#F87B1B]";
-    return "bg-rose-500";
+    return "bg-red-600";
 }
 
 export function SubjectAccuracyList({ subjects }: { subjects: SubjectStat[] }) {

@@ -87,7 +87,7 @@ export function NewConversationModal({
                             disabled={startingId !== null}
                             className={`flex items-center gap-3 p-3 rounded-xl transition-colors text-left ${
                                 user.isSupport
-                                    ? "bg-orange-50 dark:bg-orange-900/20 hover:bg-orange-100 dark:hover:bg-orange-900/30"
+                                    ? "hover:bg-slate-50 dark:hover:bg-slate-800/50"
                                     : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
                             }`}
                         >

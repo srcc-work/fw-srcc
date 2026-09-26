@@ -1,7 +1,6 @@
 "use client";
 
-import { Dialog as TgDialog } from "@/components/tailgrids/core/dialog";
-import { Heading } from "react-aria-components";
+import { Dialog, Heading, Modal as AriaModal, ModalOverlay } from "react-aria-components";
 
 export interface ModalProps {
     opened: boolean;
@@ -13,58 +12,53 @@ export interface ModalProps {
     noPadding?: boolean;
 }
 
-// Explicit w-[...] (not w-full) - Dialog sits as a flex item inside the
-// ModalOverlay's flex row, so w-full resolves against the item's own
-// content-based preferred size (a flex item, not a block), not the viewport -
-// it silently never filled out to max-w. Explicit width fixes that.
-const SIZE_MAP: Record<string, string> = {
-    sm: "w-[480px] max-w-[calc(100%-2rem)]",
-    md: "w-[640px] max-w-[calc(100%-2rem)]",
-    lg: "w-[860px] max-w-[calc(100%-2rem)]",
-    xl: "w-[1100px] max-w-[calc(100%-2rem)]",
+const SHEET_WIDTH: Record<string, string> = {
+    sm: "w-[420px]",
+    md: "w-[520px]",
+    lg: "w-[720px]",
+    xl: "w-[960px]",
 };
 
-/** Real TailGrid Dialog (react-aria-components Modal+Dialog) - keeps the old
+/** Right-anchored sheet (react-aria Modal + Dialog): full height, slides in from
+ * the edge, flat header strip with a text "Close" control. Keeps the old
  * opened/onClose/title/size/noPadding API so call sites don't change. */
 export function Modal({ opened, onClose, title, size = "md", children, noPadding = false }: ModalProps) {
-    const width = SIZE_MAP[size] ?? "";
+    const width = SHEET_WIDTH[size] ?? "w-[520px]";
 
     return (
-        <TgDialog
+        <ModalOverlay
             isOpen={opened}
-            onOpenChange={(next) => { if (!next) onClose(); }}
-            showCloseButton={false}
-            className={`${width || ""} max-h-[calc(100vh-60px)] flex flex-col p-0 overflow-hidden`}
-            style={width ? undefined : { maxWidth: typeof size === "string" ? size : undefined }}
-            aria-label={title === undefined || title === null ? "Dialog" : undefined}
+            onOpenChange={(next) => {
+                if (!next) onClose();
+            }}
+            isDismissable
+            className="fixed inset-0 z-50 flex justify-end bg-[#11224E]/40 transition-opacity data-[entering]:opacity-0 data-[exiting]:opacity-0"
         >
-            {title !== undefined && title !== null && (
-                <div className="flex items-center justify-between px-5 py-4 shrink-0 border-b border-base-100">
-                    {/* react-aria-components' Dialog only auto-derives
-                    aria-labelledby from a Heading with slot="title" - a plain
-                    <h3> looked identical but still tripped its a11y warning
-                    on every render regardless of visible title text. */}
-                    <Heading slot="title" className="text-base font-semibold text-title-50">{title}</Heading>
-                    <button
-                        onClick={onClose}
-                        className="shrink-0 rounded-lg p-1.5 text-text-100 hover:bg-background-soft-50"
-                        aria-label="Close"
-                    >
-                        <CloseIcon />
-                    </button>
-                </div>
-            )}
-            <div className={noPadding ? "flex-1 min-h-0 overflow-hidden flex flex-col" : "flex-1 min-h-0 overflow-y-auto p-5"}>
-                {children}
-            </div>
-        </TgDialog>
-    );
-}
-
-function CloseIcon() {
-    return (
-        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
-        </svg>
+            <AriaModal className="h-full max-w-full outline-none transition-transform duration-200 data-[entering]:translate-x-full data-[exiting]:translate-x-full">
+                <Dialog
+                    aria-label={title === undefined || title === null ? "Panel" : undefined}
+                    className={`${width} flex h-full max-w-full flex-col border-l border-slate-200 bg-white outline-none dark:border-slate-800 dark:bg-slate-900`}
+                >
+                    {title !== undefined && title !== null && (
+                        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+                            {/* Heading slot="title" wires aria-labelledby for react-aria. */}
+                            <Heading slot="title" className="min-w-0 truncate text-lg font-semibold text-[#11224E] dark:text-white">
+                                {title}
+                            </Heading>
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-[#11224E] hover:text-[#11224E] dark:border-slate-700 dark:text-slate-300"
+                            >
+                                Close
+                            </button>
+                        </header>
+                    )}
+                    <div className={noPadding ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "min-h-0 flex-1 overflow-y-auto p-6"}>
+                        {children}
+                    </div>
+                </Dialog>
+            </AriaModal>
+        </ModalOverlay>
     );
 }

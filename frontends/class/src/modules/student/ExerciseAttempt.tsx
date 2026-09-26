@@ -104,7 +104,7 @@ function PortalButton({
             href={href}
             className={`flex h-12 items-center gap-4 rounded-xl px-5 text-sm font-bold transition-all ${
                 active
-                    ? "bg-sky-600 text-white shadow-lg shadow-sky-200 dark:shadow-none"
+                    ? "bg-[#F87B1B] text-white shadow-lg shadow-slate-900/10 dark:shadow-none"
                     : "text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
             }`}
         >
@@ -339,7 +339,7 @@ export function ExerciseAttempt() {
         return (
             <Shell user={user} onLogout={logout}>
                 <main className="grid flex-1 place-items-center h-64">
-                    <Loader2 className="h-10 w-10 animate-spin text-sky-600" />
+                    <Loader2 className="h-10 w-10 animate-spin text-[#11224E]" />
                 </main>
             </Shell>
         );
@@ -359,7 +359,7 @@ export function ExerciseAttempt() {
                         </p>
                         <Link
                             href={getLoginUrl()}
-                            className="mt-8 inline-flex rounded-xl bg-sky-600 px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-sky-100 dark:shadow-none"
+                            className="mt-8 inline-flex rounded-xl bg-[#F87B1B] px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-slate-900/10 dark:shadow-none"
                         >
                             Open login
                         </Link>
@@ -383,7 +383,7 @@ export function ExerciseAttempt() {
                         </p>
                         <Link
                             href="/exercises"
-                            className="mt-8 inline-flex rounded-xl bg-sky-600 px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-sky-100 dark:shadow-none"
+                            className="mt-8 inline-flex rounded-xl bg-[#F87B1B] px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-slate-900/10 dark:shadow-none"
                         >
                             Back to exercises
                         </Link>
@@ -402,7 +402,7 @@ export function ExerciseAttempt() {
             <Shell user={user} onLogout={logout}>
                 <main className="grid flex-1 place-items-center py-20">
                     <div className="max-w-md rounded-3xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center shadow-xl">
-                        <div className="mx-auto h-16 w-16 rounded-2xl flex items-center justify-center text-white mb-6" style={{ backgroundColor: "#0D9488" }}>
+                        <div className="mx-auto h-16 w-16 rounded-2xl flex items-center justify-center text-white mb-6" style={{ backgroundColor: "#11224E" }}>
                             <CheckCircle2 className="h-8 w-8" />
                         </div>
                         <h1 className="text-2xl font-black">
@@ -414,7 +414,7 @@ export function ExerciseAttempt() {
                         </p>
                         <Link
                             href={`/results/${exam.submission?.id || ""}`}
-                            className="mt-8 inline-flex rounded-xl bg-sky-600 px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-sky-100 dark:shadow-none"
+                            className="mt-8 inline-flex rounded-xl bg-[#F87B1B] px-8 py-3.5 font-black text-white hover:scale-105 transition-all shadow-lg shadow-slate-900/10 dark:shadow-none"
                         >
                             Review results
                         </Link>
@@ -439,7 +439,7 @@ export function ExerciseAttempt() {
                     <div>
                         <Link
                             href="/exercises"
-                            className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-sky-600"
+                            className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#F87B1B]"
                         >
                             <ArrowLeft size={14} /> Exercises
                         </Link>
@@ -453,7 +453,7 @@ export function ExerciseAttempt() {
                     </div>
                     <div className="flex flex-wrap gap-3">
                         <span
-                            className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 font-bold text-white ${timeLeft !== null && timeLeft < 300 ? "bg-red-600 animate-pulse" : "bg-sky-600"}`}
+                            className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 font-bold text-white ${timeLeft !== null && timeLeft < 300 ? "bg-red-600 animate-pulse" : "bg-[#F87B1B]"}`}
                         >
                             <Clock size={18} />{" "}
                             {timeLeft !== null
@@ -477,13 +477,13 @@ export function ExerciseAttempt() {
 
             <div className="mt-8 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
-                    className="h-full rounded-full bg-sky-600 transition-all duration-500"
+                    className="h-full rounded-full bg-[#F87B1B] transition-all duration-500"
                     style={{ width: `${progressPercent}%` }}
                 />
             </div>
 
             {warningMessage && (
-                <div className="mt-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-600 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-400">
+                <div className="mt-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-slate-800 dark:border-red-900/50 dark:bg-red-900/20 dark:text-slate-100">
                     <AlertTriangle size={20} className="shrink-0" />
                     <p className="font-bold text-sm">{warningMessage}</p>
                 </div>
@@ -491,7 +491,7 @@ export function ExerciseAttempt() {
 
             <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_360px]">
                 <section className="rounded-[var(--card-radius)] border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 lg:p-10 shadow-sm relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-1 bg-sky-600 h-full opacity-50" />
+                    <div className="absolute top-0 left-0 w-1 bg-[#F87B1B] h-full opacity-50" />
                     {activeQuestion ? (
                         <>
                             <div className="mb-6 flex items-center gap-3 text-slate-400 font-bold text-[10px] uppercase tracking-widest">
@@ -518,8 +518,8 @@ export function ExerciseAttempt() {
                                             className={`w-full rounded-2xl border p-6 text-left text-lg font-bold transition-all active:scale-[0.99] ${
                                                 answers[activeQuestionId] ===
                                                 option
-                                                    ? "border-sky-600 bg-sky-50/50 dark:bg-sky-900/10 text-sky-700 dark:text-sky-400"
-                                                    : "border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/30 hover:border-sky-200 dark:hover:border-sky-800"
+                                                    ? "border-[#F87B1B] bg-slate-50/50 dark:bg-slate-800/10 text-[#11224E] dark:text-[#F87B1B]"
+                                                    : "border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/30 hover:border-slate-200 dark:hover:border-slate-700"
                                             }`}
                                         >
                                             {option}
@@ -536,16 +536,16 @@ export function ExerciseAttempt() {
                                             }))
                                         }
                                         placeholder="Type your detailed answer here..."
-                                        className="min-h-48 w-full resize-none rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/30 p-6 text-lg font-bold outline-none transition-all focus:border-sky-500/50"
+                                        className="min-h-48 w-full resize-none rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/30 p-6 text-lg font-bold outline-none transition-all focus:border-[#F87B1B]/50"
                                     />
                                 )}
                             </div>
                             <div className="mt-12 flex flex-wrap items-center justify-between gap-4">
                                 <div className="flex gap-3">
-                                    <button className="inline-flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-5 py-3 font-bold text-slate-500 dark:text-slate-400 hover:text-sky-600 transition-all">
+                                    <button className="inline-flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-5 py-3 font-bold text-slate-500 dark:text-slate-400 hover:text-[#F87B1B] transition-all">
                                         <Bookmark size={18} /> Flag
                                     </button>
-                                    <button className="inline-flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-5 py-3 font-bold text-slate-500 dark:text-slate-400 hover:text-sky-600 transition-all">
+                                    <button className="inline-flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-5 py-3 font-bold text-slate-500 dark:text-slate-400 hover:text-[#F87B1B] transition-all">
                                         <HelpCircle size={18} /> Hint
                                     </button>
                                 </div>
@@ -573,7 +573,7 @@ export function ExerciseAttempt() {
                                         disabled={
                                             activeIndex >= questions.length - 1
                                         }
-                                        className="rounded-xl bg-sky-600 px-7 py-3 font-black text-white disabled:opacity-30 hover:scale-105 transition-all shadow-lg shadow-sky-100 dark:shadow-none active:scale-95"
+                                        className="rounded-xl bg-[#F87B1B] px-7 py-3 font-black text-white disabled:opacity-30 hover:scale-105 transition-all shadow-lg shadow-slate-900/10 dark:shadow-none active:scale-95"
                                     >
                                         Next
                                     </button>
@@ -602,9 +602,9 @@ export function ExerciseAttempt() {
                                         onClick={() => setActiveIndex(index)}
                                         className={`aspect-square rounded-xl border-2 text-xs font-black transition-all ${
                                             activeIndex === index
-                                                ? "border-sky-600 bg-sky-600 text-white"
+                                                ? "border-[#F87B1B] bg-[#F87B1B] text-white"
                                                 : isAnswered
-                                                  ? "border-sky-100 bg-sky-50 dark:border-sky-900/30 dark:bg-sky-900/10 text-sky-600"
+                                                  ? "border-slate-200 bg-slate-50 dark:border-slate-700/30 dark:bg-slate-800/10 text-[#F87B1B]"
                                                   : "border-slate-50 dark:border-slate-850 bg-slate-50/50 dark:bg-slate-800/30 text-slate-400"
                                         }`}
                                     >
@@ -615,7 +615,7 @@ export function ExerciseAttempt() {
                         </div>
                         <div className="mt-6 flex gap-4 text-[10px] font-black uppercase tracking-widest text-slate-400">
                             <span className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-sky-500" />{" "}
+                                <span className="w-2 h-2 rounded-full bg-[#F87B1B]" />{" "}
                                 {answeredCount} Answered
                             </span>
                             <span className="flex items-center gap-1.5">
@@ -646,7 +646,7 @@ export function ExerciseAttempt() {
                             Submit Attempt
                         </button>
                         {error ? (
-                            <p className="mt-4 text-center text-xs font-bold text-red-500">
+                            <p className="mt-4 text-center text-xs font-bold text-red-600">
                                 {error}
                             </p>
                         ) : null}
@@ -658,7 +658,7 @@ export function ExerciseAttempt() {
                             Complete this attempt to earn experience points and
                             maintain your streak.
                         </p>
-                        <div className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 p-4 font-black text-white">
+                        <div className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F87B1B] p-4 font-black text-white">
                             <Trophy size={20} />
                             +10 XP
                         </div>

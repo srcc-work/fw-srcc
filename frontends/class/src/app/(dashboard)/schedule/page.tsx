@@ -154,18 +154,18 @@ function Schedule({ batchId }: { batchId?: string }) {
 
         if (isCurrent) {
             statusClasses =
-                "bg-sky-600 border-sky-600 text-white shadow-md cursor-pointer hover:bg-sky-700";
+                "bg-[#F87B1B] border-[#F87B1B] text-white shadow-md cursor-pointer hover:bg-[#E06A0F]";
             onClickFn = () => onJoin(cls.id);
         } else if (isCompleted) {
             statusClasses =
-                "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800/50 dark:text-emerald-300 cursor-pointer hover:bg-emerald-100";
+                "bg-slate-50 border-emerald-600 text-slate-800 dark:bg-slate-800/60 dark:border-emerald-600 dark:text-slate-100 cursor-pointer hover:bg-slate-100";
             onClickFn = () => router.push(`/recordings/${cls.id}`);
         } else if (isExpired) {
             statusClasses =
                 "bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-500 cursor-default opacity-60";
         } else {
             statusClasses =
-                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-sky-300 dark:hover:border-sky-700";
+                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-slate-200 dark:hover:border-slate-700";
         }
 
         return (
@@ -191,7 +191,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                     {cls.title}
                 </p>
                 <p
-                    className={`text-[10px] ${isCurrent ? "text-sky-100" : "text-slate-500 dark:text-slate-400"}`}
+                    className={`text-[10px] ${isCurrent ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
                 >
                     {cls.startTime ||
                         startTime.toLocaleTimeString([], {
@@ -213,8 +213,8 @@ function Schedule({ batchId }: { batchId?: string }) {
                             value={viewMode}
                             onChange={(v) => setViewMode(v as "list" | "calendar" | "today")}
                             items={[
-                                { value: "list", label: "List View" },
-                                { value: "calendar", label: "Calendar" },
+                                { value: "list", label: "Agenda" },
+                                { value: "calendar", label: "Week" },
                                 { value: "today", label: "Today" },
                             ]}
                         />

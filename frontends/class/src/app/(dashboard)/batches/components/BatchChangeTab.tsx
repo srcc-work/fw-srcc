@@ -101,9 +101,9 @@ export function BatchChangeTab() {
             ) : myBatches.length === 0 ? (
                 <EmptyState icon={<ArrowRight size={26} />} title="No batch to change" description="You need to be enrolled in a batch before requesting a change." />
             ) : hasPending ? (
-                <div className="rounded-2xl border border-amber-600 bg-[#11224E]/[0.04] dark:bg-amber-500/[0.06] p-4">
+                <div className="rounded-2xl border border-amber-500 bg-[#11224E]/[0.04] dark:bg-amber-500/[0.06] p-4">
                     <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">You already have a pending request</p>
-                    <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">Wait for admin to decide before submitting a new one.</p>
+                    <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">Wait for admin to decide before submitting a new one.</p>
                 </div>
             ) : (
                 <div className="rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 flex flex-col gap-3">
@@ -145,7 +145,7 @@ export function BatchChangeTab() {
                                 </div>
                                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">{r.reason}</p>
                                 {r.attachmentUrl && (
-                                    <a href={r.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-sky-400">
+                                    <a href={r.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-[#F87B1B]">
                                         <IconPaperclip size={13} /> Attachment
                                     </a>
                                 )}

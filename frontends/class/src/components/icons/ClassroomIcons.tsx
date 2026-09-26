@@ -118,7 +118,7 @@ export const LayoutGrid: React.FC<IconProps> = ({ size = 24, ...props }) => (
 
 /** Recording indicator - deliberately not an icon (tailgrids has no record-dot glyph); a solid dot is the standard video-app convention. */
 export const RecordDot: React.FC<{ className?: string }> = ({ className }) => (
-    <span className={`inline-block w-2.5 h-2.5 rounded-full bg-red-500 ${className ?? ""}`} />
+    <span className={`inline-block w-2.5 h-2.5 rounded-full bg-red-600 ${className ?? ""}`} />
 );
 
 /** Loading spinner - tailgrids has no loader/spinner glyph; CSS spinner matches the pattern already used elsewhere in this codebase (`animate-spin rounded-full border-b-2`). */

@@ -13,7 +13,10 @@ import {
 } from "@livekit/components-react";
 import "@livekit/components-styles";
 import dynamic from "next/dynamic";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme as useMantineColorScheme, ForcedColorScheme } from "@/theme/ColorSchemeProvider";
+import ClassroomShell from "./classroom/ClassroomShell";
+import LeaveButton from "./classroom/LeaveButton";
+import ClassroomStageHeader from "./classroom/ClassroomStageHeader";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "./classroom/ParticipantTile";
 import { shortId } from "@/lib/shortId";
 import { TabPip } from "./classroom/TabPip";
@@ -1020,7 +1023,8 @@ export default function StudentClassroom({
     const { colorScheme } = useMantineColorScheme();
     // Hides the People/Chat panel entirely on lg+, giving the whiteboard the
     // full width.
-    const [isMaximized, setIsMaximized] = useState(false);
+    // Inverse of the floating People/Chat card's open state; closed by default on phones/tablets so it never covers the stage on first paint.
+    const [isMaximized, setIsMaximized] = useState(() => typeof window !== "undefined" && window.innerWidth < 1024);
     // Draggable width for that same panel on lg+ - mirrors TeacherClassroom's
     // identical pattern.
     const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -1100,8 +1104,8 @@ export default function StudentClassroom({
     const participants = useParticipants();
 
     useEffect(() => {
-        if (activeTab === "chat") setUnreadCount(0);
-    }, [activeTab]);
+        if (activeTab === "chat" && !isMaximized) setUnreadCount(0);
+    }, [activeTab, isMaximized]);
 
     const chatRef = useRef<ClassroomChatHandle>(null);
     const [openPoll, setOpenPoll] = useState<any>(null);
@@ -1673,8 +1677,16 @@ export default function StudentClassroom({
         );
     }
 
+    const panelOpen = !isMaximized;
+    const iconBtn =
+        "flex items-center justify-center h-9 w-9 rounded-lg bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]";
+    const leaveReason =
+        recordingActive && queuedTrackTypes.length > 0
+            ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
+            : null;
+
     return (
-        <>
+        <ForcedColorScheme scheme="dark">
             <GracefulExitModal
                 exitState={exitState}
                 countdown={countdown}
@@ -1682,110 +1694,89 @@ export default function StudentClassroom({
                 isClassEnding={isClassEnding}
                 endedByAdmin={endedByAdmin}
             />
-            <div className={`flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 bg-[#f3f7fb] dark:bg-slate-950 ${forceLandscape ? "fixed inset-0 z-50 h-[100dvh]" : "h-[100dvh] pt-16 max-lg:landscape:pt-0"}`}>
-            <div className={`flex flex-grow min-h-0 ${forceLandscape ? "flex-row" : "flex-col landscape:flex-row lg:flex-row"}`}>
-            {/* Portrait phone: capped to a ~16:9-plus-a-bit box, same as before
-                this session's "give the whiteboard more room" pass briefly
-                blew it out to full height - that regressed the People/Chat
-                panel below it (the "tracks") from its rightful space. Actual
-                device landscape (not just the explicit forceLandscape
-                fullscreen-rotate button) now also fills the space, matching
-                lg+/tablet. */}
-            <div className={`flex flex-col relative min-h-0 ${forceLandscape ? "flex-grow p-2 sm:p-4" : "w-full max-lg:portrait:h-[62vh] max-lg:landscape:flex-grow lg:h-auto lg:flex-grow p-0 lg:p-4 shrink-0 landscape:shrink lg:shrink"}`}>
-                    <div className={`bg-white dark:bg-slate-900 shadow-sm flex-grow relative overflow-hidden flex flex-col ${forceLandscape ? "rounded-xl lg:rounded-3xl border border-slate-100 dark:border-slate-800" : "rounded-none lg:rounded-3xl border-b lg:border border-slate-100 dark:border-slate-800"}`}>
-
-                        <div className="px-2 py-1.5 sm:p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center gap-2 bg-slate-50/50 dark:bg-slate-900/50 lg:pl-4 shrink-0 flex-wrap">
-                            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-                                {!forceLandscape && (
-                                    <div className="min-w-0 flex items-center gap-1.5">
-                                        <h1 className="font-bold text-xs sm:text-sm truncate max-w-[140px] sm:max-w-[220px]" title={teacherName ? `${classTitle} - Teacher: ${teacherName}` : classTitle}>
-                                            {classTitle}
-                                        </h1>
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 dark:text-red-400 shrink-0">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                                            LIVE
-                                        </span>
-                                        <span className="hidden sm:inline font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                                            {String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:{String(elapsedSec % 60).padStart(2, "0")}
-                                        </span>
-                                        <NetworkDiagnosisButton authToken={session?.access_token} compact />
-                                    </div>
-                                )}
-                                {forceLandscape && (
-                                    <h1 className="font-bold text-sm sm:text-base shrink-0 truncate max-w-[220px]" title={classTitle}>
-                                        {classTitle}
-                                    </h1>
-                                )}
-
-                                {!isScreenshareWhiteboard && screenShareTracks.length > 0 && (
-                                    <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
-                                        <button
-                                            onClick={() =>
-                                                setLocalView("WHITEBOARD")
-                                            }
-                                            className={`text-[10px] sm:text-xs font-semibold px-2 sm:px-3 py-1 rounded-md transition-colors ${localView === "WHITEBOARD" ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                                        >
-                                            Whiteboard
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                setLocalView("SCREENSHARE")
-                                            }
-                                            className={`text-[10px] sm:text-xs font-semibold px-2 sm:px-3 py-1 rounded-md transition-colors ${localView === "SCREENSHARE" ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                                        >
-                                            Screen Share
-                                        </button>
-                                    </div>
-                                )}
+            <ClassroomShell
+                pinned={forceLandscape}
+                identity={
+                    <>
+                        <ClassroomStageHeader
+                            title={classTitle || "Live Class"}
+                            titleHint={teacherName ? `${classTitle} - Teacher: ${teacherName}` : classTitle}
+                            live={!forceLandscape}
+                            elapsed={
+                                forceLandscape
+                                    ? undefined
+                                    : `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`
+                            }
+                        />
+                        {!forceLandscape && <NetworkDiagnosisButton authToken={session?.access_token} compact />}
+                        {!isScreenshareWhiteboard && screenShareTracks.length > 0 && (
+                            <div className="flex bg-[#1D3163] p-1 rounded-lg shrink-0">
+                                {(["WHITEBOARD", "SCREENSHARE"] as const).map((v) => (
+                                    <button
+                                        key={v}
+                                        type="button"
+                                        onClick={() => setLocalView(v)}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${localView === v ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
+                                    >
+                                        {v === "WHITEBOARD" ? "Whiteboard" : "Screen"}
+                                    </button>
+                                ))}
                             </div>
-                            <div className="flex items-center gap-1 sm:gap-2">
-                                <button
-                                    onClick={() => {
-                                        if (!forceLandscape && document.documentElement.requestFullscreen) {
-                                            document.documentElement.requestFullscreen().catch(()=>{});
-                                            if (window.screen && window.screen.orientation && (window.screen.orientation as any).lock) {
-                                                (window.screen.orientation as any).lock("landscape").catch(()=>{});
-                                            }
-                                        } else if (forceLandscape && document.exitFullscreen) {
-                                            document.exitFullscreen().catch(()=>{});
-                                            if (window.screen && window.screen.orientation && (window.screen.orientation as any).unlock) {
-                                                (window.screen.orientation as any).unlock();
-                                            }
-                                        }
-                                        setForceLandscape(!forceLandscape);
-                                    }}
-                                    className={`p-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 lg:hidden transition-transform`}
-                                    title={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                        <path d="M3 3v5h5" />
-                                    </svg>
-                                </button>
-                                <button
-                                    onClick={() => setIsFullscreen((f) => !f)}
-                                    title={
-                                        isFullscreen
-                                            ? "Exit fullscreen"
-                                            : "Fullscreen"
+                        )}
+                    </>
+                }
+                controls={
+                    <ClassroomControls
+                        bar
+                        onLeave={() => startGracefulExit(false)}
+                        leaveDisabledReason={leaveReason}
+                        effects={effectsState}
+                        onToggleEffect={toggleEffect}
+                        blurOn={blurOn}
+                        onToggleBlur={toggleBlur}
+                        bgImagePath={bgImagePath}
+                        onSetBackgroundImage={setBackgroundImage}
+                    />
+                }
+                actions={
+                    <>
+                        <button
+                            onClick={() => {
+                                if (!forceLandscape && document.documentElement.requestFullscreen) {
+                                    document.documentElement.requestFullscreen().catch(() => {});
+                                    if (window.screen && window.screen.orientation && (window.screen.orientation as any).lock) {
+                                        (window.screen.orientation as any).lock("landscape").catch(() => {});
                                     }
-                                    className="flex items-center gap-1 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
-                                >
-                                    {isFullscreen ? (
-                                        <Minimize2 size={13} />
-                                    ) : (
-                                        <Maximize2 size={13} />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    <div
-                        className={
-                            isFullscreen
-                                ? "fixed inset-0 z-50 bg-black flex flex-col"
-                                : "contents"
-                        }
-                    >
+                                } else if (forceLandscape && document.exitFullscreen) {
+                                    document.exitFullscreen().catch(() => {});
+                                    if (window.screen && window.screen.orientation && (window.screen.orientation as any).unlock) {
+                                        (window.screen.orientation as any).unlock();
+                                    }
+                                }
+                                setForceLandscape(!forceLandscape);
+                            }}
+                            className={`${iconBtn} lg:hidden`}
+                            title={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
+                            aria-label={forceLandscape ? "Exit landscape mode" : "Rotate to landscape mode"}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>
+                        </button>
+                        <button
+                            onClick={() => setIsFullscreen((f) => !f)}
+                            title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                            className={iconBtn}
+                        >
+                            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                        </button>
+                        <LeaveButton onLeave={() => startGracefulExit(false)} disabledReason={leaveReason} />
+                    </>
+                }
+                stage={
+                    <div className={isFullscreen ? "fixed inset-0 z-50 bg-black flex flex-col" : "contents"}>
                         {MainPaneContent}
                         {isFullscreen && (
                             <button
@@ -1796,122 +1787,57 @@ export default function StudentClassroom({
                             </button>
                         )}
                     </div>
-                    {!isFullscreen && !forceLandscape && (
-                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-1.5 py-1 text-[11px] text-slate-400 shrink-0">
+                }
+                stageFooter={
+                    !isFullscreen && !forceLandscape ? (
+                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-[#9AA8C7] shrink-0 border-t border-[#1D3163]">
                             <Reload size={12} />
                             Rotate your device for a better view
                         </div>
-                    )}
-                    <div className="w-full px-2 sm:px-4 py-1.5 sm:py-2 shrink-0">
-                        <ClassroomControls
-                            onLeave={() => startGracefulExit(false)}
-                            leaveDisabledReason={
-                                recordingActive && queuedTrackTypes.length > 0
-                                    ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
-                                    : null
-                            }
-                            effects={effectsState}
-                            onToggleEffect={toggleEffect}
-                            blurOn={blurOn}
-                            onToggleBlur={toggleBlur}
-                            bgImagePath={bgImagePath}
-                            onSetBackgroundImage={setBackgroundImage}
-                        />
-                    </div>
-                </div>
-            </div>
-
-            {isMaximized && !forceLandscape && (
-                <button
-                    onClick={() => setIsMaximized(false)}
-                    title="Show People / Chat panel"
-                    className="hidden landscape:flex lg:flex items-center justify-center h-9 w-6 rounded-l-lg bg-white dark:bg-slate-900 border border-r-0 border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 shadow-sm shrink-0 self-center -mr-2 z-10"
-                >
-                    <ChevronLeft size={14} />
-                </button>
-            )}
-            <div
-                style={{ ["--sidebar-w" as any]: `${sidebarWidth}px` }}
-                className={`relative ${forceLandscape ? "w-[280px] sm:w-[320px] p-2 sm:p-4 pl-0 lg:flex-none" : "flex-1 w-full landscape:flex-none landscape:w-[var(--sidebar-w)] lg:flex-none lg:w-[var(--sidebar-w)] p-0 landscape:p-2 landscape:pl-0 lg:p-4 lg:pl-0"} flex-shrink-0 flex flex-col transition-all ${isMaximized && !forceLandscape ? "flex landscape:hidden lg:hidden" : "flex"} min-h-0`}
-            >
-                {!forceLandscape && (
-                    <div
-                        onPointerDown={handleSidebarResizeStart}
-                        className="hidden landscape:block lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-10 hover:bg-[#F87B1B]/40 dark:hover:bg-[#F87B1B]/30 rounded-full transition-colors"
-                        title="Drag to resize"
-                    />
-                )}
-                <div className={`flex-1 flex flex-col bg-white dark:bg-slate-900 shadow-sm overflow-hidden min-h-0 ${forceLandscape ? "rounded-xl lg:rounded-3xl border border-slate-100 dark:border-slate-800" : "rounded-none border-t lg:border border-slate-100 dark:border-slate-800 lg:rounded-3xl lg:border-t"}`}>
-                    <div className="flex-shrink-0 flex border-b border-slate-100 dark:border-slate-800 px-2 pt-2">
-                        <button
-                            onClick={() => setActiveTab("people")}
-                            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-[10px] sm:text-xs font-bold sm:font-semibold whitespace-nowrap rounded-t-lg transition-colors border-b-2 ${activeTab === "people" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                        >
-                            <Users size={13} className="sm:w-[14px] sm:h-[14px]" /> People
-                            {participants.length > 0 && (
-                                <span className="ml-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                    {participants.length}
-                                </span>
-                            )}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab("chat")}
-                            className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-[10px] sm:text-xs font-bold sm:font-semibold whitespace-nowrap rounded-t-lg transition-colors border-b-2 ${activeTab === "chat" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                        >
-                            <MessageSquare size={13} className="sm:w-[14px] sm:h-[14px]" /> Chat
-                            {unreadCount > 0 && (
-                                <span className="ml-1 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                    {unreadCount}
-                                </span>
-                            )}
-                        </button>
-                        {!forceLandscape && (
-                            <button
-                                onClick={() => setIsMaximized(true)}
-                                title="Minimize panel - more room for the whiteboard"
-                                className="hidden landscape:flex lg:flex items-center justify-center h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-colors shrink-0 ml-auto mt-1 mr-1"
-                            >
-                                <ChevronRight size={16} />
-                            </button>
-                        )}
-                    </div>
-
-                    <div
-                        className={`flex-1 min-h-0 bg-slate-50 dark:bg-slate-950 ${activeTab === "people" ? "block relative" : "hidden"}`}
-                    >
-                        <VerticalVideoLayout
-                            pinnedIdentity={pinnedIdentity}
-                            onPin={setPinnedIdentity}
-                            incidents={incidents}
-                        />
-                    </div>
-
-                    <div
-                        className={`flex-1 min-h-0 overflow-hidden ${activeTab === "chat" ? "flex flex-col" : "hidden"}`}
-                    >
-                        <ClassroomChat
-                            ref={chatRef}
-                            token={session?.access_token}
-                            classId={classId}
-                            userId={session?.user?.id}
-                            userRole="STUDENT"
-                            userName={
-                                session?.user?.user_metadata?.full_name ||
-                                session?.user?.email
-                            }
-                            sessionId={roomSid}
-                            onNewMessage={() => {
-                                if (activeTab !== "chat")
-                                    setUnreadCount((c) => c + 1);
-                            }}
-                            onRecordingEvent={handleRecordingEvent}
-                            onPollEvent={handlePollEvent}
-                            onShowPollResults={handleShowPollResults}
-                        />
-                    </div>
-                </div>
-            </div>
-            </div>
+                    ) : null
+                }
+                tabs={[
+                    { id: "people", label: "People", icon: <Users size={13} />, badge: participants.length },
+                    { id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" },
+                ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={(open) => setIsMaximized(!open)}
+                unreadCount={unreadCount}
+                panels={[
+                    {
+                        id: "people",
+                        node: (
+                            <VerticalVideoLayout
+                                pinnedIdentity={pinnedIdentity}
+                                onPin={setPinnedIdentity}
+                                incidents={incidents}
+                            />
+                        ),
+                    },
+                    {
+                        id: "chat",
+                        node: (
+                            <ClassroomChat
+                                ref={chatRef}
+                                token={session?.access_token}
+                                classId={classId}
+                                userId={session?.user?.id}
+                                userRole="STUDENT"
+                                userName={session?.user?.user_metadata?.full_name || session?.user?.email}
+                                sessionId={roomSid}
+                                onNewMessage={() => {
+                                    if (!(panelOpen && activeTab === "chat")) setUnreadCount((c) => c + 1);
+                                }}
+                                onRecordingEvent={handleRecordingEvent}
+                                onPollEvent={handlePollEvent}
+                                onShowPollResults={handleShowPollResults}
+                            />
+                        ),
+                    },
+                ]}
+            />
 
             <PollAttemptModal
                 poll={openPoll}
@@ -1937,7 +1863,6 @@ export default function StudentClassroom({
             />
 
             <TabPip pinnedIdentity={pinnedIdentity} onLeave={() => startGracefulExit(false)} />
-            </div>
-        </>
+        </ForcedColorScheme>
     );
 }

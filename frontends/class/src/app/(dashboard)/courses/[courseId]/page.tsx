@@ -45,27 +45,27 @@ export default function CourseDetailPage() {
                     </div>
                 }
             />
-            <div className="p-6 w-full">
+            <div className="w-full p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
                     <div className="flex justify-center py-16"><span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
                 ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="lg:col-span-2">
+                    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+                        <div>
                             <EpisodePlayer episode={activeEpisode} />
                             {course?.description && (
-                                <p className="text-sm text-slate-600 dark:text-slate-400 mt-4">{course.description}</p>
+                                <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">{course.description}</p>
                             )}
                         </div>
-                        <div>
-                            <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Course content</p>
+                        <section>
+                            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Course content</h2>
                             <ModuleList
                                 modules={modules}
                                 activeEpisodeId={activeEpisodeId}
                                 onSelect={(_moduleId, episodeId) => setActiveEpisodeId(episodeId)}
                             />
-                        </div>
+                        </section>
                     </div>
                 )}
             </div>

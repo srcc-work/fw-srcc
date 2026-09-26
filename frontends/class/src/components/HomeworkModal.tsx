@@ -20,18 +20,6 @@ interface Homework {
     ownSubmission: { id: string; fileName: string; fileUrl: string; submittedAt: string } | null;
 }
 
-function Badge({ children, hex, icon }: { children: React.ReactNode; hex: string; icon?: React.ReactNode }) {
-    return (
-        <span
-            className="text-xs font-medium rounded-full px-2.5 py-1 inline-flex items-center gap-1 shrink-0 text-white"
-            style={{ backgroundColor: hex }}
-        >
-            {icon}
-            {children}
-        </span>
-    );
-}
-
 export function HomeworkModal({
     opened,
     onClose,
@@ -105,7 +93,7 @@ export function HomeworkModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Homework" size="lg">
+        <Modal opened={opened} onClose={onClose} title="Homework" size="md">
             <div className="min-h-[150px]">
                 {loading ? (
                     <div className="flex justify-center items-center h-full py-8">
@@ -118,27 +106,27 @@ export function HomeworkModal({
                         No homework has been assigned for this class.
                     </p>
                 ) : (
-                    <div className="flex flex-col gap-4">
+                    <ul className="-mx-6 divide-y divide-slate-200 dark:divide-slate-800">
                         {homework.map((hw) => {
                             const due = new Date(hw.dueAt);
+                            const state = hw.ownSubmission
+                                ? { label: "Submitted", color: "#11224E", icon: <Check size={12} /> }
+                                : hw.isPastDue
+                                  ? { label: "Deadline passed", color: "#DC2626", icon: <ClockThree size={12} /> }
+                                  : { label: "Pending", color: "#CA8A04", icon: <ClockThree size={12} /> };
                             return (
-                                <div key={hw.id} className="p-3 rounded-lg border border-[var(--border)]">
-                                    <div className="flex items-start justify-between gap-3 flex-nowrap mb-1">
-                                        <div style={{ minWidth: 0 }}>
-                                            <p className="text-sm font-bold truncate">{hw.title}</p>
-                                            {hw.description && (
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{hw.description}</p>
-                                            )}
+                                <li key={hw.id} className="px-6 py-5">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-[#11224E] dark:text-white">{hw.title}</p>
+                                            {hw.description && <p className="mt-0.5 text-xs text-slate-500">{hw.description}</p>}
                                         </div>
-                                        {hw.ownSubmission ? (
-                                            <Badge hex="#0D9488" icon={<Check size={12} />}>Submitted</Badge>
-                                        ) : hw.isPastDue ? (
-                                            <Badge hex="#DC2626" icon={<ClockThree size={12} />}>Deadline passed</Badge>
-                                        ) : (
-                                            <Badge hex="#CA8A04" icon={<ClockThree size={12} />}>Pending</Badge>
-                                        )}
+                                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold" style={{ color: state.color }}>
+                                            {state.icon}
+                                            {state.label}
+                                        </span>
                                     </div>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                                    <p className="mt-2 text-xs text-slate-500">
                                         Due {due.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} at{" "}
                                         {due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                     </p>
@@ -148,58 +136,59 @@ export function HomeworkModal({
                                             href={hw.fileUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 text-xs font-medium rounded-lg px-2.5 py-1 mb-2"
-                                            style={{ backgroundColor: "#11224E", color: "#fff" }}
+                                            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]"
                                         >
                                             <FileText size={13} />
                                             {hw.fileName || "Assignment file"}
                                         </a>
                                     )}
 
-                                    {hw.ownSubmission ? (
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-xs text-slate-500 dark:text-slate-400">Your submission:</span>
-                                            <a
-                                                href={hw.ownSubmission.fileUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline"
-                                            >
-                                                <FileText size={13} />
-                                                {hw.ownSubmission.fileName}
-                                            </a>
-                                        </div>
-                                    ) : hw.isPastDue ? (
-                                        <p className="text-xs text-red-600 italic">
-                                            Submission window closed - you can no longer upload for this homework.
-                                        </p>
-                                    ) : (
-                                        <>
-                                            <input
-                                                ref={(el) => { fileInputRefs.current[hw.id] = el; }}
-                                                type="file"
-                                                accept={ACCEPT}
-                                                className="hidden"
-                                                onChange={(e) => {
-                                                    const file = e.target.files?.[0] || null;
-                                                    handleSubmit(hw, file);
-                                                    e.target.value = "";
-                                                }}
-                                            />
-                                            <Button
-                                                size="xs"
-                                                leftSection={<Upload1 size={13} />}
-                                                loading={submittingId === hw.id}
-                                                onClick={() => fileInputRefs.current[hw.id]?.click()}
-                                            >
-                                                Submit homework
-                                            </Button>
-                                        </>
-                                    )}
-                                </div>
+                                    <div className="mt-3">
+                                        {hw.ownSubmission ? (
+                                            <p className="text-xs text-slate-500">
+                                                Your submission:{" "}
+                                                <a
+                                                    href={hw.ownSubmission.fileUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 font-semibold text-[#11224E] hover:underline dark:text-white"
+                                                >
+                                                    <FileText size={13} />
+                                                    {hw.ownSubmission.fileName}
+                                                </a>
+                                            </p>
+                                        ) : hw.isPastDue ? (
+                                            <p className="text-xs text-red-600">
+                                                Submission window closed - you can no longer upload for this homework.
+                                            </p>
+                                        ) : (
+                                            <>
+                                                <input
+                                                    ref={(el) => { fileInputRefs.current[hw.id] = el; }}
+                                                    type="file"
+                                                    accept={ACCEPT}
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                        const file = e.target.files?.[0] || null;
+                                                        handleSubmit(hw, file);
+                                                        e.target.value = "";
+                                                    }}
+                                                />
+                                                <Button
+                                                    size="xs"
+                                                    leftSection={<Upload1 size={13} />}
+                                                    loading={submittingId === hw.id}
+                                                    onClick={() => fileInputRefs.current[hw.id]?.click()}
+                                                >
+                                                    Submit homework
+                                                </Button>
+                                            </>
+                                        )}
+                                    </div>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ul>
                 )}
             </div>
         </Modal>

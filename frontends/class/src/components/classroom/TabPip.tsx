@@ -70,10 +70,10 @@ function PipTile({
                 width,
                 aspectRatio: "16/9",
                 flexShrink: 0,
-                borderRadius: 6,
+                borderRadius: 0,
                 overflow: "hidden",
-                background: "#1e293b",
-                outline: isSpeaking ? "2px solid #22c55e" : "1px solid rgba(255,255,255,0.08)",
+                background: "#0A1836",
+                outline: isSpeaking ? "2px solid #F87B1B" : "1px solid #1D3163",
                 outlineOffset: -1,
             }}
         >
@@ -89,8 +89,8 @@ function PipTile({
                         style={{
                             width: "38%",
                             aspectRatio: "1",
-                            borderRadius: "50%",
-                            background: "#334155",
+                            borderRadius: 4,
+                            background: "#1D3163",
                             color: "#cbd5e1",
                             display: "flex",
                             alignItems: "center",
@@ -107,16 +107,17 @@ function PipTile({
             <div
                 style={{
                     position: "absolute",
-                    left: 4,
-                    right: 4,
-                    bottom: 3,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    padding: "2px 6px",
+                    background: "rgba(10,24,54,0.88)",
                     display: "flex",
                     alignItems: "center",
                     gap: 3,
                     fontSize,
                     lineHeight: 1.2,
                     color: "#fff",
-                    textShadow: "0 1px 2px rgba(0,0,0,0.85)",
                     fontFamily: "sans-serif",
                     pointerEvents: "none",
                 }}
@@ -384,7 +385,7 @@ export function TabPip({
             <button
                 onClick={() => { void openPip({ force: true }); }}
                 title="Pop out video (Picture-in-Picture)"
-                style={{ position: "fixed", bottom: 16, right: 16, zIndex: 1000, width: 44, height: 44, borderRadius: "50%", border: "none", background: "#111827", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}
+                style={{ position: "fixed", bottom: 16, right: 16, zIndex: 1000, width: 44, height: 44, borderRadius: 8, border: "1px solid #1D3163", background: "#0A1836", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}
             >
                 <IconPictureInPictureOn size={18} />
             </button>
@@ -509,32 +510,32 @@ export function TabPip({
                 // not inside it, so it was never actually part of the
                 // scrolling region; the minHeight just guards against it
                 // ever getting visually squeezed to 0 in a very short window.
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, padding: 10, minHeight: 38, background: "#111827", flexShrink: 0 }}>
+                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 0, padding: 0, minHeight: 38, background: "#0A1836", borderTop: "1px solid #1D3163", flexShrink: 0 }}>
                     <button
                         onClick={() => localParticipant.setMicrophoneEnabled(!micOn)}
                         title={micOn ? "Mute" : "Unmute"}
-                        style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: micOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: micOn ? "#fff" : "#f87171", borderTop: `2px solid ${micOn ? "#F87B1B" : "transparent"}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                         {micOn ? <Microphone1 size={16} /> : <IconMicrophoneOff size={16} />}
                     </button>
                     <button
                         onClick={() => localParticipant.setCameraEnabled(!camOn)}
                         title={camOn ? "Turn off camera" : "Turn on camera"}
-                        style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: camOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: camOn ? "#fff" : "#f87171", borderTop: `2px solid ${camOn ? "#F87B1B" : "transparent"}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                         {camOn ? <Video size={16} /> : <IconVideoOff size={16} />}
                     </button>
                     <button
                         onClick={() => { void localParticipant.setScreenShareEnabled(!screenOn).catch(() => {}); }}
                         title={screenOn ? "Stop sharing screen" : "Share screen"}
-                        style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: screenOn ? "#0ea5e9" : "#334155", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: "#fff", borderTop: `2px solid ${screenOn ? "#F87B1B" : "transparent"}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                         {screenOn ? <IconScreenShareOff size={16} /> : <IconScreenShare size={16} />}
                     </button>
                     {onLeave && (
                         <button
                             onClick={handleLeaveClick}
-                            style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: "#f87171", borderTop: "2px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                         >
                             <IconPhoneOff size={16} />
                         </button>

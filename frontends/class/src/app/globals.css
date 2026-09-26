@@ -61,29 +61,29 @@
   --color-button-disabled-background: #f1f5f9;
   --color-button-disabled-border: #f1f5f9;
   --color-button-disabled-text: #94a3b8;
-  --color-button-error-background: #e11d48;
-  --color-button-error-hover-background: #be123c;
-  --color-button-error-border: #e11d48;
+  --color-button-error-background: #dc2626;
+  --color-button-error-hover-background: #dc2626;
+  --color-button-error-border: #dc2626;
   --color-button-error-text: #ffffff;
   --color-button-error-focus-ring: rgba(225, 29, 72, 0.2);
   --color-button-error-outline-background: #ffffff;
   --color-button-error-outline-hover-background: #fef2f2;
-  --color-button-error-outline-border: #e11d48;
-  --color-button-error-outline-focus-border: #be123c;
+  --color-button-error-outline-border: #dc2626;
+  --color-button-error-outline-focus-border: #dc2626;
   --color-button-error-outline-focus-ring: rgba(225, 29, 72, 0.2);
-  --color-button-error-outline-text: #be123c;
-  --color-button-error-outline-hover-text: #be123c;
+  --color-button-error-outline-text: #dc2626;
+  --color-button-error-outline-hover-text: #dc2626;
   --color-button-success-background: #059669;
-  --color-button-success-hover-background: #047857;
+  --color-button-success-hover-background: #059669;
   --color-button-success-border: #059669;
   --color-button-success-text: #ffffff;
   --color-button-success-focus-ring: rgba(5, 150, 105, 0.2);
   --color-button-success-outline-background: #ffffff;
   --color-button-success-outline-hover-background: #ecfdf5;
   --color-button-success-outline-border: #059669;
-  --color-button-success-outline-focus-border: #047857;
-  --color-button-success-outline-text: #047857;
-  --color-button-success-outline-hover-text: #047857;
+  --color-button-success-outline-focus-border: #059669;
+  --color-button-success-outline-text: #059669;
+  --color-button-success-outline-hover-text: #059669;
   --color-button-success-outline-focus-ring: rgba(5, 150, 105, 0.2);
   --color-button-ghost-text: #64748b;
   --color-button-ghost-hover-text: #11224e;
@@ -102,7 +102,7 @@
   --color-badge-primary-background: #f87b1b;
   --color-badge-primary-text: #ffffff;
   --color-badge-primary-icon-color: #ffffff;
-  --color-badge-error-background: #e11d48;
+  --color-badge-error-background: #dc2626;
   --color-badge-error-text: #ffffff;
   --color-badge-error-icon-color: #ffffff;
   --color-badge-warning-background: #f59e0b;
@@ -111,25 +111,25 @@
   --color-badge-success-background: #059669;
   --color-badge-success-text: #ffffff;
   --color-badge-success-icon-color: #ffffff;
-  --color-badge-cyan-background: #0891b2;
+  --color-badge-cyan-background: #11224e;
   --color-badge-cyan-text: #ffffff;
   --color-badge-cyan-icon-color: #ffffff;
-  --color-badge-sky-background: #0284c7;
+  --color-badge-sky-background: #11224e;
   --color-badge-sky-text: #ffffff;
   --color-badge-sky-icon-color: #ffffff;
-  --color-badge-blue-background: #2563eb;
+  --color-badge-blue-background: #11224e;
   --color-badge-blue-text: #ffffff;
   --color-badge-blue-icon-color: #ffffff;
-  --color-badge-violet-background: #7c3aed;
+  --color-badge-violet-background: #11224e;
   --color-badge-violet-text: #ffffff;
   --color-badge-violet-icon-color: #ffffff;
-  --color-badge-purple-background: #9333ea;
+  --color-badge-purple-background: #11224e;
   --color-badge-purple-text: #ffffff;
   --color-badge-purple-icon-color: #ffffff;
-  --color-badge-pink-background: #db2777;
+  --color-badge-pink-background: #11224e;
   --color-badge-pink-text: #ffffff;
   --color-badge-pink-icon-color: #ffffff;
-  --color-badge-rose-background: #e11d48;
+  --color-badge-rose-background: #dc2626;
   --color-badge-rose-text: #ffffff;
   --color-badge-rose-icon-color: #ffffff;
   --color-badge-orange-background: #f87b1b;
@@ -142,9 +142,9 @@
   --color-input-disabled-text: #cbd5e1;
   --color-input-placeholder-text: #94a3b8;
   --color-input-primary-focus-border: #11224e;
-  --color-input-error-focus-border: #e11d48;
+  --color-input-error-focus-border: #dc2626;
   --color-input-success-focus-border: #059669;
-  --color-input-error: #e11d48;
+  --color-input-error: #dc2626;
   --color-input-success: #059669;
   --color-checkbox-background: #ffffff;
   --color-checkbox-checked-border: #11224e;
@@ -171,19 +171,19 @@
   --color-alert-success-border: #a7f3d0;
   --color-alert-success-close-icon: #059669;
   --color-alert-success-title: #065f46;
-  --color-alert-success-description: #047857;
+  --color-alert-success-description: #059669;
   --color-alert-danger-background: #fef2f2;
-  --color-alert-danger-icon-background: #e11d48;
-  --color-alert-danger-border: #fecdd3;
-  --color-alert-danger-close-icon: #be123c;
-  --color-alert-danger-title: #9f1239;
-  --color-alert-danger-description: #be123c;
-  --color-alert-info-background: #f0f9ff;
-  --color-alert-info-icon-background: #0ea5e9;
-  --color-alert-info-border: #bae6fd;
-  --color-alert-info-close-icon: #0284c7;
-  --color-alert-info-title: #075985;
-  --color-alert-info-description: #0369a1;
+  --color-alert-danger-icon-background: #dc2626;
+  --color-alert-danger-border: #fecaca;
+  --color-alert-danger-close-icon: #dc2626;
+  --color-alert-danger-title: #b91c1c;
+  --color-alert-danger-description: #dc2626;
+  --color-alert-info-background: #f8fafc;
+  --color-alert-info-icon-background: #F87B1B;
+  --color-alert-info-border: #e2e8f0;
+  --color-alert-info-close-icon: #f87b1b;
+  --color-alert-info-title: #11224E;
+  --color-alert-info-description: #f87b1b;
   --color-alert-warning-background: #fffbeb;
   --color-alert-warning-icon-background: #f59e0b;
   --color-alert-warning-border: #fde68a;
@@ -228,29 +228,29 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
-  --surface: #F0F9FF;
+  --surface: #F8FAFC;
   --surface-card: #FFFFFF;
-  --text-primary: #0C2D48;
+  --text-primary: #11224E;
   --text-muted: #64748B;
-  --border: #BAE6FD;
-  --primary: #0369A1;
+  --border: #E2E8F0;
+  --primary: #F87B1B;
   --success: #059669;
   --warning: #F59E0B;
-  --danger: #E11D48;
+  --danger: #DC2626;
 }
 
 .dark {
   --background: #0f172a;
   --foreground: #f8fafc;
-  --surface: #0C1A27;
-  --surface-card: #112233;
-  --text-primary: #E0F2FE;
-  --text-muted: #7FAECC;
-  --border: #1E3A4F;
-  --primary: #38BDF8;
+  --surface: #0F172A;
+  --surface-card: #1E293B;
+  --text-primary: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border: #334155;
+  --primary: #F87B1B;
   --success: #059669;
   --warning: #F59E0B;
-  --danger: #E11D48;
+  --danger: #DC2626;
 }
 
 html,
@@ -321,7 +321,9 @@ body {
 }
 
 :root {
-  --chat-bubble-local: #4f46e5;
+  --chat-bubble-local: #F87B1B;
+  --chat-accent: #F87B1B;
+  --chat-quote-local: #FDE3CC;
   --chat-bubble-remote: #e2e8f0;
   --chat-text-remote: #0f172a;
   --chat-border: #e2e8f0;
@@ -329,7 +331,9 @@ body {
 }
 
 .dark {
-  --chat-bubble-local: #6366f1;
+  --chat-bubble-local: #F87B1B;
+  --chat-accent: #F87B1B;
+  --chat-quote-local: #1D3163;
   --chat-bubble-remote: #1e293b;
   --chat-text-remote: #e2e8f0;
   --chat-border: #1e293b;
@@ -380,4 +384,32 @@ body {
 .notif-highlight {
   animation: notif-highlight-flash 2.5s ease-in-out;
   border-radius: 12px;
+}
+
+/* LiveKit ships a blue accent (#1f8cf9) - remap to SRCC orange, and pin the
+   semantic danger/success shades to the shared status palette. */
+[data-lk-theme] {
+  --lk-accent-fg: #ffffff;
+  --lk-accent-bg: #f87b1b;
+  --lk-accent2: #e06a0f;
+  --lk-accent3: #d9660f;
+  --lk-accent4: #fa9b4d;
+  --lk-danger: #dc2626;
+  --lk-danger2: #b91c1c;
+  --lk-danger3: #991b1b;
+  --lk-danger4: #ef4444;
+  --lk-success: #059669;
+  --lk-success2: #047857;
+  --lk-success3: #065f46;
+  --lk-success4: #10b981;
+}
+
+/* People-list thumbnails: LiveKit draws its own name/mic overlay, which is
+   redundant next to the roster row text at this size. */
+.roster-thumb .lk-participant-metadata,
+.roster-thumb .lk-participant-placeholder svg {
+  display: none;
+}
+.roster-thumb .lk-participant-media-video {
+  object-fit: cover;
 }

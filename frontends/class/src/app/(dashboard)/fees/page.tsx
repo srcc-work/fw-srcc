@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Wallet2 as IconFees, CreditCard, CheckCircle1 as CheckCircle, InfoCircle } from "@tailgrids/icons";
+import { Wallet2 as IconFees, InfoCircle } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/ui/StatCard";
 import { Chip, PAYMENT_STATUS_TONE, FEE_INSTALLMENT_STATUS_TONE, FEE_PLAN_STATUS_TONE } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
@@ -14,28 +13,12 @@ import { apiFetch } from "@/lib/portal";
 import { useStudent } from "@/modules/student/StudentContext";
 import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
 import { PaymentDetailModal } from "./components/PaymentDetailModal";
+import { FeeSummary } from "./components/FeeSummary";
+import { PlanLedger } from "./components/PlanLedger";
+import type { FeePlan } from "./components/feeTypes";
 import { loadRazorpayCheckout } from "@/lib/razorpay";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
-
-interface FeeInstallment {
-    id: string;
-    installmentNumber: number;
-    amount: number;
-    dueDate: string;
-    status: "PENDING" | "DUE" | "PAID" | "OVERDUE" | "BLOCKED";
-    paidAt: string | null;
-}
-
-interface FeePlan {
-    id: string;
-    totalAmount: number;
-    planType: "FULL" | "EMI" | null;
-    installmentCount: number;
-    status: "ACTIVE" | "COMPLETED" | "CANCELLED";
-    batch: { name: string; subject: string; grade: string };
-    installments: FeeInstallment[];
-}
 
 interface RegistrationFee {
     registrationFeeAmount: number;
@@ -80,15 +63,21 @@ export default function FeesPage() {
         });
     };
 
-    const { dueAmount, dueCount, paidCount } = useMemo(() => {
+    const { dueAmount, dueCount, paidCount, nextDueDate } = useMemo(() => {
         let dueAmount = 0, dueCount = 0, paidCount = 0;
+        let nextDueDate: string | null = null;
         for (const plan of feePlans) {
             for (const i of plan.installments) {
                 if (i.status === "PAID") paidCount++;
-                else { dueAmount += i.amount; dueCount++; }
+                else if (plan.status === "CANCELLED") continue;
+                else {
+                    dueAmount += i.amount;
+                    dueCount++;
+                    if (!nextDueDate || i.dueDate < nextDueDate) nextDueDate = i.dueDate;
+                }
             }
         }
-        return { dueAmount, dueCount, paidCount };
+        return { dueAmount, dueCount, paidCount, nextDueDate };
     }, [feePlans]);
 
     const handleChoosePlan = async (planId: string, planType: "FULL" | "EMI") => {
@@ -185,99 +174,21 @@ export default function FeesPage() {
                     <EmptyState icon={<IconFees size={26} />} title="No fees on record" description="Fee records appear here once you're enrolled in a batch." />
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <StatCard label="Amount Due" value={`₹${dueAmount.toLocaleString("en-IN")}`} icon={<IconFees size={20} />} />
-                            <StatCard label="Installments Due" value={dueCount} icon={<CreditCard size={20} />} />
-                            <StatCard label="Paid to Date" value={paidCount} icon={<CheckCircle size={20} />} />
-                        </div>
+                        <FeeSummary dueAmount={dueAmount} dueCount={dueCount} paidCount={paidCount} nextDueDate={nextDueDate} />
 
-                        <div className="flex flex-col gap-4">
-                            {feePlans.map((plan) => {
-                                const unpaid = plan.installments.filter((i) => i.status !== "PAID");
-                                return (
-                                    <div key={plan.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-                                        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-                                            <div>
-                                                <p className="font-bold text-sm text-slate-900 dark:text-white">{plan.batch.name}</p>
-                                                <p className="text-xs text-slate-500 mt-0.5">{plan.batch.subject} · {plan.batch.grade}</p>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-lg font-bold text-slate-900 dark:text-white">₹{plan.totalAmount.toLocaleString("en-IN")}</span>
-                                                <Chip tone={FEE_PLAN_STATUS_TONE[plan.status] ?? "neutral"}>{plan.status}</Chip>
-                                            </div>
-                                        </div>
-
-                                        {plan.planType === null && plan.status === "ACTIVE" ? (
-                                            <div className="flex flex-col sm:flex-row gap-3">
-                                                <Button
-                                                    className="flex-1"
-                                                    loading={choosingId === plan.id}
-                                                    onClick={() => handleChoosePlan(plan.id, "FULL")}
-                                                    leftSection={<CreditCard size={13} />}
-                                                >
-                                                    Pay in full - ₹{plan.totalAmount.toLocaleString("en-IN")}
-                                                </Button>
-                                                <Button
-                                                    className="flex-1"
-                                                    variant="outline"
-                                                    loading={choosingId === plan.id}
-                                                    onClick={() => handleChoosePlan(plan.id, "EMI")}
-                                                >
-                                                    Set up EMI ({plan.installmentCount} months)
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            <div className="flex flex-col gap-2.5">
-                                                {plan.installments
-                                                    .slice()
-                                                    .sort((a, b) => a.installmentNumber - b.installmentNumber)
-                                                    .map((i) => (
-                                                        <div key={i.id} className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-slate-100 dark:border-slate-800 px-3.5 py-2.5">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="text-xs font-semibold text-slate-500">#{i.installmentNumber}</span>
-                                                                <span className="text-sm font-semibold text-slate-900 dark:text-white">₹{i.amount.toLocaleString("en-IN")}</span>
-                                                                <span className="text-xs text-slate-400">
-                                                                    {i.status === "PAID" && i.paidAt
-                                                                        ? `Paid ${new Date(i.paidAt).toLocaleDateString([], { day: "2-digit", month: "short" })}`
-                                                                        : `Due ${new Date(i.dueDate).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" })}`}
-                                                                </span>
-                                                            </div>
-                                                            <div className="flex items-center gap-2">
-                                                                <Chip tone={FEE_INSTALLMENT_STATUS_TONE[i.status] ?? "neutral"}>{i.status}</Chip>
-                                                                {i.status !== "PAID" && (
-                                                                    <Button
-                                                                        size="xs"
-                                                                        loading={payingInstallmentId === i.id}
-                                                                        onClick={() => handlePayInstallment(i.id, plan.batch.name)}
-                                                                        leftSection={<CreditCard size={12} />}
-                                                                    >
-                                                                        Pay Now
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-
-                                                {plan.planType === "EMI" && plan.status === "ACTIVE" && unpaid.length >= 2 && (
-                                                    <div className="flex items-center justify-between gap-3 flex-wrap pt-2 mt-1 border-t border-slate-100 dark:border-slate-800">
-                                                        <p className="text-xs text-slate-500">
-                                                            Pay the remaining ₹{unpaid.reduce((s, i) => s + i.amount, 0).toLocaleString("en-IN")} in one go.
-                                                        </p>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            loading={payingOffPlanId === plan.id}
-                                                            onClick={() => handlePayoff(plan.id, plan.batch.name)}
-                                                        >
-                                                            Pay remaining balance
-                                                        </Button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                        <div className="flex flex-col gap-5">
+                            {feePlans.map((plan) => (
+                                <PlanLedger
+                                    key={plan.id}
+                                    plan={plan}
+                                    choosing={choosingId === plan.id}
+                                    payingInstallmentId={payingInstallmentId}
+                                    payingOff={payingOffPlanId === plan.id}
+                                    onChoose={(t) => handleChoosePlan(plan.id, t)}
+                                    onPayInstallment={(id) => handlePayInstallment(id, plan.batch.name)}
+                                    onPayoff={() => handlePayoff(plan.id, plan.batch.name)}
+                                />
+                            ))}
                         </div>
 
                         {registrationFee && (

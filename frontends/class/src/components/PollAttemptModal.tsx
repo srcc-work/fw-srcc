@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ClockThree, Close } from "@tailgrids/icons";
+import { ClockThree } from "@tailgrids/icons";
+import { OverlaySheet } from "@/components/ui/OverlaySheet";
 
 // Auto-close delays (ms) - this modal only closes itself on the server's
 // POLL_CLOSED event; if that never arrives (poll never explicitly closed,
@@ -28,40 +29,6 @@ interface PollAttemptModalProps {
     onClose: () => void;
     error: string | null;
     submitted: { isCorrect: boolean } | null;
-}
-
-// Depleting circular arc, green -> amber -> red as time runs low - the one
-// piece of pure creative-freedom animation this feature calls for.
-function CountdownRing({ pct, seconds }: { pct: number; seconds: number }) {
-    const radius = 40;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference * (1 - pct / 100);
-    const color = pct > 50 ? "#22c55e" : pct > 20 ? "#f59e0b" : "#ef4444";
-
-    return (
-        <div className="relative w-24 h-24">
-            <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
-                <circle cx="48" cy="48" r={radius} fill="none" stroke="currentColor" strokeWidth="6" className="text-slate-100 dark:text-slate-800" />
-                <circle
-                    cx="48"
-                    cy="48"
-                    r={radius}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={offset}
-                    style={{ transition: "stroke-dashoffset 0.2s linear, stroke 0.3s" }}
-                />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-2xl font-black" style={{ color }}>
-                    {seconds}
-                </span>
-            </div>
-        </div>
-    );
 }
 
 export default function PollAttemptModal({ poll, alreadySubmitted, onSubmit, onClose, error, submitted }: PollAttemptModalProps) {
@@ -127,84 +94,91 @@ export default function PollAttemptModal({ poll, alreadySubmitted, onSubmit, onC
         onSubmit(answer);
     };
 
+    const barColor = pct > 50 ? "#11224E" : pct > 20 ? "#CA8A04" : "#DC2626";
+
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 p-6 flex flex-col items-center gap-5">
-                <button
-                    onClick={onClose}
-                    aria-label="Close"
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                >
-                    <Close size={16} className="text-slate-500" />
-                </button>
-                <CountdownRing pct={pct} seconds={remainingSec} />
+        <OverlaySheet
+            title="Live poll"
+            subtitle={poll.questionText}
+            onClose={onClose}
+            footer={
+                !hasSubmitted && !timeUp ? (
+                    <button
+                        onClick={handleSubmit}
+                        disabled={!canSubmit}
+                        className="w-full rounded-lg bg-[#F87B1B] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#E06A0F] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800"
+                    >
+                        Submit answer
+                    </button>
+                ) : undefined
+            }
+        >
+            <div className="flex items-end justify-between gap-4">
+                <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Time left</p>
+                    <p className="text-5xl font-bold tabular-nums" style={{ color: barColor }}>
+                        {remainingSec}
+                        <span className="ml-1 text-lg font-semibold text-slate-400">s</span>
+                    </p>
+                </div>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: barColor, transition: "width 0.2s linear" }} />
+            </div>
 
-                <p className="text-center font-bold text-slate-900 dark:text-white text-lg leading-snug">
-                    {poll.questionText}
-                </p>
+            {error ? <p className="mt-5 border-y border-red-200 py-2.5 text-sm font-medium text-red-600">{error}</p> : null}
 
-                {error ? (
-                    <div className="w-full px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-medium text-center">
-                        {error}
-                    </div>
-                ) : null}
-
+            <div className="mt-6">
                 {hasSubmitted ? (
-                    <div className="w-full py-4 text-center">
-                        {submitted ? (
-                            <div
-                                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold text-sm text-white ${
-                                    submitted.isCorrect ? "bg-emerald-600" : "bg-rose-600"
-                                }`}
-                            >
-                                {submitted.isCorrect ? "Correct!" : "Answer submitted"}
-                            </div>
-                        ) : (
-                            <p className="text-slate-400 text-sm font-medium">Waiting for results…</p>
-                        )}
-                    </div>
+                    submitted ? (
+                        <p className={`text-base font-semibold ${submitted.isCorrect ? "text-emerald-700" : "text-[#11224E] dark:text-white"}`}>
+                            {submitted.isCorrect ? "Correct" : "Answer submitted"}
+                        </p>
+                    ) : (
+                        <p className="text-sm font-medium text-slate-500">Waiting for results...</p>
+                    )
                 ) : timeUp ? (
-                    <div className="w-full py-4 text-center flex items-center justify-center gap-2 text-slate-400 text-sm font-semibold">
-                        <ClockThree size={16} /> Time's up
-                    </div>
-                ) : (
-                    <>
-                        {poll.questionType === "OBJECTIVE" ? (
-                            <div className="w-full flex flex-col gap-2">
-                                {(poll.options || []).map((opt) => (
+                    <p className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                        <ClockThree size={16} /> Time is up
+                    </p>
+                ) : poll.questionType === "OBJECTIVE" ? (
+                    <ul role="radiogroup" className="divide-y divide-slate-100 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                        {(poll.options || []).map((opt, i) => {
+                            const on = selected === opt;
+                            return (
+                                <li key={opt}>
                                     <button
-                                        key={opt}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={on}
                                         onClick={() => setSelected(opt)}
-                                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold transition-colors ${
-                                            selected === opt
-                                                ? "border-[#11224E] bg-[#11224E]/5 dark:bg-[#11224E]/20 text-[#11224E] dark:text-slate-200"
-                                                : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#11224E]/40"
+                                        className={`grid w-full grid-cols-[1.75rem_1fr] items-center gap-3 px-1 py-3.5 text-left text-sm transition-colors ${
+                                            on ? "font-semibold text-[#11224E] dark:text-white" : "text-slate-700 hover:text-[#11224E] dark:text-slate-200"
                                         }`}
                                     >
+                                        <span
+                                            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                                                on ? "bg-[#11224E] text-white" : "border border-slate-300 text-slate-500 dark:border-slate-600"
+                                            }`}
+                                        >
+                                            {String.fromCharCode(65 + i)}
+                                        </span>
                                         {opt}
                                     </button>
-                                ))}
-                            </div>
-                        ) : (
-                            <input
-                                value={freeText}
-                                onChange={(e) => setFreeText(e.target.value)}
-                                placeholder="Type your answer…"
-                                autoFocus
-                                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#F87B1B]"
-                            />
-                        )}
-
-                        <button
-                            onClick={handleSubmit}
-                            disabled={!canSubmit}
-                            className="w-full py-3 rounded-xl bg-[#F87B1B] hover:bg-[#e06e15] disabled:bg-slate-200 disabled:dark:bg-slate-800 disabled:text-slate-400 text-white font-bold text-sm transition-colors"
-                        >
-                            Submit Answer
-                        </button>
-                    </>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <input
+                        value={freeText}
+                        onChange={(e) => setFreeText(e.target.value)}
+                        placeholder="Type your answer..."
+                        autoFocus
+                        className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#11224E] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
                 )}
             </div>
-        </div>
+        </OverlaySheet>
     );
 }

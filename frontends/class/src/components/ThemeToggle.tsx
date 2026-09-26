@@ -1,32 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { Sun1, MoonStar1 } from "@tailgrids/icons";
-import { Tooltip } from "@/components/ui/Tooltip";
 
+/** Two-position light/dark switch (both options visible) instead of a single icon that swaps. */
 export default function ThemeToggle() {
-    const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-    // Mantine reads the persisted scheme from localStorage synchronously on
-    // the client (to avoid a flash of the wrong theme), but the server has no
-    // access to it and always assumes the light default - so the very first
-    // client render can genuinely differ from what was server-rendered,
-    // which React flags as a hydration mismatch for anything (like this
-    // icon) that varies by scheme. Rendering the light-mode icon until
-    // mounted keeps the first client render identical to SSR; the swap to
-    // the real icon happens in a normal post-hydration update instead.
+    const { colorScheme, setColorScheme } = useColorScheme();
+    // The persisted scheme is read synchronously on the client but the server
+    // always assumes light, so the first client render is pinned to light until
+    // mounted to keep it identical to SSR (avoids a hydration mismatch).
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
     const isDark = mounted && colorScheme === "dark";
+
+    const pick = (dark: boolean) => {
+        if (dark === isDark) return;
+        setColorScheme(dark ? "dark" : "light");
+    };
+
+    const base = "flex h-7 w-7 items-center justify-center rounded-md transition-colors";
     return (
-        <Tooltip label={isDark ? "Switch to light mode" : "Switch to dark mode"}>
+        <div role="group" aria-label="Color scheme" className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
             <button
-                onClick={() => toggleColorScheme()}
-                aria-label="Toggle color scheme"
-                className="flex items-center justify-center w-9 h-9 rounded-[10px] hover:bg-black/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
+                type="button"
+                aria-label="Light mode"
+                aria-pressed={!isDark}
+                onClick={() => pick(false)}
+                className={`${base} ${!isDark ? "bg-[#11224E] text-white" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
             >
-                {isDark ? <Sun1 size={18} /> : <MoonStar1 size={18} />}
+                <Sun1 size={16} />
             </button>
-        </Tooltip>
+            <button
+                type="button"
+                aria-label="Dark mode"
+                aria-pressed={isDark}
+                onClick={() => pick(true)}
+                className={`${base} ${isDark ? "bg-[#F87B1B] text-white" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
+            >
+                <MoonStar1 size={16} />
+            </button>
+        </div>
     );
 }

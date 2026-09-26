@@ -11,9 +11,15 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
 import { getNotificationRoute } from "@/lib/notificationRouting";
 
-const COLOR_HEX: Record<string, string> = {
-    ocean: "#11224E", cyan: "#0EA5E9", teal: "#0ca678", grape: "#9C36B5", orange: "#F87B1B", gray: "#64748B",
-};
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+function dayLabel(d: Date, now: Date) {
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (sameDay(d, now)) return "Today";
+    if (sameDay(d, yesterday)) return "Yesterday";
+    return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+}
 
 export default function NotificationsPage() {
     const { notifications, unreadCount, markAllRead, markRead } = useNotifications();
@@ -26,16 +32,23 @@ export default function NotificationsPage() {
         if (route) router.push(route);
     };
 
-    const visible = useMemo(
-        () => (filter === "unread" ? notifications.filter((n) => !n.read) : notifications),
-        [notifications, filter],
-    );
+    const groups = useMemo(() => {
+        const now = new Date();
+        const list = filter === "unread" ? notifications.filter((n) => !n.read) : notifications;
+        const map = new Map<string, any[]>();
+        for (const n of list) {
+            const key = dayLabel(new Date(n.createdAt), now);
+            if (!map.has(key)) map.set(key, []);
+            map.get(key)!.push(n);
+        }
+        return Array.from(map.entries());
+    }, [notifications, filter]);
 
     return (
         <PageShell>
             <SubNavbar
                 actions={
-                    <div className="flex items-center justify-between w-full md:w-auto gap-3">
+                    <div className="flex w-full items-center justify-between gap-3 md:w-auto">
                         <SegmentedControl
                             value={filter}
                             onChange={(v) => setFilter(v as "all" | "unread")}
@@ -57,59 +70,57 @@ export default function NotificationsPage() {
                     </div>
                 }
             />
-            <div className="p-6 w-full">
-                {visible.length === 0 ? (
+            <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+                {groups.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 text-center">
-                        <div className="w-14 h-14 rounded-full flex items-center justify-center mb-4 bg-slate-100 dark:bg-slate-800 text-slate-500">
-                            <IconBellOff size={26} />
-                        </div>
+                        <IconBellOff size={28} className="mb-3 text-slate-400" />
                         <p className="font-semibold text-slate-700 dark:text-slate-300">
-                            {filter === "unread" ? "No unread notifications" : "You're all caught up"}
+                            {filter === "unread" ? "No unread notifications" : "You are all caught up"}
                         </p>
-                        <p className="text-sm text-slate-500 mt-1">
+                        <p className="mt-1 text-sm text-slate-500">
                             {filter === "unread"
                                 ? "Everything has been read - switch to All to see your history."
                                 : "New notifications will show up here."}
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
-                        {visible.map((n) => {
-                            const meta = notifCategoryMeta(n.category);
-                            const Icon = meta.icon;
-                            const hex = COLOR_HEX[meta.color] || "#64748B";
-                            return (
-                                <button
-                                    key={n.id}
-                                    onClick={() => handleNotificationClick(n)}
-                                    className={`w-full text-left rounded-2xl border p-4 flex items-start gap-4 transition-colors ${
-                                        n.read
-                                            ? "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-                                            : "bg-[#11224E]/[0.03] dark:bg-[#F87B1B]/[0.06] border-[#11224E]/20 dark:border-[#F87B1B]/30"
-                                    } hover:border-[#11224E]/40 dark:hover:border-[#F87B1B]/50`}
-                                >
-                                    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white" style={{ backgroundColor: hex }}>
-                                        <Icon size={19} />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between gap-2 flex-nowrap">
-                                            <p className="font-bold text-sm text-slate-900 dark:text-white">
-                                                {n.title}
-                                            </p>
-                                            <p className="text-xs text-slate-500 shrink-0">
-                                                {timeAgo(n.createdAt)}
-                                            </p>
-                                        </div>
-                                        <p className="text-sm text-slate-500 mt-1">
-                                            {n.message}
-                                        </p>
-                                    </div>
-                                    {!n.read && (
-                                        <div className="w-2.5 h-2.5 rounded-full bg-[#F87B1B] shrink-0 mt-1.5" />
-                                    )}
-                                </button>
-                            );
-                        })}
+                    <div className="flex flex-col gap-8">
+                        {groups.map(([label, items]) => (
+                            <section key={label}>
+                                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</h2>
+                                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                                    {items.map((n) => {
+                                        const meta = notifCategoryMeta(n.category);
+                                        return (
+                                            <li key={n.id}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleNotificationClick(n)}
+                                                    className="grid w-full grid-cols-[0.75rem_1fr_auto] items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                                                >
+                                                    <span
+                                                        aria-label={n.read ? undefined : "Unread"}
+                                                        className={`mt-1.5 h-2 w-2 rounded-full ${n.read ? "bg-transparent" : "bg-[#F87B1B]"}`}
+                                                    />
+                                                    <span className="min-w-0">
+                                                        <span className={`block text-sm text-slate-900 dark:text-white ${n.read ? "font-medium" : "font-bold"}`}>
+                                                            {n.title}
+                                                        </span>
+                                                        <span className="mt-0.5 block text-sm text-slate-500">{n.message}</span>
+                                                        {meta.label && (
+                                                            <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                                                {meta.label}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                    <span className="shrink-0 text-xs tabular-nums text-slate-400">{timeAgo(n.createdAt)}</span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        ))}
                     </div>
                 )}
             </div>

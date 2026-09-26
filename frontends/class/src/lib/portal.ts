@@ -9,7 +9,7 @@ const AUTH_STORAGE_KEY = "learn-at";
 // generic "dump everything in localStorage" XSS payload greps for by key
 // name, and it can be cleared host-wide via a server Set-Cookie later if
 // that's ever needed. Deliberately host-scoped only (no `domain=` attribute)
-// - NOT shared across *.flextudy.in subdomains, same isolation storageKey
+// - NOT shared across sibling subdomains, same isolation storageKey
 // already gave each portal's session.
 // Kept well under browsers' ~4096-byte per-cookie cap (name + value +
 // attributes all count) -- a multi-role account with more than one linked

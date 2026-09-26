@@ -10,6 +10,9 @@ const Logo = require("@public/logo.png");
 // state) so it's correct even for the render that happens before hydration
 // resolves the persisted color scheme.
 //
+// Layout: logo anchored top-left, a hairline progress rail across the top,
+// and the status line bottom-left - nothing centered.
+//
 // Self-detects "stuck too long" instead of spinning silently forever - every
 // provider's initial-load fetch has a real but generous timeout (minutes,
 // sized for legitimately slow operations elsewhere in the app), which from a
@@ -25,22 +28,26 @@ export function LoadingScreen() {
     }, []);
 
     return (
-        <div className="flex h-screen w-full items-center justify-center bg-slate-50 dark:bg-slate-950">
-            <div className="flex flex-col items-center gap-5">
-                <Image src={Logo} alt="SRCC" width={48} height={48} />
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-sky-600" />
-                {stuck && (
-                    <div className="flex flex-col items-center gap-2 mt-1 text-center max-w-xs px-4">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            This is taking longer than expected.
-                        </p>
+        <div className="relative flex h-screen w-full flex-col justify-between bg-white p-6 dark:bg-slate-950 md:p-10">
+            <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div className="h-full w-1/3 animate-[loadrail_1.4s_ease-in-out_infinite] bg-[#F87B1B]" />
+            </div>
+            <style>{`@keyframes loadrail{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style>
+            <Image src={Logo} alt="SRCC" width={36} height={43} className="h-11 w-auto self-start" />
+            <div className="max-w-sm">
+                <p className="text-sm font-semibold text-[#11224E] dark:text-white">Loading your workspace</p>
+                {stuck ? (
+                    <div className="mt-1 flex items-center gap-3">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">This is taking longer than expected.</p>
                         <button
                             onClick={() => window.location.reload()}
-                            className="text-sm font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                            className="text-sm font-semibold text-[#F87B1B] hover:underline"
                         >
                             Reload
                         </button>
                     </div>
+                ) : (
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Getting things ready.</p>
                 )}
             </div>
         </div>

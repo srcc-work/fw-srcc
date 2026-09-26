@@ -45,3 +45,16 @@ export function useColorScheme() {
     if (!ctx) throw new Error("useColorScheme must be used within ColorSchemeProvider");
     return ctx;
 }
+
+/** Pins a subtree to one scheme regardless of the user's toggle: the Tailwind
+ * dark variant (via the .dark class) and useColorScheme() consumers inside it.
+ * Used by the live classroom, a fixed navy console in every theme. */
+export function ForcedColorScheme({ scheme, children }: { scheme: ColorScheme; children: React.ReactNode }) {
+    const parent = useColorScheme();
+    const value: ColorSchemeContextValue = { ...parent, colorScheme: scheme };
+    return (
+        <ColorSchemeContext.Provider value={value}>
+            <div className={scheme === "dark" ? "dark contents" : "contents"}>{children}</div>
+        </ColorSchemeContext.Provider>
+    );
+}

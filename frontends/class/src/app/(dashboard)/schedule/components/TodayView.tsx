@@ -1,8 +1,7 @@
 import React from "react";
+import Link from "next/link";
 import { ClassItem } from "@/modules/student/StudentContext";
-import { useRouter } from "next/navigation";
-
-import { Pencil1 as IconNotes, CheckCircle1 as IconClipboardCheck } from "@tailgrids/icons";
+import { Video } from "@tailgrids/icons";
 
 interface TodayViewProps {
     todayClasses: ClassItem[];
@@ -15,123 +14,99 @@ interface TodayViewProps {
     onViewHomework?: (classId: string) => void;
 }
 
-// Gmeet-style hourly day timeline - 24 hour rows at 120px/hr (2px/min), events
-// absolutely positioned by their real start-time/duration, plus a live "now"
-// indicator line. Restores the view this tab originally had before an earlier
-// pass replaced it with a stacked agenda-card list.
+const clock = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Today as one column of rows in time order, with a "now" rule inserted at
+ * the point in the day the clock has reached. */
 export function TodayView({ todayClasses, now, statusFilter, getStatus, onJoin, onViewNotes, onViewHomework }: TodayViewProps) {
-    const router = useRouter();
+    const visible = todayClasses
+        .filter((cls) => {
+            const status = getStatus(cls);
+            return statusFilter === "ALL" || status === statusFilter || (statusFilter === "SCHEDULED" && status === "CURRENT");
+        })
+        .sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime());
+
+    const done = visible.filter((c) => ["COMPLETED", "EXPIRED"].includes(getStatus(c))).length;
+    const nowIndex = visible.findIndex((c) => new Date(c.scheduledFor).getTime() > now.getTime());
+    const nowSlot = nowIndex === -1 ? visible.length : nowIndex;
+
+    const nowRule = (
+        <li key="now" aria-label="Current time" className="flex items-center gap-3 px-4 py-1.5">
+            <span className="w-14 text-right text-xs font-bold tabular-nums text-[#F87B1B]">{clock(now)}</span>
+            <span className="h-px flex-1 bg-[#F87B1B]" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#F87B1B]">Now</span>
+        </li>
+    );
+
+    const rows: React.ReactNode[] = [];
+    visible.forEach((cls, idx) => {
+        if (idx === nowSlot) rows.push(nowRule);
+        const status = getStatus(cls);
+        const live = status === "CURRENT";
+        const completed = status === "COMPLETED";
+        const start = new Date(cls.scheduledFor);
+        rows.push(
+            <li key={cls.id} className="grid gap-2 px-4 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-center md:gap-4">
+                <span className="text-sm font-semibold tabular-nums text-slate-500 md:text-right">
+                    {cls.startTime || clock(start)}
+                </span>
+                <div className="min-w-0">
+                    <p className={`text-sm font-semibold break-words ${status === "EXPIRED" ? "text-slate-400" : "text-slate-900 dark:text-white"}`}>
+                        {cls.subject ? `${cls.subject} - ${cls.title}` : cls.title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        {[`${Number(cls.duration) || 60} min`, cls.teacherName, completed ? "Completed" : status === "EXPIRED" ? "Expired" : null]
+                            .filter(Boolean)
+                            .join(" · ")}
+                    </p>
+                </div>
+                <div className="flex items-center gap-4 md:justify-end">
+                    <button type="button" onClick={() => onViewNotes?.(cls.classId || cls.id)} className="text-xs font-semibold text-slate-500 hover:text-[#11224E] dark:hover:text-white">
+                        Notes
+                    </button>
+                    <button type="button" onClick={() => onViewHomework?.(cls.classId || cls.id)} className="text-xs font-semibold text-slate-500 hover:text-[#11224E] dark:hover:text-white">
+                        Homework
+                    </button>
+                    {live && (
+                        <button
+                            type="button"
+                            onClick={() => onJoin(cls.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#F87B1B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#E06A0F] transition-colors"
+                        >
+                            <Video size={13} /> Join room
+                        </button>
+                    )}
+                    {completed && (
+                        <Link href={`/recordings/${cls.id}`} className="text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]">
+                            Recording
+                        </Link>
+                    )}
+                </div>
+            </li>,
+        );
+    });
+    if (nowSlot === visible.length && visible.length > 0) rows.push(nowRule);
 
     return (
-        <div className="flex-1 bg-slate-50/50 dark:bg-slate-900 relative">
-            <div className="min-h-[2880px] relative mt-4 ml-16 mr-6 mb-10">
-                {Array.from({ length: 24 }).map((_, i) => (
-                    <div
-                        key={i}
-                        className="absolute w-full border-t border-slate-200 dark:border-slate-800"
-                        style={{ top: `${i * 120}px` }}
-                    >
-                        <span className="absolute -left-14 -top-3 text-xs text-slate-500 w-10 text-right">
-                            {i}:00
-                        </span>
-                    </div>
-                ))}
-
-                {todayClasses.map((cls) => {
-                    const status = getStatus(cls);
-                    if (
-                        statusFilter !== "ALL" &&
-                        status !== statusFilter &&
-                        !(statusFilter === "SCHEDULED" && status === "CURRENT")
-                    )
-                        return null;
-
-                    const startTime = new Date(cls.scheduledFor);
-                    const duration = Number(cls.duration) || 60;
-                    const top = (startTime.getHours() * 60 + startTime.getMinutes()) * 2;
-                    const height = duration * 2;
-
-                    const isCurrent = status === "CURRENT";
-                    const isCompleted = status === "COMPLETED";
-                    const isExpired = status === "EXPIRED";
-
-                    let statusClasses = "";
-                    let onClickFn: (() => void) | undefined;
-                    if (isCurrent) {
-                        statusClasses =
-                            "bg-sky-600 border-sky-600 text-white shadow-md cursor-pointer hover:bg-sky-700 z-10";
-                        onClickFn = () => onJoin(cls.id);
-                    } else if (isCompleted) {
-                        statusClasses =
-                            "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800/50 dark:text-emerald-300 cursor-pointer hover:bg-emerald-100 z-10";
-                        onClickFn = () => router.push(`/recordings/${cls.id}`);
-                    } else if (isExpired) {
-                        statusClasses =
-                            "bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-500 cursor-default opacity-60";
-                    } else {
-                        statusClasses =
-                            "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-sky-300 dark:hover:border-sky-700";
-                    }
-
-                    return (
-                        <div
-                            key={cls.id}
-                            onClick={onClickFn}
-                            className={`absolute left-0 right-0 ml-4 rounded-lg border p-3 transition-all overflow-hidden ${statusClasses}`}
-                            style={{ top: `${top}px`, height: `${height}px` }}
-                        >
-                            <div className="flex justify-between items-start">
-                                <p className="text-sm font-semibold line-clamp-1 flex-1 pr-2">{cls.subject ? `${cls.subject} - ${cls.title}` : cls.title}</p>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onViewHomework?.(cls.id);
-                                    }}
-                                    title="Homework"
-                                    className={`shrink-0 rounded-md p-1 hover:opacity-75 ${isCurrent ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
-                                >
-                                    <IconClipboardCheck size={16} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onViewNotes?.(cls.id);
-                                    }}
-                                    title="Notes"
-                                    className={`shrink-0 rounded-md p-1 hover:opacity-75 ${isCurrent ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
-                                >
-                                    <IconNotes size={16} />
-                                </button>
-                            </div>
-                            <p
-                                className={`text-xs mt-1 ${isCurrent ? "text-sky-100" : "text-slate-500 dark:text-slate-400"}`}
-                            >
-                                {cls.startTime ||
-                                    startTime.toLocaleTimeString([], {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                    })}{" "}
-                                ({duration}m) {isCompleted && " - Completed"} {isExpired && " - Expired"}
-                            </p>
-                        </div>
-                    );
-                })}
-
-                {todayClasses.length === 0 && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <p className="text-slate-500 text-sm">No classes today.</p>
-                    </div>
+        <div className="flex-1 p-4 sm:p-6">
+            <div className="mx-auto max-w-3xl">
+                <header className="mb-4 flex items-baseline justify-between gap-3">
+                    <h2 className="text-lg font-semibold text-[#11224E] dark:text-white">
+                        {now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+                    </h2>
+                    <p className="text-sm text-slate-500">
+                        {visible.length === 0 ? "No classes" : `${done} of ${visible.length} done`}
+                    </p>
+                </header>
+                {visible.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-14 text-center text-sm text-slate-500">
+                        No classes today.
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                        {rows}
+                    </ul>
                 )}
-
-                {/* Current Time line indicator */}
-                <div
-                    className="absolute left-0 right-0 border-t-2 border-red-500 z-20 pointer-events-none"
-                    style={{ top: `${(now.getHours() * 60 + now.getMinutes()) * 2}px` }}
-                >
-                    <div className="w-2 h-2 rounded-full bg-red-500 absolute -left-1 -top-[5px]"></div>
-                </div>
             </div>
         </div>
     );

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Check } from "@tailgrids/icons";
 import { motion, AnimatePresence } from "motion/react";
 
-const CONFETTI_COLORS = ["#0EA5E9", "#14B8A6", "#F59E0B", "#EC4899", "#8B5CF6", "#22C55E"];
+const CONFETTI_COLORS = ["#F87B1B", "#F87B1B", "#F59E0B", "#F87B1B", "#F87B1B", "#059669"];
 
 function ConfettiBurst() {
     // 18 dots flung outward at random angles/distances via CSS custom

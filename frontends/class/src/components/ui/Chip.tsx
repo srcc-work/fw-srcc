@@ -126,6 +126,7 @@ export const FEE_INSTALLMENT_STATUS_TONE: Record<string, ChipTone> = {
     PAID: "success",
     OVERDUE: "warning",
     BLOCKED: "danger",
+    CANCELLED: "neutral",
 };
 
 // Fee plan (not per-installment) lifecycle status.

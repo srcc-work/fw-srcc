@@ -6,7 +6,7 @@ import { Pencil1 as IconAssignment, Paperclip2 as IconPaperclip, Send1 as IconSe
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatLine } from "@/components/ui/StatLine";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/FormFields";
@@ -65,7 +65,7 @@ function SubmitRow({ hw, token, onSubmitted }: { hw: Homework; token: string; on
 
     if (hw.ownSubmission) {
         return (
-            <div className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+            <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
                 <CheckCircle size={16} />
                 Submitted {new Date(hw.ownSubmission.submittedAt).toLocaleDateString([], { day: "2-digit", month: "short" })}
                 {hw.ownSubmission.fileUrl && (
@@ -77,7 +77,7 @@ function SubmitRow({ hw, token, onSubmitted }: { hw: Homework; token: string; on
         );
     }
     if (hw.isPastDue) {
-        return <p className="text-sm text-rose-600 dark:text-rose-400 font-medium">Deadline passed - no submission received.</p>;
+        return <p className="text-sm text-red-600 dark:text-red-400 font-medium">Deadline passed - no submission received.</p>;
     }
     return (
         <div className="flex flex-wrap items-center gap-2.5">
@@ -93,33 +93,44 @@ function SubmitRow({ hw, token, onSubmitted }: { hw: Homework; token: string; on
     );
 }
 
-function AssignmentCard({ hw, token, onSubmitted }: { hw: Homework; token: string; onSubmitted: () => void }) {
+/** One assignment as a worklist row: due-date rail, title block, state text;
+ * the submit control sits underneath only while it can still be used. */
+function AssignmentRow({ hw, token, onSubmitted }: { hw: Homework; token: string; onSubmitted: () => void }) {
+    const due = new Date(hw.dueAt);
+    const state = hw.ownSubmission
+        ? { label: "Submitted", cls: "text-[#11224E] dark:text-white" }
+        : hw.isPastDue
+          ? { label: "Overdue", cls: "text-red-600" }
+          : { label: "Pending", cls: "text-amber-600" };
     return (
-        <div className="rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <div className="flex items-start justify-between gap-2 flex-wrap">
-                <div>
-                    <p className="font-bold text-sm text-slate-900 dark:text-white">{hw.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{hw.classTitle}</p>
+        <li id={`assignment-${hw.id}`} className="grid gap-x-5 gap-y-3 px-5 py-4 sm:grid-cols-[4.5rem_1fr]">
+            <div className="flex items-baseline gap-2 sm:block">
+                <p className="text-2xl font-bold leading-none tabular-nums text-[#11224E] dark:text-white">{due.getDate()}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 sm:mt-1">
+                    {due.toLocaleDateString([], { month: "short" })}
+                </p>
+            </div>
+            <div className="min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{hw.title}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            {hw.classTitle} · due {due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                    </div>
+                    <span className={`shrink-0 text-xs font-semibold ${state.cls}`}>{state.label}</span>
                 </div>
-                {hw.ownSubmission ? (
-                    <Chip tone="success">Submitted</Chip>
-                ) : hw.isPastDue ? (
-                    <Chip tone="danger">Overdue</Chip>
-                ) : (
-                    <Chip tone="warning">Pending</Chip>
+                {hw.description && <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{hw.description}</p>}
+                {hw.fileUrl && (
+                    <a href={hw.fileUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]">
+                        <IconPaperclip size={14} /> Assignment brief
+                    </a>
                 )}
+                <div className="mt-3">
+                    <SubmitRow hw={hw} token={token} onSubmitted={onSubmitted} />
+                </div>
             </div>
-            {hw.description && <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">{hw.description}</p>}
-            {hw.fileUrl && (
-                <a href={hw.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-sky-400">
-                    <IconPaperclip size={14} /> Assignment brief
-                </a>
-            )}
-            <p className="text-xs text-slate-500 mt-2">Due {new Date(hw.dueAt).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
-            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <SubmitRow hw={hw} token={token} onSubmitted={onSubmitted} />
-            </div>
-        </div>
+        </li>
     );
 }
 
@@ -148,64 +159,57 @@ export default function AssignmentsPage() {
     }, [homework]);
 
     const visible = tab === "pending" ? pending : tab === "submitted" ? submitted : homework;
+    const ordered = [...visible].sort((x, y) => new Date(x.dueAt).getTime() - new Date(y.dueAt).getTime());
 
     return (
         <PageShell>
-            <div className="p-6 w-full flex flex-col gap-6">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
                 {homework.length > 0 && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <StatCard label="Pending" value={pending.length} icon={<IconAssignment size={20} />} />
-                        <StatCard label="Submitted" value={submitted.length} icon={<CheckCircle size={20} />} />
-                        <StatCard label="Overdue" value={overdue.length} icon={<IconAssignment size={20} />} />
-                        <StatCard label="Total" value={homework.length} icon={<IconAssignment size={20} />} />
-                    </div>
+                    <StatLine items={[{ label: "Pending", value: pending.length }, { label: "Submitted", value: submitted.length }, { label: "Overdue", value: overdue.length }, { label: "Total", value: homework.length }]} />
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-8 flex flex-col gap-4">
-                        <Tabs
-                            value={tab}
-                            onChange={setTab}
-                            items={[
-                                { value: "pending", label: `Pending (${pending.length})` },
-                                { value: "submitted", label: `Submitted (${submitted.length})` },
-                                { value: "all", label: "All" },
-                            ]}
-                        />
-                        {error ? (
-                            <ApiErrorState onRetry={() => mutate()} />
-                        ) : isLoading ? (
-                            <div className="flex justify-center py-8">
-                                <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
-                            </div>
-                        ) : visible.length === 0 ? (
-                            <EmptyState icon={<IconAssignment size={26} />} title="Nothing here" description="No assignments in this view." />
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {visible.map((hw) => <AssignmentCard key={hw.id} hw={hw} token={token} onSubmitted={() => mutate()} />)}
-                            </div>
-                        )}
-                    </div>
+                <Tabs
+                    value={tab}
+                    onChange={setTab}
+                    items={[
+                        { value: "pending", label: `Pending (${pending.length})` },
+                        { value: "submitted", label: `Submitted (${submitted.length})` },
+                        { value: "all", label: "All" },
+                    ]}
+                />
 
-                    {byClass.length > 0 && (
-                        <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                            <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Submission progress by class</p>
-                            <div className="flex flex-col gap-3">
-                                {byClass.map((c) => (
-                                    <div key={c.classTitle}>
-                                        <div className="flex items-center justify-between text-xs mb-1">
-                                            <span className="text-slate-700 dark:text-slate-300 font-medium truncate">{c.classTitle}</span>
-                                            <span className="text-slate-500 shrink-0 ml-2">{c.submitted}/{c.total}</span>
-                                        </div>
-                                        <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                            <div className="h-full bg-[#F87B1B]" style={{ width: `${(c.submitted / c.total) * 100}%` }} />
-                                        </div>
+                {error ? (
+                    <ApiErrorState onRetry={() => mutate()} />
+                ) : isLoading ? (
+                    <div className="flex justify-center py-8">
+                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                    </div>
+                ) : ordered.length === 0 ? (
+                    <EmptyState icon={<IconAssignment size={26} />} title="Nothing here" description="No assignments in this view." />
+                ) : (
+                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                        {ordered.map((hw) => (
+                            <AssignmentRow key={hw.id} hw={hw} token={token} onSubmitted={() => mutate()} />
+                        ))}
+                    </ul>
+                )}
+
+                {byClass.length > 0 && (
+                    <section>
+                        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Progress by class</h2>
+                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                            {byClass.map((c) => (
+                                <li key={c.classTitle} className="grid grid-cols-[1fr_8rem_3rem] items-center gap-4 px-5 py-3">
+                                    <span className="truncate text-sm text-slate-800 dark:text-slate-200">{c.classTitle}</span>
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                        <div className="h-full rounded-full bg-[#F87B1B]" style={{ width: `${(c.submitted / c.total) * 100}%` }} />
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
+                                    <span className="text-right text-xs tabular-nums text-slate-500">{c.submitted}/{c.total}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </div>
         </PageShell>
     );

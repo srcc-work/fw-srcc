@@ -6,7 +6,7 @@ import { TrendUp2 as IconPerformance, Pencil1, CertificateBadge1 as IconAward, F
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatLine } from "@/components/ui/StatLine";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { apiFetch } from "@/lib/portal";
 import { useStudent } from "@/modules/student/StudentContext";
@@ -58,7 +58,7 @@ export default function PerformancePage() {
 
     return (
         <PageShell>
-            <div className="p-6 w-full flex flex-col gap-6">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
@@ -67,61 +67,56 @@ export default function PerformancePage() {
                     <EmptyState icon={<IconPerformance size={26} />} title="No test data yet" description="Attempt a test or exercise to start tracking your performance here." />
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <StatCard label="Average Score" value={`${progress.averageScore}%`} icon={<IconPerformance size={20} />} />
-                            <StatCard label="Attempts" value={progress.attempts} icon={<Pencil1 size={20} />} />
-                            <StatCard label="Mastered Topics" value={progress.masteredTopics} icon={<IconAward size={20} />} />
-                        </div>
+                        <StatLine items={[{ label: "Average score", value: `${progress.averageScore}%` }, { label: "Attempts", value: progress.attempts }, { label: "Mastered topics", value: progress.masteredTopics }]} />
 
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            <div className="lg:col-span-8 flex flex-col gap-6">
-                                <div>
-                                    <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Score trend</p>
-                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                        {trendData.length >= 2 ? (
-                                            <TrendChart data={trendData} dataKey="label" series={[{ name: "Score", color: "ocean.6" }]} unit="%" h={220} />
-                                        ) : (
-                                            <p className="text-sm text-slate-500 py-8 text-center">Attempt a few more tests to see your score trend over time.</p>
-                                        )}
-                                    </div>
-                                </div>
+                        <section>
+                            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Score trend</h2>
+                            {trendData.length >= 2 ? (
+                                <TrendChart data={trendData} dataKey="label" series={[{ name: "Score", color: "ocean.6" }]} unit="%" h={220} />
+                            ) : (
+                                <p className="border-y border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
+                                    Attempt a few more tests to see your score trend over time.
+                                </p>
+                            )}
+                        </section>
 
-                                {subjectStats.length > 0 && (
-                                    <div>
-                                        <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Subject-wise accuracy</p>
-                                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                            <SubjectAccuracyList subjects={subjectStats} />
-                                        </div>
-                                    </div>
-                                )}
+                        {subjectStats.length > 0 && (
+                            <section>
+                                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Subject-wise accuracy</h2>
+                                <SubjectAccuracyList subjects={subjectStats} />
+                            </section>
+                        )}
 
-                                <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
-                                    <Flame size={18} className="text-[#F87B1B] shrink-0" />
-                                    <p className="text-xs text-slate-500">
-                                        Topic-level weak-point analysis is coming soon - it needs each question tagged with a topic, which isn&apos;t captured yet.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-                                <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Recent scorecards</p>
-                                <div className="flex flex-col gap-3">
-                                    {attempts.slice(0, 8).map((a) => (
-                                        <div key={a.submissionId} className="pb-3 border-b border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{a.title}</p>
-                                                    <p className="text-xs text-slate-500">{a.subject}{a.submittedAt ? ` · ${new Date(a.submittedAt).toLocaleDateString([], { day: "2-digit", month: "short" })}` : ""}</p>
-                                                </div>
-                                                <span className="text-sm font-bold text-[#11224E] dark:text-slate-200 shrink-0">
-                                                    {a.score != null ? `${a.score}/${a.maxScore}` : "—"}
-                                                </span>
+                        <section>
+                            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Recent scorecards</h2>
+                            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                                {attempts.slice(0, 8).map((a) => {
+                                    const pct = a.score != null && a.maxScore ? Math.round((a.score / a.maxScore) * 100) : null;
+                                    return (
+                                        <li key={a.submissionId} className="grid gap-x-5 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[1fr_10rem_4rem] sm:items-center">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{a.title}</p>
+                                                <p className="text-xs text-slate-500">
+                                                    {a.subject}
+                                                    {a.submittedAt ? ` · ${new Date(a.submittedAt).toLocaleDateString([], { day: "2-digit", month: "short" })}` : ""}
+                                                </p>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
+                                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                                <div className="h-full rounded-full bg-[#F87B1B]" style={{ width: `${pct ?? 0}%` }} />
+                                            </div>
+                                            <span className="text-sm font-bold tabular-nums text-[#11224E] dark:text-slate-200 sm:text-right">
+                                                {a.score != null ? `${a.score}/${a.maxScore}` : "—"}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+
+                        <p className="flex items-center gap-2 text-xs text-slate-500">
+                            <Flame size={16} className="shrink-0 text-[#F87B1B]" />
+                            Topic-level weak-point analysis is coming soon - it needs each question tagged with a topic, which isn&apos;t captured yet.
+                        </p>
                     </>
                 )}
             </div>

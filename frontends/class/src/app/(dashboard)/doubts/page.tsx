@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { QuestionMarkCircle as IconDoubt, Paperclip2 as IconPaperclip, Send1 as IconSend } from "@tailgrids/icons";
+import { Paperclip2 as IconPaperclip, Send1 as IconSend } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
-import { Select, TextInput, Textarea } from "@/components/ui/FormFields";
+import { Modal } from "@/components/ui/Modal";
+import { Select, TextInput, Textarea, SegmentedControl } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
 import { Chip, DOUBT_STATUS_TONE } from "@/components/ui/Chip";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 import { useStudent } from "@/modules/student/StudentContext";
+import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -38,40 +40,51 @@ const STATUS_LABEL: Record<string, string> = {
     RESOLVED: "Resolved",
 };
 
-function DoubtCard({ d }: { d: Doubt }) {
+const FILTERS = [
+    { label: "All", value: "ALL" },
+    { label: "Open", value: "OPEN" },
+    { label: "Answered", value: "ANSWERED" },
+    { label: "Resolved", value: "RESOLVED" },
+];
+
+const fmtWhen = (iso: string) =>
+    new Date(iso).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** One doubt as a ledger entry: question line, meta, then the teacher's reply
+ * set off underneath - a thread, not a card. */
+function DoubtEntry({ d }: { d: Doubt }) {
     return (
-        <div className="rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="font-bold text-sm text-slate-900 dark:text-white">{d.question}</p>
+        <li id={`doubt-${d.id}`} className="px-5 py-5">
+            <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold text-[#11224E] dark:text-white">{d.question}</p>
                 <Chip tone={DOUBT_STATUS_TONE[d.status]}>{STATUS_LABEL[d.status]}</Chip>
             </div>
-            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap text-xs text-slate-500">
-                <span>{d.subject}</span>
-                <span>·</span>
-                <span>{d.batchName}</span>
-                <span>·</span>
-                <span>{new Date(d.createdAt).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-            </div>
-            {d.description && <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">{d.description}</p>}
+            <p className="mt-1 text-xs text-slate-500">
+                {[d.subject, d.batchName, fmtWhen(d.createdAt)].join(" · ")}
+            </p>
+            {d.description && <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">{d.description}</p>}
             {d.attachmentUrl && (
-                <a href={d.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-sky-400">
+                <a href={d.attachmentUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]">
                     <IconPaperclip size={14} /> View attachment
                 </a>
             )}
-            {d.answer && (
-                <div className="mt-3 rounded-xl p-3 bg-slate-50 dark:bg-slate-800/60">
-                    <p className="text-xs font-bold text-[#11224E] dark:text-sky-400">
-                        {d.teacherName ? `${d.teacherName}'s answer` : "Teacher's answer"}
+            {d.answer ? (
+                <div className="mt-4 rounded-lg bg-slate-50 px-4 py-3 dark:bg-slate-800/60">
+                    <p className="text-xs font-semibold text-slate-500">
+                        {d.teacherName ? `${d.teacherName} replied` : "Teacher replied"}
+                        {d.answeredAt ? ` · ${fmtWhen(d.answeredAt)}` : ""}
                     </p>
-                    <p className="text-sm mt-1 text-slate-700 dark:text-slate-300">{d.answer}</p>
+                    <p className="mt-1 text-sm text-slate-800 dark:text-slate-200">{d.answer}</p>
                     {d.answerAttachmentUrl && (
-                        <a href={d.answerAttachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-sky-400">
+                        <a href={d.answerAttachmentUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]">
                             <IconPaperclip size={14} /> View attachment
                         </a>
                     )}
                 </div>
+            ) : (
+                <p className="mt-4 text-xs text-slate-400">Waiting for a teacher to pick this up.</p>
             )}
-        </div>
+        </li>
     );
 }
 
@@ -85,6 +98,8 @@ export default function DoubtsPage() {
 
     const doubts: Doubt[] = data?.doubts || [];
     const batchOptions: { id: string; name: string; subject: string }[] = batchOptionsData?.batches || [];
+
+    useHighlightFromQuery("doubt");
 
     const [batchId, setBatchId] = useState<string | null>(null);
     const [question, setQuestion] = useState("");
@@ -120,6 +135,7 @@ export default function DoubtsPage() {
             setQuestion("");
             setDescription("");
             setFile(null);
+            setAskOpen(false);
             mutate();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
@@ -128,74 +144,74 @@ export default function DoubtsPage() {
         }
     };
 
+    const [askOpen, setAskOpen] = useState(false);
+    const [filter, setFilter] = useState("ALL");
+    const visible = doubts.filter((d) =>
+        filter === "ALL" ? true : filter === "OPEN" ? d.status === "NEW" || d.status === "IN_PROGRESS" : d.status === filter,
+    );
+
     return (
         <PageShell>
-            <div className="p-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-5 rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 lg:sticky lg:top-6">
-                    <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Ask a new doubt</p>
-                    <div className="flex flex-col gap-3">
-                        <Select
-                            label="Subject / Batch"
-                            placeholder="Which subject is this about?"
-                            data={batchOptions.map((b) => ({ value: b.id, label: `${b.subject} - ${b.name}` }))}
-                            value={batchId}
-                            onChange={setBatchId}
-                            required
-                        />
-                        <TextInput
-                            label="Your question"
-                            placeholder="What's the doubt?"
-                            value={question}
-                            onChange={setQuestion}
-                            required
-                        />
-                        <Textarea
-                            label="More details (optional)"
-                            placeholder="Add any extra context - where you got stuck, what you tried, etc."
-                            minRows={3}
-                            value={description}
-                            onChange={setDescription}
-                        />
-                        <div>
-                            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 inline-block">
-                                Attachment (optional)
-                            </label>
-                            <input
-                                type="file"
-                                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                                className="block text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300"
-                            />
-                        </div>
-                        <div className="flex justify-end">
-                            <Button loading={submitting} onClick={handleSubmit} leftSection={<IconSend size={15} />}>
-                                Submit Doubt
-                            </Button>
-                        </div>
-                    </div>
+            <div className="mx-auto w-full max-w-4xl p-4 sm:p-6">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <SegmentedControl value={filter} onChange={setFilter} data={FILTERS} />
+                    <Button onClick={() => setAskOpen(true)} leftSection={<IconSend size={15} />}>
+                        Ask a doubt
+                    </Button>
                 </div>
 
-                <div className="lg:col-span-7">
-                    <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Your doubts</p>
-                    {error ? (
-                        <ApiErrorState onRetry={() => mutate()} />
-                    ) : isLoading ? (
-                        <div className="flex justify-center py-8">
-                            <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
-                        </div>
-                    ) : doubts.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-16 text-center">
-                            <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3 bg-slate-100 dark:bg-slate-800 text-slate-500">
-                                <IconDoubt size={26} />
-                            </div>
-                            <p className="text-sm text-slate-500">No doubts asked yet - submit one above.</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
-                            {doubts.map((d) => <DoubtCard key={d.id} d={d} />)}
-                        </div>
-                    )}
-                </div>
+                {error ? (
+                    <ApiErrorState onRetry={() => mutate()} />
+                ) : isLoading ? (
+                    <div className="flex justify-center py-12">
+                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                    </div>
+                ) : visible.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-300 py-14 text-center text-sm text-slate-500 dark:border-slate-700">
+                        {doubts.length === 0 ? "No doubts asked yet." : "No doubts in this view."}
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                        {visible.map((d) => (
+                            <DoubtEntry key={d.id} d={d} />
+                        ))}
+                    </ul>
+                )}
             </div>
+
+            <Modal opened={askOpen} onClose={() => setAskOpen(false)} title="Ask a doubt" size="md">
+                <div className="flex flex-col gap-4">
+                    <Select
+                        label="Subject / Batch"
+                        placeholder="Which subject is this about?"
+                        data={batchOptions.map((b) => ({ value: b.id, label: `${b.subject} - ${b.name}` }))}
+                        value={batchId}
+                        onChange={setBatchId}
+                        required
+                    />
+                    <TextInput label="Your question" placeholder="What's the doubt?" value={question} onChange={setQuestion} required />
+                    <Textarea
+                        label="More details (optional)"
+                        placeholder="Add any extra context - where you got stuck, what you tried, etc."
+                        minRows={4}
+                        value={description}
+                        onChange={setDescription}
+                    />
+                    <div>
+                        <label className="mb-1 inline-block text-sm font-medium text-slate-700 dark:text-slate-300">Attachment (optional)</label>
+                        <input
+                            type="file"
+                            onChange={(e) => setFile(e.target.files?.[0] || null)}
+                            className="block text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-300"
+                        />
+                    </div>
+                    <div className="flex justify-end">
+                        <Button loading={submitting} onClick={handleSubmit} leftSection={<IconSend size={15} />}>
+                            Submit doubt
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </PageShell>
     );
 }

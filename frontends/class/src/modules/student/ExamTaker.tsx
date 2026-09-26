@@ -22,11 +22,9 @@ import {
     Shield1Check as IconShieldCheck,
     Check as IconCheck,
 } from "@tailgrids/icons";
-import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
 import ExamResultViewer from "./ExamResultViewer";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { resolveChartColor } from "@/lib/chartColors";
 import { useStudent } from "./StudentContext";
 const Clock = (p: any) => <IconClock {...p} />;
 const AlertTriangle = (p: any) => <IconAlertTriangle {...p} />;
@@ -436,7 +434,7 @@ export default function ExamTaker({
         return (
             <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-slate-50 dark:bg-[#0B1121]">
                 <span className="w-8 h-8 rounded-full border-4 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
-                <p className="mt-4 text-slate-500 font-medium animate-pulse">
+                <p className="mt-4 text-slate-500 font-medium">
                     {isReview ? "Loading result..." : "Loading exam environment..."}
                 </p>
             </div>
@@ -464,327 +462,293 @@ export default function ExamTaker({
     const displayName =
         session?.user?.user_metadata?.full_name ?? session?.user?.email ?? "Student";
 
+    const unanswered = exam.questions.length - answeredCount;
+    const lowTime = timeLeft < 300;
+
     return (
         <div
             ref={containerRef}
-            className="fixed inset-0 z-[100] bg-slate-50 dark:bg-[#0B1121] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 select-none"
+            className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-white text-slate-900 select-none dark:bg-[#0B1121] dark:text-slate-100"
         >
-            {/* Top Banner */}
-            <div className="h-16 px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0 gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+            {/* Slim header: identity + integrity strikes only. Timer, progress and submit live in the side rail. */}
+            <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-4 dark:border-slate-800 md:px-8">
+                <div className="flex min-w-0 items-center gap-3">
                     {LogoSrc && (
-                        <NextImage src={LogoSrc} alt="SRCC logo" width={30} height={30} className="shrink-0" />
+                        <NextImage src={LogoSrc} alt="SRCC logo" width={22} height={26} className="h-6 w-auto shrink-0" />
                     )}
-                    <span className="w-px h-5 bg-slate-200 dark:bg-slate-700 shrink-0" />
-                    {exam.subject && (
-                        <>
-                            <span className="text-sky-600 dark:text-sky-400 font-bold text-sm shrink-0">
-                                {exam.subject}
-                            </span>
-                            <span className="text-slate-300 dark:text-slate-700 shrink-0">
-                                /
-                            </span>
-                        </>
-                    )}
-                    <h1 className="font-semibold text-sm text-slate-600 dark:text-slate-300 truncate">
+                    <h1 className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
                         {exam.title}
+                        {exam.subject ? <span className="ml-2 font-medium text-slate-400">{exam.subject}</span> : null}
                     </h1>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                    <div
-                        className={`flex items-center gap-2 font-mono text-sm font-bold px-3 py-1.5 rounded-lg border ${timeLeft < 300 ? "bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800/50" : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"}`}
-                    >
-                        <Clock size={16} />
-                        {formatTime(timeLeft)} remaining
-                    </div>
-                    <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200 dark:border-slate-800">
-                        <span
-                            className="flex items-center justify-center rounded-full font-bold text-white shrink-0"
-                            style={{ width: 30, height: 30, backgroundColor: resolveChartColor("ocean.6") }}
-                        >
-                            {displayName.charAt(0).toUpperCase()}
+                {started && (
+                    <p className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Integrity strikes{" "}
+                        <span className={`tabular-nums ${strikes > 0 ? "text-red-600" : "text-slate-700 dark:text-slate-200"}`}>
+                            {strikes}/{maxStrikes}
                         </span>
-                        <span className="text-xs font-medium text-slate-600 dark:text-slate-400 max-w-[120px] truncate">
-                            {displayName}
-                        </span>
-                    </div>
-                </div>
-            </div>
+                    </p>
+                )}
+            </header>
 
             {!started ? (
-                <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
-                    <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-800/50 flex items-center justify-center">
-                        <ShieldAlert size={28} className="text-sky-600 dark:text-sky-400" />
+                <div className="flex-1 overflow-y-auto px-4 py-10 md:px-8">
+                    <div className="mx-auto grid max-w-4xl gap-10 md:grid-cols-[1fr_280px]">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-[#F87B1B]">Before you begin</p>
+                            <h2 className="mt-2 text-2xl font-semibold text-[#11224E] dark:text-white">
+                                This exercise runs in a locked fullscreen session
+                            </h2>
+                            <ol className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                                {[
+                                    "Leaving fullscreen, switching tabs, or losing window focus counts as one integrity strike.",
+                                    "Copy, paste, and developer-tool shortcuts are blocked and also count as strikes.",
+                                    `${maxStrikes} strikes end the attempt and submit whatever you have answered so far.`,
+                                    "Answers are saved as you go. The timer is enforced by the server.",
+                                ].map((rule, i) => (
+                                    <li key={i} className="grid grid-cols-[2rem_1fr] items-start gap-3 py-3 text-sm text-slate-600 dark:text-slate-300">
+                                        <span className="font-semibold tabular-nums text-[#F87B1B]">{i + 1}</span>
+                                        <span>{rule}</span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                        <aside className="self-start rounded-xl border border-slate-200 p-5 dark:border-slate-800">
+                            <dl className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
+                                <div className="flex justify-between py-2">
+                                    <dt className="text-slate-500">Questions</dt>
+                                    <dd className="font-semibold tabular-nums">{exam.questions.length}</dd>
+                                </div>
+                                <div className="flex justify-between py-2">
+                                    <dt className="text-slate-500">Time left</dt>
+                                    <dd className="font-semibold tabular-nums">{formatTime(timeLeft)}</dd>
+                                </div>
+                                {exam.category && (
+                                    <div className="flex justify-between gap-4 py-2">
+                                        <dt className="text-slate-500">Category</dt>
+                                        <dd className="truncate font-semibold">{exam.category}</dd>
+                                    </div>
+                                )}
+                            </dl>
+                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Your timer has already started.</p>
+                            <button
+                                onClick={beginExam}
+                                className="mt-4 w-full rounded-lg bg-[#F87B1B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#E06A0F]"
+                            >
+                                Enter fullscreen &amp; begin
+                            </button>
+                        </aside>
                     </div>
-                    <div className="max-w-md">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                            This exercise runs in a locked-down, fullscreen environment
-                        </h2>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            Tab switching, copy/paste, and exiting fullscreen are tracked and will count as integrity strikes. Your timer has already started - click below to enter fullscreen and begin.
-                        </p>
-                    </div>
-                    <Button size="lg" color={resolveChartColor("ocean.6")} className="rounded-full" onClick={beginExam}>
-                        Enter Fullscreen &amp; Begin
-                    </Button>
                 </div>
             ) : (
-            <>
-            {/* Warning Toast */}
-            {warningMessage && (
-                <div className="bg-red-600 text-white px-4 py-3 text-center text-sm font-semibold flex items-center justify-center gap-2 shadow-md z-10 flex-wrap">
-                    <AlertTriangle size={18} /> {warningMessage}
-                    {fullscreenLost ? (
-                        <button
-                            onClick={() => {
-                                document.documentElement.requestFullscreen().then(() => {
-                                    setFullscreenLost(false);
-                                    setWarningMessage("");
-                                }).catch(() => {
-                                    setWarningMessage("Fullscreen was blocked - click again to retry.");
-                                });
-                            }}
-                            className="ml-4 px-3 py-1 rounded-lg bg-white text-red-600 font-bold hover:bg-red-50"
-                        >
-                            Re-enter Fullscreen
-                        </button>
-                    ) : (
-                        <button
-                            onClick={() => setWarningMessage("")}
-                            className="ml-4 underline text-white/80 hover:text-white"
-                        >
-                            Dismiss
-                        </button>
+                <>
+                    {warningMessage && (
+                        <div className="z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 bg-red-600 px-4 py-2.5 text-center text-sm font-semibold text-white">
+                            <AlertTriangle size={18} /> {warningMessage}
+                            {fullscreenLost ? (
+                                <button
+                                    onClick={() => {
+                                        document.documentElement.requestFullscreen().then(() => {
+                                            setFullscreenLost(false);
+                                            setWarningMessage("");
+                                        }).catch(() => {
+                                            setWarningMessage("Fullscreen was blocked - click again to retry.");
+                                        });
+                                    }}
+                                    className="ml-4 rounded-lg bg-white px-3 py-1 font-bold text-red-600 hover:bg-red-50"
+                                >
+                                    Re-enter Fullscreen
+                                </button>
+                            ) : (
+                                <button onClick={() => setWarningMessage("")} className="ml-4 underline text-white/80 hover:text-white">
+                                    Dismiss
+                                </button>
+                            )}
+                        </div>
                     )}
-                </div>
-            )}
 
-            {/* Progress strip */}
-            <div className="px-6 md:px-12 pt-4 pb-1 shrink-0 bg-slate-50 dark:bg-[#0B1121]">
-                <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Question {currentQuestionIndex + 1} of{" "}
-                        {exam.questions.length}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {percentComplete}% Complete
-                    </span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800">
-                    <div
-                        className="h-full rounded-full transition-all"
-                        style={{ width: `${percentComplete}%`, backgroundColor: resolveChartColor("ocean.6") }}
-                    />
-                </div>
-            </div>
+                    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
+                        {/* Rail: timer, progress, navigator, submit. Sits on top for phones, on the right for desktop. */}
+                        <aside className="flex max-h-[38vh] shrink-0 flex-col gap-4 overflow-y-auto border-b border-slate-200 p-4 dark:border-slate-800 lg:order-2 lg:max-h-none lg:border-b-0 lg:border-l lg:p-6">
+                            <div className="flex items-end justify-between gap-4">
+                                <div>
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Time remaining</p>
+                                    <p className={`mt-1 flex items-center gap-2 font-mono text-3xl font-bold tabular-nums ${lowTime ? "text-red-600" : "text-[#11224E] dark:text-white"}`}>
+                                        <Clock size={22} />
+                                        {formatTime(timeLeft)}
+                                    </p>
+                                </div>
+                                <button
+                                    className="rounded-lg bg-[#11224E] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B1738] disabled:opacity-50 lg:hidden"
+                                    onClick={() => setConfirmSubmitOpen(true)}
+                                    disabled={isSubmitting}
+                                >
+                                    Submit
+                                </button>
+                            </div>
 
-            {/* Main Content */}
-            <div className="flex-1 flex overflow-hidden flex-col md:flex-row">
-                {/* Question Area */}
-                <div className="flex-1 overflow-y-auto p-6 md:p-12">
-                    <div className="max-w-3xl mx-auto">
-                        <h2 className="text-2xl font-semibold leading-relaxed mb-6">
-                            {currentQuestion.text}
-                        </h2>
+                            <div>
+                                <div className="flex justify-between text-xs font-semibold text-slate-500">
+                                    <span>
+                                        <span className="tabular-nums text-[#11224E] dark:text-white">{answeredCount}</span> of{" "}
+                                        <span className="tabular-nums">{exam.questions.length}</span> answered
+                                    </span>
+                                    <span className="tabular-nums">{percentComplete}%</span>
+                                </div>
+                                <div className="mt-1.5 h-1 w-full bg-slate-200 dark:bg-slate-800">
+                                    <div className="h-full bg-[#F87B1B] transition-all" style={{ width: `${percentComplete}%` }} />
+                                </div>
+                            </div>
 
-                        {currentQuestion.imageUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                                src={currentQuestion.imageUrl}
-                                alt={`Question ${currentQuestionIndex + 1} illustration`}
-                                className="max-h-80 w-auto max-w-full rounded-2xl border border-slate-200 dark:border-slate-700 mb-8 object-contain"
-                            />
-                        )}
-
-                        {currentQuestion.options.length === 0 ? (
-                            <textarea
-                                value={answers[currentQuestion.qId] || ""}
-                                onChange={(e) =>
-                                    setAnswers({
-                                        ...answers,
-                                        [currentQuestion.qId]: e.target.value,
-                                    })
-                                }
-                                placeholder="Type your answer..."
-                                rows={5}
-                                className="w-full p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-base font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500 resize-y"
-                            />
-                        ) : (
-                        <div className="space-y-4">
-                            {currentQuestion.options.map(
-                                (opt: string, idx: number) => {
-                                    const isSelected =
-                                        answers[currentQuestion.qId] === opt;
+                            <ol className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5" aria-label="Question navigator">
+                                {exam.questions.map((q: any, idx: number) => {
+                                    const isAnswered = !!answers[q.qId];
+                                    const isCurrent = idx === currentQuestionIndex;
                                     return (
-                                        <button
-                                            key={idx}
-                                            onClick={() =>
-                                                setAnswers({
-                                                    ...answers,
-                                                    [currentQuestion.qId]: opt,
-                                                })
-                                            }
-                                            className={`w-full text-left p-5 rounded-2xl border-2 transition-all flex items-center gap-4 ${
-                                                isSelected
-                                                    ? "border-sky-600 bg-sky-50 dark:bg-sky-900/10"
-                                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                                            }`}
-                                        >
-                                            <div
-                                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? "border-sky-600" : "border-slate-300 dark:border-slate-600"}`}
+                                        <li key={q.qId}>
+                                            <button
+                                                onClick={() => setCurrentQuestionIndex(idx)}
+                                                aria-current={isCurrent ? "step" : undefined}
+                                                aria-label={`Question ${idx + 1}${isAnswered ? ", answered" : ""}`}
+                                                className={`flex h-10 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors ${
+                                                    isCurrent
+                                                        ? "border-[#F87B1B] bg-[#F87B1B] text-white"
+                                                        : isAnswered
+                                                          ? "border-[#11224E] bg-[#11224E] text-white"
+                                                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                                                }`}
                                             >
-                                                {isSelected && (
-                                                    <div className="w-2.5 h-2.5 rounded-full bg-sky-600" />
-                                                )}
-                                            </div>
-                                            <span className="text-base font-medium text-slate-800 dark:text-slate-200 flex-1">
-                                                {opt}
-                                            </span>
-                                            {isSelected && (
-                                                <IconCheck
-                                                    size={18}
-                                                    className="text-sky-600 dark:text-sky-400 shrink-0"
-                                                />
-                                            )}
-                                        </button>
+                                                {idx + 1}
+                                            </button>
+                                        </li>
                                     );
-                                },
-                            )}
-                        </div>
-                        )}
-                    </div>
-                </div>
+                                })}
+                            </ol>
 
-                {/* Question Navigator Sidebar */}
-                <div className="w-full md:w-72 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-4 md:p-6 flex flex-col md:overflow-y-auto overflow-x-auto gap-4 md:gap-6 shrink-0 max-h-48 md:max-h-none">
-                    <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
-                            Question Navigator
-                        </h3>
-                        <div className="grid grid-cols-5 gap-2 mb-3">
-                            {exam.questions.map((q: any, idx: number) => {
-                                const isAnswered = !!answers[q.qId];
-                                const isCurrent = idx === currentQuestionIndex;
-                                return (
-                                    <button
-                                        key={q.qId}
-                                        onClick={() => setCurrentQuestionIndex(idx)}
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-all ${
-                                            isCurrent
-                                                ? "bg-sky-600 text-white border-sky-600 shadow-md"
-                                                : isAnswered
-                                                  ? "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:border-sky-800 dark:text-sky-400"
-                                                  : "bg-white text-slate-600 border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
-                                        }`}
-                                    >
-                                        {idx + 1}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="flex flex-col gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                            <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-full bg-sky-200 dark:bg-sky-800 shrink-0" />
-                                Answered ({answeredCount})
+                            <div className="mt-auto hidden lg:block">
+                                {unanswered > 0 && (
+                                    <p className="mb-2 text-xs text-slate-500">{unanswered} unanswered</p>
+                                )}
+                                <button
+                                    className="w-full rounded-lg bg-[#11224E] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0B1738] disabled:opacity-50"
+                                    onClick={() => setConfirmSubmitOpen(true)}
+                                    disabled={isSubmitting}
+                                >
+                                    {isSubmitting ? (
+                                        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                                    ) : (
+                                        "Submit exam"
+                                    )}
+                                </button>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-full bg-sky-600 shrink-0" />
-                                Current
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600 shrink-0" />
-                                Not Visited (
-                                {exam.questions.length - answeredCount >= 0
-                                    ? exam.questions.length - answeredCount
-                                    : 0}
-                                )
-                            </div>
-                        </div>
-                    </div>
+                        </aside>
 
-                    {(exam.category || exam.description) && (
-                        <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                Exam Details
-                            </h3>
-                            {exam.category && (
-                                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                                    Section: {exam.category}
+                        {/* Question + in-flow step controls */}
+                        <main className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-10 lg:order-1">
+                            <div className="mx-auto max-w-3xl">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#F87B1B]">
+                                    Question {currentQuestionIndex + 1} of {exam.questions.length}
+                                    {exam.category ? <span className="text-slate-400"> · {exam.category}</span> : null}
                                 </p>
-                            )}
-                            {exam.description && (
-                                <>
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                        Instructions
-                                    </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed whitespace-pre-wrap">
-                                        {exam.description}
-                                    </p>
-                                </>
-                            )}
-                        </div>
-                    )}
+                                <h2 className="mt-2 text-2xl font-semibold leading-relaxed">{currentQuestion.text}</h2>
 
-                    <button
-                        className="mt-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm shadow-emerald-500/20 transition-colors font-medium text-sm disabled:opacity-50"
-                        onClick={() => setConfirmSubmitOpen(true)}
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? (
-                            <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin inline-block" />
-                        ) : (
-                            <>
-                                <CheckCircle size={16} /> Submit Exam
-                            </>
-                        )}
-                    </button>
-                </div>
-            </div>
+                                {currentQuestion.imageUrl && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={currentQuestion.imageUrl}
+                                        alt={`Question ${currentQuestionIndex + 1} illustration`}
+                                        className="mt-6 max-h-80 w-auto max-w-full rounded-xl border border-slate-200 object-contain dark:border-slate-700"
+                                    />
+                                )}
 
-            {/* Bottom Bar */}
-            <div className="h-20 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 md:px-12 flex items-center justify-between shrink-0">
-                <button
-                    className="px-4 md:px-6 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium text-sm flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={() =>
-                        setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))
-                    }
-                    disabled={currentQuestionIndex === 0}
-                >
-                    <ChevronLeft size={18} className="md:mr-1" /> <span className="hidden md:inline">Previous</span>
-                </button>
+                                <div className="mt-8">
+                                    {currentQuestion.options.length === 0 ? (
+                                        <textarea
+                                            value={answers[currentQuestion.qId] || ""}
+                                            onChange={(e) => setAnswers({ ...answers, [currentQuestion.qId]: e.target.value })}
+                                            placeholder="Type your answer..."
+                                            rows={6}
+                                            className="w-full resize-y rounded-xl border border-slate-200 bg-white p-4 text-base text-slate-800 outline-none focus:border-[#11224E] dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200"
+                                        />
+                                    ) : (
+                                        <ul role="radiogroup" className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                                            {currentQuestion.options.map((opt: string, idx: number) => {
+                                                const isSelected = answers[currentQuestion.qId] === opt;
+                                                return (
+                                                    <li key={idx}>
+                                                        <button
+                                                            role="radio"
+                                                            aria-checked={isSelected}
+                                                            onClick={() => setAnswers({ ...answers, [currentQuestion.qId]: opt })}
+                                                            className={`grid w-full grid-cols-[2rem_1fr] items-center gap-4 px-2 py-4 text-left transition-colors ${
+                                                                isSelected ? "text-[#11224E] dark:text-white" : "text-slate-700 hover:text-[#11224E] dark:text-slate-300"
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                                                                    isSelected ? "bg-[#F87B1B] text-white" : "border border-slate-300 text-slate-500 dark:border-slate-600"
+                                                                }`}
+                                                            >
+                                                                {String.fromCharCode(65 + idx)}
+                                                            </span>
+                                                            <span className={`text-base ${isSelected ? "font-semibold" : "font-medium"}`}>{opt}</span>
+                                                        </button>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </div>
 
-                <button
-                    className="text-xs md:text-sm font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    onClick={() => {
-                        const next = { ...answers };
-                        delete next[currentQuestion.qId];
-                        setAnswers(next);
-                    }}
-                    disabled={!answers[currentQuestion.qId]}
-                >
-                    Clear<span className="hidden md:inline"> Selection</span>
-                </button>
+                                <div className="mt-8 flex items-center justify-between gap-4">
+                                    <button
+                                        className="flex items-center gap-1 text-sm font-semibold text-slate-600 transition-colors hover:text-[#11224E] disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300"
+                                        onClick={() => setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))}
+                                        disabled={currentQuestionIndex === 0}
+                                    >
+                                        <ChevronLeft size={18} /> Previous
+                                    </button>
+                                    <button
+                                        className="text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-slate-300"
+                                        onClick={() => {
+                                            const next = { ...answers };
+                                            delete next[currentQuestion.qId];
+                                            setAnswers(next);
+                                        }}
+                                        disabled={!answers[currentQuestion.qId]}
+                                    >
+                                        Clear answer
+                                    </button>
+                                    <button
+                                        className="flex items-center gap-1 text-sm font-semibold text-[#F87B1B] transition-colors hover:text-[#E06A0F] disabled:cursor-not-allowed disabled:opacity-40"
+                                        onClick={() => setCurrentQuestionIndex((prev) => Math.min(exam.questions.length - 1, prev + 1))}
+                                        disabled={currentQuestionIndex === exam.questions.length - 1}
+                                    >
+                                        Next <ChevronRight size={18} />
+                                    </button>
+                                </div>
 
-                <button
-                    className="flex items-center px-6 md:px-8 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-sm shadow-sky-500/20 transition-colors font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    onClick={() =>
-                        setCurrentQuestionIndex((prev) =>
-                            Math.min(exam.questions.length - 1, prev + 1),
-                        )
-                    }
-                    disabled={currentQuestionIndex === exam.questions.length - 1}
-                >
-                    <span className="hidden md:inline">Next</span> <ChevronRight size={18} className="md:ml-1" />
-                </button>
-            </div>
-            </>
+                                {exam.description && (
+                                    <details className="mt-10 text-sm text-slate-500 dark:text-slate-400">
+                                        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider">Instructions</summary>
+                                        <p className="mt-2 whitespace-pre-wrap leading-relaxed">{exam.description}</p>
+                                    </details>
+                                )}
+                            </div>
+                        </main>
+                    </div>
+                </>
             )}
 
             <ConfirmModal
                 opened={confirmSubmitOpen}
                 onClose={() => setConfirmSubmitOpen(false)}
                 title="Submit exam?"
-                message="You cannot change your answers after submission. Are you sure you want to submit?"
+                message={
+                    unanswered > 0
+                        ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} unanswered. You cannot change your answers after submission.`
+                        : "You cannot change your answers after submission. Are you sure you want to submit?"
+                }
                 confirmLabel="Submit Exam"
                 danger={false}
                 loading={isSubmitting}

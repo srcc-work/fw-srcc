@@ -13,6 +13,7 @@ import {
     UserMultiple1,
     StarFat,
     TrendUp2,
+    Folder1,
 } from "@tailgrids/icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
@@ -71,6 +72,7 @@ export const CLASS_NAV: NavGroup[] = [
                 label: "Content",
                 items: [
                     { href: "/courses", label: "My Courses", icon: OpenBook, description: "Modules & episodes" },
+                    { href: "/resources", label: "Resources", icon: Folder1, description: "Notes by topic/chapter" },
                     { href: "/library", label: "Library", icon: Book4, description: "Physical book issue/return" },
                 ],
             },

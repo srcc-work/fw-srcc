@@ -41,28 +41,32 @@ export default function CoursesPage() {
 
     return (
         <PageShell>
-            <div className="p-6 w-full">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-8 flex flex-col gap-4">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
+                <section>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">
+                            Courses <span className="ml-1 font-normal text-slate-400">{courses.length}</span>
+                        </h2>
                         {!error && !isLoading && courses.length > 0 && (
-                            <TextInput placeholder="Search courses..." value={query} onChange={setQuery} leftSection={<Search1 size={15} />} className="max-w-sm" />
-                        )}
-                        {error ? (
-                            <ApiErrorState onRetry={() => mutate()} />
-                        ) : isLoading ? (
-                            <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
-                        ) : filtered.length === 0 ? (
-                            <EmptyState icon={<IconCourses size={26} />} title={courses.length === 0 ? "No courses yet" : "No matches"} description={courses.length === 0 ? "Recorded modules and lecture content will appear here once your teachers publish courses for your batch." : "Try a different search term."} />
-                        ) : (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                                {filtered.map((c) => <CourseCard key={c.id} course={c} />)}
+                            <div className="w-full sm:w-72">
+                                <TextInput placeholder="Search courses..." value={query} onChange={setQuery} leftSection={<Search1 size={15} />} />
                             </div>
                         )}
                     </div>
-                    <div className="lg:col-span-4 lg:sticky lg:top-6">
-                        <CourseTopicTracker token={token} />
-                    </div>
-                </div>
+                    {error ? (
+                        <ApiErrorState onRetry={() => mutate()} />
+                    ) : isLoading ? (
+                        <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" /></div>
+                    ) : filtered.length === 0 ? (
+                        <EmptyState icon={<IconCourses size={26} />} title={courses.length === 0 ? "No courses yet" : "No matches"} description={courses.length === 0 ? "Recorded modules and lecture content will appear here once your teachers publish courses for your batch." : "Try a different search term."} />
+                    ) : (
+                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                            {filtered.map((c, i) => <CourseCard key={c.id} course={c} index={i} />)}
+                        </ul>
+                    )}
+                </section>
+
+                <CourseTopicTracker token={token} />
             </div>
         </PageShell>
     );

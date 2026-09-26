@@ -5,22 +5,13 @@ import { useStudent } from "@/modules/student/StudentContext";
 import { apiFetch, supabase } from "@/lib/portal";
 import { useRouter } from "next/navigation";
 import { PageTransition } from "@/modules/student/components";
-import { Video as IconVideo, Play as IconPlayerPlay, UserMultiple1 as IconUsers, Filter as IconFilter, CalendarTime as IconCalendar, OpenBook as IconBook, User2 as IconTeacher } from "@tailgrids/icons";
+import { Video as IconVideo, Filter as IconFilter } from "@tailgrids/icons";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/FormFields";
-import { StatCard } from "@/components/ui/StatCard";
-import { resolveChartColor } from "@/lib/chartColors";
 import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
-import { RecordingThumb } from "@/components/ui/RecordingThumb";
+import RecordingsArchive, { type ArchiveItem } from "@/components/replayer/RecordingsArchive";
 import { ApiErrorState } from "@/components/ApiErrorState";
-
-const ACCENT_COLORS = ["ocean", "cyan", "teal", "grape"] as const;
-function accentForSubject(subject: string): (typeof ACCENT_COLORS)[number] {
-    let hash = 0;
-    for (let i = 0; i < subject.length; i++) hash = (hash * 31 + subject.charCodeAt(i)) >>> 0;
-    return ACCENT_COLORS[hash % ACCENT_COLORS.length];
-}
 
 const PAGE_SIZE = 12;
 
@@ -102,6 +93,26 @@ export default function StudentRecordings() {
 
     const visible = filtered.slice(0, visibleCount);
 
+    const archiveItems: ArchiveItem[] = useMemo(
+        () =>
+            visible.map((c: any) => {
+                const batch = batchMap[c.batchId || ""];
+                const when = c.scheduledFor || c.createdAt || 0;
+                return {
+                    id: c.id,
+                    title: c.title,
+                    subtitle: [batch?.subject, c.teacherName].filter(Boolean).join(" · ") || undefined,
+                    date: new Date(when).toISOString(),
+                    startAt: c.recordingStartedAt,
+                    endAt: c.endedAt,
+                    durationMin: c.duration || 60,
+                    meta: batch ? `${batch.studentCount ?? 0} enrolled` : undefined,
+                    isNew: Date.now() - new Date(when).getTime() < 3 * 24 * 60 * 60 * 1000,
+                };
+            }),
+        [visible, batchMap],
+    );
+
     const filterActions = recordings.length > 0 ? (
         <div className="flex items-center gap-3 flex-wrap w-full sm:w-auto">
             <Select
@@ -132,7 +143,6 @@ export default function StudentRecordings() {
             />
             <Button
                 leftSection={<IconFilter size={14} />}
-                color={resolveChartColor("ocean.6")}
                 size="sm"
                 onClick={() => setVisibleCount(PAGE_SIZE)}
             >
@@ -154,19 +164,6 @@ export default function StudentRecordings() {
             <PageShell>
                 <SubNavbar actions={filterActions} />
                 <div className="w-full flex-1 p-6">
-                    {recordings.length > 0 && (
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                            <StatCard label="Total Recordings" value={recordings.length} icon={<IconVideo size={20} />} />
-                            <StatCard label="Added This Week" value={thisWeekCount} icon={<IconCalendar size={20} />} />
-                            <StatCard label="Subjects Covered" value={subjectOptions.length} icon={<IconBook size={20} />} />
-                            <StatCard
-                                label="Most Recent"
-                                value={latestRecording?.teacherName || "—"}
-                                hint={latestRecording ? new Date(latestRecording.scheduledFor || (latestRecording as any).createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : undefined}
-                                icon={<IconTeacher size={20} />}
-                            />
-                        </div>
-                    )}
                     {filtered.length === 0 ? (
                         <div className="flex flex-col bg-[var(--surface-card)] border border-[var(--border)] p-12 rounded-xl text-center items-center justify-center min-h-[400px]">
                             <IconVideo
@@ -184,90 +181,7 @@ export default function StudentRecordings() {
                         </div>
                     ) : (
                         <>
-                            {/* Vertical lecture-archive list, not a card grid — thumbnail-left rows so a
-                                long history reads as a scannable catalog rather than a tile wall. */}
-                            <div className="flex flex-col gap-3">
-                                {visible.map((c: any) => {
-                                    const batch = batchMap[c.batchId || ""];
-                                    const accent = accentForSubject(batch?.subject || c.title || "");
-                                    const isNew = Date.now() - new Date(c.scheduledFor || c.createdAt || 0).getTime() < 3 * 24 * 60 * 60 * 1000;
-                                    return (
-                                        <div
-                                            key={c.id}
-                                            className="flex gap-4 bg-[var(--surface-card)] border border-[var(--border)] hover:border-[#F87B1B]/40 hover:shadow-md transition-all p-3.5 rounded-xl shadow-sm"
-                                        >
-                                            <button
-                                                onClick={() => router.push(`/recordings/${c.id}`)}
-                                                className="relative w-32 sm:w-40 h-24 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
-                                            >
-                                                <RecordingThumb accent={accent} seed={c.id} />
-                                                <span
-                                                    className="relative flex items-center justify-center rounded-full text-white shadow-lg"
-                                                    style={{ width: 34, height: 34, backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                >
-                                                    <IconPlayerPlay size={16} />
-                                                </span>
-                                                <span className="absolute bottom-1.5 right-1.5 text-[10px] font-bold text-white bg-black/80 rounded px-1.5 py-0.5">
-                                                    {c.duration || 60} min
-                                                </span>
-                                            </button>
-
-                                            <div className="flex-1 min-w-0 flex flex-col">
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-1.5 mb-1">
-                                                            <span
-                                                                className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
-                                                                style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                            >
-                                                                {batch?.subject || "General"}
-                                                            </span>
-                                                            {isNew && (
-                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">New</span>
-                                                            )}
-                                                            <span className="text-[11px] text-[var(--text-muted)]">
-                                                                {new Date(c.scheduledFor || c.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                                                            </span>
-                                                        </div>
-                                                        <h3 className="text-sm font-bold text-[var(--text-primary)] leading-snug line-clamp-2">
-                                                            {c.title}
-                                                        </h3>
-                                                        {c.teacherName && (
-                                                            <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{c.teacherName}{batch ? ` · ${batch.name || batch.subject}` : ""}</p>
-                                                        )}
-                                                    </div>
-                                                    <Button
-                                                        onClick={() => router.push(`/recordings/${c.id}`)}
-                                                        variant="light"
-                                                        color={resolveChartColor(`${accent}.6`)}
-                                                        size="xs"
-                                                        className="shrink-0"
-                                                        leftSection={<IconPlayerPlay size={13} />}
-                                                    >
-                                                        Watch
-                                                    </Button>
-                                                </div>
-
-                                                <div className="mt-auto pt-2 flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
-                                                    {(c as any).recordingStartedAt && (c as any).endedAt && (
-                                                        <span>
-                                                            {new Date((c as any).recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                            {" – "}
-                                                            {new Date((c as any).endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                        </span>
-                                                    )}
-                                                    {batch && (
-                                                        <span className="flex items-center gap-1">
-                                                            <IconUsers size={12} />
-                                                            {batch.studentCount ?? 0} enrolled
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            <RecordingsArchive items={archiveItems} onOpen={(item) => router.push(`/recordings/${item.id}`)} />
 
                             {visibleCount < filtered.length && (
                                 <div className="flex justify-center mt-6">

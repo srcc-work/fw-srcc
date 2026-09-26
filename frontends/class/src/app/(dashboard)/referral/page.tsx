@@ -7,7 +7,7 @@ import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatLine } from "@/components/ui/StatLine";
 import { Chip, REFERRAL_STATUS_TONE } from "@/components/ui/Chip";
 import { TextInput } from "@/components/ui/FormFields";
 import { Modal as UiModal } from "@/components/ui/Modal";
@@ -62,7 +62,10 @@ export default function ReferralPage() {
             });
             if (!res.success) throw new Error(res.error || "Failed to add referral");
             notifications.show({ title: "Referral added", message: `${name} added to your pipeline.`, color: "teal" });
-            setName(""); setEmail(""); setPhone(""); setModalOpen(false);
+            setName("");
+            setEmail("");
+            setPhone("");
+            setModalOpen(false);
             mutate();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
@@ -73,66 +76,68 @@ export default function ReferralPage() {
 
     return (
         <PageShell>
-            <SubNavbar actions={<Button size="sm" onClick={() => setModalOpen(true)} leftSection={<IconReferral size={14} />}>Refer a Friend</Button>} />
-            <div className="p-6 w-full flex flex-col gap-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-8 flex flex-col gap-6">
-                        <p className="font-semibold text-sm text-slate-900 dark:text-white">Your referral pipeline</p>
-                        {error ? (
-                            <ApiErrorState onRetry={() => mutate()} />
-                        ) : isLoading ? (
-                            <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
-                        ) : referrals.length === 0 ? (
-                            <EmptyState icon={<IconReferral size={26} />} title="No referrals yet" description="Share your code with friends to start tracking referrals." />
-                        ) : (
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 uppercase">
-                                        <tr>
-                                            <th className="text-left px-4 py-2.5 font-semibold">Name</th>
-                                            <th className="text-left px-4 py-2.5 font-semibold">Email</th>
-                                            <th className="text-left px-4 py-2.5 font-semibold">Status</th>
-                                            <th className="text-left px-4 py-2.5 font-semibold">Referred On</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {referrals.map((r) => (
-                                            <tr key={r.id}>
-                                                <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">{r.referredName}</td>
-                                                <td className="px-4 py-2.5 text-slate-500">{r.referredEmail}</td>
-                                                <td className="px-4 py-2.5"><Chip tone={REFERRAL_STATUS_TONE[r.status]}>{r.status}</Chip></td>
-                                                <td className="px-4 py-2.5 text-slate-500">{new Date(r.createdAt).toLocaleDateString([], { day: "2-digit", month: "short" })}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
+            <SubNavbar />
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
+                <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
+                    <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Your referral code</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#11224E] dark:text-white">{referralCode || "—"}</p>
                     </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" onClick={copyCode} disabled={!referralCode} leftSection={<Copy size={14} />}>
+                            Copy code
+                        </Button>
+                        <Button onClick={() => setModalOpen(true)} leftSection={<IconReferral size={14} />}>
+                            Refer a friend
+                        </Button>
+                    </div>
+                </section>
 
-                    <div className="lg:col-span-4 flex flex-col gap-4">
-                        <div className="rounded-2xl p-5 bg-[#11224E] text-white flex flex-col gap-3">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Your referral code</p>
-                            <p className="text-2xl font-extrabold tracking-widest">{referralCode || "—"}</p>
-                            <Button variant="outline" size="sm" onClick={copyCode} className="!bg-transparent !text-white !border-white/30 hover:!bg-white/10 hover:!text-white self-start" leftSection={<Copy size={14} />}>Copy Code</Button>
+                <StatLine
+                    items={[
+                        { label: "Referred", value: stats.total },
+                        { label: "Enrolled", value: stats.enrolled },
+                        { label: "Pending", value: stats.pending },
+                        { label: "Expired", value: expiredCount },
+                    ]}
+                />
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Pipeline</h2>
+                    {error ? (
+                        <ApiErrorState onRetry={() => mutate()} />
+                    ) : isLoading ? (
+                        <div className="flex justify-center py-8">
+                            <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            <StatCard label="Total" value={stats.total} icon={<IconReferral size={18} />} />
-                            <StatCard label="Enrolled" value={stats.enrolled} icon={<IconReferral size={18} />} />
-                            <StatCard label="Pending" value={stats.pending} icon={<IconReferral size={18} />} />
-                            <StatCard label="Expired" value={expiredCount} icon={<IconReferral size={18} />} />
-                        </div>
-                    </div>
-                </div>
+                    ) : referrals.length === 0 ? (
+                        <EmptyState icon={<IconReferral size={26} />} title="No referrals yet" description="Share your code with friends to start tracking referrals." />
+                    ) : (
+                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                            {referrals.map((r) => (
+                                <li key={r.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[1fr_auto_5rem] sm:items-center sm:gap-4">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.referredName}</p>
+                                        <p className="truncate text-xs text-slate-500">{r.referredEmail}</p>
+                                    </div>
+                                    <Chip tone={REFERRAL_STATUS_TONE[r.status]}>{r.status}</Chip>
+                                    <p className="text-xs tabular-nums text-slate-500 sm:text-right">
+                                        {new Date(r.createdAt).toLocaleDateString([], { day: "2-digit", month: "short" })}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
 
-            <UiModal opened={modalOpen} onClose={() => setModalOpen(false)} title="Refer a Friend">
-                <div className="flex flex-col gap-3">
+            <UiModal opened={modalOpen} onClose={() => setModalOpen(false)} title="Refer a friend">
+                <div className="flex flex-col gap-4">
                     <TextInput label="Their name" value={name} onChange={setName} required />
                     <TextInput label="Their email" type="email" value={email} onChange={setEmail} required />
                     <TextInput label="Their phone (optional)" value={phone} onChange={setPhone} />
-                    <div className="flex justify-end mt-1">
-                        <Button loading={submitting} onClick={submitReferral} leftSection={<Send1 size={14} />}>Add Referral</Button>
+                    <div className="flex justify-end">
+                        <Button loading={submitting} onClick={submitReferral} leftSection={<Send1 size={14} />}>Add referral</Button>
                     </div>
                 </div>
             </UiModal>

@@ -261,7 +261,7 @@ export default function GlobalNavbar({ session, avatarUrl, onLogout }: GlobalNav
                                 <div className="border-t my-1 border-slate-200 dark:border-slate-800" />
                                 <button
                                     onClick={onLogout}
-                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
+                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                 >
                                     <Exit size={14} /> Sign out
                                 </button>
@@ -294,7 +294,7 @@ export default function GlobalNavbar({ session, avatarUrl, onLogout }: GlobalNav
                                 <Icon size={16} className={active ? "text-[#F87B1B]" : ""} />
                                 {item.label}
                                 {badge > 0 && (
-                                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold">
+                                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold">
                                         {badge > 99 ? "99+" : badge}
                                     </span>
                                 )}

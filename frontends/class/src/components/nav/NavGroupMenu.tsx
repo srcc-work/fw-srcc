@@ -21,7 +21,7 @@ function ItemRow({ item, active, badge, onNavigate }: { item: NavItem; active: b
                         {item.label}
                     </span>
                     {badge > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold shrink-0">
                             {badge > 99 ? "99+" : badge}
                         </span>
                     )}
@@ -73,7 +73,7 @@ export function NavGroupMenu({
             {isOpen && (
                 <div className="absolute left-0 top-full pt-0 z-50" onMouseEnter={onOpen} onMouseLeave={onClose}>
                     <div
-                        className={`rounded-xl shadow-lg border p-2 bg-white dark:bg-[#112233] border-neutral-200 dark:border-[#1E3A4F] ${
+                        className={`rounded-xl shadow-lg border p-2 bg-white dark:bg-[#1E293B] border-neutral-200 dark:border-[#334155] ${
                             group.subgroups ? "flex gap-2 w-[560px]" : "w-[280px]"
                         }`}
                     >

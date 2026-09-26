@@ -38,8 +38,8 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
             <div className="min-h-screen bg-[#f3f7fb] dark:bg-slate-950">
                 <header className="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-slate-200/50 dark:border-slate-800/50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl">
                     <div className="flex items-center gap-2">
-                        <Image src={Logo} alt="SRCC" width={30} height={30} />
-                        <span className="font-extrabold text-[#11224E] dark:text-[#E0F2FE] text-[20px]">
+                        <Image src={Logo} alt="SRCC" width={25} height={30} />
+                        <span className="font-extrabold text-[#11224E] dark:text-[#F1F5F9] text-[20px]">
                             SRCC
                         </span>
                     </div>

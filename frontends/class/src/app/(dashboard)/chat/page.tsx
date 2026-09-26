@@ -65,38 +65,43 @@ export default function ChatPage() {
                     </button>
                 }
             />
-            <div className="flex-1 h-full flex min-h-0 w-full bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800">
+            <div className="flex-1 min-h-0 overflow-y-auto">
                 <ConversationList
                     conversations={conversations}
                     activeId={activeConversationId}
                     onSelect={setActiveConversationId}
                     onNew={() => setNewModalOpen(true)}
                 />
-
-                <MessageThread
-                    conversation={activeConv}
-                    messages={messages}
-                    onSendMessage={async (text, attachment) => {
-                        if (activeConversationId) {
-                            await sendMessage(activeConversationId, text, attachment);
-                        }
-                    }}
-                    onLoadMore={async () => {
-                        if (activeConversationId) {
-                            if (messages.length > 0) {
-                                return await loadMessages(
-                                    activeConversationId,
-                                    messages.length,
-                                    50,
-                                );
-                            }
-                        }
-                        return 0;
-                    }}
-                    onBack={() => setActiveConversationId(null)}
-                />
             </div>
 
+            {activeConv && (
+                <div className="fixed inset-0 z-50 flex justify-end bg-[#11224E]/60" onClick={() => setActiveConversationId(null)}>
+                    <aside
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Conversation with ${activeConv.title}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex h-full w-[720px] max-w-full min-h-0 border-l border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0F172A]"
+                    >
+                        <MessageThread
+                            conversation={activeConv}
+                            messages={messages}
+                            onSendMessage={async (text, attachment) => {
+                                if (activeConversationId) {
+                                    await sendMessage(activeConversationId, text, attachment);
+                                }
+                            }}
+                            onLoadMore={async () => {
+                                if (activeConversationId && messages.length > 0) {
+                                    return await loadMessages(activeConversationId, messages.length, 50);
+                                }
+                                return 0;
+                            }}
+                            onBack={() => setActiveConversationId(null)}
+                        />
+                    </aside>
+                </div>
+            )}
 
             <NewConversationModal
                 opened={newModalOpen}

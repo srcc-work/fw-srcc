@@ -159,8 +159,9 @@ export default function StudentClassroomPage({
 
     if (loading || tokenLoading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-[#f3f7fb] dark:bg-slate-950 gap-4">
-                <Loader2 className="animate-spin text-sky-600" size={48} />
+            <div className="min-h-screen pt-14 flex flex-col items-center justify-center bg-[#f3f7fb] dark:bg-[#0A1836] gap-4">
+                <Navbar session={session} onLogout={handleLogout} />
+                <Loader2 className="animate-spin text-[#F87B1B]" size={48} />
                 <p className="text-slate-500 font-medium">
                     Entering classroom...
                 </p>
@@ -170,8 +171,9 @@ export default function StudentClassroomPage({
 
     if (errorMsg) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-[#f3f7fb] dark:bg-slate-950 px-4">
-                <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm text-center border border-slate-100 dark:border-slate-800 max-w-md w-full">
+            <div className="min-h-screen pt-14 flex flex-col items-center justify-center bg-[#f3f7fb] dark:bg-[#0A1836] px-4">
+                <Navbar session={session} onLogout={handleLogout} />
+                <div className="bg-white dark:bg-[#11224E] p-8 rounded-2xl text-center border border-slate-200 dark:border-[#1D3163] max-w-md w-full">
                     <h1 className="text-2xl font-bold mb-4 text-red-600">
                         Failed to Enter Room
                     </h1>
@@ -213,7 +215,7 @@ export default function StudentClassroomPage({
                 router.push("/");
             }}
         >
-            <div className="h-screen bg-[#f3f7fb] dark:bg-slate-950">
+            <div className="h-screen bg-[#f3f7fb] dark:bg-[#0A1836]">
                 <div className="max-lg:landscape:hidden">
                     <Navbar session={session} onLogout={handleLogout} />
                 </div>

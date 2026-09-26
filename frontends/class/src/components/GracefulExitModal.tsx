@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, InfoTriangle, Reload } from "@tailgrids/icons";
+import { OverlaySheet } from "@/components/ui/OverlaySheet";
 
 export type ExitState = "IDLE" | "LEAVING" | "CONFIRMED";
 
@@ -42,97 +43,70 @@ export default function GracefulExitModal({
     const isConfirmed = exitState === "CONFIRMED";
     const takingLonger = !isConfirmed && countdown <= 0;
 
+    const title = isConfirmed
+        ? "Recording saved"
+        : takingLonger
+          ? "Still saving your recording"
+          : isClassEnding
+            ? endedByAdmin
+                ? "Class terminated by administrator"
+                : "Class has ended"
+            : "Saving your recording";
+    const body = isConfirmed
+        ? "Your recording has been saved successfully. Leaving now."
+        : takingLonger
+          ? "This is taking longer than usual, but you cannot leave until it is actually saved. Please do not close this tab."
+          : isClassEnding
+            ? endedByAdmin
+                ? "An administrator ended this class. Please wait while your recording is being saved."
+                : "Your teacher ended the class. Please wait while your recording is being saved."
+            : "Please wait while your track recordings are being saved. Do not close this tab.";
+    const trackLabel = (t: string) => (t === "camera" ? "Camera" : t === "microphone" ? "Microphone" : t === "screen" ? "Screen" : t);
+    const accent = isConfirmed ? "#059669" : takingLonger ? "#CA8A04" : "#11224E";
+
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl max-w-sm w-full mx-4 text-center flex flex-col items-center gap-5 border border-slate-200 dark:border-slate-700">
-                {isConfirmed ? (
-                    <div className="w-16 h-16 rounded-full bg-emerald-600 flex items-center justify-center">
-                        <Check size={32} className="text-white" />
-                    </div>
-                ) : takingLonger ? (
-                    <div className="w-16 h-16 rounded-full bg-amber-500 flex items-center justify-center">
-                        <InfoTriangle size={32} className="text-white" />
-                    </div>
-                ) : (
-                    <div className="w-16 h-16 rounded-full bg-[#11224E] flex items-center justify-center">
-                        <Reload size={32} className="text-white animate-spin" />
-                    </div>
-                )}
-
-                <div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                        {isConfirmed
-                            ? "Recording Saved!"
-                            : takingLonger
-                              ? "Still saving your recording…"
-                              : isClassEnding
-                                ? endedByAdmin
-                                    ? "Class terminated by administrator"
-                                    : "Class has ended"
-                                : "Saving your recording…"}
-                    </h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        {isConfirmed
-                            ? "Your recording has been saved successfully. Leaving now…"
-                            : takingLonger
-                              ? "This is taking longer than usual, but we won't let you leave until it's actually saved. Please don't close this tab."
-                              : isClassEnding
-                                ? endedByAdmin
-                                    ? "An administrator ended this class. Please wait while your recording is being saved."
-                                    : "Your teacher ended the class. Please wait while your recording is being saved."
-                                : "Please wait while your track recordings are being saved. Do not close this tab."}
-                    </p>
-                </div>
-
-                {!isConfirmed && pendingTracks.length > 0 && (
-                    <div className="flex flex-wrap gap-2 justify-center">
-                        {pendingTracks.map((track) => (
-                            <span
-                                key={track}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                            >
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" />
-                                {track === "camera"
-                                    ? "Camera"
-                                    : track === "microphone"
-                                      ? "Microphone"
-                                      : track === "screen"
-                                        ? "Screen"
-                                        : track}
-                            </span>
-                        ))}
-                    </div>
-                )}
-
-                {!isConfirmed && !takingLonger && (
-                    <div className="w-full">
-                        <div className="flex justify-between text-xs text-slate-400 mb-1.5">
-                            <span>Usually takes about</span>
-                            <span className="font-bold text-slate-600 dark:text-slate-300 tabular-nums">
-                                {countdown}s
-                            </span>
-                        </div>
-                        <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                            <div
-                                className="h-full bg-[#11224E] rounded-full transition-all duration-1000 ease-linear"
-                                style={{
-                                    width: `${(countdown / EXIT_TIMEOUT_SEC) * 100}%`,
-                                }}
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {!isConfirmed && takingLonger && (
-                    <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                        <div className="h-full w-full bg-amber-400 animate-pulse rounded-full" />
-                    </div>
-                )}
-
-                {isConfirmed && (
-                    <p className="text-xs text-slate-400">Redirecting{dots}</p>
-                )}
+        <OverlaySheet title={title}>
+            <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: accent }}>
+                    {isConfirmed ? <Check size={20} /> : takingLonger ? <InfoTriangle size={20} /> : <Reload size={20} className="animate-spin" />}
+                </span>
+                <p className="text-sm text-slate-600 dark:text-slate-300">{body}</p>
             </div>
-        </div>
+
+            {!isConfirmed && pendingTracks.length > 0 && (
+                <section className="mt-6">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Still uploading</h3>
+                    <ul className="divide-y divide-slate-100 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                        {pendingTracks.map((track) => (
+                            <li key={track} className="flex items-center justify-between py-2.5 text-sm text-slate-800 dark:text-slate-200">
+                                {trackLabel(track)}
+                                <span className="text-xs font-semibold text-amber-600">Saving</span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            {!isConfirmed && !takingLonger && (
+                <div className="mt-6">
+                    <div className="mb-1.5 flex justify-between text-xs text-slate-500">
+                        <span>Usually takes about</span>
+                        <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">{countdown}s</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                            className="h-full rounded-full bg-[#11224E] transition-all duration-1000 ease-linear"
+                            style={{ width: `${(countdown / EXIT_TIMEOUT_SEC) * 100}%` }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {!isConfirmed && takingLonger && (
+                <div className="mt-6 h-1.5 w-full rounded-full bg-amber-500" />
+            )}
+
+            {isConfirmed && <p className="mt-6 text-xs text-slate-500">Redirecting{dots}</p>}
+        </OverlaySheet>
     );
 }
