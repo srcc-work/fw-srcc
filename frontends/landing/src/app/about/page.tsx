@@ -21,9 +21,9 @@ export default async function AboutPage() {
         <SiteContentProvider initialData={content}>
             <LandingShell>
                 <AboutHero />
-                <AboutStatsBanner />
                 <AboutMissionVision />
                 <AboutTimeline />
+                <AboutStatsBanner />
                 <AboutValues />
                 <AboutFacilities />
                 <AboutFacultyBoard />

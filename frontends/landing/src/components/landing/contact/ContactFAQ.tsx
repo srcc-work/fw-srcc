@@ -1,7 +1,6 @@
 "use client";
 
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Accordion, type AccordionItem } from "@/components/ui/Accordion";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
@@ -28,11 +27,8 @@ export function ContactFAQ() {
     const faqs = useLandingSection("contact", "faq", DEFAULT_FAQS);
     if (!faqs) return null;
     return (
-        <Section tone="white">
-            <SectionHeading eyebrow="Questions" title="Frequently asked questions" />
-            <div className="max-w-3xl mx-auto">
-                <Accordion items={faqs} />
-            </div>
-        </Section>
+        <SectionFrame id="faq" index="02" label="Questions" title="Frequently asked questions">
+            <Accordion items={faqs} />
+        </SectionFrame>
     );
 }

@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { SiteContentContext } from "@/components/landing/SiteContentProvider";
 import type {
     AboutValueRow,
+    FaqRow,
     SiteSettingsRow,
     SocialLinkRow,
     TeamMemberRow,
@@ -44,6 +45,13 @@ export function useAboutValues(fallback: AboutValueRow[]): AboutValueRow[] {
 export function useAboutCommitments(fallback: { id: string; text: string }[]) {
     const { data } = useContext(SiteContentContext);
     return data === null ? fallback : data.aboutCommitments;
+}
+
+export function useFaqs(fallback: FaqRow[]): FaqRow[] {
+    const { data } = useContext(SiteContentContext);
+    // `faqs` can be absent on a payload from a backend that predates the table
+    // (or a stale cached response) - fall back instead of crashing the page.
+    return data === null ? fallback : (data.faqs ?? fallback);
 }
 
 export function useSiteSettings(fallback: SiteSettingsRow | null): SiteSettingsRow | null {

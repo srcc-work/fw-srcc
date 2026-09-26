@@ -99,7 +99,7 @@ export function StepRegister({ onRegistered }: { onRegistered: (r: RegistrationS
 
                 <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
 
-                {error && <p className="text-sm text-rose-600 font-medium">{error}</p>}
+                {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
 
                 <Button type="submit" size="lg" icon={<ArrowRight />} iconPosition="right" className="w-full" disabled={submitting}>
                     {submitting ? "Registering…" : "Continue"}

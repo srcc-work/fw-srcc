@@ -8,12 +8,9 @@ import {
     Message1,
     Video,
     Shield1Check,
+    ArrowRight,
 } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { IconTile } from "@/components/ui/IconTile";
-import { LinkRow } from "@/components/ui/LinkRow";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 type Tone = "orange" | "navy" | "emerald" | "amber" | "rose" | "violet";
@@ -84,27 +81,33 @@ export default function FeaturesSection() {
     const features = useLandingSection("home", "features", DEFAULT_FEATURES);
     if (!features) return null;
     return (
-        <Section tone="white" id="features">
-            <SectionHeading
-                eyebrow="Pedagogical architecture"
-                title="Six pillars that separate aspirants from rankers"
-                subtitle="No shortcuts, no rote-memorization gimmicks - every part of the SRCC learning model is built around one connected system for live teaching, content, attendance, tests and fees."
-            />
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {features.map(({ iconKey, tone, title, description, link }) => (
-                    <Card key={title} hover padding="lg" className="flex flex-col justify-between">
-                        <div className="space-y-4">
-                            <IconTile icon={ICON_MAP[iconKey] ?? Shield1Check} tone={tone} size="lg" />
-                            <h3 className="font-extrabold text-[#11224E] text-lg">{title}</h3>
-                            <p className="text-sm text-slate-500 leading-relaxed">{description}</p>
-                        </div>
-                        <div className="mt-6">
-                            <LinkRow label={link} />
-                        </div>
-                    </Card>
-                ))}
-            </div>
-        </Section>
+        <SectionFrame
+            id="features"
+            index="02"
+            label="Platform"
+            title="Six parts of one connected system"
+            intro="Live teaching, content, attendance, tests and fees run on one platform - no stitched-together tools, no rote-memorisation gimmicks."
+            tone="surface"
+        >
+            <ol className="grid gap-x-12 sm:grid-cols-2">
+                {features.map(({ iconKey, title, description, link }, i) => {
+                    const Icon = ICON_MAP[iconKey] ?? Shield1Check;
+                    return (
+                        <li key={title} className="border-t border-[#11224E] py-7">
+                            <div className="flex items-start justify-between">
+                                <span className="text-3xl font-black tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                                <Icon className="w-6 h-6 text-[#11224E]" />
+                            </div>
+                            <h3 className="mt-5 text-lg font-black leading-snug text-[#11224E]">{title}</h3>
+                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+                            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#11224E]">
+                                {link}
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </p>
+                        </li>
+                    );
+                })}
+            </ol>
+        </SectionFrame>
     );
 }

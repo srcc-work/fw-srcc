@@ -19,7 +19,7 @@ export default function Navbar() {
             >
                 {/* Never wrap the logo in a colored box/tile - locked 2026-09-11,
                     render it bare against whatever's behind it. */}
-                <Image src={Logo} alt="SRCC" width={40} height={40} className="shrink-0" />
+                <Image src={Logo} alt="SRCC" width={34} height={40} priority className="shrink-0" />
                 <div className="flex flex-col leading-tight">
                     <span className="font-extrabold text-[#11224E] dark:text-[#F4F6FB] text-[20px]">SRCC</span>
                     <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 -mt-0.5">

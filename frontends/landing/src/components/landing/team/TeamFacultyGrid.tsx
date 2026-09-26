@@ -3,11 +3,8 @@
 import type { ComponentType, SVGProps } from "react";
 import Image, { type StaticImageData } from "next/image";
 import { Table2, Briefcase4, BarChartSquare } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Avatar } from "@/components/ui/Avatar";
-import { LinkRow } from "@/components/ui/LinkRow";
 import { useLandingSection } from "@/hooks/useSiteContent";
 import FacultyMale from "@public/about/faculty-male-1.jpg";
 
@@ -176,79 +173,47 @@ export function TeamFacultyGrid() {
     const content = useLandingSection("team", "faculty-grid", DEFAULT_FACULTY_GRID);
     if (!content) return null;
     return (
-        <Section tone="surface" id="faculty">
-            <div className="text-center max-w-3xl mx-auto mb-14">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#F87B1B] mb-3">{content.eyebrow}</p>
-                <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#11224E]">{content.title}</h2>
-                <p className="mt-4 text-base text-slate-500">
-                    {content.subtitle}
-                </p>
-            </div>
-
+        <SectionFrame id="faculty" index="02" label="Councils" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
             {content.wings.map((wing) => {
                 const WingIcon = ICON_MAP[wing.iconKey] ?? Table2;
                 return (
-                <div key={wing.title} className="mb-14 last:mb-0">
-                    <div className="flex items-center gap-3 mb-6 pb-3 border-b border-slate-200">
-                        <div className="w-9 h-9 rounded-lg bg-[#11224E] flex items-center justify-center text-white shrink-0">
-                            <WingIcon className="w-5 h-5" />
+                    <div key={wing.title} className="mb-14 last:mb-0 grid gap-x-10 gap-y-4 lg:grid-cols-12">
+                        <div className="lg:col-span-3 lg:sticky lg:top-24 self-start">
+                            <WingIcon className="w-5 h-5 text-[#F87B1B]" />
+                            <h3 className="mt-3 text-lg font-black leading-snug text-[#11224E]">{wing.title}</h3>
+                            <p className="mt-1 text-xs text-slate-500">{wing.subtitle}</p>
                         </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-[#11224E]">{wing.title}</h3>
-                            <p className="text-xs text-slate-500">{wing.subtitle}</p>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {wing.faculty.map((f) => {
-                            const photo = f.photoKey ? PHOTO_MAP[f.photoKey] : undefined;
-                            return (
-                            <Card key={f.name} padding="md" hover className="flex flex-col justify-between">
-                                <div>
-                                    {photo ? (
-                                        <div className="relative rounded-xl overflow-hidden aspect-[4/3] bg-slate-100 mb-4 border border-slate-200">
-                                            <Image src={photo} alt={f.name} fill className="object-cover object-top" />
-                                            <span className="absolute bottom-2 left-2 bg-[#11224E]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded tracking-wide">
-                                                {f.tag}
-                                            </span>
+                        <ul className="lg:col-span-9 border-t border-[#11224E]">
+                            {wing.faculty.map((f) => {
+                                const photo = f.photoKey ? PHOTO_MAP[f.photoKey] : undefined;
+                                return (
+                                    <li key={f.name} className="grid grid-cols-[4rem_1fr] gap-x-5 gap-y-2 border-b border-slate-300 py-6 md:grid-cols-[4rem_1fr_11rem]">
+                                        {photo ? (
+                                            <div className="relative h-16 w-16 overflow-hidden rounded-full bg-slate-100">
+                                                <Image src={photo} alt={f.name} fill sizes="64px" className="object-cover object-top" />
+                                            </div>
+                                        ) : (
+                                            <Avatar name={f.name} size={64} />
+                                        )}
+                                        <div>
+                                            <h4 className="text-base font-black text-[#11224E]">{f.name}</h4>
+                                            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#F87B1B]">{f.tag}</p>
+                                            <p className="mt-0.5 text-xs text-slate-500">{f.credentials} &middot; {f.experience}</p>
+                                            <p className="mt-2 text-xs font-semibold text-[#11224E]">{f.role}</p>
+                                            <p className="mt-1 text-sm leading-relaxed text-slate-600">{f.bio}</p>
+                                            <p className="mt-2 text-[11px] font-semibold text-slate-500">{f.tags.join("  /  ")}</p>
                                         </div>
-                                    ) : (
-                                        <div className="rounded-xl aspect-[4/3] bg-[#11224E] mb-4 flex flex-col items-center justify-center text-center text-white p-4 relative">
-                                            <Avatar name={f.name} size={48} />
-                                            <span className="absolute bottom-2 left-2 bg-[#F87B1B] text-white text-[10px] font-bold px-2 py-0.5 rounded tracking-wide">
-                                                {f.tag}
-                                            </span>
+                                        <div className="col-span-2 flex items-baseline justify-between gap-3 text-xs md:col-span-1 md:block md:text-right">
+                                            <p className="text-slate-500">Mentored <strong className="text-[#11224E]">{f.mentored}</strong></p>
+                                            <a href="/contact" className="font-bold text-[#F87B1B] hover:underline md:mt-2 md:inline-block">Attend class &rarr;</a>
                                         </div>
-                                    )}
-                                    <div className="flex items-center justify-between text-xs mb-1">
-                                        <Badge variant="slate">{f.credentials}</Badge>
-                                        <span className="font-semibold text-slate-500">{f.experience}</span>
-                                    </div>
-                                    <h4 className="text-lg font-bold text-[#11224E]">{f.name}</h4>
-                                    <p className="text-xs text-[#F87B1B] font-semibold">{f.role}</p>
-                                    <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">{f.bio}</p>
-                                    <div className="mt-3 flex flex-wrap gap-1.5">
-                                        {f.tags.map((t) => (
-                                            <span key={t} className="text-[10px] font-semibold bg-white px-2 py-0.5 rounded text-slate-600 border border-slate-200">
-                                                {t}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                                    <span className="text-slate-500">
-                                        Mentored: <strong className="text-[#11224E]">{f.mentored}</strong>
-                                    </span>
-                                    <a href="/contact" className="shrink-0">
-                                        <LinkRow label="Attend class" tone="orange" />
-                                    </a>
-                                </div>
-                            </Card>
-                            );
-                        })}
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </div>
-                </div>
                 );
             })}
-        </Section>
+        </SectionFrame>
     );
 }

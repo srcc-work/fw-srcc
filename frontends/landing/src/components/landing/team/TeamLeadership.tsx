@@ -3,11 +3,7 @@
 import Image from "next/image";
 import type { StaticImageData } from "next/image";
 import { StarIcon } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { LinkRow } from "@/components/ui/LinkRow";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useTeamMembers, useLandingSection } from "@/hooks/useSiteContent";
 import type { TeamMemberRow } from "@/lib/siteContent";
 import Founder from "@public/about/faculty-founder.jpg";
@@ -77,58 +73,54 @@ export function TeamLeadership() {
     const extras = useLandingSection("team", "leadership-extras", DEFAULT_LEADER_EXTRAS);
     if (!extras) return null;
     return (
-        <Section tone="white" id="leadership">
-            <SectionHeading
-                eyebrow="Institutional pillars"
-                title="Academic leadership & directorate"
-                subtitle="Both deans still teach live daily lectures - leadership at SRCC is not a desk job."
-            />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <SectionFrame
+            id="leadership"
+            index="01"
+            label="Leadership"
+            title="Academic leadership & directorate"
+            intro="Both deans still teach live daily lectures - leadership at SRCC is not a desk job."
+        >
+            <div className="border-t border-[#11224E]">
                 {leaders.map((l, i) => {
                     const extra = extras[i] ?? DEFAULT_LEADER_EXTRAS[0];
                     const photo = (l.imageUrl && PHOTO_MAP[l.imageUrl]) ?? Founder;
                     return (
-                    <Card key={l.id} padding="lg" className="flex flex-col md:flex-row gap-6">
-                        <div className="w-full md:w-5/12 shrink-0">
-                            <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-slate-100 border border-slate-200">
-                                <Image src={photo} alt={l.name} fill className="object-cover object-top" />
-                                <span className="absolute top-3 left-3 bg-[#11224E]/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-md tracking-wider uppercase">
-                                    {extra.tag}
-                                </span>
+                        <article key={l.id} className="grid gap-x-8 gap-y-5 border-b border-slate-300 py-9 sm:grid-cols-[9rem_1fr]">
+                            <div className="relative aspect-[4/5] w-36 overflow-hidden rounded-md bg-slate-100">
+                                <Image src={photo} alt={l.name} fill sizes="144px" className="object-cover object-top" />
                             </div>
-                            <div className="mt-3 flex items-center justify-between px-1">
-                                <span className="text-xs font-semibold text-slate-500">Student rating</span>
-                                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#11224E]">
-                                    <StarIcon className="w-3.5 h-3.5 text-amber-500" />
-                                    {extra.rating}
-                                </span>
-                            </div>
-                        </div>
-                        <div className="w-full md:w-7/12 flex flex-col justify-between">
                             <div>
-                                <Badge variant="orange">{extra.badge}</Badge>
-                                <h3 className="text-xl sm:text-2xl font-extrabold text-[#11224E] mt-2">{l.name}</h3>
-                                <p className="text-sm font-semibold text-[#11224E]/70">{l.role}</p>
-                                <p className="mt-3 text-sm text-slate-600 leading-relaxed">{l.bio}</p>
-                                <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-2 gap-2 text-xs">
-                                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                                        <span className="block text-[10px] uppercase font-bold text-slate-500">Specialization</span>
-                                        <span className="font-bold text-[#11224E]">{extra.specialization}</span>
+                                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F87B1B]">
+                                    {extra.tag} <span className="text-slate-400">/</span> {extra.badge}
+                                </p>
+                                <h3 className="mt-1 text-2xl font-black tracking-tight text-[#11224E]">{l.name}</h3>
+                                <p className="text-sm font-semibold text-slate-500">{l.role}</p>
+                                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">{l.bio}</p>
+                                <dl className="mt-5 grid max-w-2xl gap-4 border-t border-slate-200 pt-4 text-xs sm:grid-cols-3">
+                                    <div>
+                                        <dt className="font-bold uppercase tracking-[0.1em] text-slate-500">Specialization</dt>
+                                        <dd className="mt-1 font-bold text-[#11224E]">{extra.specialization}</dd>
                                     </div>
-                                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                                        <span className="block text-[10px] uppercase font-bold text-slate-500">Track record</span>
-                                        <span className="font-bold text-[#11224E]">{extra.mentored}</span>
+                                    <div>
+                                        <dt className="font-bold uppercase tracking-[0.1em] text-slate-500">Track record</dt>
+                                        <dd className="mt-1 font-bold text-[#11224E]">{extra.mentored}</dd>
                                     </div>
-                                </div>
+                                    <div>
+                                        <dt className="font-bold uppercase tracking-[0.1em] text-slate-500">Rating</dt>
+                                        <dd className="mt-1 inline-flex items-center gap-1 font-bold text-[#11224E]">
+                                            <StarIcon className="w-3.5 h-3.5 text-amber-500" />
+                                            {extra.rating}
+                                        </dd>
+                                    </div>
+                                </dl>
+                                <a href="/contact" className="mt-5 inline-block text-sm font-bold text-[#F87B1B] hover:underline">
+                                    {extra.link} &rarr;
+                                </a>
                             </div>
-                            <div className="mt-6">
-                                <LinkRow label={extra.link} tone="orange" />
-                            </div>
-                        </div>
-                    </Card>
+                        </article>
                     );
                 })}
             </div>
-        </Section>
+        </SectionFrame>
     );
 }

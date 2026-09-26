@@ -22,8 +22,8 @@ export default async function TeamPage() {
                 <TeamLeadership />
                 <TeamFacultyGrid />
                 <TeamPedagogyPillars />
-                <TeamRecruitmentCTA />
                 <TeamCounsellingForm />
+                <TeamRecruitmentCTA />
             </LandingShell>
         </SiteContentProvider>
     );

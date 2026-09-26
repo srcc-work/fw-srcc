@@ -62,13 +62,13 @@ export const buttonStyles = cva(
         variant: "danger",
         appearance: "fill",
         className:
-          "bg-rose-600 hover:bg-rose-700 focus:ring-rose-300 text-white"
+          "bg-red-600 hover:bg-red-700 focus:ring-red-300 text-white"
       },
       {
         variant: "danger",
         appearance: "outline",
         className:
-          "border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700 focus:ring-rose-200"
+          "border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700 focus:ring-red-200"
       },
       {
         variant: "success",

@@ -87,7 +87,7 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
                 </div>
             )}
 
-            {error && <p className="text-sm text-rose-600 font-medium mb-4">{error}</p>}
+            {error && <p className="text-sm text-red-600 font-medium mb-4">{error}</p>}
 
             <Button size="lg" icon={<ArrowRight />} iconPosition="right" className="w-full" onClick={submit} disabled={submitting || cohorts.length === 0}>
                 {submitting ? "Submitting…" : "Submit for admin review"}

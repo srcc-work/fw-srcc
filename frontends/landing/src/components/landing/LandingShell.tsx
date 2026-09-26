@@ -1,4 +1,3 @@
-import AnnouncementBar from "./AnnouncementBar";
 import LandingNavbar from "./LandingNavbar";
 import Footer from "./Footer";
 import ScrollToTopButton from "./ScrollToTopButton";
@@ -8,7 +7,6 @@ export default function LandingShell({ children }: { children: React.ReactNode }
   return (
     <>
       <SmoothAnchorScroll />
-      <AnnouncementBar />
       <LandingNavbar />
       <main>
         {children}

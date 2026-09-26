@@ -43,6 +43,15 @@ export interface AboutCommitmentRow {
     isVisible: boolean;
 }
 
+export interface FaqRow {
+    id: string;
+    question: string;
+    answer: string;
+    category: string | null;
+    sortOrder: number;
+    isVisible: boolean;
+}
+
 export interface SiteSettingsRow {
     id: string;
     missionBadge: string | null;
@@ -63,6 +72,7 @@ export interface SiteContentPayload {
     aboutCommitments: AboutCommitmentRow[];
     /** page -> sectionKey -> payload, generic content-block rows (landing_sections table), already isVisible-filtered server-side. */
     sections: Record<string, Record<string, unknown>>;
+    faqs: FaqRow[];
     settings: SiteSettingsRow | null;
 }
 

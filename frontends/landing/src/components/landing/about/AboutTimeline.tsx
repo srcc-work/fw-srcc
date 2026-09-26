@@ -1,9 +1,6 @@
 "use client";
 
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface Milestone {
@@ -56,28 +53,26 @@ export function AboutTimeline() {
     const milestones = useLandingSection("about", "timeline", DEFAULT_MILESTONES);
     if (!milestones) return null;
     return (
-        <Section tone="surface" id="timeline">
-            <SectionHeading
-                align="left"
-                eyebrow="Institutional history"
-                title="From one Delhi classroom to a full live-teaching platform"
-                subtitle="Deliberate, slow growth - no mass expansion, no dilution of the faculty-to-student ratio."
-            />
-            <div className="relative border-l-2 border-[#11224E]/15 ml-4 sm:ml-6 space-y-8">
+        <SectionFrame
+            id="timeline"
+            index="02"
+            label="History"
+            title="From one Delhi classroom to a full live-teaching platform"
+            intro="Deliberate, slow growth - no mass expansion, no dilution of the faculty-to-student ratio."
+            tone="surface"
+        >
+            <ol className="border-t border-[#11224E]">
                 {milestones.map((m) => (
-                    <div key={m.year} className="relative pl-8 sm:pl-10">
-                        <span className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full ring-4 ring-[#F4F6FB] ${m.dot}`} />
-                        <Card padding="lg" hover>
-                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <Badge variant="navy">{m.year}</Badge>
-                                <span className="text-xs text-slate-500 font-medium">{m.tag}</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#11224E] mb-2">{m.title}</h3>
-                            <p className="text-sm text-slate-600 leading-relaxed">{m.body}</p>
-                        </Card>
-                    </div>
+                    <li key={m.year} className="grid gap-x-8 gap-y-2 border-b border-slate-300 py-7 sm:grid-cols-[9rem_1fr]">
+                        <p className="text-3xl font-black tracking-tight tabular-nums text-[#F87B1B]">{m.year}</p>
+                        <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{m.tag}</p>
+                            <h3 className="mt-1 text-lg font-black leading-snug text-[#11224E]">{m.title}</h3>
+                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{m.body}</p>
+                        </div>
+                    </li>
                 ))}
-            </div>
-        </Section>
+            </ol>
+        </SectionFrame>
     );
 }

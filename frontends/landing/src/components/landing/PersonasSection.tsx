@@ -1,12 +1,9 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { Hat1, TrendUp2, Shield1Check } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { IconTile } from "@/components/ui/IconTile";
-import { LinkRow } from "@/components/ui/LinkRow";
+import { useState } from "react";
+import { Hat1, TrendUp2, Shield1Check, ArrowRight } from "@tailgrids/icons";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 const LOGIN_URL = process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:3106";
@@ -69,37 +66,63 @@ const DEFAULT_PERSONAS: Persona[] = [
 
 export default function PersonasSection() {
     const personas = useLandingSection("home", "personas", DEFAULT_PERSONAS);
-    if (!personas) return null;
-    return (
-        <Section tone="white" id="personas">
-            <SectionHeading
-                eyebrow="One login each"
-                title="Built for every seat in the institution"
-                subtitle="Students, faculty and admins each get a dashboard shaped around what they actually need to do - not one generic screen for everyone."
-            />
+    const [active, setActive] = useState(0);
+    if (!personas || personas.length === 0) return null;
+    const currentIndex = Math.min(active, personas.length - 1);
+    const current = personas[currentIndex];
+    const Icon = ICON_MAP[current.iconKey] ?? Shield1Check;
 
-            <div className="grid md:grid-cols-3 gap-6">
-                {personas.map(({ iconKey, tone, title, description, bullets, link }) => (
-                    <Card key={title} padding="lg" className="flex flex-col justify-between">
-                        <div className="space-y-4">
-                            <IconTile icon={ICON_MAP[iconKey] ?? Shield1Check} tone={tone} size="lg" />
-                            <h3 className="font-extrabold text-[#11224E] text-xl">{title}</h3>
-                            <p className="text-sm text-slate-500 leading-relaxed">{description}</p>
-                            <ul className="space-y-2.5 pt-1 text-xs font-semibold text-slate-700">
-                                {bullets.map((b) => (
-                                    <li key={b} className="flex items-start gap-2">
-                                        <span className="mt-1.5 w-1 h-1 rounded-full bg-[#F87B1B] shrink-0" aria-hidden />
-                                        <span>{b}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                        <a href={LOGIN_URL} className="mt-6 block">
-                            <LinkRow label={link} tone="orange" />
-                        </a>
-                    </Card>
-                ))}
+    return (
+        <SectionFrame
+            id="personas"
+            index="05"
+            label="Portals"
+            title="One login, three working environments"
+            intro="Students, faculty and admins each get a dashboard shaped around what they actually need to do - not one generic screen for everyone."
+            tone="surface"
+        >
+            <div role="tablist" aria-label="Portals" className="flex flex-wrap gap-x-8 gap-y-2 border-b border-slate-300">
+                {personas.map((p, i) => {
+                    const selected = currentIndex === i;
+                    return (
+                        <button
+                            key={p.title}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            onClick={() => setActive(i)}
+                            className={`relative -mb-px py-3 text-sm font-bold transition-colors ${
+                                selected ? "text-[#11224E]" : "text-slate-500 hover:text-[#11224E]"
+                            }`}
+                        >
+                            {p.title}
+                            {selected && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[#F87B1B]" />}
+                        </button>
+                    );
+                })}
             </div>
-        </Section>
+
+            <div role="tabpanel" className="grid gap-8 py-8 md:grid-cols-12 md:gap-10">
+                <div className="md:col-span-6">
+                    <Icon className="w-8 h-8 text-[#11224E]" />
+                    <p className="mt-5 text-lg font-bold leading-snug text-[#11224E]">{current.description}</p>
+                    <a
+                        href={LOGIN_URL}
+                        className="mt-7 inline-flex items-center gap-2 rounded-md bg-[#11224E] px-5 py-3 text-sm font-bold text-white hover:bg-[#0c1a3d] transition-colors"
+                    >
+                        {current.link}
+                        <ArrowRight className="w-4 h-4" />
+                    </a>
+                </div>
+                <ul className="md:col-span-6 border-t border-slate-300">
+                    {current.bullets.map((b, i) => (
+                        <li key={b} className="flex items-baseline gap-4 border-b border-slate-300 py-4 text-sm font-medium text-slate-700">
+                            <span className="text-xs font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                            {b}
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </SectionFrame>
     );
 }

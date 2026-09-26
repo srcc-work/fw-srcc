@@ -2,11 +2,8 @@
 
 import type { ComponentType, SVGProps } from "react";
 import Image, { type StaticImageData } from "next/image";
-import { CheckCircle1, BarChart2, OpenBook } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { BarChart2, OpenBook } from "@tailgrids/icons";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 import Campus from "@public/about/campus-collage.jpg";
 
@@ -70,72 +67,35 @@ export function ContactCampusLife() {
     const content = useLandingSection("contact", "campus-life", DEFAULT_CAMPUS_LIFE);
     if (!content) return null;
     const image = PHOTO_MAP[content.imageKey] ?? Campus;
-    const [sideA, sideB] = content.sideCards;
-    const IconA = ICON_MAP[sideA.iconKey] ?? BarChart2;
-    const IconB = ICON_MAP[sideB.iconKey] ?? OpenBook;
     return (
-        <Section tone="surface" id="campus-life">
-            <SectionHeading
-                eyebrow={content.eyebrow}
-                title={content.title}
-                subtitle={content.subtitle}
-            />
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-                <Card padding="none" className="md:col-span-7 overflow-hidden flex flex-col">
-                    <div className="relative h-64 sm:h-72 w-full">
-                        <Image src={image} alt={content.imageAlt} fill className="object-cover" />
-                        <Badge variant="navy" className="absolute top-3 left-3 !bg-[#11224E] !text-white !border-none">
-                            {content.imageBadge}
-                        </Badge>
+        <SectionFrame id="campus-life" index="03" label="Campus" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
+            <div className="grid gap-10 lg:grid-cols-12">
+                <figure className="lg:col-span-7">
+                    <div className="relative h-64 sm:h-80 overflow-hidden rounded-md bg-slate-200">
+                        <Image src={image} alt={content.imageAlt} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
                     </div>
-                    <div className="p-6 flex-1 flex flex-col justify-between">
-                        <div>
-                            <h3 className="font-bold text-xl text-[#11224E] mb-2">{content.mainCardTitle}</h3>
-                            <p className="text-slate-600 text-sm leading-relaxed">
-                                {content.mainCardBody}
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#11224E] mt-4 pt-4 border-t border-slate-100">
-                            {content.highlights.map((h) => (
-                                <span key={h} className="flex items-center gap-1 text-emerald-600">
-                                    <CheckCircle1 className="w-4 h-4" /> {h}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                </Card>
-
-                <div className="md:col-span-5 flex flex-col gap-6">
-                    <Card padding="lg" className="!bg-[#11224E] !border-transparent flex-1 flex flex-col justify-between">
-                        <div>
-                            <div className="w-10 h-10 rounded-lg bg-[#F87B1B] text-white flex items-center justify-center mb-3">
-                                <IconA className="w-5 h-5" />
-                            </div>
-                            <h3 className="font-bold text-lg text-white mb-1.5">{sideA.title}</h3>
-                            <p className="text-xs text-slate-300 leading-relaxed">
-                                {sideA.body}
-                            </p>
-                        </div>
-                        <p className="text-[11px] text-[#F87B1B] font-semibold pt-3 border-t border-white/10 mt-4">
-                            {sideA.footer}
-                        </p>
-                    </Card>
-                    <Card padding="lg" className="flex-1 flex flex-col justify-between">
-                        <div>
-                            <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center mb-3">
-                                <IconB className="w-5 h-5" />
-                            </div>
-                            <h3 className="font-bold text-lg text-[#11224E] mb-1.5">{sideB.title}</h3>
-                            <p className="text-xs text-slate-600 leading-relaxed">
-                                {sideB.body}
-                            </p>
-                        </div>
-                        <p className="text-[11px] text-slate-500 font-semibold pt-3 border-t border-slate-100 mt-4">
-                            {sideB.footer}
-                        </p>
-                    </Card>
-                </div>
+                    <figcaption className="mt-3 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">{content.imageBadge}</figcaption>
+                    <h3 className="mt-5 text-xl font-black text-[#11224E]">{content.mainCardTitle}</h3>
+                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">{content.mainCardBody}</p>
+                    <p className="mt-4 text-xs font-bold text-[#11224E]">{content.highlights.join("  /  ")}</p>
+                </figure>
+                <ol className="lg:col-span-5 border-t border-[#11224E] self-start">
+                    {content.sideCards.map((c, i) => {
+                        const Icon = ICON_MAP[c.iconKey] ?? BarChart2;
+                        return (
+                            <li key={c.title} className="border-b border-slate-300 py-6">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                                    <Icon className="w-5 h-5 text-[#11224E]" />
+                                </div>
+                                <h3 className="mt-3 text-base font-black text-[#11224E]">{c.title}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-slate-600">{c.body}</p>
+                                <p className="mt-3 text-xs font-semibold text-slate-500">{c.footer}</p>
+                            </li>
+                        );
+                    })}
+                </ol>
             </div>
-        </Section>
+        </SectionFrame>
     );
 }

@@ -2,10 +2,7 @@
 
 import type { ComponentType, SVGProps } from "react";
 import { Rocket1, Eye, Shield1Check, StarIcon } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { IconTile } from "@/components/ui/IconTile";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 type Tone = "orange" | "navy" | "emerald" | "amber" | "rose" | "violet";
@@ -52,31 +49,35 @@ export function AboutMissionVision() {
     const pillars = useLandingSection("about", "mission-vision", DEFAULT_PILLARS);
     if (!pillars) return null;
     return (
-        <Section tone="white" id="mission-vision">
-            <SectionHeading
-                eyebrow="The philosophical compass"
-                title="Two unwavering pillars of institutional purpose"
-                subtitle="While the coaching landscape pivoted to mass batching, SRCC doubled down on named faculty and individual accountability."
-            />
-            <div className="grid md:grid-cols-2 gap-8">
+        <SectionFrame
+            id="mission-vision"
+            index="01"
+            label="Purpose"
+            title="Why the institute exists"
+            intro="While the coaching landscape pivoted to mass batching, SRCC doubled down on named faculty and individual accountability."
+        >
+            <div className="border-t border-[#11224E]">
                 {pillars.map((p) => {
                     const FooterIcon = ICON_MAP[p.footerIconKey] ?? Shield1Check;
+                    const Icon = ICON_MAP[p.iconKey] ?? Rocket1;
                     return (
-                        <Card key={p.title} padding="lg" hover className="flex flex-col justify-between">
-                            <div className="space-y-4">
-                                <IconTile icon={ICON_MAP[p.iconKey] ?? Rocket1} tone={p.tone} size="lg" />
-                                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{p.eyebrow}</p>
-                                <h3 className="text-2xl font-extrabold text-[#11224E]">{p.title}</h3>
-                                <p className="text-slate-600 text-base leading-relaxed">{p.body}</p>
+                        <article key={p.title} className="grid gap-x-10 gap-y-4 border-b border-slate-300 py-9 md:grid-cols-12">
+                            <div className="md:col-span-4">
+                                <Icon className="w-6 h-6 text-[#F87B1B]" />
+                                <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{p.eyebrow}</p>
+                                <h3 className="mt-1 text-2xl font-black tracking-tight text-[#11224E]">{p.title}</h3>
                             </div>
-                            <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#11224E]">
-                                <span>{p.footerLabel}</span>
-                                <FooterIcon className="w-4 h-4 text-[#F87B1B]" />
+                            <div className="md:col-span-8">
+                                <p className="text-base md:text-lg leading-relaxed text-slate-700">{p.body}</p>
+                                <p className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#11224E]">
+                                    <FooterIcon className="w-4 h-4 text-[#F87B1B]" />
+                                    {p.footerLabel}
+                                </p>
                             </div>
-                        </Card>
+                        </article>
                     );
                 })}
             </div>
-        </Section>
+        </SectionFrame>
     );
 }

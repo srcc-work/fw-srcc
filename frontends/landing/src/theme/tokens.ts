@@ -25,13 +25,13 @@ export const colors = {
   // Semantic (unrelated to brand palette, kept as-is)
   success: '#059669', // Emerald-600
   warning: '#F59E0B', // Amber-500
-  danger:  '#E11D48', // Rose-600
+  danger:  '#DC2626', // Red-600
 
   // Decorative accent - sparing use only, "human moment" touches (a live-now
   // indicator, a streak badge, one highlighted landing stat). Not semantic:
   // don't reach for this where success/warning/danger already fits. No dark
   // variant, same as success/warning/danger - used as-is in both modes.
-  coral: '#FB7185', // Rose-400
+  coral: '#DC2626', // Red-600
 
   // Dark mode parallels
   dark: {

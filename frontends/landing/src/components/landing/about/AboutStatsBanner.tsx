@@ -1,7 +1,7 @@
 "use client";
 
-import { Container } from "@/components/ui/Container";
-import { DividedStats } from "@/components/ui/DividedStats";
+import { SectionFrame } from "@/components/ui/SectionFrame";
+import { StatRows } from "@/components/ui/StatRows";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface Stat {
@@ -21,10 +21,8 @@ export function AboutStatsBanner() {
     const stats = useLandingSection("about", "stats", DEFAULT_STATS);
     if (!stats) return null;
     return (
-        <div className="bg-[#11224E] py-10 border-y border-[#0A1836]">
-            <Container>
-                <DividedStats stats={stats} />
-            </Container>
-        </div>
+        <SectionFrame id="record" index="03" label="Record" title="What the institute stands on" tone="navy">
+            <StatRows stats={stats} tone="dark" />
+        </SectionFrame>
     );
 }

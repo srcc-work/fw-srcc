@@ -7,7 +7,7 @@ export function StepConfirmation({ registration }: { registration: RegistrationS
         return (
             <Card padding="lg">
                 <div className="flex flex-col items-center text-center gap-3 py-6">
-                    <CheckCircle1 className="w-12 h-12 text-emerald-500" />
+                    <CheckCircle1 className="w-12 h-12 text-emerald-600" />
                     <h2 className="text-2xl font-extrabold text-[#11224E]">You're approved!</h2>
                     <p className="text-sm text-slate-500 max-w-sm">
                         Check your inbox at <strong>{registration.email}</strong> for an invite link to set your own password and access your portal.
@@ -21,7 +21,7 @@ export function StepConfirmation({ registration }: { registration: RegistrationS
         return (
             <Card padding="lg">
                 <div className="flex flex-col items-center text-center gap-3 py-6">
-                    <XmarkCircle2x className="w-12 h-12 text-rose-500" />
+                    <XmarkCircle2x className="w-12 h-12 text-red-600" />
                     <h2 className="text-2xl font-extrabold text-[#11224E]">Application not approved</h2>
                     <p className="text-sm text-slate-500 max-w-sm">
                         {registration.reviewNote || "Your application wasn't approved this time. Contact us if you have questions."}

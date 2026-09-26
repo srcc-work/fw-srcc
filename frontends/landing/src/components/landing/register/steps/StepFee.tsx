@@ -66,7 +66,7 @@ export function StepFee({ registration, onPaid }: { registration: RegistrationSt
                 <span className="text-xl font-extrabold text-[#11224E]">₹{registration.registrationFeeAmount.toLocaleString("en-IN")}</span>
             </div>
 
-            {error && <p className="text-sm text-rose-600 font-medium mb-4">{error}</p>}
+            {error && <p className="text-sm text-red-600 font-medium mb-4">{error}</p>}
 
             <Button size="lg" className="w-full" onClick={pay} disabled={paying}>
                 {paying ? "Processing…" : `Pay ₹${registration.registrationFeeAmount.toLocaleString("en-IN")}`}

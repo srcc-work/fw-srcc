@@ -1,4 +1,4 @@
-const PALETTE = ["#11224E", "#F87B1B", "#0F766E", "#7C3AED", "#BE123C"];
+const PALETTE = ["#11224E", "#F87B1B", "#F87B1B", "#11224E", "#DC2626"];
 
 function colorFor(seed: string) {
     let hash = 0;

@@ -65,70 +65,79 @@ const DEFAULT_SOCIALS: SocialLinkRow[] = [
 export default function Footer() {
     const socials = useSocialLinks(DEFAULT_SOCIALS);
     return (
-        <footer className="bg-[#0A1836]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16 grid md:grid-cols-[1.1fr_2fr] gap-12">
-                <div>
-                    <Link href="/" className="flex items-center gap-2.5">
-                        <Image src={Logo} alt="SRCC" width={36} height={36} />
-                        <span className="font-extrabold text-white text-xl">SRCC</span>
-                    </Link>
-                    <p className="mt-4 text-sm text-slate-400 max-w-xs leading-relaxed">
-                        A live-teaching platform built for Commerce coaching institutes - classes, recordings,
-                        attendance, tests and fees, all in one place.
-                    </p>
-                    <div className="mt-5 text-sm text-slate-400 space-y-2.5">
-                        <p className="flex items-center gap-2">
-                            <Phone className="w-4 h-4 text-[#F87B1B]" /> +91 00000 00000
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <Envelope1 className="w-4 h-4 text-[#F87B1B]" /> hello@srcc.example
-                        </p>
-                        <p className="flex items-center gap-2">
-                            <Pin className="w-4 h-4 text-[#F87B1B]" /> Mumbai, India
+        <footer className="bg-[#11224E] text-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
+                <div className="grid gap-8 lg:grid-cols-12 lg:items-end pb-12 md:pb-16 border-b border-white/15">
+                    <div className="lg:col-span-8">
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F87B1B]">Admissions 2026&ndash;27</p>
+                        <p className="mt-4 text-3xl sm:text-4xl md:text-5xl font-black leading-[1.06] tracking-tight max-w-3xl">
+                            Small cohorts. Named faculty. Every class recorded.
                         </p>
                     </div>
-                    <div className="mt-6 flex items-center gap-3">
-                        {socials.map((s) => (
-                            <a
-                                key={s.id}
-                                href={s.href}
-                                aria-label={s.label}
-                                className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:bg-[#F87B1B] hover:text-white transition-colors"
-                            >
-                                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                                    <path d={SOCIAL_PATHS[s.platform] ?? SOCIAL_PATHS.instagram} />
-                                </svg>
-                            </a>
-                        ))}
+                    <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+                        <a
+                            href="/register"
+                            className="inline-flex items-center justify-center rounded-md bg-[#F87B1B] px-6 py-3.5 text-sm font-bold text-[#11224E] hover:bg-[#ff8d36] transition-colors"
+                        >
+                            Register for a batch
+                        </a>
+                        <a
+                            href="/contact"
+                            className="inline-flex items-center justify-center rounded-md border border-white/30 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/10 transition-colors"
+                        >
+                            Talk to admissions
+                        </a>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
-                    {FOOTER_COLUMNS.map((col) => (
-                        <div key={col.title}>
-                            <p className="font-bold text-sm text-white mb-4">{col.title}</p>
+                <div className="grid gap-x-10 gap-y-10 py-12 md:py-14 sm:grid-cols-2 lg:grid-cols-5">
+                    {FOOTER_COLUMNS.map((col, i) => (
+                        <nav key={col.title} aria-label={col.title}>
+                            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-300 pb-3 mb-3 border-b border-white/15">
+                                <span className="tabular-nums text-[#F87B1B] mr-2">{String(i + 1).padStart(2, "0")}</span>
+                                {col.title}
+                            </p>
                             <ul className="space-y-2.5">
                                 {col.links.map((link) => (
                                     <li key={link.label}>
-                                        <a href={link.href} className="text-sm text-slate-400 hover:text-white transition-colors">
+                                        <a href={link.href} className="text-sm text-slate-300 hover:text-white transition-colors">
                                             {link.label}
                                         </a>
                                     </li>
                                 ))}
                             </ul>
-                        </div>
+                        </nav>
                     ))}
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-300 pb-3 mb-3 border-b border-white/15">
+                            <span className="tabular-nums text-[#F87B1B] mr-2">05</span>Reach us
+                        </p>
+                        <ul className="space-y-2.5 text-sm text-slate-300">
+                            <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-[#F87B1B] shrink-0" /> +91 00000 00000</li>
+                            <li className="flex items-center gap-2"><Envelope1 className="w-4 h-4 text-[#F87B1B] shrink-0" /> hello@srcc.example</li>
+                            <li className="flex items-center gap-2"><Pin className="w-4 h-4 text-[#F87B1B] shrink-0" /> Mumbai, India</li>
+                        </ul>
+                    </div>
                 </div>
-            </div>
 
-            <div className="border-t border-white/10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-xs text-slate-500">&copy; {new Date().getFullYear()} SRCC. All rights reserved.</p>
-                    <p className="text-xs text-slate-500 flex items-center gap-2">
+                <div className="border-t border-white/15 py-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <Link href="/" className="flex items-center gap-3">
+                        <Image src={Logo} alt="SRCC" width={22} height={26} />
+                        <span className="text-xs text-slate-400">&copy; {new Date().getFullYear()} SRCC. All rights reserved.</span>
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-slate-400">
                         <Link href="/privacy" className="hover:text-white transition-colors">Privacy policy</Link>
-                        <span>&middot;</span>
                         <Link href="/terms" className="hover:text-white transition-colors">Terms of service</Link>
-                    </p>
+                        <span className="flex items-center gap-4">
+                            {socials.map((s) => (
+                                <a key={s.id} href={s.href} aria-label={s.label} className="text-slate-300 hover:text-[#F87B1B] transition-colors">
+                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden>
+                                        <path d={SOCIAL_PATHS[s.platform] ?? SOCIAL_PATHS.instagram} />
+                                    </svg>
+                                </a>
+                            ))}
+                        </span>
+                    </div>
                 </div>
             </div>
         </footer>

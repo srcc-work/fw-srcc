@@ -2,9 +2,7 @@
 
 import { useRef, useState } from "react";
 import { User2, Envelope1, Phone, Send1, Paperclip2, CheckCircle1 } from "@tailgrids/icons";
-import { Section, Container } from "@/components/ui/Container";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { CaptchaField, type CaptchaFieldHandle } from "@/components/ui/CaptchaField";
@@ -96,21 +94,26 @@ export function ApplyForm() {
     };
 
     return (
-        <Section tone="white" id="form">
-            <Container className="max-w-3xl !px-0">
-                <Card padding="lg">
-                    <div className="border-b border-slate-100 pb-5 mb-6">
-                        <div className="flex items-center justify-between gap-3 mb-1">
-                            <h2 className="text-2xl font-extrabold text-[#11224E]">Faculty application</h2>
-                            <Badge variant="orange">Reviewed by admin</Badge>
-                        </div>
-                        <p className="text-sm text-slate-500">
-                            Shortlisted candidates get an invite link to set up their own teacher portal account.
-                        </p>
-                    </div>
-
+        <SectionFrame
+            id="form"
+            index="01"
+            label="Application"
+            title="Faculty application"
+            intro="Shortlisted candidates get an invite link to set up their own teacher portal account."
+            aside={
+                <ol className="border-t border-slate-300 text-sm">
+                    {["Submit the form and resume", "Academic council reviews", "Shortlisted: invite link by email", "Set your password, start teaching"].map((t, i) => (
+                        <li key={t} className="flex items-baseline gap-4 border-b border-slate-300 py-3 text-slate-700">
+                            <span className="text-xs font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                            {t}
+                        </li>
+                    ))}
+                </ol>
+            }
+        >
+            <div className="rounded-lg border border-slate-300 bg-white p-6 md:p-8">
                     {submitted ? (
-                        <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-emerald-700">
+                        <div className="flex items-start gap-3 rounded-md border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-slate-800">
                             <CheckCircle1 className="w-5 h-5 shrink-0 mt-0.5" />
                             <span>Thanks - your application has been received. Our academic council will reach out if shortlisted.</span>
                         </div>
@@ -162,7 +165,7 @@ export function ApplyForm() {
                                                 type="button"
                                                 key={s}
                                                 onClick={() => toggleSubject(s)}
-                                                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                                                className={`px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors ${
                                                     active ? "bg-[#11224E] text-white border-[#11224E]" : "bg-white text-slate-600 border-slate-200 hover:border-[#11224E]/40"
                                                 }`}
                                             >
@@ -181,7 +184,7 @@ export function ApplyForm() {
                                     aria-label="Preferred mode"
                                     placeholder="Select a mode"
                                 >
-                                    <SelectTrigger className="w-full rounded-xl px-4 py-3">
+                                    <SelectTrigger className="w-full rounded-md px-4 py-3">
                                         <SelectValue />
                                         <SelectIndicator />
                                     </SelectTrigger>
@@ -200,7 +203,7 @@ export function ApplyForm() {
 
                             <div>
                                 <label className="block text-xs font-semibold uppercase text-slate-600 mb-1.5">Resume (PDF/DOC)</label>
-                                <label className="flex items-center gap-2.5 rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500 cursor-pointer hover:border-[#F87B1B]">
+                                <label className="flex items-center gap-2.5 rounded-md border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500 cursor-pointer hover:border-[#F87B1B]">
                                     <Paperclip2 className="w-4 h-4 shrink-0" />
                                     {resume ? resume.name : "Choose a file"}
                                     <input type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => setResume(e.target.files?.[0] || null)} />
@@ -209,15 +212,14 @@ export function ApplyForm() {
 
                             <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
 
-                            {errorMsg && <p className="text-sm text-rose-600 font-medium">{errorMsg}</p>}
+                            {errorMsg && <p className="text-sm text-red-600 font-medium">{errorMsg}</p>}
 
                             <Button type="submit" size="lg" icon={<Send1 />} className="w-full" disabled={submitting}>
                                 {submitting ? "Submitting…" : "Submit application"}
                             </Button>
                         </form>
                     )}
-                </Card>
-            </Container>
-        </Section>
+            </div>
+        </SectionFrame>
     );
 }

@@ -3,9 +3,7 @@
 import type { ComponentType, SVGProps } from "react";
 import Image from "next/image";
 import { Video, LaptopPhone, Globe2, Cookies } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface Bullet {
@@ -61,47 +59,40 @@ export function AboutFacilities() {
     if (!content) return null;
     const [cardA, cardB] = content.cards;
     return (
-        <Section tone="surface" id="facilities">
-            <SectionHeading
-                align="left"
-                eyebrow="Purpose-built sanctuaries"
-                title="Designed for unbroken focus: our Delhi campus"
-                subtitle="Step inside a campus engineered for deep work and zero-distraction preparation."
-            />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
-                <Card padding="none" className="lg:col-span-7 overflow-hidden flex flex-col">
-                    <div className="relative h-56 sm:h-64 lg:h-72 bg-slate-200">
-                        <Image src={cardA.imageSrc} alt={cardA.imageAlt} fill className="object-cover" />
-                    </div>
-                    <div className="p-6">
-                        <h3 className="font-bold text-lg text-[#11224E] mb-1.5">{cardA.title}</h3>
-                        <p className="text-sm text-slate-600 leading-relaxed">{cardA.body}</p>
-                    </div>
-                </Card>
-                <Card padding="none" className="lg:col-span-5 overflow-hidden flex flex-col">
-                    <div className="relative h-56 sm:h-64 lg:h-72 bg-slate-200">
-                        <Image src={cardB.imageSrc} alt={cardB.imageAlt} fill className="object-cover" />
-                    </div>
-                    <div className="p-6">
-                        <h3 className="font-bold text-lg text-[#11224E] mb-1.5">{cardB.title}</h3>
-                        <p className="text-sm text-slate-600 leading-relaxed">{cardB.body}</p>
-                    </div>
-                </Card>
+        <SectionFrame
+            id="facilities"
+            index="05"
+            label="Campus"
+            title="Designed for unbroken focus: our Delhi campus"
+            intro="A campus engineered for deep work and zero-distraction preparation."
+            tone="surface"
+            layout="stacked"
+        >
+            <div className="grid gap-x-8 gap-y-10 lg:grid-cols-12">
+                {[cardA, cardB].map((card, i) => (
+                    <figure key={card.title} className={i === 0 ? "lg:col-span-7" : "lg:col-span-5"}>
+                        <div className="relative h-64 sm:h-80 overflow-hidden rounded-md bg-slate-200">
+                            <Image src={card.imageSrc} alt={card.imageAlt} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+                        </div>
+                        <figcaption className="mt-4">
+                            <span className="block text-lg font-black text-[#11224E]">{card.title}</span>
+                            <span className="mt-1 block text-sm leading-relaxed text-slate-600">{card.body}</span>
+                        </figcaption>
+                    </figure>
+                ))}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <dl className="mt-14 grid gap-x-8 border-t border-[#11224E] sm:grid-cols-2 lg:grid-cols-4">
                 {content.bullets.map((b) => {
                     const Icon = ICON_MAP[b.iconKey] ?? LaptopPhone;
                     return (
-                        <Card key={b.title} padding="md" className="flex items-start gap-3.5">
-                            <Icon className="w-6 h-6 text-[#F87B1B] shrink-0 mt-0.5" />
-                            <div>
-                                <h4 className="font-bold text-sm text-[#11224E]">{b.title}</h4>
-                                <p className="text-xs text-slate-600 mt-0.5">{b.body}</p>
-                            </div>
-                        </Card>
+                        <div key={b.title} className="border-b border-slate-300 py-5 sm:border-b-0">
+                            <Icon className="w-5 h-5 text-[#F87B1B]" />
+                            <dt className="mt-3 text-sm font-bold text-[#11224E]">{b.title}</dt>
+                            <dd className="mt-1 text-xs leading-relaxed text-slate-600">{b.body}</dd>
+                        </div>
                     );
                 })}
-            </div>
-        </Section>
+            </dl>
+        </SectionFrame>
     );
 }

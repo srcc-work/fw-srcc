@@ -1,7 +1,7 @@
 "use client";
 
-import { Container } from "@/components/ui/Container";
-import { DividedStats } from "@/components/ui/DividedStats";
+import { SectionFrame } from "@/components/ui/SectionFrame";
+import { StatRows } from "@/components/ui/StatRows";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface Stat {
@@ -21,10 +21,15 @@ export default function StatsStrip() {
     const stats = useLandingSection("home", "stats", DEFAULT_STATS);
     if (!stats) return null;
     return (
-        <div className="bg-[#11224E] py-10 border-b border-[#0A1836]">
-            <Container>
-                <DividedStats stats={stats} />
-            </Container>
-        </div>
+        <SectionFrame
+            id="numbers"
+            index="03"
+            label="In numbers"
+            title="The record so far"
+            intro="Figures from the current academic year, across every Achiever and Pace cohort."
+            tone="navy"
+        >
+            <StatRows stats={stats} tone="dark" />
+        </SectionFrame>
     );
 }

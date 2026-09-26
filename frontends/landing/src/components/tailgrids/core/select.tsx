@@ -164,7 +164,7 @@ function SelectTrigger({ className, children, ...props }: SelectTriggerProps) {
         buttonStyles({
           appearance: "outline"
         }),
-        "p-2 pl-2.5 text-sm data-invalid:border-rose-400 data-invalid:focus:ring-rose-200 justify-between",
+        "p-2 pl-2.5 text-sm data-invalid:border-red-600 data-invalid:focus:ring-red-200 justify-between",
         className
       )}
       data-invalid={isInvalid || undefined}
@@ -374,14 +374,14 @@ function SelectErrorMessage({ className, ...props }: TextProps) {
     return (
       <Text
         {...props}
-        className={cn("text-sm font-normal text-rose-600", className)}
+        className={cn("text-sm font-normal text-red-600", className)}
       />
     );
   }
 
   return (
     <FieldError
-      className={cn("text-sm font-normal text-rose-600", className)}
+      className={cn("text-sm font-normal text-red-600", className)}
       {...props}
     />
   );

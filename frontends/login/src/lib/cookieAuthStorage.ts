@@ -3,7 +3,7 @@
 // generic "dump everything in localStorage" XSS payload greps for by key
 // name, and it can be cleared host-wide via a server Set-Cookie later if
 // that's ever needed. Deliberately host-scoped only (no `domain=` attribute)
-// - NOT shared across *.flextudy.in subdomains, same isolation storageKey
+// - NOT shared across sibling subdomains, same isolation storageKey
 // already gave each portal's session.
 //
 // This used to be a plain in-memory Map - despite the comments above
@@ -11,7 +11,7 @@
 // so every session was wiped on any full page load/navigation (only this
 // app; host/learn/admin's portal.ts all had the real implementation
 // below all along). That's a real bug regardless of any one specific report,
-// since it breaks session persistence across reloads on auth.flextudy.in.
+// since it breaks session persistence across reloads on the login domain.
 // Kept well under browsers' ~4096-byte per-cookie cap (name + value +
 // attributes all count) -- a multi-role account with more than one linked
 // OAuth identity (e.g. email + Google) produces a session JSON that can

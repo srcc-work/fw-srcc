@@ -100,7 +100,7 @@ export function StepCounselling({ registrationId, onDone }: { registrationId: st
             {loading ? (
                 <p className="text-sm text-slate-500">Loading session types...</p>
             ) : booked ? (
-                <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-emerald-700 mb-5">
+                <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-slate-800 mb-5">
                     Session booked - our counsellor will reach out at the scheduled time.
                 </div>
             ) : sessionTypes.length === 0 ? (
@@ -136,7 +136,7 @@ export function StepCounselling({ registrationId, onDone }: { registrationId: st
                 </div>
             )}
 
-            {error && <p className="text-sm text-rose-600 font-medium mb-4">{error}</p>}
+            {error && <p className="text-sm text-red-600 font-medium mb-4">{error}</p>}
 
             <div className="flex items-center gap-3">
                 {!booked && sessionTypes.length > 0 && (

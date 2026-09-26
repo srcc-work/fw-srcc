@@ -54,7 +54,7 @@ export function Button({
         | ({ href?: undefined } & Omit<ComponentPropsWithoutRef<"button">, keyof ButtonOwnProps>)
     )) {
     const { variant: tgVariant, appearance } = VARIANT_TO_TG[variant];
-    const classes = `${buttonStyles({ variant: tgVariant, appearance, size: SIZE_TO_TG[size] })} rounded-xl ${
+    const classes = `${buttonStyles({ variant: tgVariant, appearance, size: SIZE_TO_TG[size] })} rounded-md ${
         variant === "secondary" ? SECONDARY_OVERRIDE : ""
     } ${className}`;
     const content = (

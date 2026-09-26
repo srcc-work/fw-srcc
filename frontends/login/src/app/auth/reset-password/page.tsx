@@ -172,7 +172,7 @@ export default function ResetPasswordPage() {
 
                     {linkError && !done && (
                         <>
-                            <div className="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-600 dark:text-red-400">
+                            <div className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center text-white">
                                 <ErrorCircle size={24} />
                             </div>
                             <div className="w-full text-center">
@@ -221,7 +221,7 @@ export default function ResetPasswordPage() {
                                 </div>
                                 <PasswordField placeholder="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} />
                                 {error && (
-                                    <div className="flex items-start gap-2 rounded-md p-3 text-sm bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400">
+                                    <div className="flex items-start gap-2 rounded-md p-3 text-sm bg-red-50 dark:bg-red-900/20 text-slate-800 dark:text-slate-100">
                                         <ErrorCircle size={16} className="shrink-0 mt-0.5" />
                                         {error}
                                     </div>
@@ -242,8 +242,8 @@ export default function ResetPasswordPage() {
 
                     {done && (
                         <>
-                            <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
-                                <Check size={28} className="text-emerald-600 dark:text-emerald-400" />
+                            <div className="w-14 h-14 rounded-full bg-emerald-600 flex items-center justify-center">
+                                <Check size={28} className="text-white" />
                             </div>
                             <div className="text-center">
                                 <p className="font-semibold text-slate-900 dark:text-white">Password updated</p>

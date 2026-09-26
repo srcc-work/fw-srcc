@@ -2,10 +2,7 @@
 
 import type { ComponentType, SVGProps } from "react";
 import { UserCircle1, Message1, OpenBook, CheckCircle1 } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { IconTile } from "@/components/ui/IconTile";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useLandingSection, useAboutCommitments } from "@/hooks/useSiteContent";
 
 type Tone = "orange" | "navy" | "emerald" | "amber" | "rose" | "violet";
@@ -58,27 +55,34 @@ export function TeamPedagogyPillars() {
     const commitments = useAboutCommitments(DEFAULT_COMMITMENTS);
     if (!pillars) return null;
     return (
-        <Section tone="white" id="pedagogy">
-            <SectionHeading
-                eyebrow="Why we outperform"
-                title="The SRCC faculty standard"
-                subtitle="We dismantled the rotating-assistant playbook so no student is lost in a 200-seat auditorium."
-            />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {pillars.map((p, i) => (
-                    <Card key={p.title} padding="lg" className="flex flex-col justify-between">
-                        <div>
-                            <IconTile icon={ICON_MAP[p.iconKey] ?? UserCircle1} tone={p.tone} size="lg" />
-                            <h3 className="text-xl font-extrabold text-[#11224E] mt-5 leading-snug">{p.title}</h3>
-                            <p className="mt-3 text-sm text-slate-600 leading-relaxed">{p.body}</p>
-                        </div>
-                        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center gap-2 text-xs font-semibold text-[#11224E]">
-                            <CheckCircle1 className="w-4 h-4 text-[#F87B1B] shrink-0" />
-                            <span>{commitments[i]?.text ?? ""}</span>
-                        </div>
-                    </Card>
-                ))}
+        <SectionFrame
+            id="pedagogy"
+            index="03"
+            label="Standard"
+            title="The SRCC faculty standard"
+            intro="We dismantled the rotating-assistant playbook so no student is lost in a 200-seat auditorium."
+            layout="stacked"
+            tone="surface"
+        >
+            <div className="grid gap-x-10 border-t border-[#11224E] md:grid-cols-3">
+                {pillars.map((p, i) => {
+                    const Icon = ICON_MAP[p.iconKey] ?? UserCircle1;
+                    return (
+                        <article key={p.title} className="flex flex-col border-b border-slate-300 py-8 md:border-b-0">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                                <Icon className="w-5 h-5 text-[#11224E]" />
+                            </div>
+                            <h3 className="mt-4 text-lg font-black leading-snug text-[#11224E]">{p.title}</h3>
+                            <p className="mt-3 text-sm leading-relaxed text-slate-600">{p.body}</p>
+                            <p className="mt-5 flex items-start gap-2 border-t border-slate-200 pt-4 text-xs font-bold text-[#11224E]">
+                                <CheckCircle1 className="w-4 h-4 shrink-0 text-[#F87B1B]" />
+                                <span>{commitments[i]?.text ?? ""}</span>
+                            </p>
+                        </article>
+                    );
+                })}
             </div>
-        </Section>
+        </SectionFrame>
     );
 }

@@ -16,11 +16,11 @@ export default async function HomePage() {
     <SiteContentProvider initialData={content}>
       <LandingShell>
         <Hero />
-        <StatsStrip />
-        <FeaturesSection />
         <ProgramsSection />
-        <PersonasSection />
+        <FeaturesSection />
+        <StatsStrip />
         <TestimonialSection />
+        <PersonasSection />
         <FAQSection />
         <CTASection />
       </LandingShell>

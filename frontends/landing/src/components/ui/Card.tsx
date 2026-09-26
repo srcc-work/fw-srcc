@@ -19,9 +19,9 @@ export function Card({
     const paddingClass = { none: "", sm: "p-4", md: "p-6", lg: "p-8 md:p-10" }[padding];
     return (
         <div
-            className={`rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(17,34,78,0.04)] ${
+            className={`rounded-lg bg-white border border-slate-200 ${
                 hover
-                    ? "transition-all duration-200 hover:-translate-y-1 hover:border-[#11224E]/15 hover:shadow-[0_12px_24px_-8px_rgba(17,34,78,0.12)]"
+                    ? "transition-all duration-200 hover:border-[#11224E]/40"
                     : ""
             } ${paddingClass} ${className}`}
         >

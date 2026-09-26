@@ -9,10 +9,7 @@ import {
     BarChartSquare,
     Heart,
 } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { IconTile } from "@/components/ui/IconTile";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { useAboutValues } from "@/hooks/useSiteContent";
 import type { AboutValueRow } from "@/lib/siteContent";
 
@@ -93,21 +90,28 @@ const DEFAULT_VALUES: AboutValueRow[] = [
 export function AboutValues() {
     const values = useAboutValues(DEFAULT_VALUES);
     return (
-        <Section tone="white" id="values">
-            <SectionHeading
-                eyebrow="The institutional code"
-                title="Six uncompromising core values"
-                subtitle="Non-negotiable principles built into faculty schedules, class delivery and the diagnostics platform itself."
-            />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {values.map((v) => (
-                    <Card key={v.id} padding="lg" hover>
-                        <IconTile icon={ICON_MAP[v.icon] ?? UserMultiple1} tone={TONE_MAP[v.icon] ?? "navy"} />
-                        <h3 className="font-bold text-lg text-[#11224E] mt-5 mb-2">{v.title}</h3>
-                        <p className="text-sm text-slate-600 leading-relaxed">{v.description}</p>
-                    </Card>
-                ))}
-            </div>
-        </Section>
+        <SectionFrame
+            id="values"
+            index="04"
+            label="Code"
+            title="Six principles we do not bend"
+            intro="Non-negotiable rules built into faculty schedules, class delivery and the diagnostics platform itself."
+        >
+            <ol className="grid gap-x-12 sm:grid-cols-2">
+                {values.map((v, i) => {
+                    const Icon = ICON_MAP[v.icon] ?? UserMultiple1;
+                    return (
+                        <li key={v.id} className="border-t border-[#11224E] py-7">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                                <Icon className="w-5 h-5 text-[#11224E]" />
+                            </div>
+                            <h3 className="mt-4 text-lg font-black leading-snug text-[#11224E]">{v.title}</h3>
+                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{v.description}</p>
+                        </li>
+                    );
+                })}
+            </ol>
+        </SectionFrame>
     );
 }

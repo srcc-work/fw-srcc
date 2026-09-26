@@ -19,8 +19,8 @@ export default async function ContactPage() {
             <LandingShell>
                 <ContactHero />
                 <ContactForm />
-                <ContactCampusLife />
                 <ContactFAQ />
+                <ContactCampusLife />
                 <ContactFinalCTA />
             </LandingShell>
         </SiteContentProvider>

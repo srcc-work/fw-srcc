@@ -1,10 +1,10 @@
 "use client";
 
-import { CalendarTime, CertificateBadge1, Hat1 } from "@tailgrids/icons";
+import { CalendarTime, Hat1 } from "@tailgrids/icons";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { useLandingSection } from "@/hooks/useSiteContent";
-import { HeroIllustration } from "./HeroIllustration";
+import { HeroGraphic } from "./HeroGraphic";
 
 interface HeroContent {
     badgeLabel: string;
@@ -37,64 +37,79 @@ const DEFAULT_HERO: HeroContent = {
     statBadgeSubtitle: "Across all Achiever cohorts",
 };
 
+const HOME_INDEX = [
+    { label: "Cohorts", href: "#programs" },
+    { label: "Platform", href: "#features" },
+    { label: "In numbers", href: "#numbers" },
+    { label: "Results", href: "#testimonials" },
+    { label: "Portals", href: "#personas" },
+    { label: "Questions", href: "#faq" },
+];
+
 export default function Hero() {
     const content = useLandingSection("home", "hero", DEFAULT_HERO);
     if (!content) return null;
     const { badgeLabel, enrolledLabel, headlinePrefix, headlineHighlight, description, primaryCta, secondaryCta, trustBullets, statBadgeTitle, statBadgeSubtitle } = content;
 
     return (
-        <div id="home" className="relative overflow-hidden bg-white border-b border-slate-200 scroll-mt-20">
-            <Container className="relative pt-12 pb-16 md:pt-16 md:pb-20 grid lg:grid-cols-12 gap-12 items-center">
-                <div className="lg:col-span-7 space-y-6">
-                    <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-[0_1px_2px_rgba(17,34,78,0.04)]">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#F87B1B]" />
-                        <span className="text-xs font-bold tracking-wide text-[#11224E] uppercase">{badgeLabel}</span>
-                        <span className="text-slate-300">&bull;</span>
-                        <span className="text-xs font-semibold text-emerald-700">{enrolledLabel}</span>
-                    </div>
-
-                    <h1 className="text-4xl sm:text-5xl md:text-[3.25rem] font-extrabold text-[#11224E] leading-[1.1] tracking-tight">
-                        {headlinePrefix}
-                        <span className="text-[#F87B1B]">{headlineHighlight}</span>
-                    </h1>
-
-                    <p className="text-slate-600 text-base md:text-lg max-w-xl leading-relaxed">
-                        {description}
+        <section id="home" className="scroll-mt-20 bg-white">
+            <Container className="pt-10 pb-14 md:pt-14 md:pb-20">
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-slate-300 pb-4">
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#11224E]">
+                        {badgeLabel}
+                        <span className="mx-3 text-slate-300">/</span>
+                        <span className="text-emerald-600">{enrolledLabel}</span>
                     </p>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                        <Button href="/register" size="lg" icon={<CalendarTime />} iconPosition="left">
-                            {primaryCta}
-                        </Button>
-                        <Button href="/#programs" variant="outline" size="lg" icon={<Hat1 />} iconPosition="left">
-                            {secondaryCta}
-                        </Button>
-                    </div>
-
-                    <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-600 pt-2">
-                        {trustBullets.map((b) => (
-                            <li key={b} className="flex items-center gap-2">
-                                <CertificateBadge1 className="w-4 h-4 text-emerald-600" />
-                                <span>{b}</span>
-                            </li>
+                    <nav aria-label="Sections" className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-500">
+                        {HOME_INDEX.map((item, i) => (
+                            <a key={item.href} href={item.href} className="hover:text-[#F87B1B] transition-colors">
+                                <span className="tabular-nums text-slate-400 mr-1.5">{String(i + 1).padStart(2, "0")}</span>
+                                {item.label}
+                            </a>
                         ))}
-                    </ul>
+                    </nav>
                 </div>
 
-                <div className="lg:col-span-5 relative">
-                    <HeroIllustration />
+                <h1 className="mt-10 md:mt-14 max-w-5xl text-[2.6rem] sm:text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-[#11224E]">
+                    {headlinePrefix}
+                    <span className="text-[#F87B1B]">{headlineHighlight}</span>
+                </h1>
 
-                    <div className="absolute -bottom-5 -left-5 bg-white text-slate-900 p-3.5 rounded-xl border border-slate-200 shadow-xl max-w-xs hidden sm:flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-[#F87B1B] text-white flex items-center justify-center shrink-0">
-                            <CertificateBadge1 className="w-6 h-6" />
-                        </div>
-                        <div className="text-left leading-tight">
-                            <p className="text-xs font-black text-[#11224E]">{statBadgeTitle}</p>
-                            <p className="text-[11px] font-medium text-slate-600">{statBadgeSubtitle}</p>
+                <div className="mt-10 md:mt-14 grid gap-10 lg:grid-cols-12 lg:gap-14">
+                    <div className="lg:col-span-6 lg:pt-2">
+                        <p className="text-base md:text-lg leading-relaxed text-slate-600 max-w-xl">{description}</p>
+                        <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                            <Button href="/register" size="lg" variant="secondary" icon={<CalendarTime />} iconPosition="left">
+                                {primaryCta}
+                            </Button>
+                            <Button href="#programs" variant="outline" size="lg" icon={<Hat1 />} iconPosition="left">
+                                {secondaryCta}
+                            </Button>
                         </div>
                     </div>
+
+                    <aside className="lg:col-span-6 rounded-lg bg-[#11224E] text-white overflow-hidden">
+                        <div className="grid sm:grid-cols-5">
+                            <div className="sm:col-span-2 bg-[#0A1836] p-5 flex items-center justify-center">
+                                <HeroGraphic />
+                            </div>
+                            <div className="sm:col-span-3 p-6 md:p-7">
+                                <p className="text-4xl md:text-5xl font-black tracking-tight tabular-nums">{statBadgeTitle.split(" ")[0]}</p>
+                                <p className="mt-1 text-sm font-bold text-[#F87B1B]">{statBadgeTitle.split(" ").slice(1).join(" ")}</p>
+                                <p className="mt-1 text-xs text-slate-300">{statBadgeSubtitle}</p>
+                            </div>
+                        </div>
+                        <ol className="border-t border-white/15">
+                            {trustBullets.map((b, i) => (
+                                <li key={b} className="flex items-baseline gap-4 px-6 md:px-7 py-3.5 border-b border-white/15 last:border-b-0">
+                                    <span className="text-xs font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                                    <span className="text-sm font-medium text-slate-100">{b}</span>
+                                </li>
+                            ))}
+                        </ol>
+                    </aside>
                 </div>
             </Container>
-        </div>
+        </section>
     );
 }

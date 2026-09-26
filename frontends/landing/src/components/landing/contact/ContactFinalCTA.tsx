@@ -29,35 +29,24 @@ export function ContactFinalCTA() {
     const content = useLandingSection("contact", "final-cta", DEFAULT_FINAL_CTA);
     if (!content) return null;
     return (
-        <div id="visit" className="bg-[#11224E] py-14 scroll-mt-20">
-            <Container className="flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="max-w-2xl text-center md:text-left">
-                    <p className="inline-flex items-center gap-2 text-[#F87B1B] text-xs font-bold uppercase tracking-wider mb-2">
-                        <span className="w-2 h-2 rounded-full bg-[#F87B1B]" />
-                        {content.eyebrow}
-                    </p>
-                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+        <section id="visit" className="scroll-mt-20 bg-[#F87B1B]">
+            <Container className="py-14 md:py-20 grid gap-8 lg:grid-cols-12 lg:items-end">
+                <div className="lg:col-span-8">
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#11224E]">{content.eyebrow}</p>
+                    <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-black leading-[1.05] tracking-tight text-[#11224E]">
                         {content.title}
                     </h2>
-                    <p className="text-slate-300 text-sm sm:text-base mt-2">
-                        {content.description}
-                    </p>
+                    <p className="mt-4 max-w-xl text-base text-[#11224E]/80">{content.description}</p>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto shrink-0">
-                    <Button href={content.phoneHref} size="lg" icon={<Phone />} className="w-full sm:w-auto">
+                <div className="lg:col-span-4 flex flex-col gap-3">
+                    <Button href={content.phoneHref} size="lg" icon={<Phone />} className="w-full !bg-[#11224E] !text-white !border-[#11224E] hover:!bg-[#0c1a3d]">
                         {content.phoneLabel}
                     </Button>
-                    <Button
-                        href={content.whatsappHref}
-                        variant="outline"
-                        size="lg"
-                        icon={<Message1 />}
-                        className="w-full sm:w-auto !bg-white/10 !text-white !border-white/20 hover:!bg-white/20"
-                    >
+                    <Button href={content.whatsappHref} variant="outline" size="lg" icon={<Message1 />} className="w-full !bg-white !text-[#11224E] !border-white">
                         {content.whatsappLabel}
                     </Button>
                 </div>
             </Container>
-        </div>
+        </section>
     );
 }

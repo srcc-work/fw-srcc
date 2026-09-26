@@ -285,8 +285,8 @@ export default function AuthForm() {
                     transition={{ duration: 0.2 }}
                     className="flex flex-col items-center text-center gap-3 py-6"
                 >
-                    <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
-                        <MailCheck size={24} className="text-emerald-600 dark:text-emerald-400" />
+                    <div className="w-12 h-12 rounded-full bg-emerald-600 flex items-center justify-center">
+                        <MailCheck size={24} className="text-white" />
                     </div>
                     <p className="font-semibold text-neutral-900 dark:text-white">Check your inbox</p>
                     <p className="text-sm text-neutral-500 dark:text-slate-400">
@@ -337,7 +337,7 @@ export default function AuthForm() {
                                         required
                                     />
                                     {form.email.includes("@") && (
-                                        <Check size={16} className="absolute right-3 top-3 text-emerald-500" />
+                                        <Check size={16} className="absolute right-3 top-3 text-emerald-600" />
                                     )}
                                 </div>
                             </div>
@@ -449,7 +449,7 @@ export default function AuthForm() {
                     )}
 
                     {error && (
-                        <div className="p-3 bg-rose-50 text-rose-700 rounded-md text-sm border border-rose-100">
+                        <div className="py-2.5 text-sm text-red-600 border-y border-red-200">
                             {error}
                         </div>
                     )}

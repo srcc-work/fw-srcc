@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, ArrowRight } from "@tailgrids/icons";
-import { Section } from "@/components/ui/Container";
-import { Card } from "@/components/ui/Card";
+import { ArrowRight } from "@tailgrids/icons";
+import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useLandingSection } from "@/hooks/useSiteContent";
@@ -50,61 +49,45 @@ export default function ProgramsSection() {
     const programs = useLandingSection("home", "programs", DEFAULT_PROGRAMS);
     if (!programs) return null;
     return (
-        <Section tone="surface" id="programs">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-16">
-                <div className="max-w-2xl">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#F87B1B] mb-3">Admissions 2026&ndash;27</p>
-                    <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#11224E]">Curated cohorts for serious aspirants</h2>
-                    <p className="mt-4 text-base md:text-lg text-slate-500">
-                        Every student is enrolled into one cohort by admin - one fixed roster, one fee covering all
-                        subjects in that track. No pick-and-choose subject billing.
-                    </p>
-                </div>
+        <SectionFrame
+            id="programs"
+            index="01"
+            label="Cohorts"
+            title="Four tracks, one fixed roster each"
+            intro="Every student is enrolled into one cohort by admin - one roster, one fee covering every subject in that track. No pick-and-choose subject billing."
+            aside={
                 <Button href="/contact" variant="outline" icon={<ArrowRight />}>
                     Compare all batches
                 </Button>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            }
+        >
+            <ul className="border-t border-[#11224E]">
                 {programs.map((program) => (
-                    <Card
-                        key={program.name}
-                        padding="lg"
-                        className={program.featured ? "ring-2 ring-[#F87B1B]/50 relative flex flex-col justify-between" : "relative flex flex-col justify-between"}
-                    >
-                        {program.featured && (
-                            <Badge variant="orange" className="absolute -top-3 left-6">
-                                Flagship batch
-                            </Badge>
-                        )}
-                        <div>
-                            <Badge variant={program.featured ? "orange" : "navy"} className="mb-4">
-                                {program.tag}
-                            </Badge>
-                            <h3 className="text-xl font-extrabold text-[#11224E]">{program.name}</h3>
-                            <p className="mt-2.5 text-sm text-slate-500 leading-relaxed">{program.description}</p>
-
-                            <ul className="mt-5 space-y-2 border-t border-slate-200 pt-5">
-                                {program.subjects.map((s) => (
-                                    <li key={s} className="flex items-center gap-2.5 text-sm text-slate-700">
-                                        <Check className="w-4 h-4 text-[#F87B1B] shrink-0" />
-                                        <span>{s}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                    <li key={program.name} className="grid gap-x-8 gap-y-4 border-b border-slate-300 py-7 md:grid-cols-12 md:items-start">
+                        <div className="md:col-span-4">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{program.tag}</p>
+                            <h3 className="mt-1.5 flex flex-wrap items-center gap-3 text-2xl font-black tracking-tight text-[#11224E]">
+                                {program.name}
+                                {program.featured && <Badge variant="orange">Flagship</Badge>}
+                            </h3>
                         </div>
-
-                        <Button
-                            href="/register"
-                            variant={program.featured ? "primary" : "outline"}
-                            className="mt-8 w-full"
-                            icon={<ArrowRight />}
-                        >
-                            Enroll in {program.name}
-                        </Button>
-                    </Card>
+                        <div className="md:col-span-5">
+                            <p className="text-sm leading-relaxed text-slate-600">{program.description}</p>
+                            <p className="mt-3 text-xs font-semibold text-[#11224E]">{program.subjects.join("  /  ")}</p>
+                        </div>
+                        <div className="md:col-span-3 md:text-right">
+                            <Button
+                                href="/register"
+                                size="sm"
+                                variant={program.featured ? "primary" : "outline"}
+                                icon={<ArrowRight />}
+                            >
+                                Enroll
+                            </Button>
+                        </div>
+                    </li>
                 ))}
-            </div>
-        </Section>
+            </ul>
+        </SectionFrame>
     );
 }
