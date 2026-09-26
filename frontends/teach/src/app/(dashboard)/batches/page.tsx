@@ -7,11 +7,14 @@ import { Book4 } from "@tailgrids/icons";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
 import { apiFetch } from "@/lib/portal";
 import { PageTransition } from "@/modules/teacher/components";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useChat } from "@/hooks/useChat";
+import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
 import { StudentProfileModal } from "@/components/StudentProfileModal";
-import { BatchCard } from "./components/BatchCard";
-import { deriveBatchLiveState } from "@/lib/batchLiveState";
+import { BatchList } from "./components/BatchList";
+import { BatchWorkspace } from "./components/BatchWorkspace";
+import type { TeacherBatch } from "./components/batchUtils";
+import { deriveBatchLiveState, type BatchLiveState } from "@/lib/batchLiveState";
 
 const swrFetcher = async ([url, token]: [string, string]) =>
     apiFetch(url, token);
@@ -47,6 +50,7 @@ export default function TeacherBatchesPage() {
     );
 
     const batches = data?.batches || [];
+    useHighlightFromQuery("batch");
 
     const subjectOptions = useMemo(
         () => Array.from(new Set(batches.map((b: any) => b.subject).filter(Boolean))) as string[],
@@ -67,35 +71,36 @@ export default function TeacherBatchesPage() {
         [batches, subjectFilter, gradeFilter],
     );
 
+    const highlightId = useSearchParams().get("highlight");
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    // Explicit pick wins, then a notification deep-link target, then the first row.
+    const activeBatch: TeacherBatch | null =
+        filteredBatches.find((b: TeacherBatch) => b.id === selectedId) ??
+        filteredBatches.find((b: TeacherBatch) => b.id === highlightId) ??
+        filteredBatches[0] ??
+        null;
+    const liveById = useMemo(() => {
+        const map: Record<string, BatchLiveState | undefined> = {};
+        for (const b of batches) map[b.id] = deriveBatchLiveState(classes, b.id);
+        return map;
+    }, [batches, classes]);
+
+    const filterSelects = (
+        <>
+            <Select placeholder="Subject: All" data={subjectOptions} value={subjectFilter} onChange={setSubjectFilter} clearable style={{ width: 160 }} />
+            <Select placeholder="Grade: All" data={gradeOptions} value={gradeFilter} onChange={setGradeFilter} clearable style={{ width: 140 }} />
+        </>
+    );
+
     return (
         <PageTransition>
             <PageShell
                 title="My Batches"
                 icon={<Book4 size={20} />}
-                actions={
-                    batches.length > 0 ? (
-                        <div className="flex items-center gap-3">
-                            <Select
-                                placeholder="Subject: All"
-                                data={subjectOptions}
-                                value={subjectFilter}
-                                onChange={setSubjectFilter}
-                                clearable
-                                style={{ width: 160 }}
-                            />
-                            <Select
-                                placeholder="Grade: All"
-                                data={gradeOptions}
-                                value={gradeFilter}
-                                onChange={setGradeFilter}
-                                clearable
-                                style={{ width: 140 }}
-                            />
-                        </div>
-                    ) : undefined
-                }
+                actions={batches.length > 0 ? <div className="hidden sm:flex items-center gap-3">{filterSelects}</div> : undefined}
             >
-                <div className="w-full p-6">
+                <div className="w-full p-4 sm:p-6">
+                    {batches.length > 0 && <div className="sm:hidden flex gap-2 mb-4">{filterSelects}</div>}
                     {isLoading && (
                         <div className="flex justify-center py-20">
                             <div className="w-9 h-9 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
@@ -124,18 +129,28 @@ export default function TeacherBatchesPage() {
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {filteredBatches.map((batch: any) => (
-                            <BatchCard
-                                key={batch.id}
-                                batch={batch}
-                                live={deriveBatchLiveState(classes, batch.id)}
-                                startingDm={startingDm}
-                                onSelectStudent={setSelectedStudent}
-                                onMessageStudent={handleMessageStudent}
-                            />
-                        ))}
-                    </div>
+                    {filteredBatches.length > 0 && (
+                        <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+                            <div className="lg:sticky lg:top-4">
+                                <BatchList
+                                    batches={filteredBatches}
+                                    selectedId={activeBatch?.id ?? null}
+                                    liveById={liveById}
+                                    onSelect={setSelectedId}
+                                />
+                            </div>
+                            {activeBatch && (
+                                <BatchWorkspace
+                                    key={activeBatch.id}
+                                    batch={activeBatch}
+                                    live={liveById[activeBatch.id]}
+                                    startingDm={startingDm}
+                                    onSelectStudent={setSelectedStudent}
+                                    onMessageStudent={handleMessageStudent}
+                                />
+                            )}
+                        </div>
+                    )}
 
                     <StudentProfileModal
                         userId={selectedStudent?.id || ""}

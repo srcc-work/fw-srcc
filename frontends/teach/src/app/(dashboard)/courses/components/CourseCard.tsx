@@ -15,30 +15,32 @@ export interface TeacherCourse {
     batchName: string;
 }
 
+/** Catalog row: small cover, title and blurb, status and date on the right.
+ * Rows are grouped by batch on the page, so the batch is not repeated here. */
 export function CourseCard({ course }: { course: TeacherCourse }) {
     return (
-        <Link
-            href={`/courses/${course.id}`}
-            className="flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-[#11224E]/30 dark:hover:border-sky-800 transition-colors"
-        >
-            <div className="h-28 flex items-center justify-center bg-slate-50 dark:bg-slate-800/60 overflow-hidden">
-                {course.coverImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={course.coverImageUrl} alt="" className="w-full h-full object-cover" />
-                ) : (
-                    <OpenBook size={28} className="text-slate-300 dark:text-slate-600" />
-                )}
-            </div>
-            <div className="p-3.5 flex flex-col gap-1.5">
-                <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{course.title}</p>
-                    <Chip tone={COURSE_STATUS_TONE[course.status] ?? "neutral"}>{course.status.replace("_", " ")}</Chip>
-                </div>
-                <p className="text-xs text-slate-500 truncate">{course.batchName}</p>
-                {course.description && (
-                    <p className="text-xs text-slate-400 line-clamp-2">{course.description}</p>
-                )}
-            </div>
-        </Link>
+        <li>
+            <Link
+                href={`/courses/${course.id}`}
+                className="flex items-center gap-4 px-4 sm:px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+            >
+                <span className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    {course.coverImageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={course.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                        <OpenBook size={22} className="text-slate-400" />
+                    )}
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block line-clamp-2 sm:truncate text-sm font-semibold text-slate-900 dark:text-white">{course.title}</span>
+                    {course.description && <span className="mt-0.5 block text-xs text-slate-500 line-clamp-1">{course.description}</span>}
+                </span>
+                <span className="hidden sm:block shrink-0 text-xs tabular-nums text-slate-400">
+                    {new Date(course.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </span>
+                <Chip tone={COURSE_STATUS_TONE[course.status] ?? "neutral"}>{course.status.replace("_", " ")}</Chip>
+            </Link>
+        </li>
     );
 }

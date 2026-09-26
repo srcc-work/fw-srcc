@@ -128,107 +128,61 @@ export function HomeworkModal({
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={<span className="font-bold">Homework</span>}
-            size="lg"
-        >
-            <div className="flex flex-col gap-4">
-                {loading ? (
-                    <div className="flex justify-center py-4">
-                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
-                    </div>
-                ) : homework.length > 0 ? (
-                    <div className="flex flex-col gap-2">
-                        {homework.map((hw) => (
-                            <div key={hw.id} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                                <div className="flex items-start justify-between gap-2 flex-nowrap">
-                                    <div style={{ minWidth: 0 }}>
-                                        <p className="text-sm font-bold truncate">{hw.title}</p>
-                                        <p className="text-xs text-slate-500">
-                                            Due {new Date(hw.dueAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                        </p>
-                                        <div className="flex items-center gap-1.5 mt-1">
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-medium rounded-full px-1.5 py-0.5" style={{ backgroundColor: "#11224E", color: "#fff" }}>
-                                                <Check size={10} /> {hw.submissionCount ?? 0} submitted
-                                            </span>
-                                            {hw.isPastDue && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-medium rounded-full px-1.5 py-0.5 text-white" style={{ backgroundColor: "#e03131" }}>
-                                                    <ClockThree size={10} /> Deadline passed
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDelete(hw.id)}
-                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0"
-                                    >
-                                        <Trash1 size={16} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-sm italic text-slate-500">No homework assigned for this class yet.</p>
-                )}
-
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-sm font-semibold mb-2">Assign new homework</p>
-                    <div className="flex flex-col gap-3">
-                        <TextInput
-                            label="Title"
-                            placeholder="e.g. Chapter 4 practice problems"
-                            value={title}
-                            onChange={setTitle}
-                        />
-                        <Textarea
-                            label="Instructions (optional)"
-                            placeholder="What should students do?"
-                            value={description}
-                            onChange={setDescription}
-                            minRows={2}
-                        />
-                        <DateTimeInput
-                            label="Due date & time"
-                            placeholder="Pick due date and time"
-                            value={dueAt}
-                            onChange={setDueAt}
-                            clearable
-                        />
-                        <div className="flex items-center justify-between">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept={ACCEPT}
-                                style={{ display: "none" }}
-                                onChange={(e) => setPendingFile(e.target.files?.[0] || null)}
-                            />
-                            <Button
-                                size="xs"
-                                variant="light"
-                                leftSection={<Upload1 size={14} />}
-                                onClick={() => fileInputRef.current?.click()}
-                            >
+        <Modal opened={opened} onClose={onClose} title={<span className="font-bold">Homework</span>} size="lg">
+            <div className="flex flex-col gap-7">
+                <section aria-label="Assign new homework">
+                    <h3 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Assign new</h3>
+                    <div className="flex flex-col gap-3 pt-3">
+                        <TextInput label="Title" placeholder="e.g. Chapter 4 practice problems" value={title} onChange={setTitle} />
+                        <Textarea label="Instructions (optional)" placeholder="What should students do?" value={description} onChange={setDescription} minRows={2} />
+                        <DateTimeInput label="Due date & time" placeholder="Pick due date and time" value={dueAt} onChange={setDueAt} clearable />
+                        <div className="flex items-center justify-between gap-2">
+                            <input ref={fileInputRef} type="file" accept={ACCEPT} style={{ display: "none" }} onChange={(e) => setPendingFile(e.target.files?.[0] || null)} />
+                            <Button size="xs" variant="light" leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
                                 {pendingFile ? pendingFile.name : "Attach a file (optional)"}
                             </Button>
                             {pendingFile && (
-                                <button
-                                    type="button"
-                                    onClick={() => setPendingFile(null)}
-                                    className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                >
+                                <button type="button" onClick={() => setPendingFile(null)} aria-label="Remove file" className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
                                     <Trash1 size={14} />
                                 </button>
                             )}
                         </div>
-                        <Button fullWidth onClick={handleCreate} loading={creating}>
-                            Assign Homework
-                        </Button>
+                        <div className="flex justify-end pt-3 border-t border-slate-200 dark:border-slate-800">
+                            <Button onClick={handleCreate} loading={creating}>Assign homework</Button>
+                        </div>
                     </div>
-                </div>
+                </section>
+
+                <section aria-label="Assigned homework">
+                    <h3 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Assigned ({homework.length})</h3>
+                    {loading ? (
+                        <div className="flex justify-center py-4">
+                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        </div>
+                    ) : homework.length === 0 ? (
+                        <p className="py-4 text-sm text-slate-400">No homework assigned for this class yet.</p>
+                    ) : (
+                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {homework.map((hw) => (
+                                <li key={hw.id} className="flex items-center gap-3 py-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{hw.title}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500">
+                                            Due {new Date(hw.dueAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                        {hw.isPastDue && <span className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-red-600">Closed</span>}
+                                        <span className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-[#11224E]">{hw.submissionCount ?? 0} submitted</span>
+                                    </div>
+                                    <button type="button" onClick={() => handleDelete(hw.id)} aria-label={`Delete ${hw.title}`} className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0">
+                                        <Trash1 size={16} />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
         </Modal>
     );

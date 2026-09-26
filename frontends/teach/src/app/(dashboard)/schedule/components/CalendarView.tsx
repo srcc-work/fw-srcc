@@ -9,72 +9,58 @@ interface CalendarViewProps {
     renderCard: (cls: ClassItem) => React.ReactNode;
 }
 
-export function CalendarView({
-    days,
-    timeSlots,
-    now,
-    getSlotClasses,
-    renderCard,
-}: CalendarViewProps) {
+/** Week as seven day lanes: each lane lists that day's sessions in time order,
+ * grouped by hour label. Stacks one day per row on phones. */
+export function CalendarView({ days, timeSlots, now, getSlotClasses, renderCard }: CalendarViewProps) {
     return (
-        <div className="flex-1 flex flex-col min-h-0">
-            <div className="overflow-x-auto no-scrollbar flex-shrink-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                <div className="min-w-[900px] w-full grid grid-cols-[80px_repeat(7,1fr)]">
-                    <div className="p-3 flex items-center justify-center font-medium text-xs text-slate-500 border-r border-slate-200 dark:border-slate-800">
-                        Time
-                    </div>
-                    {days.map((day, i) => {
-                        const isToday =
-                            now.toDateString() === day.toDateString();
-                        return (
-                            <div
-                                key={i}
-                                className={`p-3 text-center border-r border-slate-200 dark:border-slate-800 last:border-r-0 ${isToday ? "bg-[#11224E]" : ""}`}
-                            >
-                                <p
-                                    className={`text-xs font-medium mb-1 ${isToday ? "text-white" : "text-slate-500"}`}
-                                >
-                                    {day.toLocaleDateString("default", {
-                                        weekday: "short",
-                                    })}
-                                </p>
-                                <p
-                                    className={`text-lg font-semibold ${isToday ? "text-white" : "text-slate-700 dark:text-slate-300"}`}
-                                >
-                                    {day.getDate()}
-                                </p>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto no-scrollbar overflow-x-auto bg-slate-50/50 dark:bg-slate-900">
-                <div className="min-w-[900px] w-full">
-                    {timeSlots.map((hour) => (
-                        <div
-                            key={hour}
-                            className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-slate-100 dark:border-slate-800/50 last:border-b-0"
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7 items-start">
+                {days.map((day) => {
+                    const isToday = now.toDateString() === day.toDateString();
+                    const slots = timeSlots
+                        .map((hour) => ({ hour, items: getSlotClasses(day, hour) }))
+                        .filter((s) => s.items.length > 0);
+                    const total = slots.reduce((n, s) => n + s.items.length, 0);
+                    return (
+                        <section
+                            key={day.toISOString()}
+                            aria-label={day.toDateString()}
+                            className={`rounded-xl border bg-white dark:bg-slate-900 overflow-hidden ${
+                                isToday ? "border-[#11224E]" : "border-slate-200 dark:border-slate-800"
+                            }`}
                         >
-                            <div className="p-3 text-right pr-4 font-medium text-slate-400 dark:text-slate-600 text-xs border-r border-slate-200 dark:border-slate-800">
-                                {hour}:00
-                            </div>
-                            {days.map((day, i) => {
-                                const slotClasses = getSlotClasses(day, hour);
-                                return (
-                                    <div
-                                        key={i}
-                                        className="h-[140px] overflow-y-auto no-scrollbar p-2 border-r border-slate-100 dark:border-slate-800/50 last:border-r-0 flex flex-col gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
-                                    >
-                                        {slotClasses.map((cls) =>
-                                            renderCard(cls),
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </div>
+                            <header
+                                className={`flex items-baseline justify-between px-3.5 py-2.5 border-b ${
+                                    isToday
+                                        ? "bg-[#11224E] text-white border-[#11224E]"
+                                        : "border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                                }`}
+                            >
+                                <span className="text-sm font-bold">
+                                    {day.toLocaleDateString("default", { weekday: "short" })}{" "}
+                                    <span className="tabular-nums">{day.getDate()}</span>
+                                </span>
+                                <span className={`text-xs ${isToday ? "text-white/70" : "text-slate-500"}`}>
+                                    {total === 0 ? "Free" : `${total} ${total === 1 ? "class" : "classes"}`}
+                                </span>
+                            </header>
+                            {total === 0 ? (
+                                <p className="px-3.5 py-6 text-center text-xs text-slate-400">Nothing scheduled</p>
+                            ) : (
+                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {slots.map((s) => (
+                                        <div key={s.hour} className="flex gap-2.5 p-2.5">
+                                            <span className="w-10 shrink-0 pt-1 text-[11px] font-semibold tabular-nums text-slate-400">
+                                                {String(s.hour).padStart(2, "0")}:00
+                                            </span>
+                                            <div className="flex min-w-0 flex-1 flex-col gap-2">{s.items.map((cls) => renderCard(cls))}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    );
+                })}
             </div>
         </div>
     );

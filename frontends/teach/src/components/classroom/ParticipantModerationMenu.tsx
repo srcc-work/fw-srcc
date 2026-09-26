@@ -2,20 +2,25 @@
 
 import { useState } from "react";
 import { useNotifications } from "@/lib/toast";
-import { useDismissable } from "@/hooks/useDismissable";
-import { Microphone1, Video } from "@tailgrids/icons";
-import { MenuKebab1, XmarkCircle } from "@tailgrids/icons";
+import { Microphone1, Video, XmarkCircle } from "@tailgrids/icons";
 import { MicrophoneOff as IconMicrophoneOff, VideoOff as IconVideoOff, ScreenShareOff as IconScreenShareOff } from "@/components/icons/ClassroomIcons";
 import { apiFetch } from "@/lib/portal";
 
+type Kind = "mic" | "cam" | "screen" | "kick";
+
+const BTN =
+    "inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] disabled:opacity-50";
+
 /**
  * Teacher-only per-participant moderation controls (mute/unmute mic & cam,
- * stop screen-share, kick from the current session) - wired to the backend
+ * stop screen-share, remove from the current session) - wired to the backend
  * endpoints in scheduling-service/recording-service, which revoke/restore
  * LiveKit publish permission (canPublishSources) rather than doing a one-shot
- * track mute the student's client could just toggle back on. Rendered
- * inside ParticipantTileItem's hover-reveal area via VerticalVideoLayout's
- * renderModerationActions prop.
+ * track mute the student's client could just toggle back on.
+ *
+ * Rendered as an inline control cluster in the People row (renderModerationActions
+ * prop of VerticalVideoLayout): each button shows the live state directly, and
+ * removal needs a second, explicit confirmation so it can't be hit by accident.
  */
 export function ParticipantModerationMenu({
     classId,
@@ -28,25 +33,19 @@ export function ParticipantModerationMenu({
     targetUserId: string;
     token: string;
     /** LiveKit RemoteParticipant - used to read live mic/cam/screen-share
-     * state so the menu can show "Mute"/"Unmute" correctly. */
+     * state so each control can show its current on/off state. */
     participant?: any;
     onActionComplete?: () => void;
 }) {
     const notifications = useNotifications();
-    const [loading, setLoading] = useState<"mic" | "cam" | "screen" | "kick" | null>(null);
-    const [open, setOpen] = useState(false);
-    const menuRef = useDismissable<HTMLDivElement>(() => setOpen(false));
+    const [loading, setLoading] = useState<Kind | null>(null);
+    const [confirmingKick, setConfirmingKick] = useState(false);
 
     const micOn = participant?.isMicrophoneEnabled ?? true;
     const camOn = participant?.isCameraEnabled ?? true;
     const screenOn = participant?.isScreenShareEnabled ?? false;
 
-    const runAction = async (
-        kind: "mic" | "cam" | "screen" | "kick",
-        path: string,
-        body: Record<string, boolean>,
-        successMessage: string,
-    ) => {
+    const runAction = async (kind: Kind, path: string, body: Record<string, boolean>, successMessage: string) => {
         setLoading(kind);
         try {
             await apiFetch(path, token, {
@@ -59,100 +58,85 @@ export function ParticipantModerationMenu({
             notifications.show({ title: "Error", message: err.message, color: "red" });
         } finally {
             setLoading(null);
-            setOpen(false);
+            setConfirmingKick(false);
         }
     };
 
     const mutePath = `/teacher/classes/${classId}/participants/${targetUserId}/mute`;
-    const itemClass = "w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-slate-100 dark:hover:bg-slate-800";
+    const idle = "border-[#1D3163] text-slate-300 hover:border-white hover:text-white";
+    const off = "border-red-600 bg-red-600 text-white";
+
+    if (confirmingKick) {
+        return (
+            <div className="flex items-center gap-1 rounded-md border border-red-600 px-1.5 py-0.5" role="group" aria-label="Confirm removal">
+                <span className="text-[11px] font-semibold text-red-400">Remove?</span>
+                <button
+                    type="button"
+                    disabled={loading === "kick"}
+                    onClick={() =>
+                        runAction("kick", `/teacher/classes/${classId}/participants/${targetUserId}/kick`, {}, "Removed them from this session.")
+                    }
+                    className="rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                >
+                    {loading === "kick" ? "..." : "Yes"}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setConfirmingKick(false)}
+                    className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-300 hover:text-white"
+                >
+                    No
+                </button>
+            </div>
+        );
+    }
 
     return (
-        <div className="relative" ref={menuRef}>
+        <div className="flex items-center gap-1" role="group" aria-label="Moderate participant">
             <button
                 type="button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    setOpen((v) => !v);
-                }}
-                className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white"
+                disabled={loading !== null}
+                aria-pressed={!micOn}
+                aria-label={micOn ? "Mute their microphone" : "Restore their microphone"}
+                title={micOn ? "Mute their microphone" : "Restore their microphone"}
+                onClick={() => runAction("mic", mutePath, { muteMic: micOn }, micOn ? "Muted their microphone." : "Restored their microphone.")}
+                className={`${BTN} ${micOn ? idle : off}`}
             >
-                {loading ? (
-                    <span className="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                ) : (
-                    <MenuKebab1 size={14} />
-                )}
+                {micOn ? <Microphone1 size={14} /> : <IconMicrophoneOff size={14} />}
             </button>
-            {open && (
-                <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute right-0 mt-1 w-[220px] rounded-xl shadow-lg border p-1.5 z-50 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+            <button
+                type="button"
+                disabled={loading !== null}
+                aria-pressed={!camOn}
+                aria-label={camOn ? "Turn off their camera" : "Restore their camera"}
+                title={camOn ? "Turn off their camera" : "Restore their camera"}
+                onClick={() => runAction("cam", mutePath, { muteCam: camOn }, camOn ? "Turned off their camera." : "Restored their camera.")}
+                className={`${BTN} ${camOn ? idle : off}`}
+            >
+                {camOn ? <Video size={14} /> : <IconVideoOff size={14} />}
+            </button>
+            {screenOn && (
+                <button
+                    type="button"
+                    disabled={loading !== null}
+                    aria-label="Stop their screen share"
+                    title="Stop their screen share"
+                    onClick={() => runAction("screen", mutePath, { muteScreen: true }, "Stopped their screen share.")}
+                    className={`${BTN} ${idle}`}
                 >
-                    <p className="text-xs font-bold uppercase text-slate-500 px-2.5 py-1.5">Moderate participant</p>
-                    <button
-                        type="button"
-                        className={itemClass}
-                        onClick={() =>
-                            runAction(
-                                "mic",
-                                mutePath,
-                                { muteMic: micOn },
-                                micOn ? "Muted their microphone." : "Restored their microphone.",
-                            )
-                        }
-                    >
-                        {micOn ? <IconMicrophoneOff size={14} /> : <Microphone1 size={14} />}
-                        {micOn ? "Mute mic" : "Unmute mic"}
-                    </button>
-                    <button
-                        type="button"
-                        className={itemClass}
-                        onClick={() =>
-                            runAction(
-                                "cam",
-                                mutePath,
-                                { muteCam: camOn },
-                                camOn ? "Turned off their camera." : "Restored their camera.",
-                            )
-                        }
-                    >
-                        {camOn ? <IconVideoOff size={14} /> : <Video size={14} />}
-                        {camOn ? "Mute camera" : "Unmute camera"}
-                    </button>
-                    {screenOn && (
-                        <button
-                            type="button"
-                            className={itemClass}
-                            onClick={() =>
-                                runAction(
-                                    "screen",
-                                    mutePath,
-                                    { muteScreen: true },
-                                    "Stopped their screen share.",
-                                )
-                            }
-                        >
-                            <IconScreenShareOff size={14} />
-                            Stop screen share
-                        </button>
-                    )}
-                    <div className="h-px bg-slate-200 dark:bg-slate-700 my-1" />
-                    <button
-                        type="button"
-                        className={`${itemClass} text-red-600`}
-                        onClick={() =>
-                            runAction(
-                                "kick",
-                                `/teacher/classes/${classId}/participants/${targetUserId}/kick`,
-                                {},
-                                "Removed them from this session.",
-                            )
-                        }
-                    >
-                        <XmarkCircle size={14} />
-                        Remove from class
-                    </button>
-                </div>
+                    <IconScreenShareOff size={14} />
+                </button>
             )}
+            <button
+                type="button"
+                disabled={loading !== null}
+                aria-label="Remove from class"
+                title="Remove from class"
+                onClick={() => setConfirmingKick(true)}
+                className={`${BTN} border-[#1D3163] text-red-400 hover:border-red-600 hover:bg-red-600 hover:text-white`}
+            >
+                <XmarkCircle size={14} />
+            </button>
         </div>
     );
 }

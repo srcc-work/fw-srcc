@@ -95,6 +95,13 @@ export const EXAM_STATUS_TONE: Record<string, ChipTone> = {
     ARCHIVED: "neutral",
 };
 
+// Payroll run/payslip lifecycle - FINALIZED means issued but not yet paid out.
+export const PAYSLIP_STATUS_TONE: Record<string, ChipTone> = {
+    DRAFT: "neutral",
+    FINALIZED: "warning",
+    PAID: "success",
+};
+
 export function Chip({ tone = "neutral", children, dot = true }: { tone?: ChipTone; children: ReactNode; dot?: boolean }) {
     return (
         <TgBadge

@@ -37,10 +37,10 @@ type Invoice = {
 
 const STATUS_HEX: Record<PaymentDetail["status"], string> = {
     requested: "#F59E0B",
-    approved: "#3B82F6",
-    paid: "#0ca678",
-    rejected: "#e03131",
-    failed: "#e03131",
+    approved: "#11224E",
+    paid: "#059669",
+    rejected: "#dc2626",
+    failed: "#dc2626",
 };
 const STATUS_LABEL: Record<PaymentDetail["status"], string> = {
     requested: "Requested - awaiting review",

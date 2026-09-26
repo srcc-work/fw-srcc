@@ -35,9 +35,9 @@ const badgeSizeClasses: Record<AvatarSize, string> = {
 };
 
 const statusClasses: Record<AvatarStatus, string> = {
-  online: "bg-green-500",
-  offline: "bg-red-500",
-  busy: "bg-yellow-500"
+  online: "bg-emerald-600",
+  offline: "bg-red-600",
+  busy: "bg-amber-500"
 };
 
 export interface AvatarProps extends AvatarPrimitive.Root.Props {

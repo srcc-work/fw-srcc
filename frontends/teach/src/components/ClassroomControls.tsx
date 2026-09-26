@@ -1,53 +1,112 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLocalParticipant, useTracks } from "@livekit/components-react";
-import { Track } from "livekit-client";
-import { useDismissable } from "@/hooks/useDismissable";
-import { Microphone1, Video, SparkleFill, Check } from "@tailgrids/icons";
+import { useLocalParticipant } from "@livekit/components-react";
+import { Microphone1, Video, SparkleFill } from "@tailgrids/icons";
 import { VIRTUAL_BACKGROUND_OPTIONS } from "@/lib/backgroundImages";
+import { OverlaySheet } from "@/components/ui/OverlaySheet";
 import { MicrophoneOff as IconMicrophoneOff, VideoOff as IconVideoOff, ScreenShare as IconScreenShare, ScreenShareOff as IconScreenShareOff, PhoneOff as IconPhoneOff } from "@/components/icons/ClassroomIcons";
-const Mic = (p: any) => <Microphone1 {...p} />;
-const MicOff = (p: any) => <IconMicrophoneOff {...p} />;
-const VideoOff = (p: any) => <IconVideoOff {...p} />;
-const Monitor = (p: any) => <IconScreenShare {...p} />;
-const MonitorOff = (p: any) => <IconScreenShareOff {...p} />;
-const PhoneOff = (p: any) => <IconPhoneOff {...p} />;
-const Sparkles = (p: any) => <SparkleFill {...p} />;
 
 interface ClassroomControlsProps {
     screenShareEnabled?: boolean;
     onLeave: () => void; // Required - parent manages graceful exit
-    // While set, Leave is disabled - used so nobody can leave before their own
-    // camera/mic has even had a turn in the recording queue.
+    // While set, Leave is disabled - nobody can leave before their own
+    // camera/mic has had a turn in the recording queue.
     leaveDisabledReason?: string | null;
-    // True while muted but the mic-audio-graph's mute-immune monitor tap
-    // detects real talking - shows a nudge tooltip on the mic button. See
-    // TeacherClassroom.tsx's polling effect for how this is derived.
+    /** Dock mode (used by the classroom shell): Leave is placed by the parent. */
+    bar?: boolean;
+    // True while muted but the mic monitor tap detects real talking - shows a
+    // nudge under the mic control. Derived in TeacherClassroom.tsx.
     mutedButTalking?: boolean;
-    // Video compositor addon toggles (#7 watermark, #8 webcam PiP on
-    // screen-share, #10 live captions) - see @/lib/videoCompositor and
-    // TeacherClassroom.tsx's toggleEffect. Purely presentational here; all
-    // actual layer register/unregister logic lives in the parent.
+    // Video compositor addon toggles (watermark, webcam bubble, captions).
+    // Purely presentational here; layer register/unregister lives in the parent.
     effects?: { watermark: boolean; pip: boolean; captions: boolean };
     onToggleEffect?: (key: "watermark" | "pip" | "captions") => void;
-    // #1 background blur - separate from `effects` since it's setProcessor()-
-    // based (like Krisp), not a compositor layer. See TeacherClassroom.tsx's
-    // toggleBlur.
+    // Background blur and custom background image share one processor slot
+    // (mutually exclusive) - see toggleBlur / setBackgroundImage in the parent.
     blurOn?: boolean;
     onToggleBlur?: () => void;
-    // #1b custom background image - same setProcessor() mechanism as blur
-    // above (mutually exclusive with it), see TeacherClassroom.tsx's
-    // setBackgroundImage. bgImagePath is the currently-selected image's
-    // `path` (from VIRTUAL_BACKGROUND_OPTIONS), or null when off.
     bgImagePath?: string | null;
     onSetBackgroundImage?: (path: string) => void;
+}
+
+// One dock control: glyph over a caption. State is shown by an indicator rail
+// on top (orange = live) and by glyph colour (red = muted/off), never a filled
+// pill - so the bar reads as an instrument strip, not a row of buttons.
+function DockItem({
+    label,
+    icon,
+    live,
+    off,
+    onClick,
+    title,
+    disabled,
+    pressed,
+}: {
+    label: string;
+    icon: React.ReactNode;
+    live?: boolean;
+    off?: boolean;
+    onClick: () => void;
+    title: string;
+    disabled?: boolean;
+    pressed?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            title={title}
+            aria-label={title}
+            aria-pressed={pressed}
+            disabled={disabled}
+            className="group relative flex h-14 min-w-[52px] flex-col items-center justify-center gap-1 px-2 outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[60px]"
+        >
+            <span className={`absolute inset-x-2 top-0 h-0.5 transition-colors ${live ? "bg-[#F87B1B]" : "bg-transparent"}`} />
+            <span className={off ? "text-red-400" : live ? "text-white" : "text-slate-300 group-hover:text-white"}>{icon}</span>
+            <span className={`text-[10px] font-semibold uppercase tracking-wider ${off ? "text-red-400" : live ? "text-white" : "text-slate-400"}`}>{label}</span>
+        </button>
+    );
+}
+
+function SwitchRow({
+    label,
+    hint,
+    checked,
+    disabled,
+    onChange,
+}: {
+    label: string;
+    hint?: string;
+    checked: boolean;
+    disabled?: boolean;
+    onChange: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            disabled={disabled}
+            onClick={onChange}
+            className="flex w-full items-center justify-between gap-4 border-b border-slate-100 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-800"
+        >
+            <span className="min-w-0">
+                <span className="block text-sm font-medium text-slate-900 dark:text-white">{label}</span>
+                {hint && <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>}
+            </span>
+            <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? "bg-[#F87B1B]" : "bg-slate-300 dark:bg-slate-600"}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${checked ? "left-[18px]" : "left-0.5"}`} />
+            </span>
+        </button>
+    );
 }
 
 export default function ClassroomControls({
     screenShareEnabled = true,
     onLeave,
     leaveDisabledReason = null,
+    bar = false,
     mutedButTalking = false,
     effects = { watermark: false, pip: false, captions: false },
     onToggleEffect,
@@ -57,8 +116,6 @@ export default function ClassroomControls({
     onSetBackgroundImage,
 }: ClassroomControlsProps) {
     const { localParticipant } = useLocalParticipant();
-    const cameraTracks = useTracks([Track.Source.Camera]);
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     const [captionsSupported] = useState(
         () =>
             typeof window !== "undefined" &&
@@ -69,15 +126,11 @@ export default function ClassroomControls({
     const [camOn, setCamOn] = useState(false);
     const [screenOn, setScreenOn] = useState(false);
     const [effectsOpen, setEffectsOpen] = useState(false);
-    const effectsRef = useDismissable<HTMLDivElement>(() => setEffectsOpen(false));
 
     useEffect(() => {
         setMicOn(localParticipant.isMicrophoneEnabled);
         setCamOn(localParticipant.isCameraEnabled);
-    }, [
-        localParticipant.isMicrophoneEnabled,
-        localParticipant.isCameraEnabled,
-    ]);
+    }, [localParticipant.isMicrophoneEnabled, localParticipant.isCameraEnabled]);
 
     const toggleMic = async () => {
         await localParticipant.setMicrophoneEnabled(!micOn);
@@ -100,182 +153,120 @@ export default function ClassroomControls({
             }
         }
     };
-    const handleLeave = () => {
-        onLeave();
-    };
 
-    // Active (on) state uses a solid, saturated fill - same visual weight as
-    // the danger/Leave button below - instead of the previous pale sky-50
-    // tint, which read as barely different from the "off" gray state and
-    // made it hard to tell mic/cam were actually on at a glance.
-    // Compact by default: icon-only below sm, icon+label from sm up - was a
-    // fixed px-4 py-2.5 with an always-visible label, which is what forced
-    // this whole bar to overflow/wrap on a phone-width viewport.
-    const btn = (isOn: boolean, danger = false) =>
-        `flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none
-    ${
-        danger
-            ? "bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/25"
-            : isOn
-              ? "bg-[#F87B1B] hover:bg-[#E06A0F] text-white shadow-md shadow-[#F87B1B]/30"
-              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-    }`;
-    const btnLabel = "hidden sm:inline max-lg:landscape:hidden";
+    const effectsActive = effects.watermark || effects.pip || effects.captions || blurOn || !!bgImagePath;
 
-    // No floating card of its own anymore - this sits directly in whatever
-    // container the parent (TeacherClassroom) already gives it, spread across
-    // that container's full width via justify-between instead of clustering
-    // in the middle of a separate pill.
     return (
-        <div className="flex items-center justify-between w-full gap-1 sm:gap-2 flex-wrap">
-            <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 sm:px-1.5 sm:py-1.5 sm:rounded-lg sm:bg-slate-50 sm:dark:bg-slate-800/50 sm:border sm:border-slate-200 sm:dark:border-slate-700">
-                <div className="relative">
-                    <button
-                        onClick={toggleMic}
-                        className={btn(micOn)}
-                        title={micOn ? "Mute" : "Unmute"}
-                    >
-                        {micOn ? <Mic size={16} /> : <MicOff size={16} />}
-                        <span className={btnLabel}>{micOn ? "Mic On" : "Mic Off"}</span>
-                    </button>
-                    {mutedButTalking && (
-                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 whitespace-nowrap rounded-md bg-red-600 px-2 py-1 text-xs text-white z-20">
-                            You&apos;re muted, but it looks like you&apos;re talking
-                        </span>
-                    )}
-                </div>
-                {/* Fixed to the same h-9 as every other pill here - this used
-                    to stack "Powered by" over the logo with its own padding,
-                    taller than a button and throwing off the whole bar's
-                    vertical alignment. One row, tiny label, small logo. */}
-                <div
-                    className="hidden sm:flex max-lg:landscape:hidden h-9 items-center gap-1 px-2.5 rounded-lg bg-white dark:bg-white"
-                    title="Krisp AI noise cancellation filters your mic - runs entirely in your browser, removes background noise (fans, traffic, typing) before it reaches other participants."
-                >
-                    <span className="text-[7px] font-semibold uppercase tracking-wider leading-none text-slate-400 whitespace-nowrap">
-                        Powered by
+        <div className="flex items-stretch divide-x divide-white/10">
+            <div className="relative flex items-stretch">
+                <DockItem
+                    label={micOn ? "Mic" : "Muted"}
+                    title={micOn ? "Mute microphone" : "Unmute microphone"}
+                    live={micOn}
+                    off={!micOn}
+                    pressed={micOn}
+                    onClick={toggleMic}
+                    icon={micOn ? <Microphone1 size={18} /> : <IconMicrophoneOff size={18} />}
+                />
+                {mutedButTalking && (
+                    <span className="absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2 py-1 text-xs text-white">
+                        You&apos;re muted, but it looks like you&apos;re talking
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/krisp-logo.svg" alt="Krisp" className="h-3 w-auto" />
-                </div>
+                )}
+                <DockItem
+                    label={camOn ? "Camera" : "Cam off"}
+                    title={camOn ? "Turn camera off" : "Turn camera on"}
+                    live={camOn}
+                    off={!camOn}
+                    pressed={camOn}
+                    onClick={toggleCam}
+                    icon={camOn ? <Video size={18} /> : <IconVideoOff size={18} />}
+                />
             </div>
 
-            <button
-                onClick={toggleCam}
-                className={btn(camOn)}
-                title={camOn ? "Camera off" : "Camera on"}
-            >
-                {camOn ? <Video size={16} /> : <VideoOff size={16} />}
-                <span className={btnLabel}>{camOn ? "Cam On" : "Cam Off"}</span>
-            </button>
+            <div className="flex items-stretch">
+                {screenShareEnabled && (
+                    <DockItem
+                        label={screenOn ? "Stop share" : "Present"}
+                        title={screenOn ? "Stop sharing" : "Share screen"}
+                        live={screenOn}
+                        pressed={screenOn}
+                        onClick={toggleScreen}
+                        icon={screenOn ? <IconScreenShareOff size={18} /> : <IconScreenShare size={18} />}
+                    />
+                )}
+                <DockItem
+                    label="Effects"
+                    title="Video effects"
+                    live={effectsActive}
+                    onClick={() => setEffectsOpen(true)}
+                    icon={<SparkleFill size={18} />}
+                />
+            </div>
 
-            {screenShareEnabled && (
-                <button
-                    onClick={toggleScreen}
-                    className={btn(screenOn)}
-                    title={screenOn ? "Stop sharing" : "Share screen"}
-                >
-                    {screenOn ? (
-                        <MonitorOff size={16} />
-                    ) : (
-                        <Monitor size={16} />
-                    )}
-                    <span className={btnLabel}>{screenOn ? "Sharing" : "Share"}</span>
-                </button>
+            {!bar && (
+                <DockItem
+                    label="Leave"
+                    title={leaveDisabledReason ?? "Leave"}
+                    off
+                    disabled={!!leaveDisabledReason}
+                    onClick={onLeave}
+                    icon={<IconPhoneOff size={18} />}
+                />
             )}
 
-            <div className="relative" ref={effectsRef}>
-                <button
-                    onClick={() => setEffectsOpen((v) => !v)}
-                    className={btn(effects.watermark || effects.pip || effects.captions || blurOn || !!bgImagePath)}
-                    title="Effects"
-                >
-                    <Sparkles size={16} />
-                    <span className={btnLabel}>Effects</span>
-                </button>
-                {effectsOpen && (
-                    <div className="absolute bottom-full mb-2 left-0 w-[260px] rounded-xl shadow-lg border p-1.5 z-50 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
-                        <p className="text-xs font-bold uppercase text-slate-500 px-2.5 py-1.5">Video effects</p>
-                        <button
-                            type="button"
-                            onClick={() => onToggleBlur?.()}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                            {blurOn ? <Check size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                            Background blur
-                        </button>
-                        <p className="text-xs font-bold uppercase text-slate-500 px-2.5 pt-2 pb-1">Custom background</p>
-                        <div className="flex gap-1.5 px-2.5 pb-2 flex-wrap">
+            {effectsOpen && (
+                <OverlaySheet title="Video effects" subtitle="Applies to your own camera feed." onClose={() => setEffectsOpen(false)}>
+                    <section>
+                        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Background</h3>
+                        <div className="border-t border-slate-200 dark:border-slate-700">
+                            <SwitchRow label="Blur background" checked={blurOn} onChange={() => onToggleBlur?.()} />
+                        </div>
+                        <div className="mt-3 grid grid-cols-4 gap-2">
                             {VIRTUAL_BACKGROUND_OPTIONS.map((opt) => (
                                 <button
                                     key={opt.id}
                                     type="button"
                                     onClick={() => onSetBackgroundImage?.(opt.path)}
                                     title={opt.label}
-                                    className={`w-11 h-11 rounded-lg overflow-hidden border-2 ${bgImagePath === opt.path ? "border-[#F87B1B]" : "border-transparent"}`}
+                                    aria-pressed={bgImagePath === opt.path}
+                                    className={`aspect-video overflow-hidden rounded-md border-2 ${bgImagePath === opt.path ? "border-[#F87B1B]" : "border-transparent"}`}
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={opt.thumbPath} alt={opt.label} className="w-full h-full object-cover block" />
+                                    <img src={opt.thumbPath} alt={opt.label} className="block h-full w-full object-cover" />
                                 </button>
                             ))}
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => onToggleEffect?.("watermark")}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                            {effects.watermark ? <Check size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                            Watermark / timestamp
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => screenOn && onToggleEffect?.("pip")}
-                            disabled={!screenOn}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {effects.pip ? <Check size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                            Webcam bubble on screen-share
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => captionsSupported && onToggleEffect?.("captions")}
-                            disabled={!captionsSupported}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {effects.captions ? <Check size={16} /> : <span style={{ width: 16, display: "inline-block" }} />}
-                            Live captions
-                        </button>
-                        {effects.captions && (
-                            <p className="text-xs text-slate-500 px-2.5 pb-2 max-w-[230px]">
-                                Captions are transcribed by your browser's speech service
-                                (not run locally, unlike Krisp) - audio leaves this device
-                                for transcription while captions are on.
-                            </p>
-                        )}
-                        {!captionsSupported && (
-                            <p className="text-xs text-slate-500 px-2.5 pb-2 max-w-[230px]">
-                                Live captions aren't supported in this browser.
-                            </p>
-                        )}
-                    </div>
-                )}
-            </div>
-            </div>
+                    </section>
 
-            <button
-                onClick={handleLeave}
-                disabled={!!leaveDisabledReason}
-                className={
-                    leaveDisabledReason
-                        ? "flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed"
-                        : btn(true, true)
-                }
-                title={leaveDisabledReason ?? "Leave"}
-            >
-                <PhoneOff size={16} />
-                <span className={btnLabel}>Leave</span>
-            </button>
+                    <section className="mt-6">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Overlays</h3>
+                        <div className="border-t border-slate-200 dark:border-slate-700">
+                            <SwitchRow label="Watermark and timestamp" checked={effects.watermark} onChange={() => onToggleEffect?.("watermark")} />
+                            <SwitchRow
+                                label="Webcam bubble on screen share"
+                                hint={screenOn ? undefined : "Start sharing your screen to use this."}
+                                checked={effects.pip}
+                                disabled={!screenOn}
+                                onChange={() => onToggleEffect?.("pip")}
+                            />
+                            <SwitchRow
+                                label="Live captions"
+                                hint={
+                                    !captionsSupported
+                                        ? "Not supported in this browser."
+                                        : effects.captions
+                                          ? "Transcribed by your browser's speech service - audio leaves this device while on."
+                                          : undefined
+                                }
+                                checked={effects.captions}
+                                disabled={!captionsSupported}
+                                onChange={() => onToggleEffect?.("captions")}
+                            />
+                        </div>
+                    </section>
+                </OverlaySheet>
+            )}
         </div>
     );
 }

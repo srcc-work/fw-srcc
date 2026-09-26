@@ -4,7 +4,6 @@ import { useSearchParams } from "next/navigation";
 import { User2, Bell1 } from "@tailgrids/icons";
 import { Shield1Check, Gear1 } from "@tailgrids/icons";
 import { useNotifications } from "@/lib/toast";
-import { Tabs } from "@/components/ui/FormFields";
 import { mutate } from "swr";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
 import { PageTransition } from "@/modules/teacher/components";
@@ -160,16 +159,29 @@ export default function SettingsView() {
     return (
         <PageTransition>
             <PageShell title="Settings" icon={<Gear1 size={20} />}>
-                <div className="w-full p-6">
-                    <div className="max-w-[1400px] mx-auto w-full pb-10">
-                        <Tabs
-                            value={activeTab}
-                            onChange={setActiveTab}
-                            items={tabs.map((t) => ({ value: t.id, label: t.label, icon: <t.icon size={16} /> }))}
-                            className="mb-8"
-                        />
+                <div className="w-full p-4 sm:p-6">
+                    <div className="max-w-[1100px] mx-auto w-full pb-10 grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)] items-start">
+                        <nav aria-label="Settings sections" className="flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-4">
+                            {tabs.map((t) => {
+                                const on = activeTab === t.id;
+                                return (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(t.id)}
+                                        aria-current={on ? "page" : undefined}
+                                        className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                                            on ? "bg-[#11224E] text-white" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                        }`}
+                                    >
+                                        <t.icon size={16} />
+                                        {t.label}
+                                    </button>
+                                );
+                            })}
+                        </nav>
 
-                        <div className="space-y-6">
+                        <div className="min-w-0 space-y-6">
                             {activeTab === "profile" && (
                                 <ProfileTab
                                     form={form}

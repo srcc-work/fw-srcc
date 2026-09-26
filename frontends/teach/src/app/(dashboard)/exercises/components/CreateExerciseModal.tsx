@@ -28,8 +28,14 @@ const QUESTION_TYPES = [
     { label: "Fill in the Blank", value: "fill_blank" },
 ];
 
+const SPAN_CLASS: Record<number, string> = {
+    4: "col-span-12 sm:col-span-4",
+    6: "col-span-12 sm:col-span-6",
+    12: "col-span-12",
+};
+
 function GridCol({ span, children }: { span: number; children: React.ReactNode }) {
-    return <div style={{ gridColumn: `span ${span} / span ${span}` }}>{children}</div>;
+    return <div className={SPAN_CLASS[span] ?? "col-span-12"}>{children}</div>;
 }
 
 export function CreateExerciseModal({
@@ -156,7 +162,7 @@ export function CreateExerciseModal({
                     </span>
                 </div>
             }
-            size="80%"
+            size="xl"
             noPadding
         >
             <div style={{ flex: 1, overflowY: "auto" }}>
@@ -318,15 +324,13 @@ export function CreateExerciseModal({
                             </Button>
                         </div>
 
-                        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                        <div style={{ display: "flex", flexDirection: "column" }}>
                             {questions.map((q, idx) => (
                                 <div
                                     key={idx}
                                     style={{
-                                        backgroundColor: tColors.surfaceCard,
-                                        border: `1px solid ${tColors.border}`,
-                                        padding: 20,
-                                        borderRadius: 14,
+                                        borderTop: `1px solid ${tColors.border}`,
+                                        padding: "20px 0",
                                         position: "relative",
                                     }}
                                 >
@@ -334,9 +338,9 @@ export function CreateExerciseModal({
                                         <div className="flex items-center gap-2.5">
                                             <div
                                                 style={{
-                                                    width: 24,
-                                                    height: 24,
-                                                    borderRadius: "50%",
+                                                    width: 26,
+                                                    height: 26,
+                                                    borderRadius: 6,
                                                     background: tColors.primary,
                                                     color: "white",
                                                     display: "flex",

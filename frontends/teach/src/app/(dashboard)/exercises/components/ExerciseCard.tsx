@@ -1,9 +1,5 @@
 import React from "react";
-import { motion } from "motion/react";
-import { FileText, Trash1, Book4, ClockThree, UserMultiple1 } from "@tailgrids/icons";
-import { Shield1Check, MenuFriesLeft1 } from "@tailgrids/icons";
-import { colors, radii } from "@/theme/tokens";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { Trash1 } from "@tailgrids/icons";
 
 interface ExerciseCardProps {
     exam: any;
@@ -12,186 +8,64 @@ interface ExerciseCardProps {
     onDelete: (id: string) => void;
 }
 
-export function ExerciseCard({
-    exam,
-    batchStudentCount,
-    onNavigate,
-    onDelete,
-}: ExerciseCardProps) {
-    const { colorScheme } = useMantineColorScheme();
-    const isDark = colorScheme === "dark";
-    const tColors = isDark ? colors.dark : colors;
+function Pill({ tone, children }: { tone: "emerald" | "amber" | "slate"; children: React.ReactNode }) {
+    const bg = tone === "emerald" ? "bg-emerald-600" : tone === "amber" ? "bg-amber-500" : "bg-slate-500";
+    return <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${bg}`}>{children}</span>;
+}
 
+/** Register row for one test: title and meta on the left, a submission
+ * completion bar in the middle, status pills and delete on the right. */
+export function ExerciseCard({ exam, batchStudentCount, onNavigate, onDelete }: ExerciseCardProps) {
     const isPublished = exam.status === "PUBLISHED";
-
     const now = Date.now();
     const startsAt = exam.startTime ? new Date(exam.startTime).getTime() : null;
     const endsAt = exam.endTime ? new Date(exam.endTime).getTime() : null;
     const scheduleState: "SCHEDULED" | "CLOSED" | null =
         startsAt && startsAt > now ? "SCHEDULED" : endsAt && endsAt < now ? "CLOSED" : null;
 
-    const completionRate = batchStudentCount
-        ? Math.min(100, Math.round(((exam.submissionCount || 0) / batchStudentCount) * 100))
-        : null;
-    const rateColor =
-        completionRate === null || exam.submissionCount === 0
-            ? colors.textMuted
-            : completionRate >= 70
-              ? colors.success
-              : completionRate >= 35
-                ? colors.warning
-                : colors.danger;
+    const submissions = exam.submissionCount || 0;
+    const completionRate = batchStudentCount ? Math.min(100, Math.round((submissions / batchStudentCount) * 100)) : null;
+    const barWidth = completionRate ?? (submissions > 0 ? 100 : 0);
+    const barTone = submissions === 0 ? "bg-slate-300" : barWidth >= 70 ? "bg-emerald-600" : barWidth >= 35 ? "bg-amber-500" : "bg-red-600";
+    const avg =
+        submissions > 0 && typeof exam.averageScore === "number" && exam.maxScore > 0
+            ? ` · avg ${Math.round((exam.averageScore / exam.maxScore) * 100)}%`
+            : "";
 
     return (
-        <motion.div
-            whileHover={{ scale: 1.012 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => onNavigate(`exercises/${exam.id}`)}
-            style={{
-                backgroundColor: tColors.surfaceCard,
-                border: `1px solid ${tColors.border}`,
-                borderRadius: 14,
-                overflow: "hidden",
-                cursor: "pointer",
-                position: "relative",
-                boxShadow: "0 1px 3px rgba(0,0,0,.04)",
-            }}
-        >
-            <div style={{ padding: 24 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                    <div
-                        style={{
-                            padding: 12,
-                            borderRadius: radii.md,
-                            background: isPublished ? colors.success : colors.warning,
-                            color: "#FFFFFF",
-                        }}
-                    >
-                        <FileText size={20} />
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span
-                            style={{
-                                padding: "4px 10px",
-                                fontSize: 10,
-                                fontWeight: 700,
-                                borderRadius: radii.sm,
-                                textTransform: "uppercase",
-                                background: isPublished ? colors.success : colors.warning,
-                                color: "#FFFFFF",
-                            }}
-                        >
-                            {exam.status}
-                        </span>
-                        {scheduleState && (
-                            <span
-                                style={{
-                                    padding: "4px 10px",
-                                    fontSize: 10,
-                                    fontWeight: 700,
-                                    borderRadius: radii.sm,
-                                    textTransform: "uppercase",
-                                    background: scheduleState === "SCHEDULED" ? colors.warning : "#94A3B8",
-                                    color: "#FFFFFF",
-                                }}
-                            >
-                                {scheduleState === "SCHEDULED" ? "Scheduled" : "Closed"}
-                            </span>
-                        )}
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onDelete(exam.id);
-                            }}
-                            style={{
-                                padding: 4,
-                                borderRadius: radii.sm,
-                                border: "none",
-                                background: "transparent",
-                                color: tColors.textMuted,
-                                cursor: "pointer",
-                            }}
-                        >
-                            <Trash1 size={15} />
-                        </button>
-                    </div>
-                </div>
-                <p style={{ fontWeight: 700, fontSize: 18, marginBottom: 4, color: tColors.textPrimary }}>
-                    {exam.title}
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 16 }}>
-                    <Book4 size={14} color={tColors.textMuted} />
-                    <span style={{ fontSize: 14, color: tColors.textMuted }}>
-                        {exam.courseTitle || "Unassigned"}
-                    </span>
-                </div>
-                <div
-                    style={{ display: "flex", alignItems: "center", gap: 16, paddingTop: 12, borderTop: `1px solid ${tColors.border}` }}
-                >
-                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                        <MenuFriesLeft1 size={14} color={tColors.textMuted} />
-                        <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                            {exam.questionCount || 0} Qs
-                        </span>
-                    </div>
-                    {exam.durationMinutes ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            <ClockThree size={14} color={tColors.textMuted} />
-                            <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                                {exam.durationMinutes} mins
-                            </span>
-                        </div>
-                    ) : (
-                        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            <Shield1Check size={14} color={tColors.textMuted} />
-                            <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                                Untimed
-                            </span>
-                        </div>
-                    )}
-                    <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
-                        <UserMultiple1 size={14} color={tColors.textMuted} />
-                        <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                            {exam.submissionCount} submission{exam.submissionCount === 1 ? "" : "s"}
-                            {exam.submissionCount > 0 && typeof exam.averageScore === "number" && exam.maxScore > 0
-                                ? ` · avg ${Math.round((exam.averageScore / exam.maxScore) * 100)}%`
-                                : ""}
-                        </span>
-                    </div>
-                </div>
+        <li id={`exam-${exam.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 sm:px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <button type="button" onClick={() => onNavigate(`exercises/${exam.id}`)} className="min-w-0 flex-1 basis-56 text-left">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{exam.title}</span>
+                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                    {exam.courseTitle || "Unassigned"} · {exam.questionCount || 0} questions ·{" "}
+                    {exam.durationMinutes ? `${exam.durationMinutes} min` : "Untimed"}
+                </span>
+            </button>
 
-                <div style={{ marginTop: 14 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: tColors.textMuted }}>
-                            Completion rate
-                        </span>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: rateColor }}>
-                            {exam.submissionCount === 0
-                                ? "Not started"
-                                : completionRate === null
-                                  ? `${exam.submissionCount} submitted`
-                                  : `${completionRate}%`}
-                        </span>
-                    </div>
-                    <div style={{ height: 6, width: "100%", borderRadius: 9999, backgroundColor: isDark ? "rgba(148,163,184,0.15)" : "#F1F5F9", overflow: "hidden" }}>
-                        <div
-                            style={{
-                                height: "100%",
-                                borderRadius: 9999,
-                                width: `${completionRate ?? (exam.submissionCount > 0 ? 100 : 0)}%`,
-                                backgroundColor:
-                                    exam.submissionCount === 0
-                                        ? "#94A3B8"
-                                        : (completionRate ?? 100) >= 70
-                                          ? colors.success
-                                          : (completionRate ?? 100) >= 35
-                                            ? colors.warning
-                                            : colors.danger,
-                            }}
-                        />
-                    </div>
+            <div className="w-full sm:w-52 shrink-0">
+                <div className="flex items-baseline justify-between text-xs">
+                    <span className="text-slate-500">
+                        {submissions === 0 ? "Not started" : `${submissions} submitted${avg}`}
+                    </span>
+                    {completionRate !== null && submissions > 0 && <span className="font-bold tabular-nums text-slate-700 dark:text-slate-200">{completionRate}%</span>}
+                </div>
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className={`h-full rounded-full ${barTone}`} style={{ width: `${barWidth}%` }} />
                 </div>
             </div>
-        </motion.div>
+
+            <div className="flex items-center justify-end gap-2 shrink-0 ml-auto sm:w-56">
+                <Pill tone={isPublished ? "emerald" : "amber"}>{exam.status}</Pill>
+                {scheduleState && <Pill tone={scheduleState === "SCHEDULED" ? "amber" : "slate"}>{scheduleState === "SCHEDULED" ? "Scheduled" : "Closed"}</Pill>}
+                <button
+                    type="button"
+                    onClick={() => onDelete(exam.id)}
+                    aria-label={`Delete ${exam.title}`}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-red-600"
+                >
+                    <Trash1 size={15} />
+                </button>
+            </div>
+        </li>
     );
 }

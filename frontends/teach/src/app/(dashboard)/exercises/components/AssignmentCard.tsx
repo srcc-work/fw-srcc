@@ -1,8 +1,4 @@
 import React from "react";
-import { Book4, UserMultiple1, ClockThree } from "@tailgrids/icons";
-import { FileTextMultiple } from "@tailgrids/icons";
-import { colors, radii } from "@/theme/tokens";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 
 interface AssignmentCardProps {
     homework: {
@@ -17,84 +13,41 @@ interface AssignmentCardProps {
     onOpen: (id: string) => void;
 }
 
+/** Grading-queue row: title and class, due date, and a graded/total
+ * progress bar. The row opens the grading sheet. */
 export function AssignmentCard({ homework, onOpen }: AssignmentCardProps) {
-    const { colorScheme } = useMantineColorScheme();
-    const isDark = colorScheme === "dark";
-    const tColors = isDark ? colors.dark : colors;
-
-    const pendingCount = homework.submissionCount - homework.gradedCount;
-    const statusLabel = homework.submissionCount === 0
-        ? "No submissions yet"
-        : pendingCount > 0
-          ? `${pendingCount} to grade`
-          : "All graded";
-    const statusColor = homework.submissionCount === 0
-        ? "#94A3B8"
-        : pendingCount > 0
-          ? colors.warning
-          : colors.success;
+    const pending = homework.submissionCount - homework.gradedCount;
+    const label = homework.submissionCount === 0 ? "No submissions yet" : pending > 0 ? `${pending} to grade` : "All graded";
+    const pillBg = homework.submissionCount === 0 ? "bg-slate-500" : pending > 0 ? "bg-amber-500" : "bg-emerald-600";
+    const pct = homework.submissionCount > 0 ? Math.round((homework.gradedCount / homework.submissionCount) * 100) : 0;
 
     return (
-        <button
-            type="button"
-            onClick={() => onOpen(homework.id)}
-            className="text-left w-full"
-            style={{
-                backgroundColor: tColors.surfaceCard,
-                border: `1px solid ${tColors.border}`,
-                borderRadius: 14,
-                overflow: "hidden",
-                boxShadow: "0 1px 3px rgba(0,0,0,.04)",
-            }}
-        >
-            <div style={{ padding: 24 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                    <div
-                        style={{
-                            padding: 12,
-                            borderRadius: radii.md,
-                            background: colors.primary,
-                            color: "#FFFFFF",
-                        }}
-                    >
-                        <FileTextMultiple size={20} />
-                    </div>
-                    <span
-                        style={{
-                            padding: "4px 10px",
-                            fontSize: 10,
-                            fontWeight: 700,
-                            borderRadius: radii.sm,
-                            textTransform: "uppercase",
-                            background: statusColor,
-                            color: "#FFFFFF",
-                        }}
-                    >
-                        {statusLabel}
+        <li>
+            <button
+                type="button"
+                onClick={() => onOpen(homework.id)}
+                className="w-full flex flex-wrap items-center gap-x-6 gap-y-3 px-4 sm:px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+            >
+                <span className="min-w-0 flex-1 basis-56">
+                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{homework.title}</span>
+                    <span className="mt-0.5 block truncate text-xs text-slate-500">
+                        {homework.classTitle} · {homework.isPastDue ? "was due" : "due"}{" "}
+                        {new Date(homework.dueAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                     </span>
-                </div>
-                <p style={{ fontWeight: 700, fontSize: 18, marginBottom: 4, color: tColors.textPrimary }}>
-                    {homework.title}
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 16 }}>
-                    <Book4 size={14} color={tColors.textMuted} />
-                    <span style={{ fontSize: 14, color: tColors.textMuted }}>{homework.classTitle}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 16, paddingTop: 12, borderTop: `1px solid ${tColors.border}` }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                        <ClockThree size={14} color={tColors.textMuted} />
-                        <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                            {homework.isPastDue ? "Was due" : "Due"} {new Date(homework.dueAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                </span>
+                <span className="w-full sm:w-52 shrink-0">
+                    <span className="flex items-baseline justify-between text-xs text-slate-500">
+                        <span>
+                            {homework.gradedCount} of {homework.submissionCount} graded
                         </span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
-                        <UserMultiple1 size={14} color={tColors.textMuted} />
-                        <span style={{ fontSize: 12, color: tColors.textMuted }}>
-                            {homework.submissionCount} submission{homework.submissionCount === 1 ? "" : "s"} · {homework.gradedCount} graded
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </button>
+                        <span className="font-bold tabular-nums text-slate-700 dark:text-slate-200">{pct}%</span>
+                    </span>
+                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <span className="block h-full rounded-full bg-[#11224E] dark:bg-slate-300" style={{ width: `${pct}%` }} />
+                    </span>
+                </span>
+                <span className={`ml-auto shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${pillBg}`}>{label}</span>
+            </button>
+        </li>
     );
 }

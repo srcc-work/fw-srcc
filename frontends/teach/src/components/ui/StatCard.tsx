@@ -63,7 +63,7 @@ export function StatCard({ label, value, hint, icon, delay = 0, trend, className
                         {trend && (
                             <span
                                 className="text-xs font-bold shrink-0"
-                                style={{ color: trend.positive === false ? "#e03131" : "#0ca678" }}
+                                style={{ color: trend.positive === false ? "#dc2626" : "#059669" }}
                             >
                                 {trend.label}
                             </span>

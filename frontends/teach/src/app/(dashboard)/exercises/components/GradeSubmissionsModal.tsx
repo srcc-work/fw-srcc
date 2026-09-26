@@ -88,12 +88,13 @@ export function GradeSubmissionsModal({
 
     return (
         <Modal opened onClose={onClose} title={<span className="font-bold">Grade: {title}</span>} size="lg">
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col">
+                <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">{submissions.length} {submissions.length === 1 ? "submission" : "submissions"} · {submissions.filter((x) => x.gradedAt).length} graded</p>
                 {submissions.length === 0 ? (
                     <p className="text-sm italic" style={{ color: tColors.textMuted }}>No submissions yet.</p>
                 ) : (
                     submissions.map((s) => (
-                        <div key={s.id} className="p-3 rounded-lg border" style={{ borderColor: tColors.border }}>
+                        <div key={s.id} className="py-4 border-t" style={{ borderColor: tColors.border }}>
                             <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
                                 <div>
                                     <p className="text-sm font-bold">{s.studentName}</p>
@@ -105,28 +106,32 @@ export function GradeSubmissionsModal({
                                     href={s.fileUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg"
-                                    style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}
+                                    className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-[#11224E] hover:border-[#11224E] [&>span]:truncate"
                                 >
-                                    <Download1 size={13} /> {s.fileName}
+                                    <Download1 size={13} className="shrink-0" /> <span>{s.fileName}</span>
                                 </a>
                             </div>
-                            <div className="flex items-end gap-2 flex-wrap">
+                            <div className="grid gap-3 sm:grid-cols-[110px_1fr] sm:items-start">
                                 <TextInput
                                     label="Score"
                                     placeholder="0-100"
                                     value={drafts[s.id]?.score ?? ""}
                                     onChange={(v) => setDrafts((d) => ({ ...d, [s.id]: { ...d[s.id], score: v, feedback: d[s.id]?.feedback ?? "" } }))}
-                                    style={{ width: 100 }}
                                 />
                                 <Textarea
                                     label="Feedback (optional)"
                                     placeholder="Comments for the student"
                                     value={drafts[s.id]?.feedback ?? ""}
                                     onChange={(v) => setDrafts((d) => ({ ...d, [s.id]: { ...d[s.id], feedback: v, score: d[s.id]?.score ?? "" } }))}
-                                    minRows={1}
-                                    className="flex-1 min-w-[200px]"
+                                    minRows={2}
                                 />
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                                <p className="text-xs font-medium" style={{ color: colors.success }}>
+                                    {s.gradedAt
+                                        ? `Graded ${s.score} · ${new Date(s.gradedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+                                        : ""}
+                                </p>
                                 <Button
                                     size="xs"
                                     leftSection={<Check size={14} />}
@@ -136,12 +141,6 @@ export function GradeSubmissionsModal({
                                     {s.gradedAt ? "Update" : "Save grade"}
                                 </Button>
                             </div>
-                            {s.gradedAt && (
-                                <p className="text-xs mt-1.5" style={{ color: colors.success }}>
-                                    Graded {s.score}{" "}
-                                    {new Date(s.gradedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                                </p>
-                            )}
                         </div>
                     ))
                 )}

@@ -16,9 +16,9 @@ interface AttendanceRow {
 }
 
 const STATUS_HEX: Record<AttendanceRow["status"], string> = {
-    PRESENT: "#0ca678",
+    PRESENT: "#059669",
     PARTIAL: "#F59E0B",
-    ABSENT: "#e03131",
+    ABSENT: "#dc2626",
 };
 
 function formatDuration(seconds: number) {
@@ -83,43 +83,34 @@ export function ClassReportModal({
                 </div>
             ) : (
                 <>
-                    {durationMinutes != null && (
-                        <p className="text-sm text-slate-500 mb-2.5">Scheduled duration: {durationMinutes} min</p>
-                    )}
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-slate-200 dark:border-slate-700">
-                                    <th className="text-left font-semibold py-2 px-2">Name</th>
-                                    <th className="text-left font-semibold py-2 px-2">Role</th>
-                                    <th className="text-left font-semibold py-2 px-2">Time in class</th>
-                                    <th className="text-left font-semibold py-2 px-2">%</th>
-                                    <th className="text-left font-semibold py-2 px-2">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.map((r) => (
-                                    <tr key={r.userId} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                        <td className="py-2 px-2">
-                                            {r.fullName}{" "}
-                                            <span className="text-xs text-slate-500 font-mono">[{shortId(r.userId)}]</span>
-                                        </td>
-                                        <td className="py-2 px-2 capitalize">{r.role || "-"}</td>
-                                        <td className="py-2 px-2">{formatDuration(r.totalSeconds)}</td>
-                                        <td className="py-2 px-2">{r.percentage}%</td>
-                                        <td className="py-2 px-2">
-                                            <span
-                                                className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 text-white"
-                                                style={{ backgroundColor: STATUS_HEX[r.status] }}
-                                            >
-                                                {r.status}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <p className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {rows.length} {rows.length === 1 ? "participant" : "participants"}
+                        {durationMinutes != null ? ` · scheduled ${durationMinutes} min` : ""}
+                    </p>
+                    <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {rows.map((r) => (
+                            <li key={r.userId} className="py-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                                            {r.fullName} <span className="font-mono text-[11px] font-normal text-slate-400">[{shortId(r.userId)}]</span>
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-slate-500 capitalize">
+                                            {(r.role || "-").toLowerCase()} · {formatDuration(r.totalSeconds)} in class
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 text-sm font-bold tabular-nums text-slate-900 dark:text-white">{r.percentage}%</span>
+                                    <span className="shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: STATUS_HEX[r.status] }}>
+                                        {r.status}
+                                    </span>
+                                </div>
+                                <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                    <div className="h-full rounded-full bg-[#11224E] dark:bg-slate-300" style={{ width: `${Math.min(100, Math.max(0, Number(r.percentage) || 0))}%` }} />
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+
                 </>
             )}
         </Modal>

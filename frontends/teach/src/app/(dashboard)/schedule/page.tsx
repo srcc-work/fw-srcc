@@ -60,6 +60,7 @@ export default function SchedulePage() {
 import { ListView } from "./components/ListView";
 import { CalendarView } from "./components/CalendarView";
 import { TodayView } from "./components/TodayView";
+import { ScheduleFilterRail } from "./components/ScheduleFilterRail";
 
 function Schedule({ batchId }: { batchId?: string }) {
     const notifications = useNotifications();
@@ -225,7 +226,7 @@ function Schedule({ batchId }: { batchId?: string }) {
 
         if (isCurrent) {
             statusClasses =
-                "bg-sky-600 border-sky-600 text-white shadow-md cursor-pointer hover:bg-sky-700";
+                "bg-[#F87B1B] border-[#F87B1B] text-white shadow-md cursor-pointer hover:bg-[#E06A0F]";
             onClickFn = () => onJoin(cls.id, cls.title);
         } else if (isCompleted) {
             statusClasses =
@@ -236,7 +237,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                 "bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-500 cursor-default opacity-60";
         } else {
             statusClasses =
-                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-sky-300 dark:hover:border-sky-700";
+                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-slate-200 dark:hover:border-slate-700";
         }
 
         return (
@@ -249,7 +250,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                     {cls.title}
                 </p>
                 <p
-                    className={`text-[10px] ${isCurrent ? "text-sky-100" : "text-slate-500 dark:text-slate-400"}`}
+                    className={`text-[10px] ${isCurrent || isCompleted ? "text-white/90" : "text-slate-500 dark:text-slate-400"}`}
                 >
                     {cls.startTime ||
                         startTime.toLocaleTimeString([], {
@@ -269,49 +270,18 @@ function Schedule({ batchId }: { batchId?: string }) {
                 icon={<CalendarDays size={20} />}
                 actions={
                     <>
-                        <TextInput
-                            placeholder="Search classes..."
-                            leftSection={<Search size={14} />}
-                            value={search}
-                            onChange={setSearch}
-                            style={{ width: 170 }}
-                        />
-                        <Select
-                            placeholder="All Batches"
-                            data={batchOptions}
-                            value={batchFilter}
-                            onChange={setBatchFilter}
-                            clearable
-                            style={{ width: 160 }}
-                        />
-                        <Select
-                            value={statusFilter}
-                            onChange={(v) =>
-                                setStatusFilter((v as any) || "ALL")
-                            }
-                            data={[
-                                { value: "ALL", label: "All Status" },
-                                {
-                                    value: "SCHEDULED",
-                                    label: "Upcoming/Current",
-                                },
-                                { value: "COMPLETED", label: "Completed" },
-                                { value: "EXPIRED", label: "Expired" },
-                            ]}
-                            style={{ width: 140 }}
-                        />
                         <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
                             <button
                                 onClick={() => setViewMode("list")}
                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "list" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
                             >
-                                List View
+                                Agenda
                             </button>
                             <button
                                 onClick={() => setViewMode("calendar")}
                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "calendar" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
                             >
-                                Calendar
+                                Week
                             </button>
                             <button
                                 onClick={() => setViewMode("today")}
@@ -345,7 +315,17 @@ function Schedule({ batchId }: { batchId?: string }) {
                     </>
                 }
             >
-                <div className="flex flex-col w-full">
+                <div className="flex flex-col lg:flex-row w-full lg:min-h-[calc(100vh-8rem)]">
+                    <ScheduleFilterRail
+                        search={search}
+                        onSearch={setSearch}
+                        batches={batchOptions}
+                        batchFilter={batchFilter}
+                        onBatch={setBatchFilter}
+                        status={statusFilter}
+                        onStatus={setStatusFilter}
+                    />
+                    <div className="flex flex-col flex-1 min-w-0">
                     {viewMode === "list" ? (
                         <ListView
                             classes={classes}
@@ -378,6 +358,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                             onJoin={onJoin}
                         />
                     )}
+                    </div>
                 </div>
             </PageShell>
 

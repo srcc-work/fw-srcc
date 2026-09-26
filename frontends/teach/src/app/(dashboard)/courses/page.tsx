@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
 import { OpenBook, Plus } from "@tailgrids/icons";
@@ -21,6 +21,14 @@ export default function TeacherCoursesPage() {
     const { data, isLoading, error, mutate } = useSWR(token ? ["/teacher/courses", token] : null, swrFetcher);
     const courses: TeacherCourse[] = data?.courses || [];
     const [createOpen, setCreateOpen] = useState(false);
+    const groups = useMemo(() => {
+        const map = new Map<string, TeacherCourse[]>();
+        for (const c of courses) {
+            const key = c.batchName || "Unassigned";
+            map.set(key, [...(map.get(key) ?? []), c]);
+        }
+        return Array.from(map.entries());
+    }, [courses]);
 
     return (
         <PageTransition>
@@ -33,7 +41,7 @@ export default function TeacherCoursesPage() {
                     </Button>
                 }
             >
-                <div className="flex-1 p-6">
+                <div className="flex-1 p-4 sm:p-6">
                     {isLoading ? (
                         <div className="flex justify-center py-24">
                             <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
@@ -51,9 +59,18 @@ export default function TeacherCoursesPage() {
                             </Button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {courses.map((c) => (
-                                <CourseCard key={c.id} course={c} />
+                        <div className="space-y-8 max-w-[960px] mx-auto">
+                            {groups.map(([batchName, list]) => (
+                                <section key={batchName} aria-label={batchName}>
+                                    <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
+                                        {batchName} <span className="ml-1 tabular-nums text-slate-400">{list.length}</span>
+                                    </h2>
+                                    <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+                                        {list.map((c) => (
+                                            <CourseCard key={c.id} course={c} />
+                                        ))}
+                                    </ul>
+                                </section>
                             ))}
                         </div>
                     )}

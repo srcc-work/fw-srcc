@@ -8,6 +8,8 @@
 const SYSTEM_ROUTE_BY_TYPE: Record<string, (n: any) => string> = {
     NEW_DOUBT: (n) => `/doubts${n.metadata?.doubtId ? `?highlight=${n.metadata.doubtId}` : ""}`,
     COURSE_REVIEWED: (n) => `/courses${n.metadata?.courseId ? `?highlight=${n.metadata.courseId}` : ""}`,
+    PAYSLIP_FINALIZED: (n) => `/earnings${n.metadata?.payslipId ? `?highlight=${n.metadata.payslipId}` : ""}`,
+    PAYSLIP_PAID: (n) => `/earnings${n.metadata?.payslipId ? `?highlight=${n.metadata.payslipId}` : ""}`,
     TEACHER_PAYMENT_AVAILABLE: (n) => `/earnings${n.metadata?.teacherPaymentId ? `?highlight=${n.metadata.teacherPaymentId}` : ""}`,
     TEACHER_PAYMENT_REJECTED: (n) => `/earnings${n.metadata?.teacherPaymentId ? `?highlight=${n.metadata.teacherPaymentId}` : ""}`,
     TEACHER_PAYMENT_PAID: (n) => `/earnings${n.metadata?.teacherPaymentId ? `?highlight=${n.metadata.teacherPaymentId}` : ""}`,

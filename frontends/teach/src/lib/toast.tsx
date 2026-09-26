@@ -35,8 +35,8 @@ let toastId = 0;
 /** Icon + accent color per toast color, matching the old Mantine notification look. */
 function toastVisual(color: ToastColor, loading?: boolean) {
     if (loading) return { icon: <span className="w-[18px] h-[18px] rounded-full border-2 border-white/40 border-t-white animate-spin inline-block" />, accent: "#FFFFFF", bg: "#11224E" };
-    if (color === "teal") return { icon: <Check size={18} />, accent: "#FFFFFF", bg: "#0CA678" };
-    if (color === "red") return { icon: <Close size={18} />, accent: "#FFFFFF", bg: "#E03131" };
+    if (color === "teal") return { icon: <Check size={18} />, accent: "#FFFFFF", bg: "#059669" };
+    if (color === "red") return { icon: <Close size={18} />, accent: "#FFFFFF", bg: "#DC2626" };
     if (color === "gray") return { icon: <InfoTriangle size={18} />, accent: "#FFFFFF", bg: "#5C6B85" };
     if (color === "orange") return { icon: <InfoTriangle size={18} />, accent: "#FFFFFF", bg: "#E8590C" };
     return { icon: <InfoCircle size={18} />, accent: "#FFFFFF", bg: "#11224E" };

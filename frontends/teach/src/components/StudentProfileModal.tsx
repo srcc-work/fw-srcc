@@ -36,7 +36,7 @@ interface StudentDetailResponse {
     };
 }
 
-const STATUS_HEX: Record<string, string> = { PRESENT: "#0D9488", PARTIAL: "#CA8A04", ABSENT: "#DC2626" };
+const STATUS_HEX: Record<string, string> = { PRESENT: "#11224E", PARTIAL: "#CA8A04", ABSENT: "#DC2626" };
 
 function Badge({ children, hex, variant = "light" }: { children: React.ReactNode; hex: string; variant?: "light" | "outline" }) {
     // All badges render solid+white, never tint+matching-text (locked "no duotone" rule).
@@ -153,7 +153,7 @@ export function StudentProfileModal({
                                     <p className="font-extrabold text-xl truncate">{detail.student.fullName}</p>
                                     <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                                         <Badge hex="#64748B" variant="outline">ID {shortId(detail.student.id)}</Badge>
-                                        {detail.student.grade && <Badge hex="#0891B2">{detail.student.grade}</Badge>}
+                                        {detail.student.grade && <Badge hex="#F87B1B">{detail.student.grade}</Badge>}
                                         {detail.sharedBatches.map((b) => (
                                             <Badge key={b.id} hex={colors.primary}>{b.subject}</Badge>
                                         ))}
@@ -204,7 +204,7 @@ export function StudentProfileModal({
                                         <div className="flex items-center gap-6 flex-nowrap">
                                             <RingProgress
                                                 value={detail.attendance.attendanceRate}
-                                                color={detail.attendance.attendanceRate >= 80 ? "#0D9488" : detail.attendance.attendanceRate >= 50 ? "#CA8A04" : "#DC2626"}
+                                                color={detail.attendance.attendanceRate >= 80 ? "#11224E" : detail.attendance.attendanceRate >= 50 ? "#CA8A04" : "#DC2626"}
                                             />
                                             <div className="flex flex-col gap-1.5" style={{ flex: 1 }}>
                                                 <p className="text-sm">

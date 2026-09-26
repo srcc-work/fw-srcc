@@ -173,82 +173,92 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
                 </div>
             }
         >
-            <div className="flex-1 overflow-auto p-6 flex flex-col gap-5 max-w-3xl">
-                {course.description && <p className="text-sm text-slate-500">{course.description}</p>}
-                {!canSubmit && (course.status === "DRAFT" || course.status === "REJECTED") && (
-                    <p className="text-xs text-slate-400">Add at least one episode to a module before submitting for review.</p>
-                )}
-                {course.status === "PENDING_REVIEW" && (
-                    <p className="text-xs text-amber-600">Waiting on admin review - you can still add content, it will re-trigger review if the course was already published.</p>
-                )}
-
-                <div className="flex items-end gap-2">
-                    <TextInput
-                        label="Add a module"
-                        placeholder="e.g. Chapter 1 - Fundamentals"
-                        value={newModuleTitle}
-                        onChange={setNewModuleTitle}
-                        className="flex-1"
-                    />
-                    <Button leftSection={<FolderPlus size={15} />} loading={addingModule} onClick={handleAddModule} disabled={!newModuleTitle.trim()}>
-                        Add
-                    </Button>
-                </div>
-
-                {modules.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 py-10 text-center">
-                        <p className="text-sm text-slate-400">No modules yet - add one above to start uploading episodes.</p>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-4">
-                        {modules.map((m) => (
-                            <div key={m.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                                <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800/60">
-                                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{m.title}</p>
-                                    <div className="flex items-center gap-1.5">
+            <div className="flex-1 overflow-auto p-4 sm:p-6 w-full max-w-[1100px] mx-auto grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+                <section aria-label="Curriculum" className="min-w-0">
+                    <h2 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Curriculum · {modules.length} {modules.length === 1 ? "module" : "modules"}
+                    </h2>
+                    {modules.length === 0 ? (
+                        <p className="py-14 text-center text-sm text-slate-400">No modules yet - add one to start uploading episodes.</p>
+                    ) : (
+                        <ol className="divide-y divide-slate-200 dark:divide-slate-800">
+                            {modules.map((m, mi) => (
+                                <li key={m.id} className="py-5">
+                                    <div className="flex items-center gap-3">
+                                        <span className="h-7 w-7 shrink-0 rounded-md bg-[#11224E] text-white text-xs font-bold flex items-center justify-center tabular-nums">{mi + 1}</span>
+                                        <p className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900 dark:text-white">{m.title}</p>
                                         <Button size="xs" variant="light" leftSection={<Plus size={13} />} onClick={() => setUploadModuleId(m.id)}>
                                             Episode
                                         </Button>
                                         <button
                                             onClick={() => setDeleteModuleId(m.id)}
-                                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-600 hover:text-white"
+                                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-red-600 hover:bg-red-700 hover:text-white"
                                             aria-label="Delete module"
                                         >
                                             <Trash1 size={14} />
                                         </button>
                                     </div>
-                                </div>
-                                {m.episodes.length === 0 ? (
-                                    <p className="text-xs text-slate-400 px-4 py-3">No episodes in this module yet.</p>
-                                ) : (
-                                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {m.episodes.map((e) => (
-                                            <div key={e.id} className="flex items-center gap-3 px-4 py-2.5">
-                                                <Play size={15} className="text-slate-400 shrink-0" />
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="text-sm font-medium truncate text-slate-800 dark:text-slate-200">{e.title}</p>
-                                                    {e.description && <p className="text-xs text-slate-400 truncate">{e.description}</p>}
-                                                </div>
-                                                {e.durationSeconds ? (
-                                                    <span className="inline-flex items-center gap-1 text-xs text-slate-400 shrink-0">
-                                                        <ClockThree size={12} /> {formatDuration(e.durationSeconds)}
-                                                    </span>
-                                                ) : null}
-                                                <button
-                                                    onClick={() => setDeleteEpisodeId(e.id)}
-                                                    className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-600 hover:text-white shrink-0"
-                                                    aria-label="Delete episode"
-                                                >
-                                                    <Trash1 size={13} />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                )}
+                                    {m.episodes.length === 0 ? (
+                                        <p className="mt-3 ml-10 text-xs text-slate-400">No episodes in this module yet.</p>
+                                    ) : (
+                                        <ol className="mt-3 ml-10 divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
+                                            {m.episodes.map((e, ei) => (
+                                                <li key={e.id} className="flex items-center gap-3 py-2.5">
+                                                    <span className="w-6 shrink-0 text-right text-[11px] font-mono tabular-nums text-slate-400">{mi + 1}.{ei + 1}</span>
+                                                    <Play size={14} className="text-slate-400 shrink-0" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-sm font-medium truncate text-slate-800 dark:text-slate-200">{e.title}</p>
+                                                        {e.description && <p className="text-xs text-slate-400 truncate">{e.description}</p>}
+                                                    </div>
+                                                    {e.durationSeconds ? (
+                                                        <span className="inline-flex items-center gap-1 text-xs text-slate-400 shrink-0">
+                                                            <ClockThree size={12} /> {formatDuration(e.durationSeconds)}
+                                                        </span>
+                                                    ) : null}
+                                                    <button
+                                                        onClick={() => setDeleteEpisodeId(e.id)}
+                                                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-red-600 hover:bg-red-700 hover:text-white shrink-0"
+                                                        aria-label="Delete episode"
+                                                    >
+                                                        <Trash1 size={13} />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+
+                <aside className="space-y-6 lg:sticky lg:top-4">
+                    {course.description && (
+                        <section>
+                            <h2 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">About</h2>
+                            <p className="pt-3 text-sm text-slate-600 dark:text-slate-400">{course.description}</p>
+                        </section>
+                    )}
+                    <section>
+                        <h2 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Add a module</h2>
+                        <div className="pt-3 flex flex-col gap-2.5">
+                            <TextInput placeholder="e.g. Chapter 1 - Fundamentals" value={newModuleTitle} onChange={setNewModuleTitle} />
+                            <Button leftSection={<FolderPlus size={15} />} loading={addingModule} onClick={handleAddModule} disabled={!newModuleTitle.trim()}>
+                                Add module
+                            </Button>
+                        </div>
+                    </section>
+                    {(!canSubmit && (course.status === "DRAFT" || course.status === "REJECTED")) || course.status === "PENDING_REVIEW" ? (
+                        <section>
+                            <h2 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Review</h2>
+                            {course.status === "PENDING_REVIEW" ? (
+                                <p className="pt-3 text-xs text-amber-600">Waiting on admin review - you can still add content, it will re-trigger review if the course was already published.</p>
+                            ) : (
+                                <p className="pt-3 text-xs text-slate-500">Add at least one episode to a module before submitting for review.</p>
+                            )}
+                        </section>
+                    ) : null}
+                </aside>
             </div>
 
             <EpisodeUploadModal

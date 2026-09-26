@@ -73,7 +73,7 @@ export default function TeachTopNav({
             <div className="h-14 bg-[#11224E] text-white flex items-center justify-between px-6 border-b-2 border-[#F87B1B]">
                 <div className="flex items-center gap-8 min-w-0">
                     <button onClick={() => router.push("/")} className="flex items-center gap-2 shrink-0 bg-transparent border-0 cursor-pointer">
-                        <Image src={Logo} alt="Logo" width={32} height={32} className="shrink-0" />
+                        <Image src={Logo} alt="Logo" width={27} height={32} className="shrink-0" />
                         <span className={`${poppins.className} text-lg font-extrabold leading-none`}>SRCC</span>
                     </button>
                     <nav className="hidden lg:flex items-center gap-1 text-sm">
@@ -173,7 +173,7 @@ export default function TeachTopNav({
                                     <span className="truncate">{session?.user?.email}</span>
                                 </div>
                                 <div className="border-t border-slate-100 my-1" />
-                                <button onClick={onLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors">
+                                <button onClick={onLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors">
                                     <Exit size={14} /> Sign out
                                 </button>
                             </div>
@@ -198,7 +198,7 @@ export default function TeachTopNav({
                             >
                                 <Icon size={16} className={active ? "text-[#F87B1B]" : ""} />
                                 {item.label}
-                                {badge > 0 && <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold">{badge > 99 ? "99+" : badge}</span>}
+                                {badge > 0 && <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold">{badge > 99 ? "99+" : badge}</span>}
                             </button>
                         );
                     })}

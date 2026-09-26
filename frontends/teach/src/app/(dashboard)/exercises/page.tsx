@@ -15,7 +15,7 @@ import { colors, radii } from "@/theme/tokens";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
 
-const ACCENT_COLORS = ["ocean", "cyan", "teal", "grape"] as const;
+const ACCENT_COLORS = ["ocean", "cyan"] as const;
 function accentForCategory(category: string): (typeof ACCENT_COLORS)[number] {
     let hash = 0;
     for (let i = 0; i < category.length; i++) hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
@@ -279,35 +279,25 @@ export default function Page() {
         categoryFilter ? allCategories.filter((c) => c === categoryFilter) : allCategories
     ) as string[];
 
+    const spinner = (
+        <div className="flex justify-center py-20">
+            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+        </div>
+    );
+
     return (
         <PageShell
             title="Assessments"
             icon={<FileText size={20} />}
             actions={
                 activeTab === "tests" ? (
-                    <div className="flex items-center gap-3">
-                        <TextInput
-                            placeholder="Search exercises..."
-                            leftSection={<Search1 size={16} />}
-                            value={search}
-                            onChange={setSearch}
-                            style={{ width: 220 }}
-                        />
-                        <Button
-                            leftSection={<Plus size={16} />}
-                            onClick={() => setModalOpen(true)}
-                        >
-                            Create Exercise
-                        </Button>
-                    </div>
+                    <Button leftSection={<Plus size={16} />} onClick={() => setModalOpen(true)}>
+                        Create exercise
+                    </Button>
                 ) : undefined
             }
         >
-            <div className="w-full p-6">
-                <p className="text-sm mb-4" style={{ color: tColors.textMuted }}>
-                    Tests, assignments, and test-series authoring in one place.
-                </p>
-
+            <div className="w-full p-4 sm:p-6 max-w-[1100px] mx-auto">
                 <Tabs
                     value={activeTab}
                     onChange={setActiveTab}
@@ -318,158 +308,72 @@ export default function Page() {
                     className="mb-6"
                 />
 
-                {activeTab === "tests" && allCategories.length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap mb-6">
-                        <button
-                            type="button"
-                            onClick={() => setCategoryFilter(null)}
-                            className="text-sm font-medium rounded-full px-3 py-1.5"
-                            style={{
-                                backgroundColor: !categoryFilter ? colors.primary : "transparent",
-                                color: !categoryFilter ? "#FFFFFF" : tColors.textMuted,
-                                border: !categoryFilter ? "none" : `1px solid ${tColors.border}`,
-                            }}
-                        >
-                            All
-                        </button>
-                        {allCategories.map((c) => (
-                            <button
-                                type="button"
-                                key={c}
-                                onClick={() => setCategoryFilter(c)}
-                                className="text-sm font-medium rounded-full px-3 py-1.5"
-                                style={{
-                                    backgroundColor:
+                {activeTab === "tests" && (
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-1.5">
+                            {[null, ...allCategories].map((c) => (
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={categoryFilter === c}
+                                    key={c ?? "all"}
+                                    onClick={() => setCategoryFilter(c)}
+                                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                         categoryFilter === c
-                                            ? resolveChartColor(`${accentForCategory(c)}.6`)
-                                            : "transparent",
-                                    color: categoryFilter === c ? "#FFFFFF" : tColors.textMuted,
-                                    border: categoryFilter === c ? "none" : `1px solid ${tColors.border}`,
-                                }}
-                            >
-                                {c}
-                            </button>
-                        ))}
+                                            ? "border-[#11224E] bg-[#11224E] text-white"
+                                            : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                    }`}
+                                >
+                                    {c ?? "All"}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="w-full sm:w-64">
+                            <TextInput placeholder="Search exercises" leftSection={<Search1 size={16} />} value={search} onChange={setSearch} />
+                        </div>
                     </div>
                 )}
 
-                {activeTab === "tests" && (loading ? (
-                    <div
-                        style={{
-                            display: "grid",
-                            gap: 24,
-                            gridTemplateColumns:
-                                "repeat(auto-fill, minmax(320px,1fr))",
-                        }}
-                    >
-                        {[1, 2, 3].map((i) => (
-                            <div
-                                key={i}
-                                className="animate-pulse bg-slate-100 dark:bg-slate-800"
-                                style={{ height: 280, borderRadius: 20 }}
-                            />
-                        ))}
-                    </div>
-                ) : categories.length === 0 ? (
-                    <EmptyState
-                        icon={<FileText size={48} />}
-                        title="No exercises found"
-                        description="Create your first test or assignment for one of your batches."
-                        action={
-                            <Button onClick={() => setModalOpen(true)}>
-                                Create First Exercise
-                            </Button>
-                        }
-                    />
-                ) : (
-                    <div className="flex flex-col gap-10">
-                        {(categories as string[]).map((category: string) => {
-                            const categoryExams = (searchedExams as any[]).filter(
-                                (e: any) =>
-                                    (e.category || "General") === category,
-                            );
-                            if (categoryExams.length === 0) return null;
-                            const accent = accentForCategory(category);
-                            const accentHex = resolveChartColor(`${accent}.6`);
-                            return (
-                                <div key={category}>
-                                    <div className="flex items-center gap-2.5 mb-6">
-                                        <div
-                                            style={{
-                                                width: 4,
-                                                height: 22,
-                                                borderRadius: 2,
-                                                background: accentHex,
-                                            }}
-                                        />
-                                        <span
-                                            className="font-bold text-xl"
-                                            style={{
-                                                color: tColors.textPrimary,
-                                            }}
-                                        >
-                                            {category}
-                                        </span>
-                                        <span
-                                            className="text-xs font-medium rounded-full px-2.5 py-0.5"
-                                            style={{ backgroundColor: accentHex, color: "#FFFFFF" }}
-                                        >
-                                            {categoryExams.length} {categoryExams.length === 1 ? "Module" : "Modules"}
-                                        </span>
-                                        <div
-                                            style={{
-                                                flex: 1,
-                                                height: 1,
-                                                background: tColors.border,
-                                            }}
-                                        />
-                                    </div>
-                                    <div
-                                        style={{
-                                            display: "grid",
-                                            gap: 20,
-                                            gridTemplateColumns:
-                                                "repeat(auto-fill, minmax(300px,1fr))",
-                                        }}
-                                    >
-                                        {categoryExams.map((exam: any) => (
-                                            <div id={`exam-${exam.id}`} key={exam.id}>
+                {activeTab === "tests" &&
+                    (loading ? (
+                        spinner
+                    ) : categories.length === 0 ? (
+                        <EmptyState
+                            icon={<FileText size={48} />}
+                            title="No exercises found"
+                            description="Create your first test or assignment for one of your batches."
+                            action={<Button onClick={() => setModalOpen(true)}>Create first exercise</Button>}
+                        />
+                    ) : (
+                        <div className="flex flex-col gap-8">
+                            {(categories as string[]).map((category: string) => {
+                                const categoryExams = (searchedExams as any[]).filter((e: any) => (e.category || "General") === category);
+                                if (categoryExams.length === 0) return null;
+                                return (
+                                    <section key={category} aria-label={category}>
+                                        <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
+                                            {category} <span className="ml-1 tabular-nums text-slate-400">{categoryExams.length}</span>
+                                        </h2>
+                                        <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+                                            {categoryExams.map((exam: any) => (
                                                 <ExerciseCard
+                                                    key={exam.id}
                                                     exam={exam}
-                                                    batchStudentCount={
-                                                        exam.batchId
-                                                            ? batchStudentCounts[exam.batchId]
-                                                            : undefined
-                                                    }
+                                                    batchStudentCount={exam.batchId ? batchStudentCounts[exam.batchId] : undefined}
                                                     onNavigate={router.push}
                                                     onDelete={handleDelete}
                                                 />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                ))}
-
-                {activeTab === "assignments" && (
-                    homeworkLoading ? (
-                        <div
-                            style={{
-                                display: "grid",
-                                gap: 24,
-                                gridTemplateColumns: "repeat(auto-fill, minmax(320px,1fr))",
-                            }}
-                        >
-                            {[1, 2, 3].map((i) => (
-                                <div
-                                    key={i}
-                                    className="animate-pulse bg-slate-100 dark:bg-slate-800"
-                                    style={{ height: 200, borderRadius: 20 }}
-                                />
-                            ))}
+                                            ))}
+                                        </ul>
+                                    </section>
+                                );
+                            })}
                         </div>
+                    ))}
+
+                {activeTab === "assignments" &&
+                    (homeworkLoading ? (
+                        spinner
                     ) : assignments.length === 0 ? (
                         <EmptyState
                             icon={<FileText size={48} />}
@@ -477,19 +381,12 @@ export default function Page() {
                             description="Assign homework to a class from the Schedule page's class action menu - it will show up here to grade."
                         />
                     ) : (
-                        <div
-                            style={{
-                                display: "grid",
-                                gap: 20,
-                                gridTemplateColumns: "repeat(auto-fill, minmax(300px,1fr))",
-                            }}
-                        >
+                        <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                             {assignments.map((hw: any) => (
                                 <AssignmentCard key={hw.id} homework={hw} onOpen={setGradingHomeworkId} />
                             ))}
-                        </div>
-                    )
-                )}
+                        </ul>
+                    ))}
 
                 <CreateExerciseModal
                     opened={modalOpen}

@@ -13,7 +13,7 @@ import {
 } from "@livekit/components-react";
 import "@livekit/components-styles";
 import dynamic from "next/dynamic";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme as useMantineColorScheme, ForcedColorScheme } from "@/theme/ColorSchemeProvider";
 import { useNotifications } from "@/lib/toast";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "./classroom/ParticipantTile";
 import { ParticipantModerationMenu } from "./classroom/ParticipantModerationMenu";
@@ -67,6 +67,9 @@ import ClassroomChat, { type ClassroomChatHandle } from "./ClassroomChat";
 import PollTeacherPanel from "./PollTeacherPanel";
 import PollLeaderboardModal from "./PollLeaderboardModal";
 import ClassroomControls from "./ClassroomControls";
+import ClassroomShell from "./classroom/ClassroomShell";
+import ClassroomStageHeader from "./classroom/ClassroomStageHeader";
+import LeaveButton from "./classroom/LeaveButton";
 import NetworkDiagnosisButton from "./NetworkDiagnosisButton";
 import AudioWaveform from "./AudioWaveform";
 import GracefulExitModal, { ExitState, TrackProgressRow, TRACK_LABEL, TRACK_ICON, shortIdentity } from "./GracefulExitModal";
@@ -1812,7 +1815,8 @@ export default function TeacherClassroom({
     // Hides the People/Chat/Polls sidebar entirely, giving the whiteboard the
     // full width - toggled from a button in the whiteboard header now (see
     // "Minimize panel"/"Show panel" below).
-    const [isMaximized, setIsMaximized] = useState(false);
+    // Inverse of the floating People/Chat/Polls card's open state; closed by default on phones/tablets so it never covers the stage on first paint.
+    const [isMaximized, setIsMaximized] = useState(() => typeof window !== "undefined" && window.innerWidth < 1024);
     // Draggable width for the same sidebar, independent of the hide toggle
     // above - a teacher drawing on a wide monitor wants the panel narrower
     // than the fixed 380px this used to be locked to, without losing it
@@ -1857,8 +1861,8 @@ export default function TeacherClassroom({
     const [unreadCount, setUnreadCount] = useState(0);
     const participants = useParticipants();
     useEffect(() => {
-        if (activeTab === "chat") setUnreadCount(0);
-    }, [activeTab]);
+        if (activeTab === "chat" && !isMaximized) setUnreadCount(0);
+    }, [activeTab, isMaximized]);
 
     const chatRef = useRef<ClassroomChatHandle>(null);
     const [openPoll, setOpenPoll] = useState<any>(null);
@@ -2905,8 +2909,16 @@ export default function TeacherClassroom({
         );
     }
 
+    const panelOpen = !isMaximized;
+    const iconBtn =
+        "flex items-center justify-center h-9 w-9 rounded-lg bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]";
+    const leaveReason =
+        recordingActive && queuedTrackTypes.length > 0
+            ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
+            : null;
+
     return (
-        <>
+        <ForcedColorScheme scheme="dark">
             <GracefulExitModal
                 exitState={exitState}
                 countdown={countdown}
@@ -2974,7 +2986,7 @@ export default function TeacherClassroom({
                                     await onEndClassRequest();
                                     startGracefulExit(true);
                                 }}
-                                className="w-full py-3 px-4 rounded-xl font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm"
+                                className="w-full py-3 px-4 rounded-xl font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-sm"
                             >
                                 End Session for Everyone
                             </button>
@@ -2997,48 +3009,61 @@ export default function TeacherClassroom({
                     </div>
                 </div>
             )}
-            {/* Portrait phone stacks (whiteboard on top, panel below - there's
-                width to spare but not much height there is height to spare
-                but not width there); landscape phone/tablet and lg+ go
-                side-by-side like a real video call, since landscape actually
-                has the width for it even at phone size, just not the height
-                a stacked layout would need. */}
-            <div className="flex flex-col landscape:flex-row lg:flex-row h-screen pt-16 max-lg:landscape:pt-0 bg-[#f3f7fb] dark:bg-slate-950 max-lg:portrait:overflow-y-auto landscape:overflow-hidden lg:overflow-hidden text-slate-900 dark:text-slate-100">
-            <div className="shrink-0 landscape:shrink landscape:flex-grow lg:shrink lg:flex-grow p-2 sm:p-3 flex flex-col gap-2 relative min-w-0 min-h-0">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex-grow relative overflow-hidden flex flex-col">
-                    <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center gap-2 bg-slate-50/50 dark:bg-slate-900/50 flex-wrap">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <h2 className="font-bold text-sm truncate max-w-[220px] sm:max-w-[320px]" title={classTitle || "Live Classroom"}>
-                                {classTitle || "Live Classroom"}
-                            </h2>
-                            <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                                {formatElapsed(elapsedSec)}
-                            </span>
-                            {recordingStatus === "recording" && (
-                                <span className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase tracking-wide shrink-0">
-                                    <span className="relative flex w-1.5 h-1.5">
-                                        <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 animate-ping" />
-                                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
-                                    </span>
-                                    Recording
-                                </span>
-                            )}
-                            <NetworkDiagnosisButton authToken={session?.access_token} compact />
-                        </div>
-                        <div className="flex items-center gap-1">
+            <ClassroomShell
+                identity={
+                    <>
+                        <ClassroomStageHeader
+                            title={classTitle || "Live Classroom"}
+                            live
+                            recording={recordingStatus === "recording"}
+                            elapsed={formatElapsed(elapsedSec)}
+                        />
+                        <NetworkDiagnosisButton authToken={session?.access_token} compact />
+                    </>
+                }
+                controls={
+                    <ClassroomControls
+                        bar
+                        screenShareEnabled={true}
+                        mutedButTalking={micMutedButTalking}
+                        effects={effectsState}
+                        onToggleEffect={toggleEffect}
+                        blurOn={blurOn}
+                        onToggleBlur={toggleBlur}
+                        bgImagePath={bgImagePath}
+                        onSetBackgroundImage={setBackgroundImage}
+                        onLeave={() => startGracefulExit(false)}
+                        leaveDisabledReason={leaveReason}
+                    />
+                }
+                actions={
+                    <>
+                        <button
+                            onClick={() => setIsFullscreen((f: boolean) => !f)}
+                            title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                            className={iconBtn}
+                        >
+                            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                        </button>
+                        <LeaveButton onLeave={() => setShowEndModal(true)} label="End session" />
+                    </>
+                }
+                toolbar={
+                    <>
                             {!isScreenshareWhiteboard && screenShareTracks.length > 0 && (
-                                <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mr-1">
+                                <div className="flex bg-[#1D3163] p-1 rounded-lg">
                                     <button
                                         onClick={() => changeTeacherView("WHITEBOARD")}
                                         title="Show whiteboard to everyone"
-                                        className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-colors ${teacherView === "WHITEBOARD" ? "bg-white dark:bg-slate-700 shadow-sm text-[#11224E] dark:text-[#F87B1B]" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "WHITEBOARD" ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
                                     >
                                         Whiteboard
                                     </button>
                                     <button
                                         onClick={() => changeTeacherView("SCREENSHARE")}
                                         title="Show screen share to everyone"
-                                        className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-colors ${teacherView === "SCREENSHARE" ? "bg-white dark:bg-slate-700 shadow-sm text-[#11224E] dark:text-[#F87B1B]" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "SCREENSHARE" ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
                                     >
                                         Screen Share
                                     </button>
@@ -3048,7 +3073,7 @@ export default function TeacherClassroom({
                                 <button
                                     onClick={startWhiteboardScreenshare}
                                     title="Students only see this board through your screen share - pick &quot;Entire Screen&quot; if your browser still shows a picker"
-                                    className="group flex items-center h-7 px-2.5 gap-1.5 rounded-lg overflow-hidden transition-all duration-300 ease-in-out bg-[#11224E] text-white hover:bg-[#0d1b3d] mr-1"
+                                    className="flex items-center h-8 px-3 gap-1.5 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] bg-[#F87B1B] text-white hover:bg-[#E06A0F]"
                                 >
                                     <ScreenShare size={14} className="shrink-0" />
                                     <span className="text-xs font-semibold whitespace-nowrap">
@@ -3058,37 +3083,37 @@ export default function TeacherClassroom({
                             )}
                             <button
                                 onClick={handleToggleBoard}
-                                className={`group flex items-center h-7 px-2 gap-0 rounded-lg overflow-hidden transition-all duration-300 ease-in-out ${boardEnabled ? "bg-[#11224E] text-white hover:bg-[#0d1b3d]" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"}`}
+                                className={`flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${boardEnabled ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
                             >
                                 <LayoutPanelLeft size={16} className="shrink-0" />
-                                <span className="max-w-0 group-hover:max-w-[90px] group-hover:ml-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,margin-left] duration-300 ease-in-out">
+                                <span className="ml-1.5 whitespace-nowrap text-xs font-semibold">
                                     {boardEnabled ? "Hide Board" : "Show Board"}
                                 </span>
                             </button>
                             <button
                                 onClick={handleClearWhiteboard}
-                                className="group flex items-center h-7 px-2 gap-0 rounded-lg overflow-hidden transition-all duration-300 ease-in-out bg-amber-500 text-white hover:bg-amber-600"
+                                className="flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] bg-amber-500 text-white hover:bg-amber-600"
                             >
                                 <Eraser size={16} className="shrink-0" />
-                                <span className="max-w-0 group-hover:max-w-[90px] group-hover:ml-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,margin-left] duration-300 ease-in-out">
+                                <span className="ml-1.5 whitespace-nowrap text-xs font-semibold">
                                     Clear board
                                 </span>
                             </button>
                             <button
                                 onClick={handleStartRecording}
                                 disabled={syncState === "syncing"}
-                                className={`group flex items-center h-7 px-2 gap-0 rounded-lg overflow-hidden transition-all duration-200 ${
+                                className={`flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${
                                     syncState === "syncing"
-                                        ? "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-wait"
+                                        ? "bg-[#1D3163] text-[#9AA8C7] cursor-wait"
                                         : syncState === "success"
                                           ? "bg-emerald-600 text-white"
                                           : syncState === "error"
                                             ? "bg-red-600 text-white"
                                             : recordingStatus === "recording"
-                                              ? "bg-red-500 text-white shadow-sm shadow-red-500/40"
+                                              ? "bg-red-600 text-white"
                                               : recordingStatus === "starting"
                                                 ? "bg-amber-500 text-white"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                                                : "bg-[#1D3163] text-white hover:bg-[#25417F]"
                                 }`}
                             >
                                 <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
@@ -3103,7 +3128,7 @@ export default function TeacherClassroom({
                                         <InfoTriangle size={15} />
                                     ) : recordingStatus === "recording" ? (
                                         <>
-                                            <span className="absolute inline-flex h-2.5 w-2.5 rounded-full bg-white opacity-75 animate-ping" />
+                                            <span className="absolute inline-flex h-2.5 w-2.5 rounded-full bg-white opacity-75" />
                                             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
                                         </>
                                     ) : (
@@ -3111,13 +3136,13 @@ export default function TeacherClassroom({
                                             size={16}
                                             className={
                                                 recordingStatus === "starting"
-                                                    ? "animate-pulse"
+                                                    ? ""
                                                     : ""
                                             }
                                         />
                                     )}
                                 </span>
-                                <span className="max-w-0 group-hover:max-w-[90px] group-hover:ml-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,margin-left] duration-300 ease-in-out">
+                                <span className="ml-1.5 whitespace-nowrap text-xs font-semibold">
                                     {syncState === "syncing"
                                         ? "Starting…"
                                         : syncState === "success"
@@ -3146,7 +3171,7 @@ export default function TeacherClassroom({
                                     {/* Icon-only trigger - the "Uploading N…" text label used to sit
                                         permanently in the header for the whole recording; the animated
                                         cloud (pulse while anything's still pending, spin cue via
-                                        animate-pulse) communicates the same "still uploading" state
+                                        ) communicates the same "still uploading" state
                                         without a growing text badge. Click still opens the same
                                         detailed per-track panel below. */}
                                     <button
@@ -3156,22 +3181,22 @@ export default function TeacherClassroom({
                                                 ? `Uploading ${totalCount}…`
                                                 : `${confirmedCount}/${totalCount} uploaded${failedCount > 0 ? `, ${failedCount} failed` : ""}`
                                         }
-                                        className="relative flex items-center justify-center h-7 w-7 rounded-lg transition-all bg-[#11224E] text-white hover:bg-[#0d1b3d]"
+                                        className="relative flex items-center justify-center h-7 w-7 rounded-lg transition-all bg-[#1D3163] text-white hover:bg-[#25417F]"
                                     >
-                                        <UploadCloud size={15} className={pendingCount > 0 ? "animate-pulse" : ""} />
+                                        <UploadCloud size={15} className={pendingCount > 0 ? "" : ""} />
                                         {failedCount > 0 ? (
-                                            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 border border-white dark:border-slate-900" />
+                                            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-600 border border-white dark:border-slate-900" />
                                         ) : pendingCount > 0 ? (
-                                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#F87B1B] animate-ping" />
+                                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#F87B1B]" />
                                         ) : null}
                                     </button>
                                     {showQueuePanel && (
-                                        <div className="absolute top-full mt-2 right-0 w-72 max-h-80 overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-3 z-50 flex flex-col gap-1.5">
+                                        <div className="absolute top-full mt-2 right-0 w-72 max-h-80 overflow-y-auto bg-white dark:bg-[#11224E] rounded-2xl border border-slate-200 dark:border-[#1D3163] p-3 z-50 flex flex-col gap-1.5">
                                             <div className="px-1 mb-2">
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="relative flex h-2 w-2 shrink-0">
-                                                        <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-                                                        <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                                                        <span className="absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75" />
+                                                        <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600" />
                                                     </span>
                                                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                                                         Recording in progress
@@ -3192,7 +3217,7 @@ export default function TeacherClassroom({
                                                     return (
                                                         <div
                                                             key={`${t.identity}-${t.trackType}`}
-                                                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60"
+                                                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0A1836]"
                                                         >
                                                             <Icon size={15} className="text-slate-400 shrink-0" />
                                                             <div className="flex-1 min-w-0">
@@ -3204,7 +3229,7 @@ export default function TeacherClassroom({
                                                                 </p>
                                                             </div>
                                                             {t.status === "confirmed" ? (
-                                                                <Check size={15} className="text-emerald-500 shrink-0" />
+                                                                <Check size={15} className="text-emerald-600 shrink-0" />
                                                             ) : t.status === "failed" ? (
                                                                 <InfoTriangle size={15} className="text-amber-500 shrink-0" />
                                                             ) : t.status === "queued" ? (
@@ -3226,40 +3251,10 @@ export default function TeacherClassroom({
                                 </div>
                                 );
                             })()}
-                            <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" />
-                            <button
-                                onClick={() => setShowEndModal(true)}
-                                className="group flex items-center h-7 px-2 gap-0 rounded-lg overflow-hidden transition-all duration-300 ease-in-out shadow-sm bg-rose-600 hover:bg-rose-700 text-white shadow-rose-500/30"
-                            >
-                                <X size={16} className="shrink-0" />
-                                <span className="max-w-0 group-hover:max-w-[90px] group-hover:ml-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,margin-left] duration-300 ease-in-out">
-                                    End session
-                                </span>
-                            </button>
-                            <button
-                                onClick={() =>
-                                    setIsFullscreen((f: boolean) => !f)
-                                }
-                                className="group flex items-center h-7 px-2 gap-0 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-300 ease-in-out"
-                            >
-                                {isFullscreen ? (
-                                    <Minimize2 size={16} className="shrink-0" />
-                                ) : (
-                                    <Maximize2 size={16} className="shrink-0" />
-                                )}
-                                <span className="max-w-0 group-hover:max-w-[90px] group-hover:ml-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,margin-left] duration-300 ease-in-out">
-                                    {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                                </span>
-                            </button>
-                        </div>
-                    </div>
-                    <div
-                        className={
-                            isFullscreen
-                                ? "fixed inset-0 z-50 flex flex-col bg-black"
-                                : "contents"
-                        }
-                    >
+                    </>
+                }
+                stage={
+                    <div className={isFullscreen ? "fixed inset-0 z-50 flex flex-col bg-black" : "contents"}>
                         {MainPaneContent}
                         {isFullscreen && (
                             <button
@@ -3270,101 +3265,29 @@ export default function TeacherClassroom({
                             </button>
                         )}
                     </div>
-                    {!isFullscreen && (
-                        <div className="hidden max-lg:portrait:flex items-center gap-1.5 px-3 py-1 text-[11px] text-slate-400 shrink-0">
+                }
+                stageFooter={
+                    !isFullscreen ? (
+                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-[#9AA8C7] shrink-0 border-t border-[#1D3163]">
                             <Reload size={12} />
                             Rotate your device for a better view
                         </div>
-                    )}
-                    <div className="w-full px-2 py-1.5">
-                        <ClassroomControls
-                            screenShareEnabled={true}
-                            mutedButTalking={micMutedButTalking}
-                            effects={effectsState}
-                            onToggleEffect={toggleEffect}
-                            blurOn={blurOn}
-                            onToggleBlur={toggleBlur}
-                            bgImagePath={bgImagePath}
-                            onSetBackgroundImage={setBackgroundImage}
-                            onLeave={() => startGracefulExit(false)}
-                            leaveDisabledReason={
-                                recordingActive && queuedTrackTypes.length > 0
-                                    ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
-                                    : null
-                            }
-                        />
-                    </div>
-                </div>
-            </div>
-
-            {isMaximized && (
-                <button
-                    onClick={() => setIsMaximized(false)}
-                    title="Show People / Chat / Polls panel"
-                    className="hidden landscape:flex lg:flex items-center justify-center h-9 w-6 rounded-l-lg bg-white dark:bg-slate-900 border border-r-0 border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 shadow-sm shrink-0 self-center -mr-2 z-10"
-                >
-                    <ChevronLeft size={14} />
-                </button>
-            )}
-            {/* Below `lg` this stacks in normal flow below the whiteboard
-                (matching StudentClassroom.tsx) - no more separate drawer;
-                People/Chat/Polls are all reachable right there, not just a
-                video-tile strip. isMaximized only hides it at lg+, where it's
-                reclaiming width beside the board rather than height below it. */}
-            <div
-                style={{ ["--sidebar-w" as any]: `${sidebarWidth}px` }}
-                className={`relative flex-shrink-0 flex flex-col p-2 landscape:pl-0 lg:pl-0 w-full landscape:w-[var(--sidebar-w)] lg:w-[var(--sidebar-w)] min-h-0 ${isMaximized ? "landscape:hidden lg:hidden" : "landscape:flex lg:flex"}`}
-            >
-                <div
-                    onPointerDown={handleSidebarResizeStart}
-                    className="hidden landscape:block lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-10 hover:bg-[#F87B1B]/40 dark:hover:bg-[#F87B1B]/30 rounded-full transition-colors"
-                    title="Drag to resize"
-                />
-                <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden min-h-0">
-                    <div className="flex-shrink-0 flex border-b border-slate-100 dark:border-slate-800 px-2 pt-2">
-                        <button
-                            onClick={() => setActiveTab("people")}
-                            className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg whitespace-nowrap transition-colors border-b-2 ${activeTab === "people" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                        >
-                            <Users size={15} /> <span className="max-lg:landscape:hidden">People</span>
-                            {participants.length > 0 && (
-                                <span className="ml-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                    {participants.length}
-                                </span>
-                            )}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab("chat")}
-                            className={`relative flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg whitespace-nowrap transition-colors border-b-2 ${activeTab === "chat" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                        >
-                            <MessageSquare size={15} /> <span className="max-lg:landscape:hidden">Chat</span>
-                            {unreadCount > 0 && (
-                                <span className="ml-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                    {unreadCount}
-                                </span>
-                            )}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab("polls")}
-                            className={`relative flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg whitespace-nowrap transition-colors border-b-2 ${activeTab === "polls" ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
-                        >
-                            <ChartBar size={15} /> <span className="max-lg:landscape:hidden">Polls</span>
-                            {openPoll && (
-                                <span className="ml-1 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                            )}
-                        </button>
-                        <button
-                            onClick={() => setIsMaximized(true)}
-                            title="Minimize panel - more room for the whiteboard"
-                            className="hidden landscape:flex lg:flex items-center justify-center h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-colors shrink-0 ml-auto mt-1 mr-1"
-                        >
-                            <ChevronRight size={16} />
-                        </button>
-                    </div>
-
-                    <div
-                        className={`flex-1 min-h-0 bg-slate-50 dark:bg-slate-950 ${activeTab === "people" ? "block relative" : "hidden"}`}
-                    >
+                    ) : null
+                }
+                tabs={[
+                    { id: "people", label: "People", icon: <Users size={13} />, badge: participants.length },
+                    { id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" },
+                    { id: "polls", label: "Polls", icon: <ChartBar size={13} />, badge: openPoll ? 1 : 0, badgeTone: "alert" },
+                ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={(open) => setIsMaximized(!open)}
+                unreadCount={unreadCount}
+                panels={[
+                    {
+                        id: "people",
+                        node: (
                         <VerticalVideoLayout
                             pinnedIdentity={pinnedIdentity}
                             onPin={setPinnedIdentity}
@@ -3383,11 +3306,11 @@ export default function TeacherClassroom({
                                 );
                             }}
                         />
-                    </div>
-
-                    <div
-                        className={`flex-1 min-h-0 overflow-hidden ${activeTab === "chat" ? "flex flex-col" : "hidden"}`}
-                    >
+                        ),
+                    },
+                    {
+                        id: "chat",
+                        node: (
                         <ClassroomChat
                             ref={chatRef}
                             token={session?.access_token}
@@ -3403,11 +3326,11 @@ export default function TeacherClassroom({
                             onPollEvent={handlePollEvent}
                             onShowPollResults={handleShowPollResults}
                         />
-                    </div>
-
-                    <div
-                        className={`flex-1 min-h-0 overflow-hidden ${activeTab === "polls" ? "flex flex-col" : "hidden"}`}
-                    >
+                        ),
+                    },
+                    {
+                        id: "polls",
+                        node: (
                         <PollTeacherPanel
                             openPoll={openPoll}
                             error={pollError}
@@ -3418,9 +3341,10 @@ export default function TeacherClassroom({
                                 chatRef.current?.sendPoll({ type: "POLL_CLOSE", pollId })
                             }
                         />
-                    </div>
-                </div>
-            </div>
+                        ),
+                    },
+                ]}
+            />
 
             <PollLeaderboardModal
                 opened={!!pollLeaderboard}
@@ -3439,7 +3363,6 @@ export default function TeacherClassroom({
             />
 
             <TabPip pinnedIdentity={pinnedIdentity} onLeave={() => setShowEndModal(true)} />
-            </div>
-        </>
+        </ForcedColorScheme>
     );
 }

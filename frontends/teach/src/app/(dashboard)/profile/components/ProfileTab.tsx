@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
-import { TagsInput, Textarea, NumberInput } from "@/components/ui/FormFields";
+import { TagsInput, Textarea } from "@/components/ui/FormFields";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { CheckCircle1, Camera1, Copy1, Check } from "@tailgrids/icons";
 import { motion } from "motion/react";
@@ -21,7 +21,7 @@ function CopyButton({ value, size = 16 }: { value: string; size?: number }) {
                 type="button"
                 onClick={copy}
                 className="inline-flex items-center justify-center rounded-full p-2 hover:opacity-75 text-white"
-                style={{ backgroundColor: copied ? "#0CA678" : "#64748B" }}
+                style={{ backgroundColor: copied ? "#059669" : "#64748B" }}
             >
                 {copied ? <Check size={size} /> : <Copy1 size={size} />}
             </button>
@@ -55,7 +55,7 @@ function Badge({ children, icon }: { children: React.ReactNode; icon?: React.Rea
     return (
         <span
             className="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-0.5"
-            style={{ backgroundColor: "#0CA678", color: "#FFFFFF" }}
+            style={{ backgroundColor: "#059669", color: "#FFFFFF" }}
         >
             {icon}
             {children}
@@ -125,7 +125,7 @@ export function ProfileTab({
                             <img
                                 src={avatarUrl}
                                 alt={form.fullName || "Profile photo"}
-                                className="h-20 w-20 rounded-full object-cover border border-sky-200 dark:border-sky-800/50"
+                                className="h-20 w-20 rounded-full object-cover border border-slate-200 dark:border-slate-700/50"
                             />
                         ) : (
                             <Avatar name={form.fullName || "T"} size={80} className="text-2xl font-bold" />
@@ -167,7 +167,7 @@ export function ProfileTab({
                             Full Name
                         </label>
                         <input
-                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all text-sm outline-none"
+                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-[#F87B1B] focus:ring-4 focus:ring-[#F87B1B]/10 transition-all text-sm outline-none"
                             value={form.fullName}
                             onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                         />
@@ -187,7 +187,7 @@ export function ProfileTab({
                             Phone Number
                         </label>
                         <input
-                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all text-sm outline-none"
+                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-[#F87B1B] focus:ring-4 focus:ring-[#F87B1B]/10 transition-all text-sm outline-none"
                             value={form.phone}
                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
                             placeholder="+91 XXXXX XXXXX"
@@ -198,7 +198,7 @@ export function ProfileTab({
                             Location
                         </label>
                         <input
-                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all text-sm outline-none"
+                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-[#F87B1B] focus:ring-4 focus:ring-[#F87B1B]/10 transition-all text-sm outline-none"
                             value={form.location}
                             onChange={(e) => setForm({ ...form, location: e.target.value })}
                             placeholder="City, Country"
@@ -223,20 +223,26 @@ export function ProfileTab({
                             Qualification
                         </label>
                         <input
-                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all text-sm outline-none"
+                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-[#F87B1B] focus:ring-4 focus:ring-[#F87B1B]/10 transition-all text-sm outline-none"
                             value={form.qualification}
                             onChange={(e) => setForm({ ...form, qualification: e.target.value })}
                             placeholder="e.g. M.Sc Physics, IIT Delhi"
                         />
                     </div>
-                    <NumberInput
-                        label="Years of Experience"
-                        value={form.yearsExperience}
-                        onChange={(v) => setForm({ ...form, yearsExperience: v === "" ? "" : Number(v) })}
-                        min={0}
-                        max={60}
-                    />
-                    <div className="md:col-span-2">
+                    <div className="space-y-2">
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            Years of Experience
+                        </label>
+                        <input
+                            type="number"
+                            min={0}
+                            max={60}
+                            className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 focus:bg-white dark:focus:bg-slate-900 focus:border-[#F87B1B] focus:ring-4 focus:ring-[#F87B1B]/10 transition-all text-sm outline-none"
+                            value={form.yearsExperience}
+                            onChange={(e) => setForm({ ...form, yearsExperience: e.target.value === "" ? "" : Number(e.target.value) })}
+                        />
+                    </div>
+                    <div className="md:col-span-2 [&_label]:mb-2 [&_label]:text-xs [&_label]:font-semibold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-slate-500">
                         <TagsInput
                             label="Subjects Taught"
                             placeholder="Type a subject and press Enter"
@@ -251,6 +257,7 @@ export function ProfileTab({
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-5">
                     Professional Bio
                 </h4>
+                <div className="[&_label]:mb-2 [&_label]:text-xs [&_label]:font-semibold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-slate-500">
                 <Textarea
                     label="About You"
                     value={form.bio}
@@ -258,6 +265,7 @@ export function ProfileTab({
                     placeholder="Share your teaching experience and specialization..."
                     minRows={3}
                 />
+                </div>
             </div>
 
             <div className="flex justify-end gap-3">

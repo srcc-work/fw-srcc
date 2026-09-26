@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { FileTextMultiple } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
-import { Select } from "@/components/ui/FormFields";
 import { PageTransition } from "@/modules/teacher/components";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
 import { apiFetch } from "@/lib/portal";
@@ -29,7 +28,10 @@ export default function CoursePlansPage() {
     );
     const [classId, setClassId] = useState<string | null>(null);
     useEffect(() => {
-        if (!classId && sortedClasses.length > 0) setClassId(sortedClasses[0].id);
+        if (!classId && sortedClasses.length > 0) {
+            const nowMs = Date.now();
+            setClassId((sortedClasses.find((c) => new Date(c.scheduledFor).getTime() <= nowMs) ?? sortedClasses[0]).id);
+        }
     }, [sortedClasses, classId]);
 
     const { data, isLoading, mutate } = useSWR(
@@ -53,84 +55,90 @@ export default function CoursePlansPage() {
     }
 
     const coveredCount = topics.filter((t) => t.covered).length;
+    const pct = topics.length ? Math.round((coveredCount / topics.length) * 100) : 0;
+    const active = sortedClasses.find((c) => c.id === classId);
 
     return (
         <PageTransition>
-            <PageShell
-                title="Course Plans"
-                icon={<FileTextMultiple size={20} />}
-                actions={
-                    <Select
-                        placeholder="Select a class"
-                        value={classId}
-                        onChange={setClassId}
-                        data={sortedClasses.map((c) => ({
-                            value: c.id,
-                            label: `${c.title} - ${new Date(c.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
-                        }))}
-                        style={{ width: 280 }}
-                    />
-                }
-            >
-                <div className="flex-1 p-6 max-w-[1400px] mx-auto w-full">
-                    {!classId ? (
-                        <div className="flex flex-col items-center justify-center py-24 text-center text-sm text-slate-500">
-                            No classes yet - schedule one to track topics covered.
-                        </div>
-                    ) : isLoading ? (
-                        <div className="flex justify-center py-24">
-                            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
-                        </div>
-                    ) : topics.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-24 text-center">
-                            <FileTextMultiple size={32} className="text-slate-300 mb-3" />
-                            <p className="text-sm text-slate-500">
-                                No topics defined for this batch yet - admin sets up the syllabus in Course Plans.
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-4">
-                            <div className="rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                                        Topics covered this class
-                                    </span>
-                                    <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                        {coveredCount}/{topics.length}
-                                    </span>
-                                </div>
-                            </div>
+            <PageShell title="Course Plans" icon={<FileTextMultiple size={20} />}>
+                {sortedClasses.length === 0 ? (
+                    <p className="py-24 text-center text-sm text-slate-500">No classes yet - schedule one to track topics covered.</p>
+                ) : (
+                    <div className="flex-1 p-4 sm:p-6 max-w-[1200px] mx-auto w-full grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] items-start">
+                        <nav aria-label="Classes" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden lg:max-h-[calc(100vh-9rem)] max-h-64 overflow-y-auto">
+                            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {sortedClasses.map((c) => {
+                                    const on = c.id === classId;
+                                    return (
+                                        <li key={c.id}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setClassId(c.id)}
+                                                aria-current={on ? "true" : undefined}
+                                                className={`w-full text-left px-4 py-3 transition-colors ${on ? "bg-[#11224E] text-white" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}
+                                            >
+                                                <span className={`block truncate text-sm font-semibold ${on ? "" : "text-slate-900 dark:text-white"}`}>{c.title}</span>
+                                                <span className={`mt-0.5 block text-xs ${on ? "text-white/70" : "text-slate-500"}`}>
+                                                    {new Date(c.scheduledFor).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </nav>
 
-                            <div className="flex flex-col gap-2">
-                                {topics.map((t) => (
-                                    <button
-                                        key={t.id}
-                                        onClick={() => toggleTopic(t)}
-                                        disabled={togglingId === t.id}
-                                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left transition-colors hover:border-[#11224E] disabled:opacity-60"
-                                    >
-                                        <span className="text-sm font-medium text-slate-900 dark:text-white">
-                                            {t.title}
-                                        </span>
-                                        <span
-                                            className={`shrink-0 w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${
-                                                t.covered
-                                                    ? "bg-[#11224E] border-[#11224E] text-white"
-                                                    : "border-slate-300 dark:border-slate-600 text-transparent"
-                                            }`}
-                                        >
-                                            {t.covered && (
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                                                    <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-                                                </svg>
-                                            )}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
+                        <section aria-label="Topics" className="min-w-0">
+                            <header className="pb-4 border-b border-slate-200 dark:border-slate-800">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Topics covered</p>
+                                <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{active?.title}</h2>
+                                <div className="mt-3 flex items-center gap-3">
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                        <div className="h-full rounded-full bg-[#F87B1B] transition-all" style={{ width: `${pct}%` }} />
+                                    </div>
+                                    <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{coveredCount}/{topics.length}</span>
+                                </div>
+                            </header>
+
+                            {isLoading ? (
+                                <div className="flex justify-center py-20">
+                                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                </div>
+                            ) : topics.length === 0 ? (
+                                <p className="py-20 text-center text-sm text-slate-500">
+                                    No topics defined for this batch yet - admin sets up the syllabus in Course Plans.
+                                </p>
+                            ) : (
+                                <ol className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {topics.map((t, i) => (
+                                        <li key={t.id}>
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleTopic(t)}
+                                                disabled={togglingId === t.id}
+                                                role="checkbox"
+                                                aria-checked={t.covered}
+                                                className="w-full flex items-center gap-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-60 transition-colors"
+                                            >
+                                                <span className="w-6 shrink-0 text-right text-xs font-mono tabular-nums text-slate-400">{i + 1}</span>
+                                                <span className={`flex-1 text-sm ${t.covered ? "text-slate-500 line-through" : "font-medium text-slate-900 dark:text-white"}`}>{t.title}</span>
+                                                <span
+                                                    className={`shrink-0 w-6 h-6 rounded-md flex items-center justify-center border-2 ${
+                                                        t.covered ? "bg-[#11224E] border-[#11224E] text-white" : "border-slate-300 dark:border-slate-600 text-transparent"
+                                                    }`}
+                                                >
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                                                        <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                                                    </svg>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </section>
+                    </div>
+                )}
             </PageShell>
         </PageTransition>
     );

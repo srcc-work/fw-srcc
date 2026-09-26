@@ -132,7 +132,7 @@ const SystemEventItem = React.memo(
                         border: `1px solid ${ev.type === "joined" ? "rgba(34,197,94,0.25)" : "rgba(148,163,184,0.2)"}`,
                         fontSize: "11.5px",
                         fontWeight: 600,
-                        color: ev.type === "joined" ? "#16a34a" : "#64748b",
+                        color: ev.type === "joined" ? "#059669" : "#64748b",
                     }}
                 >
                     <span
@@ -141,7 +141,7 @@ const SystemEventItem = React.memo(
                             height: "6px",
                             borderRadius: "50%",
                             background:
-                                ev.type === "joined" ? "#22c55e" : "#94a3b8",
+                                ev.type === "joined" ? "#059669" : "#94a3b8",
                             flexShrink: 0,
                         }}
                     />
@@ -185,12 +185,12 @@ const PollLogItem = React.memo(
                         gap: "6px",
                         padding: "10px 14px",
                         borderRadius: "14px",
-                        background: "rgba(79,70,229,0.08)",
-                        border: "1px solid rgba(79,70,229,0.2)",
+                        background: "var(--chat-bubble-remote, #e2e8f0)",
+                        border: "1px solid var(--chat-border, #e2e8f0)",
                         maxWidth: "90%",
                     }}
                 >
-                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#4f46e5", textAlign: "center", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--chat-text-remote, #0f172a)", textAlign: "center", display: "inline-flex", alignItems: "center", gap: "4px" }}>
                         <BarChart2 size={14} /> Poll: {ev.questionText}
                     </span>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -201,7 +201,7 @@ const PollLogItem = React.memo(
                                 fontSize: "11px",
                                 fontWeight: 700,
                                 color: "#ffffff",
-                                background: "#4f46e5",
+                                background: "var(--chat-accent, #F87B1B)",
                                 border: "none",
                                 borderRadius: "999px",
                                 padding: "4px 12px",
@@ -266,7 +266,7 @@ const ChatMessageItem = React.memo(
                             padding: "8px 10px",
                             marginBottom: msg.content ? "4px" : 0,
                             borderRadius: "14px",
-                            background: isLocal ? "rgba(79,70,229,0.12)" : "var(--chat-bubble-remote, #e2e8f0)",
+                            background: isLocal ? "var(--chat-quote-local, #e2e8f0)" : "var(--chat-bubble-remote, #e2e8f0)",
                             border: "1px solid rgba(148,163,184,0.25)",
                             textDecoration: "none",
                             color: "var(--chat-text-remote, #0f172a)",
@@ -290,7 +290,7 @@ const ChatMessageItem = React.memo(
                                 ? "18px 18px 4px 18px"
                                 : "18px 18px 18px 4px",
                             background: isLocal
-                                ? "var(--chat-bubble-local, #4f46e5)"
+                                ? "var(--chat-bubble-local, #F87B1B)"
                                 : "var(--chat-bubble-remote, #e2e8f0)",
                             color: isLocal
                                 ? "#ffffff"
@@ -748,7 +748,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                                         type="button"
                                         onClick={() => respondJoinRequest(r.requesterId, "approved")}
                                         className="text-xs font-semibold rounded-md px-2.5 py-1"
-                                        style={{ backgroundColor: "#0CA678", color: "#fff" }}
+                                        style={{ backgroundColor: "#059669", color: "#fff" }}
                                     >
                                         Allow
                                     </button>
@@ -756,7 +756,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                                         type="button"
                                         onClick={() => respondJoinRequest(r.requesterId, "denied")}
                                         className="text-xs font-semibold rounded-md px-2.5 py-1 text-white"
-                                        style={{ backgroundColor: "#E03131" }}
+                                        style={{ backgroundColor: "#DC2626" }}
                                     >
                                         Deny
                                     </button>
@@ -840,7 +840,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                     }}
                 >
                     {attachError ? (
-                        <span style={{ color: "#e11d48", flex: 1 }}>{attachError}</span>
+                        <span style={{ color: "#dc2626", flex: 1 }}>{attachError}</span>
                     ) : pendingFile ? (
                         <>
                             <AttachmentIcon fileType={pendingFile.type} size={16} />
@@ -927,7 +927,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                         width: "36px",
                         height: "36px",
                         borderRadius: "50%",
-                        background: (input.trim() || pendingFile) ? "#4f46e5" : "#e2e8f0",
+                        background: (input.trim() || pendingFile) ? "var(--chat-accent, #F87B1B)" : "var(--chat-border, #e2e8f0)",
                         border: "none",
                         display: "flex",
                         alignItems: "center",

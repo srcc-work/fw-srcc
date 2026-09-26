@@ -5,20 +5,12 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/FormFields";
-import { resolveChartColor } from "@/lib/chartColors";
-import { Video, Play, UserMultiple1, Filter, RefreshCircle1Clockwise } from "@tailgrids/icons";
+import { Video, Filter, RefreshCircle1Clockwise } from "@tailgrids/icons";
 const Loader2 = (p: any) => <RefreshCircle1Clockwise {...p} />;
 import { apiFetch, getLoginUrl, rewriteAssetUrl, supabase } from "@/lib/portal";
 import { PageShell } from "@/components/PageShell";
+import RecordingsArchive from "@/components/replayer/RecordingsArchive";
 import { PageTransition } from "@/modules/teacher/components";
-import { RecordingThumb } from "@/components/ui/RecordingThumb";
-
-const ACCENT_COLORS = ["ocean", "cyan"] as const;
-function accentForSubject(subject: string): (typeof ACCENT_COLORS)[number] {
-    let hash = 0;
-    for (let i = 0; i < subject.length; i++) hash = (hash * 31 + subject.charCodeAt(i)) >>> 0;
-    return ACCENT_COLORS[hash % ACCENT_COLORS.length];
-}
 
 const PAGE_SIZE = 12;
 
@@ -86,7 +78,7 @@ export default function RecordingsPortal() {
     const visible = filtered.slice(0, visibleCount);
 
     const filterActions = recordings.length > 0 ? (
-        <div className="flex items-center gap-3 flex-nowrap">
+        <div className="flex items-center gap-3 flex-wrap">
             <Select
                 placeholder="Subject: All"
                 data={subjectOptions}
@@ -143,15 +135,15 @@ export default function RecordingsPortal() {
 
     if (!session) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#eef6ff] p-6">
-                <div className="rounded-[26px] border border-sky-100 bg-white p-8 text-center shadow-sm">
+            <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] p-6">
+                <div className="rounded-[26px] border border-slate-200 bg-white p-8 text-center shadow-sm">
                     <h1 className="text-2xl font-black mb-4">Teacher access required</h1>
                     <p className="text-slate-600 mb-6">
                         Log in to your SRCC account to view session recordings.
                     </p>
                     <a
                         href={getLoginUrl()}
-                        className="inline-flex rounded-2xl bg-sky-700 px-8 py-3 font-bold text-white hover:scale-105 transition-all"
+                        className="inline-flex rounded-2xl bg-[#E06A0F] px-8 py-3 font-bold text-white hover:scale-105 transition-all"
                     >
                         Go to Login
                     </a>
@@ -178,80 +170,20 @@ export default function RecordingsPortal() {
                         </div>
                     ) : (
                         <>
-                            {/* Vertical archive-row list, not a card grid - matches admin/class. */}
-                            <div className="flex flex-col gap-3">
-                                {visible.map((rec: any) => {
-                                    const accent = accentForSubject(rec.subject || rec.batchName);
-                                    return (
-                                        <div
-                                            key={rec.id}
-                                            className="flex gap-4 bg-[var(--surface-card)] border border-[var(--border)] hover:border-[#F87B1B]/40 hover:shadow-md transition-all p-3.5 rounded-xl shadow-sm"
-                                        >
-                                            <button
-                                                onClick={() => router.push(`/recordings/${rec.classId || rec.id}`)}
-                                                className="relative w-32 sm:w-40 h-24 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
-                                            >
-                                                <RecordingThumb accent={accent} seed={rec.id} />
-                                                <span
-                                                    className="relative inline-flex items-center justify-center w-9 h-9 rounded-full shadow-lg text-white"
-                                                    style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                >
-                                                    <Play size={16} />
-                                                </span>
-                                                <span className="absolute bottom-1.5 right-1.5 text-[10px] font-bold text-white bg-black/80 rounded px-1.5 py-0.5">
-                                                    {rec.duration} min
-                                                </span>
-                                            </button>
-
-                                            <div className="flex-1 min-w-0 flex flex-col">
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-1.5 mb-1">
-                                                            <span
-                                                                className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
-                                                                style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                            >
-                                                                {rec.subject || rec.batchName}
-                                                            </span>
-                                                            <span className="text-[11px] text-[var(--text-muted)]">
-                                                                {new Date(rec.scheduledFor).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                                                            </span>
-                                                        </div>
-                                                        <h3 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
-                                                            {rec.subject ? `${rec.subject} - ${rec.grade}` : rec.batchName}
-                                                        </h3>
-                                                        <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{rec.batchName}</p>
-                                                    </div>
-                                                    <Button
-                                                        onClick={() => router.push(`/recordings/${rec.classId || rec.id}`)}
-                                                        variant="light"
-                                                        size="xs"
-                                                        className="shrink-0"
-                                                        leftSection={<Play size={13} />}
-                                                    >
-                                                        Watch
-                                                    </Button>
-                                                </div>
-
-                                                <div className="mt-auto pt-2 flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
-                                                    {rec.recordingStartedAt && rec.endedAt && (
-                                                        <span>
-                                                            {new Date(rec.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                            {" – "}
-                                                            {new Date(rec.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                        </span>
-                                                    )}
-                                                    <span className="flex items-center gap-1">
-                                                        <UserMultiple1 size={12} />
-                                                        {rec.totalEnrolled ?? rec.attendedCount ?? 0} students
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-
+                            <RecordingsArchive
+                                items={visible.map((rec: any) => ({
+                                    id: rec.classId || rec.id,
+                                    title: rec.subject ? `${rec.subject} - ${rec.grade}` : rec.batchName,
+                                    subtitle: rec.batchName,
+                                    date: new Date(rec.scheduledFor).toISOString(),
+                                    startAt: rec.recordingStartedAt,
+                                    endAt: rec.endedAt,
+                                    durationMin: rec.duration,
+                                    meta: (() => { const n = rec.totalEnrolled ?? rec.attendedCount ?? 0; return `${n} student${n === 1 ? "" : "s"}`; })(),
+                                }))}
+                                onOpen={(item) => router.push(`/recordings/${item.id}`)}
+                            />
+                            
                             {visibleCount < filtered.length && (
                                 <div className="flex justify-center mt-6">
                                     <Button

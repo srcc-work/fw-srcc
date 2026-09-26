@@ -22,9 +22,9 @@ import { handleCleanPaste } from "@/lib/pasteClean";
 // Mantine color-name -> hex, used by the local Badge helper below.
 const COLOR_HEX: Record<string, string> = {
     ocean: "#11224E",
-    cyan: "#0EA5E9",
-    teal: "#0ca678",
-    grape: "#9C36B5",
+    cyan: "#F87B1B",
+    teal: "#059669",
+    grape: "#11224E",
     orange: "#F87B1B",
     gray: "#64748B",
 };
@@ -41,7 +41,7 @@ function Badge({ children, color, size = "sm" }: { children: React.ReactNode; co
     );
 }
 
-const ACCENT_COLORS = ["ocean", "cyan", "teal", "grape"] as const;
+const ACCENT_COLORS = ["ocean", "cyan"] as const;
 function accentForSubject(subject: string): (typeof ACCENT_COLORS)[number] {
     let hash = 0;
     for (let i = 0; i < subject.length; i++) hash = (hash * 31 + subject.charCodeAt(i)) >>> 0;
@@ -182,7 +182,7 @@ export default function ExamDetails({
 
     if (examError)
         return (
-            <div className="text-red-500 font-bold p-10">
+            <div className="text-red-600 font-bold p-10">
                 Error loading exam: {examError.message}
             </div>
         );
@@ -447,7 +447,7 @@ export default function ExamDetails({
                             {exam.title}
                         </h1>
                         <span
-                            className={`px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-md ${exam.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"}`}
+                            className={`px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-md ${exam.status === "PUBLISHED" ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"}`}
                         >
                             {exam.status}
                         </span>
@@ -499,7 +499,7 @@ export default function ExamDetails({
                                 Edit Exercise
                             </Button>
                             <Button
-                                className="h-11 px-6 rounded-xl font-bold shadow-md shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white transition-all flex items-center"
+                                className="h-11 px-6 rounded-xl font-bold shadow-md shadow-emerald-600/20 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white transition-all flex items-center"
                                 onClick={handlePublish}
                             >
                                 <PlayCircle size={18} className="mr-2" />{" "}
@@ -520,7 +520,7 @@ export default function ExamDetails({
                                 Cancel
                             </Button>
                             <Button
-                                className="h-11 px-6 rounded-xl font-bold shadow-md shadow-sky-500/20 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white transition-all flex items-center"
+                                className="h-11 px-6 rounded-xl font-bold shadow-md shadow-slate-900/20 bg-[#F87B1B] hover:bg-[#E06A0F] active:bg-[#E06A0F] text-white transition-all flex items-center"
                                 onClick={handleSave}
                             >
                                 <Save size={18} className="mr-2" /> Save Changes
@@ -574,7 +574,7 @@ export default function ExamDetails({
                                                 title: e.target.value,
                                             })
                                         }
-                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-[15px] font-medium"
+                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-[15px] font-medium"
                                         placeholder="Enter an engaging title..."
                                     />
                                 </div>
@@ -590,7 +590,7 @@ export default function ExamDetails({
                                                 category: e.target.value,
                                             })
                                         }
-                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-[15px] font-medium"
+                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-[15px] font-medium"
                                         placeholder="e.g. Weekly Quiz, Midterm..."
                                     />
                                 </div>
@@ -607,7 +607,7 @@ export default function ExamDetails({
                                                 startTime: e.target.value || null,
                                             })
                                         }
-                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-[15px] font-medium"
+                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-[15px] font-medium"
                                     />
                                     <p className="text-xs text-slate-400 mt-1">Students can&apos;t view or start the test before this time.</p>
                                 </div>
@@ -624,7 +624,7 @@ export default function ExamDetails({
                                                 endTime: e.target.value || null,
                                             })
                                         }
-                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-[15px] font-medium"
+                                        className="w-full h-12 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-[15px] font-medium"
                                     />
                                 </div>
                                 <div className="@xl:col-span-2">
@@ -641,7 +641,7 @@ export default function ExamDetails({
                                         }
                                         onPaste={handleCleanPaste}
                                         rows={3}
-                                        className="w-full p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-[15px] resize-none"
+                                        className="w-full p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1121] text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-[15px] resize-none"
                                         placeholder="Add detailed instructions for your students..."
                                     />
                                 </div>
@@ -671,7 +671,7 @@ export default function ExamDetails({
                                             >
                                                 <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                                                        <div className="w-7 h-7 rounded-full bg-[#F87B1B] text-white flex items-center justify-center text-xs font-bold shrink-0">
                                                             {idx + 1}
                                                         </div>
                                                         <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -692,7 +692,7 @@ export default function ExamDetails({
                                                                             (q.type ||
                                                                                 "mcq") ===
                                                                             t.value
-                                                                                ? "bg-sky-600 text-white"
+                                                                                ? "bg-[#F87B1B] text-white"
                                                                                 : "bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                                                                         }`}
                                                                     >
@@ -716,7 +716,7 @@ export default function ExamDetails({
                                                                 }
                                                                 min={1}
                                                                 max={100}
-                                                                className="w-14 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium outline-none focus:border-sky-500"
+                                                                className="w-14 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium outline-none focus:border-[#F87B1B]"
                                                             />
                                                             <span className="text-xs text-slate-400">pts</span>
                                                         </div>
@@ -727,7 +727,7 @@ export default function ExamDetails({
                                                                     idx,
                                                                 )
                                                             }
-                                                            className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                                            className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                                         >
                                                             <IconTrash
                                                                 size={16}
@@ -747,7 +747,7 @@ export default function ExamDetails({
                                                     onPaste={handleCleanPaste}
                                                     rows={2}
                                                     placeholder="Enter the question text... (optional if an image is attached)"
-                                                    className="w-full px-4 py-2.5 mb-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-sm font-medium resize-y"
+                                                    className="w-full px-4 py-2.5 mb-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-sm font-medium resize-y"
                                                 />
 
                                                 <input
@@ -770,7 +770,7 @@ export default function ExamDetails({
                                                         <button
                                                             type="button"
                                                             onClick={() => updateQuestion(idx, { imageUrl: undefined })}
-                                                            className="absolute -top-2 -right-2 w-[22px] h-[22px] rounded-full bg-red-500 text-white flex items-center justify-center"
+                                                            className="absolute -top-2 -right-2 w-[22px] h-[22px] rounded-full bg-red-600 text-white flex items-center justify-center"
                                                         >
                                                             <IconX size={13} />
                                                         </button>
@@ -802,7 +802,7 @@ export default function ExamDetails({
                                                         onChange={(e) => updateQuestion(idx, { correctAnswer: e.target.value })}
                                                         onPaste={handleCleanPaste}
                                                         placeholder="Accepted answer (graded as an exact match, case-insensitive)"
-                                                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all text-sm font-medium"
+                                                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-[#F87B1B]/10 focus:border-[#F87B1B] transition-all text-sm font-medium"
                                                     />
                                                 ) : (
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -836,12 +836,12 @@ export default function ExamDetails({
                                                                         }
                                                                         className={`flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                                                                             isCorrect
-                                                                                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/10"
+                                                                                ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-900/10"
                                                                                 : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                                                                         }`}
                                                                     >
                                                                         <div
-                                                                            className={`w-4 h-4 rounded-full border-2 shrink-0 ${isCorrect ? "border-emerald-500 bg-emerald-500" : "border-slate-300 dark:border-slate-600"}`}
+                                                                            className={`w-4 h-4 rounded-full border-2 shrink-0 ${isCorrect ? "border-emerald-600 bg-emerald-600" : "border-slate-300 dark:border-slate-600"}`}
                                                                         />
                                                                         {isTrueFalse ? (
                                                                             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -905,7 +905,7 @@ export default function ExamDetails({
                                 <button
                                     type="button"
                                     onClick={addQuestion}
-                                    className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors text-sm font-semibold"
+                                    className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-[#F87B1B] hover:text-[#F87B1B] dark:hover:text-[#F87B1B] transition-colors text-sm font-semibold"
                                 >
                                     <IconPlus size={16} /> Add Question
                                 </button>
@@ -919,10 +919,10 @@ export default function ExamDetails({
                                     q.type === "short_answer"
                                         ? "#F59E0B"
                                         : q.type === "true_false"
-                                          ? "#A855F7"
+                                          ? "#F87B1B"
                                           : q.type === "fill_blank"
-                                            ? "#0D9488"
-                                            : "#0369A1";
+                                            ? "#11224E"
+                                            : "#F87B1B";
                                 return (
                                 <div
                                     key={idx}
@@ -930,7 +930,7 @@ export default function ExamDetails({
                                     style={{ borderLeft: `4px solid ${borderColor}` }}
                                 >
                                     <div className="flex items-start gap-5">
-                                        <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-900/20 border border-sky-100 dark:border-sky-800/50 flex items-center justify-center font-black text-sky-600 dark:text-sky-400 shrink-0 shadow-inner text-lg">
+                                        <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/50 flex items-center justify-center font-black text-[#F87B1B] dark:text-[#F87B1B] shrink-0 shadow-inner text-lg">
                                             {idx + 1}
                                         </div>
                                         <div className="flex-1 mt-1">
@@ -958,9 +958,9 @@ export default function ExamDetails({
                                                     Students provide a free-text response - graded manually.
                                                 </p>
                                             ) : q.type === "fill_blank" ? (
-                                                <div className="p-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-900/10 flex items-center gap-3">
-                                                    <CheckCircle2 size={18} className="text-emerald-500 shrink-0" />
-                                                    <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                                <div className="p-4 rounded-xl border-2 border-emerald-600/30 bg-emerald-50/50 dark:bg-emerald-900/10 flex items-center gap-3">
+                                                    <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                                                    <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                                                         Accepted answer: {q.correctAnswer}
                                                     </span>
                                                 </div>
@@ -981,15 +981,15 @@ export default function ExamDetails({
                                                         return (
                                                             <div
                                                                 key={oIdx}
-                                                                className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all ${isCorrect ? "bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-500/30 dark:border-emerald-500/20 shadow-sm" : "bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/60"}`}
+                                                                className={`p-4 rounded-xl border-2 flex items-center gap-4 transition-all ${isCorrect ? "bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-600/30 dark:border-emerald-500/20 shadow-sm" : "bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/60"}`}
                                                             >
                                                                 <div
-                                                                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black transition-colors ${isCorrect ? "bg-emerald-500 text-white shadow-sm shadow-emerald-200 dark:shadow-none" : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"}`}
+                                                                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black transition-colors ${isCorrect ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200 dark:shadow-none" : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"}`}
                                                                 >
                                                                     {letter}
                                                                 </div>
                                                                 <span
-                                                                    className={`text-sm font-semibold flex-1 break-words ${isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-slate-700 dark:text-slate-300"}`}
+                                                                    className={`text-sm font-semibold flex-1 break-words ${isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-slate-700 dark:text-slate-300"}`}
                                                                 >
                                                                     {opt}
                                                                 </span>
@@ -998,7 +998,7 @@ export default function ExamDetails({
                                                                         size={
                                                                             18
                                                                         }
-                                                                        className="text-emerald-500 drop-shadow-sm"
+                                                                        className="text-emerald-600 drop-shadow-sm"
                                                                     />
                                                                 )}
                                                             </div>
@@ -1040,7 +1040,7 @@ export default function ExamDetails({
                                                     className="h-full rounded-full transition-all"
                                                     style={{
                                                         width: `${pct}%`,
-                                                        backgroundColor: pct >= 70 ? "#0ca678" : pct >= 40 ? "#F59E0B" : "#e03131",
+                                                        backgroundColor: pct >= 70 ? "#059669" : pct >= 40 ? "#F59E0B" : "#dc2626",
                                                     }}
                                                 />
                                             </div>
@@ -1069,7 +1069,7 @@ export default function ExamDetails({
                                         disabled={loadingSubmissionId === sub.id}
                                         className="w-full p-4 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-left disabled:opacity-50"
                                     >
-                                        <div className="w-9 h-9 shrink-0 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400 flex items-center justify-center font-bold text-sm">
+                                        <div className="w-9 h-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800/30 text-[#11224E] dark:text-[#F87B1B] flex items-center justify-center font-bold text-sm">
                                             {sub.studentName[0]}
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -1083,7 +1083,7 @@ export default function ExamDetails({
                                                       ? "Terminated"
                                                       : `${sub.score}/${sub.maxScore}`}
                                                 {sub.strikes > 0 && (
-                                                    <span className="ml-1.5 text-rose-500 font-semibold">
+                                                    <span className="ml-1.5 text-red-600 font-semibold">
                                                         · {sub.strikes} flag{sub.strikes === 1 ? "" : "s"}
                                                     </span>
                                                 )}
@@ -1140,7 +1140,7 @@ export default function ExamDetails({
                             </div>
                             <div className="flex-1 overflow-y-auto p-6 space-y-6">
                                 {selectedSubmission.strikes > 0 && (
-                                    <div className="p-4 bg-rose-50 border border-rose-200 dark:bg-rose-900/20 dark:border-rose-800 rounded-xl flex gap-3 text-rose-700 dark:text-rose-400">
+                                    <div className="p-4 bg-red-50 border border-red-200 dark:bg-red-900/20 dark:border-red-800 rounded-xl flex gap-3 text-slate-800 dark:text-slate-100">
                                         <AlertTriangle
                                             size={20}
                                             className="shrink-0"
@@ -1167,7 +1167,7 @@ export default function ExamDetails({
                                                             <span className="font-semibold">
                                                                 {EVENT_TYPE_LABELS[log.eventType] || log.eventType}
                                                             </span>
-                                                            <span className="text-rose-500/70 dark:text-rose-400/70 shrink-0">
+                                                            <span className="text-red-600/70 dark:text-red-400/70 shrink-0">
                                                                 {new Date(log.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}
                                                             </span>
                                                         </div>
@@ -1221,7 +1221,7 @@ export default function ExamDetails({
                                                                     Answer
                                                                 </p>
                                                                 <p
-                                                                    className={`font-semibold ${!studentAnswer ? "text-slate-400 italic" : isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                                                                    className={`font-semibold ${!studentAnswer ? "text-slate-400 italic" : isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
                                                                 >
                                                                     {studentAnswer ||
                                                                         "No Answer Submitted"}

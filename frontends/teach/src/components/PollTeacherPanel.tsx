@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Trash1, ClockThree, BarChart2 } from "@tailgrids/icons";
-import { Select } from "@/components/ui/FormFields";
+import { Plus, Trash1 } from "@tailgrids/icons";
 
 type QuestionType = "OBJECTIVE" | "SUBJECTIVE";
 
@@ -30,12 +29,20 @@ interface PollTeacherPanelProps {
 }
 
 const DEFAULT_DURATIONS = [15, 30, 60, 90];
+const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+const LABEL = "text-[11px] font-semibold uppercase tracking-wider text-slate-500";
+const FIELD =
+    "w-full border-0 border-b border-slate-300 bg-transparent px-0 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#F87B1B] dark:border-slate-600 dark:text-white";
 
 export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }: PollTeacherPanelProps) {
     const [questionText, setQuestionText] = useState("");
     const [questionType, setQuestionType] = useState<QuestionType>("OBJECTIVE");
     const [options, setOptions] = useState<string[]>(["", ""]);
-    const [correctAnswer, setCorrectAnswer] = useState("");
+    // Objective polls mark the answer by row (so editing an option's text never
+    // orphans the answer); free-text polls carry a reference string.
+    const [correctIndex, setCorrectIndex] = useState<number | null>(null);
+    const [referenceAnswer, setReferenceAnswer] = useState("");
     const [duration, setDuration] = useState(30);
     const [now, setNow] = useState(Date.now());
 
@@ -49,37 +56,56 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
         const remaining = Math.max(0, Math.ceil((openPoll.closesAt - now) / 1000));
         const pct = Math.max(0, Math.min(100, (remaining / openPoll.durationSeconds) * 100));
         return (
-            <div className="flex-1 flex flex-col items-center justify-center gap-5 p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-[#11224E] flex items-center justify-center">
-                    <BarChart2 size={28} className="text-white" />
+            <div className="flex flex-1 flex-col p-4">
+                <div className="flex items-end justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
+                    <div>
+                        <p className={LABEL}>Poll in progress</p>
+                        <p className="mt-1 text-sm text-slate-500">
+                            {openPoll.questionType === "OBJECTIVE" ? "Multiple choice" : "Free text"}
+                        </p>
+                    </div>
+                    <p className="text-4xl font-bold tabular-nums leading-none text-[#11224E] dark:text-white">
+                        {remaining}
+                        <span className="ml-0.5 text-base font-semibold text-slate-500">s</span>
+                    </p>
                 </div>
-                <div>
-                    <p className="font-bold text-slate-900 dark:text-white mb-1">Poll is live</p>
-                    <p className="text-sm text-slate-500 line-clamp-3 max-w-xs">{openPoll.questionText}</p>
+                <p className="mt-4 line-clamp-4 text-base font-medium text-slate-900 dark:text-white">{openPoll.questionText}</p>
+                {openPoll.options && openPoll.options.length > 0 && (
+                    <ol className="mt-3 divide-y divide-slate-100 border-y border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-700">
+                        {openPoll.options.map((o, i) => (
+                            <li key={i} className="flex gap-3 py-2 text-slate-600 dark:text-slate-300">
+                                <span className="w-4 font-semibold text-slate-400">{OPTION_LETTERS[i]}</span>
+                                <span className="min-w-0 break-words">{o}</span>
+                            </li>
+                        ))}
+                    </ol>
+                )}
+                <div className="mt-auto pt-6">
+                    <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
+                        <div className="h-full bg-[#F87B1B] transition-all duration-200 ease-linear" style={{ width: `${pct}%` }} />
+                    </div>
+                    <button
+                        onClick={() => onClose(openPoll.id)}
+                        className="mt-4 w-full rounded-md border border-[#11224E] py-2.5 text-sm font-semibold text-[#11224E] transition-colors hover:bg-[#11224E] hover:text-white dark:border-slate-500 dark:text-slate-200"
+                    >
+                        End poll now
+                    </button>
                 </div>
-                <div className="w-full max-w-[220px] h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                        className="h-full bg-indigo-500 transition-all duration-200 ease-linear"
-                        style={{ width: `${pct}%` }}
-                    />
-                </div>
-                <div className="flex items-center gap-1.5 text-slate-500 text-sm font-semibold">
-                    <ClockThree size={15} /> {remaining}s remaining
-                </div>
-                <button
-                    onClick={() => onClose(openPoll.id)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
-                >
-                    End poll now
-                </button>
             </div>
         );
     }
 
+    const filledOptions = options.map((o) => o.trim());
+    const correctAnswer =
+        questionType === "OBJECTIVE"
+            ? correctIndex !== null
+                ? (filledOptions[correctIndex] ?? "")
+                : ""
+            : referenceAnswer.trim();
     const canSubmit =
         questionText.trim().length > 0 &&
-        correctAnswer.trim().length > 0 &&
-        (questionType === "SUBJECTIVE" || options.filter((o) => o.trim()).length >= 2);
+        correctAnswer.length > 0 &&
+        (questionType === "SUBJECTIVE" || filledOptions.filter(Boolean).length >= 2);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -87,133 +113,147 @@ export default function PollTeacherPanel({ openPoll, onCreate, onClose, error }:
         onCreate({
             questionText: questionText.trim(),
             questionType,
-            options: questionType === "OBJECTIVE" ? options.map((o) => o.trim()).filter(Boolean) : undefined,
-            correctAnswer: correctAnswer.trim(),
+            options: questionType === "OBJECTIVE" ? filledOptions.filter(Boolean) : undefined,
+            correctAnswer,
             durationSeconds: duration,
         });
         setQuestionText("");
         setOptions(["", ""]);
-        setCorrectAnswer("");
+        setCorrectIndex(null);
+        setReferenceAnswer("");
+    };
+
+    const removeOption = (i: number) => {
+        setOptions((prev) => prev.filter((_, idx) => idx !== i));
+        setCorrectIndex((c) => (c === null ? null : c === i ? null : c > i ? c - 1 : c));
     };
 
     return (
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-            {error ? (
-                <div className="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-medium">
-                    {error}
-                </div>
-            ) : null}
-
-            <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Question</label>
-                <textarea
-                    value={questionText}
-                    onChange={(e) => setQuestionText(e.target.value)}
-                    placeholder="What's the powerhouse of the cell?"
-                    rows={2}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-                />
-            </div>
-
-            <div className="flex gap-2">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-y-auto">
+            <div role="tablist" aria-label="Poll type" className="flex shrink-0 border-b border-slate-200 dark:border-slate-700">
                 {(["OBJECTIVE", "SUBJECTIVE"] as const).map((t) => (
                     <button
                         key={t}
                         type="button"
+                        role="tab"
+                        aria-selected={questionType === t}
                         onClick={() => setQuestionType(t)}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
+                        className={`-mb-px flex-1 border-b-2 py-2.5 text-sm font-semibold transition-colors ${
                             questionType === t
-                                ? "bg-indigo-600 text-white"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                ? "border-[#F87B1B] text-[#11224E] dark:text-white"
+                                : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                         }`}
                     >
-                        {t === "OBJECTIVE" ? "Multiple Choice" : "Free Text"}
+                        {t === "OBJECTIVE" ? "Multiple choice" : "Free text"}
                     </button>
                 ))}
             </div>
 
-            {questionType === "OBJECTIVE" ? (
-                <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Options</label>
-                    {options.map((opt, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                            <input
-                                value={opt}
-                                onChange={(e) =>
-                                    setOptions((prev) => prev.map((o, idx) => (idx === i ? e.target.value : o)))
-                                }
-                                placeholder={`Option ${i + 1}`}
-                                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                            />
-                            {options.length > 2 ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setOptions((prev) => prev.filter((_, idx) => idx !== i))}
-                                    className="text-slate-400 hover:text-rose-500"
-                                >
-                                    <Trash1 size={16} />
-                                </button>
-                            ) : null}
-                        </div>
-                    ))}
-                    {options.length < 6 ? (
-                        <button
-                            type="button"
-                            onClick={() => setOptions((prev) => [...prev, ""])}
-                            className="flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-1"
-                        >
-                            <Plus size={14} /> Add option
-                        </button>
-                    ) : null}
-                </div>
-            ) : null}
+            <div className="flex flex-1 flex-col gap-5 p-4">
+                {error ? <p className="bg-red-600 px-3 py-2 text-xs font-medium text-white">{error}</p> : null}
 
-            <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
-                    {questionType === "OBJECTIVE" ? "Correct option" : "Reference answer"}
+                <label className="block">
+                    <span className={LABEL}>Question</span>
+                    <textarea
+                        value={questionText}
+                        onChange={(e) => setQuestionText(e.target.value)}
+                        placeholder="What is the powerhouse of the cell?"
+                        rows={2}
+                        className={`${FIELD} resize-none`}
+                    />
                 </label>
+
                 {questionType === "OBJECTIVE" ? (
-                    <Select
-                        value={correctAnswer || null}
-                        onChange={(v) => setCorrectAnswer(v ?? "")}
-                        placeholder="Select the correct option"
-                        data={options.filter((o) => o.trim()).map((o) => ({ label: o, value: o }))}
-                    />
+                    <fieldset className="min-w-0">
+                        <legend className={LABEL}>Options - select the correct one</legend>
+                        <ol className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
+                            {options.map((opt, i) => (
+                                <li key={i} className="flex items-center gap-2 py-1">
+                                    <input
+                                        type="radio"
+                                        name="poll-correct"
+                                        checked={correctIndex === i}
+                                        onChange={() => setCorrectIndex(i)}
+                                        disabled={!opt.trim()}
+                                        aria-label={`Mark option ${OPTION_LETTERS[i]} as correct`}
+                                        className="h-4 w-4 shrink-0 accent-[#F87B1B]"
+                                    />
+                                    <span className="w-4 shrink-0 text-sm font-semibold text-slate-400">{OPTION_LETTERS[i]}</span>
+                                    <input
+                                        value={opt}
+                                        onChange={(e) => setOptions((prev) => prev.map((o, idx) => (idx === i ? e.target.value : o)))}
+                                        placeholder={`Option ${i + 1}`}
+                                        className="min-w-0 flex-1 border-0 bg-transparent py-1.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+                                    />
+                                    {options.length > 2 ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => removeOption(i)}
+                                            aria-label={`Remove option ${OPTION_LETTERS[i]}`}
+                                            className="shrink-0 text-slate-400 hover:text-red-600"
+                                        >
+                                            <Trash1 size={16} />
+                                        </button>
+                                    ) : null}
+                                </li>
+                            ))}
+                        </ol>
+                        {options.length < 6 ? (
+                            <button
+                                type="button"
+                                onClick={() => setOptions((prev) => [...prev, ""])}
+                                className="mt-2 flex items-center gap-1 text-xs font-semibold text-[#11224E] hover:text-[#F87B1B] dark:text-slate-200"
+                            >
+                                <Plus size={14} /> Add option
+                            </button>
+                        ) : null}
+                    </fieldset>
                 ) : (
-                    <input
-                        value={correctAnswer}
-                        onChange={(e) => setCorrectAnswer(e.target.value)}
-                        placeholder="e.g. Mitochondria"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                    <label className="block">
+                        <span className={LABEL}>Reference answer</span>
+                        <input
+                            value={referenceAnswer}
+                            onChange={(e) => setReferenceAnswer(e.target.value)}
+                            placeholder="e.g. Mitochondria"
+                            className={FIELD}
+                        />
+                    </label>
                 )}
+
+                <fieldset>
+                    <legend className={LABEL}>Time limit</legend>
+                    <div className="mt-2 grid grid-cols-4 divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600">
+                        {DEFAULT_DURATIONS.map((d) => (
+                            <button
+                                key={d}
+                                type="button"
+                                aria-pressed={duration === d}
+                                onClick={() => setDuration(d)}
+                                className={`py-2 text-sm font-semibold tabular-nums transition-colors ${
+                                    duration === d
+                                        ? "bg-[#11224E] text-white"
+                                        : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                                }`}
+                            >
+                                {d}s
+                            </button>
+                        ))}
+                    </div>
+                </fieldset>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Duration</label>
-                <div className="flex gap-2">
-                    {DEFAULT_DURATIONS.map((d) => (
-                        <button
-                            key={d}
-                            type="button"
-                            onClick={() => setDuration(d)}
-                            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                                duration === d ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                            }`}
-                        >
-                            {d}s
-                        </button>
-                    ))}
-                </div>
+            <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+                <span className="text-xs text-slate-500">
+                    {questionType === "OBJECTIVE" ? `${filledOptions.filter(Boolean).length} options` : "Free text"} · {duration}s
+                </span>
+                <button
+                    type="submit"
+                    disabled={!canSubmit}
+                    className="rounded-md bg-[#F87B1B] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#E06A0F] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800"
+                >
+                    Launch poll
+                </button>
             </div>
-
-            <button
-                type="submit"
-                disabled={!canSubmit}
-                className="mt-auto py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:dark:bg-slate-800 disabled:text-slate-400 text-white font-bold text-sm transition-colors"
-            >
-                Launch Poll
-            </button>
         </form>
     );
 }

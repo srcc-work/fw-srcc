@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog as AriaDialog, Modal as AriaModal, ModalOverlay as AriaModalOverlay } from "react-aria-components";
 import { Dialog as TgDialog } from "@/components/tailgrids/core/dialog";
 
 export interface ModalProps {
@@ -10,6 +11,10 @@ export interface ModalProps {
     children: React.ReactNode;
     /** Body gets no padding, for modals that manage their own scroll area/footer. */
     noPadding?: boolean;
+    /** "sheet" (default for md/lg/xl): right-hand side sheet on desktop, bottom
+     * sheet on phones. "center": classic centered dialog (default for sm,
+     * i.e. short confirmations). */
+    placement?: "sheet" | "center";
 }
 
 // Explicit w-[...] (not w-full) - Dialog sits as a flex item inside the
@@ -23,11 +28,55 @@ const SIZE_MAP: Record<string, string> = {
     xl: "w-[1100px] max-w-[calc(100%-2rem)]",
 };
 
-/** Real TailGrid Dialog (react-aria-components Modal+Dialog) - keeps the old
- * opened/onClose/title/size/noPadding API so call sites don't change. */
-export function Modal({ opened, onClose, title, size = "md", children, noPadding = false }: ModalProps) {
-    const width = SIZE_MAP[size] ?? "";
+const SHEET_WIDTH: Record<string, string> = {
+    md: "sm:w-[520px]",
+    lg: "sm:w-[640px]",
+    xl: "sm:w-[820px]",
+};
 
+/** Modal API is unchanged (opened/onClose/title/size/noPadding). Sheets are
+ * built on react-aria-components (focus trap, Esc, scroll lock); center
+ * dialogs stay on the real TailGrid Dialog. */
+export function Modal({ opened, onClose, title, size = "md", children, noPadding = false, placement }: ModalProps) {
+    const mode = placement ?? (size === "sm" || !SHEET_WIDTH[size] ? "center" : "sheet");
+
+    if (mode === "sheet") {
+        return (
+            <AriaModalOverlay
+                isOpen={opened}
+                onOpenChange={(next) => {
+                    if (!next) onClose();
+                }}
+                isDismissable
+                className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-[#11224E]/50"
+            >
+                <AriaModal className="outline-none w-full sm:w-auto max-h-[92vh] sm:max-h-none sm:h-full">
+                    <AriaDialog
+                        aria-label={typeof title === "string" ? title : "Panel"}
+                        className={`sheet-panel outline-none flex flex-col bg-white dark:bg-slate-900 w-full max-h-[92vh] rounded-t-2xl sm:rounded-none sm:h-full sm:max-h-none sm:border-l border-slate-200 dark:border-slate-800 ${SHEET_WIDTH[size]}`}
+                    >
+                        {title !== undefined && title !== null && (
+                            <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 shrink-0 border-b border-slate-200 dark:border-slate-800">
+                                <h3 className="text-lg font-bold text-[#11224E] dark:text-white leading-snug min-w-0">{title}</h3>
+                                <button
+                                    onClick={onClose}
+                                    className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    aria-label="Close"
+                                >
+                                    <CloseIcon />
+                                </button>
+                            </div>
+                        )}
+                        <div className={noPadding ? "flex-1 min-h-0 overflow-hidden flex flex-col" : "flex-1 min-h-0 overflow-y-auto p-6"}>
+                            {children}
+                        </div>
+                    </AriaDialog>
+                </AriaModal>
+            </AriaModalOverlay>
+        );
+    }
+
+    const width = SIZE_MAP[size] ?? "";
     return (
         <TgDialog
             isOpen={opened}

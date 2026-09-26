@@ -13,7 +13,7 @@ interface AudioWaveformProps {
 export default function AudioWaveform({
     isSpeaking,
     size = "md",
-    color = "#6366f1",
+    color = "#F87B1B",
 }: AudioWaveformProps) {
     const barCounts = { sm: 3, md: 5, lg: 7 };
     const barCount = barCounts[size];

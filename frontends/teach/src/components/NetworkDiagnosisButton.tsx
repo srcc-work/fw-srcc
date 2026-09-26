@@ -13,7 +13,7 @@ const getApiBaseUrl = () => {
     return "http://localhost:3101";
 };
 
-const LOW_BANDWIDTH_STORAGE_KEY = "flextudy-low-bandwidth-mode";
+const LOW_BANDWIDTH_STORAGE_KEY = "srcc-low-bandwidth-mode";
 // Mirrors clientRecorder.ts's DEFAULT_VIDEO_BITRATE_BPS (2.5Mbps target) /
 // MIN_VIDEO_BITRATE_BPS (0.4Mbps floor) - "recommended" is comfortable
 // headroom above the default video target, "minimum" is a bit above the
@@ -24,9 +24,9 @@ const UPLOAD_TEST_BYTES = 1 * 1024 * 1024;
 
 function speedVerdict(mbps: number | null): { label: string; color: string } {
     if (mbps === null) return { label: "Unknown", color: "#64748B" };
-    if (mbps >= RECOMMENDED_MBPS) return { label: "Good", color: "#0ca678" };
+    if (mbps >= RECOMMENDED_MBPS) return { label: "Good", color: "#059669" };
     if (mbps >= MINIMUM_MBPS) return { label: "OK - may drop quality", color: "#F59E0B" };
-    return { label: "Too slow for smooth video", color: "#e03131" };
+    return { label: "Too slow for smooth video", color: "#dc2626" };
 }
 
 /**
