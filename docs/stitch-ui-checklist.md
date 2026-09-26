@@ -1420,3 +1420,11 @@ Skipped: `TabPip` (PiP window internals), `ClassroomControls` still close to fle
 - services `shared/email/emailTemplate.ts` restructured (masthead row, bare logo, navy Continue button, no gradient); `assets/logo.png` replaced with SRCC logo; user-visible "Flextudy" -> "SRCC" in email templates, sender names, notificationHelper.
 - QA: `qa/scratch/tests/exam-recompose-b.spec.js` 6/6, 1440+390 shots read. class tsc/build + services tsc clean.
 - Deferred (functional, need decision/migration): admin `portal.ts` auth.flextudy.in redirect, localStorage key `flextudy-low-bandwidth-mode`, platform-status/monitor `*.flextudy.in` targets, schema `smtpSenderName` default 'Flextudy', sendEmail default from/reply-to flextudy.in, `deleted.flextudy.internal` domain.
+
+## Classroom + replayer redesign, theme-follow (2026-09-26)
+
+- class/teach/admin classrooms: chrome follows the light/dark toggle via `--color-room-*` tokens (`@theme` light, `.dark` navy); the video stage keeps a `dark` wrapper so it stays navy in both modes. `ColorSchemeProvider` now toggles `.dark` on `<html>` on mount.
+- New layout (`ClassroomShell`, `VideoStrip`, per app): slim title/timer strip, always-visible participant rail (left column; horizontal row on phones), stage, docked chat panel (bottom sheet on phones), floating bottom-centre pill of round icon buttons (mic/cam/share/effects/poll/leave), fullscreen + chat toggle as icon buttons at the stage's top-right. Captions are tooltips only.
+- Polls: Poll tab removed. Teacher opens the composer from a dock poll icon (`OverlaySheet`); students keep the popup modal; results post into chat as a card on `POLL_CLOSED`.
+- Replayers (`ReplayerShell`/`ReplayerTransport`, all 3 apps): same rail + chat-panel structure; People/Polls tabs removed (people tiles now live in the rail, closed polls appear as chat cards at their recorded time); round play button, speed cycles on one icon button. Admin keeps a Details tab next to Chat (recording management, not a poll/people tab).
+- Verified: `tsc --noEmit` + `bun run build` clean in class/teach/admin; mock-harness screenshots (light/dark, 1440/390) for live shells, modals and replayer. Not verified: real LiveKit tracks in `VideoStrip`, a real recording in the replayer (QA class has none), admin terminate/network menus (tsc only).

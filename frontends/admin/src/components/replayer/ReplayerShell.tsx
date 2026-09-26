@@ -11,10 +11,12 @@ export interface ReplayerTab<T extends string> {
 interface ReplayerShellProps<T extends string> {
     /** Left of the header: back link, title, recorded time range. */
     identity: ReactNode;
-    /** Right of the header: rotate / fullscreen buttons. */
+    /** Icon-only buttons in the stage's top-right corner (rotate / fullscreen). The panel toggle is added by the shell. */
     actions: ReactNode;
     /** The replay stage (whiteboard / screenshare / pinned video). */
     stage: ReactNode;
+    /** Always-visible recorded-participant rail: left column on desktop, top row on phones. */
+    strip: ReactNode;
     /** Timeline rail rendered under the stage. */
     transport: ReactNode;
     tabs: ReplayerTab<T>[];
@@ -31,18 +33,22 @@ interface ReplayerShellProps<T extends string> {
     hidden?: ReactNode;
 }
 
+const ICON_BTN =
+    "relative flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";
+
 /**
- * Replayer composition: a slim header, a full-bleed stage, a timeline rail
- * (full-width scrubber over a control row) and a floating conversation card
- * (People / Chat / Polls) that sits over the stage's bottom-right corner - a
- * bottom sheet on phones. There is no docked sidebar and no header inside the
- * stage. All panel bodies stay mounted (only hidden) so scroll position and
- * live media survive the card being closed.
+ * Replayer composition, mirroring the live classroom: a slim header, an
+ * always-visible participant rail (straight on the window background), the stage
+ * with a timeline rail beneath it and, when toggled, a docked chat panel on the
+ * right (bottom sheet on phones). Stage-corner icon buttons hold fullscreen /
+ * rotate and the panel toggle. All panel bodies stay mounted (only hidden) so
+ * scroll position survives the panel being closed.
  */
 export default function ReplayerShell<T extends string>({
     identity,
     actions,
     stage,
+    strip,
     transport,
     tabs,
     activeTab,
@@ -54,33 +60,70 @@ export default function ReplayerShell<T extends string>({
     pinned = false,
     hidden,
 }: ReplayerShellProps<T>) {
+    const closeButton = (
+        <button
+            type="button"
+            onClick={() => onPanelOpenChange(false)}
+            title="Close panel"
+            aria-label="Close panel"
+            className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-room-muted transition-colors hover:bg-room-line hover:text-room-fg outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+        >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+        </button>
+    );
+
     return (
         <div
-            className={`flex flex-col overflow-hidden bg-[#0A1836] text-white ${
+            className={`flex flex-col overflow-hidden bg-room-bg text-room-fg ${
                 pinned ? "fixed inset-0 z-50 h-[100dvh]" : "h-[100dvh] pt-14 max-lg:landscape:pt-0"
             }`}
         >
             {hidden}
             {!isFullscreen && (
-                <header className="flex items-center justify-between gap-3 px-4 py-2 shrink-0 bg-[#0E1C42] border-b border-[#1D3163]">
-                    <div className="min-w-0 flex items-center gap-3">{identity}</div>
-                    <div className="flex items-center gap-2 shrink-0">{actions}</div>
+                <header className="flex shrink-0 items-center gap-3 border-b border-room-line bg-room-bar px-4 py-1.5">
+                    <div className="flex min-w-0 items-center gap-3">{identity}</div>
                 </header>
             )}
 
             <main
-                className={`flex flex-col min-h-0 ${
-                    isFullscreen ? "fixed inset-0 z-[100] bg-[#0A1836]" : "flex-1"
+                className={`flex min-h-0 flex-col gap-2 p-2 lg:flex-row lg:gap-3 lg:p-3 ${
+                    isFullscreen ? "fixed inset-0 z-[100] bg-room-bg" : "flex-1"
                 }`}
             >
-                <section className="relative flex-1 min-h-0 m-2 lg:m-4 mb-0 lg:mb-0 flex flex-col overflow-hidden rounded-2xl border border-[#1D3163] bg-[#11224E]">
-                    {stage}
+                <div className="shrink-0 max-lg:max-h-[128px] lg:w-[152px]">{strip}</div>
 
-                    <aside
-                        aria-label="People, chat and polls"
-                        className={`${panelOpen ? "flex" : "hidden"} flex-col overflow-hidden bg-[#11224E] border border-[#1D3163] z-40 fixed inset-x-0 bottom-0 h-[55dvh] rounded-t-2xl lg:absolute lg:inset-x-auto lg:right-4 lg:bottom-4 lg:w-[360px] lg:h-auto lg:max-h-[min(560px,calc(100%-2rem))] lg:min-h-[200px] lg:rounded-2xl`}
-                    >
-                        <div role="tablist" className="shrink-0 flex items-center gap-1 border-b border-[#1D3163] px-2 pt-2">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+                    <div className="relative min-h-0 flex-1">
+                        <section className="dark relative flex h-full flex-col overflow-hidden rounded-2xl border border-room-line bg-room-surface">
+                            {stage}
+                        </section>
+                        <div className="absolute right-3 top-3 z-30 flex items-center gap-2">
+                            {actions}
+                            <button
+                                type="button"
+                                onClick={() => onPanelOpenChange(!panelOpen)}
+                                aria-pressed={panelOpen}
+                                title={panelOpen ? "Hide chat" : "Show chat"}
+                                aria-label={panelOpen ? "Hide chat" : "Show chat"}
+                                className={`${ICON_BTN} ${panelOpen ? "!border-[#F87B1B] !bg-[#F87B1B] !text-white" : ""}`}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <footer className="shrink-0 px-1 pb-1">{transport}</footer>
+                </div>
+
+                <aside
+                    aria-label="Chat"
+                    className={`${panelOpen ? "flex" : "hidden"} z-40 flex-col overflow-hidden border border-room-line bg-room-surface max-lg:fixed max-lg:inset-x-2 max-lg:bottom-2 max-lg:h-[55dvh] max-lg:rounded-2xl lg:w-[340px] lg:shrink-0 lg:rounded-2xl`}
+                >
+                    {tabs.length > 1 ? (
+                        <div role="tablist" className="flex shrink-0 items-center gap-1 border-b border-room-line px-2 pt-2">
                             {tabs.map((tab) => {
                                 const isActive = tab.id === activeTab;
                                 return (
@@ -90,8 +133,8 @@ export default function ReplayerShell<T extends string>({
                                         role="tab"
                                         aria-selected={isActive}
                                         onClick={() => onTabChange(tab.id)}
-                                        className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap border-b-2 -mb-px rounded-t-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${
-                                            isActive ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-[#9AA8C7] hover:text-white"
+                                        className={`-mb-px flex items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${
+                                            isActive ? "border-[#F87B1B] text-[#F87B1B]" : "border-transparent text-room-muted hover:text-room-fg"
                                         }`}
                                     >
                                         {tab.icon}
@@ -99,30 +142,20 @@ export default function ReplayerShell<T extends string>({
                                     </button>
                                 );
                             })}
-                            <button
-                                type="button"
-                                onClick={() => onPanelOpenChange(false)}
-                                title="Close panel"
-                                aria-label="Close panel"
-                                className="ml-auto flex items-center justify-center h-8 w-8 rounded-lg text-[#9AA8C7] hover:bg-[#1D3163] hover:text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                                    <path d="M18 6 6 18M6 6l12 12" />
-                                </svg>
-                            </button>
+                            {closeButton}
                         </div>
-                        {panels.map((p) => (
-                            <div
-                                key={p.id}
-                                className={`flex-1 min-h-0 overflow-y-auto bg-[#0A1836] ${activeTab === p.id ? "block" : "hidden"}`}
-                            >
-                                {p.node}
-                            </div>
-                        ))}
-                    </aside>
-                </section>
-
-                <footer className="shrink-0 px-2 lg:px-4 py-3">{transport}</footer>
+                    ) : (
+                        <div className="flex shrink-0 items-center justify-between border-b border-room-line px-3 py-2">
+                            <span className="text-sm font-semibold text-room-fg">{tabs[0]?.label ?? "Chat"}</span>
+                            {closeButton}
+                        </div>
+                    )}
+                    {panels.map((p) => (
+                        <div key={p.id} className={`min-h-0 flex-1 overflow-y-auto bg-room-bg ${activeTab === p.id ? "block" : "hidden"}`}>
+                            {p.node}
+                        </div>
+                    ))}
+                </aside>
             </main>
         </div>
     );

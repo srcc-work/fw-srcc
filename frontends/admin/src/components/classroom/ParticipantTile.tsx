@@ -114,13 +114,13 @@ export const ParticipantTileItem = React.memo(
         return (
             <div
                 onClick={onClick}
-                className={`grid cursor-pointer grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-[#1D3163] px-3 py-2.5 transition-colors hover:bg-[#162B5F] ${
-                    isPinned ? "bg-[#162B5F]" : ""
+                className={`grid cursor-pointer grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-room-line px-3 py-2.5 transition-colors hover:bg-room-raised ${
+                    isPinned ? "bg-room-raised" : ""
                 }`}
             >
                 <div
-                    className={`roster-thumb relative aspect-video w-[88px] overflow-hidden rounded-md border bg-[#0B1836] ${
-                        isSpeaking && hasMic && !isMicMuted ? "border-[#F87B1B]" : "border-[#1D3163]"
+                    className={`roster-thumb relative aspect-video w-[88px] overflow-hidden rounded-md border bg-room-bg ${
+                        isSpeaking && hasMic && !isMicMuted ? "border-[#F87B1B]" : "border-room-line"
                     }`}
                 >
                     {showVideo ? (
@@ -128,7 +128,7 @@ export const ParticipantTileItem = React.memo(
                             <LKParticipantTile trackRef={track} style={{ display: "block", width: "100%", height: "100%" }} />
                         </div>
                     ) : (
-                        <span className="flex h-full w-full items-center justify-center text-base font-semibold text-white">
+                        <span className="flex h-full w-full items-center justify-center text-base font-semibold text-room-fg">
                             {displayName.charAt(0).toUpperCase()}
                         </span>
                     )}
@@ -151,14 +151,14 @@ export const ParticipantTileItem = React.memo(
                         >
                             {displayName}
                         </span>
-                        <span className="shrink-0 font-mono text-[10px] text-slate-400">[{shortId(userId)}]</span>
+                        <span className="shrink-0 font-mono text-[10px] text-room-muted">[{shortId(userId)}]</span>
                     </div>
-                    <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300">
+                    <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-room-muted">
                         {hasMic && !isMicMuted && (
                             <AudioWaveform isSpeaking={isSpeaking} size="sm" color={isSpeaking ? "#F87B1B" : "#94a3b8"} />
                         )}
-                        {hasMic && isMicMuted && <IconMicrophoneOff size={12} className="shrink-0 text-slate-400" />}
-                        <span className={isSpeaking && hasMic && !isMicMuted ? "font-semibold text-white" : ""}>{status}</span>
+                        {hasMic && isMicMuted && <IconMicrophoneOff size={12} className="shrink-0 text-room-muted" />}
+                        <span className={isSpeaking && hasMic && !isMicMuted ? "font-semibold text-room-fg" : ""}>{status}</span>
                         {role !== "student" && !isScreenRow && <StatusTag tone="navy">{role}</StatusTag>}
                         {isPinned && <StatusTag tone="navy">Pinned</StatusTag>}
                         {hasIncident && (
@@ -185,7 +185,7 @@ export const ParticipantTileItem = React.memo(
                             className={`${ROW_BUTTON} ${
                                 localVideoMuted
                                     ? "border-red-600 bg-red-600 text-white"
-                                    : "border-[#1D3163] text-slate-300 hover:border-white hover:text-white"
+                                    : "border-room-line text-room-muted hover:border-white hover:text-room-fg"
                             }`}
                         >
                             {localVideoMuted ? <IconVideoOff size={14} /> : <Video size={14} />}
@@ -201,7 +201,7 @@ export const ParticipantTileItem = React.memo(
                             className={`${ROW_BUTTON} ${
                                 localAudioMuted
                                     ? "border-red-600 bg-red-600 text-white"
-                                    : "border-[#1D3163] text-slate-300 hover:border-white hover:text-white"
+                                    : "border-room-line text-room-muted hover:border-white hover:text-room-fg"
                             }`}
                         >
                             {localAudioMuted ? <IconVolumeOff size={14} /> : <Volume1 size={14} />}
@@ -217,7 +217,7 @@ export const ParticipantTileItem = React.memo(
                         className={`${ROW_BUTTON} ${
                             isPinned
                                 ? "border-[#F87B1B] bg-[#F87B1B] text-white"
-                                : "border-[#1D3163] text-slate-300 hover:border-white hover:text-white"
+                                : "border-room-line text-room-muted hover:border-white hover:text-room-fg"
                         }`}
                     >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
@@ -242,9 +242,9 @@ export const identityFromPinKey = (id: string) => (isScreenPinKey(id) ? id.slice
 
 function GroupHead({ label, count }: { label: string; count: number }) {
     return (
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#1D3163] bg-[#11224E] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-room-line bg-room-surface px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-room-muted">
             <span>{label}</span>
-            <span className="tabular-nums text-slate-300">{count}</span>
+            <span className="tabular-nums text-room-muted">{count}</span>
         </div>
     );
 }
@@ -349,7 +349,7 @@ export function VerticalVideoLayout({
         <div className="absolute inset-0 flex h-full w-full flex-col">
             <div className="flex-grow overflow-y-auto">
                 {participants.length === 0 && screenTracks.length === 0 && (
-                    <div className="p-6 text-center text-sm text-slate-400">No one has joined yet.</div>
+                    <div className="p-6 text-center text-sm text-room-muted">No one has joined yet.</div>
                 )}
                 {screenTracks.length > 0 && (
                     <section>

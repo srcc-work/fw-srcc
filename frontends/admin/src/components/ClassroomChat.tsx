@@ -40,7 +40,16 @@ interface SystemEvent {
     timestamp: number;
 }
 
+interface PollResultCard {
+    id: string;
+    questionText: string;
+    top: { rank: number; name: string }[];
+    totalSubmissions: number;
+    timestamp: number;
+}
+
 type ChatItem =
+    | { kind: "pollResult"; data: PollResultCard }
     | { kind: "message"; data: ChatMessage }
     | { kind: "system"; data: SystemEvent };
 
@@ -192,6 +201,7 @@ export default function ClassroomChat({
     const [input, setInput] = useState("");
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [systemEvents, setSystemEvents] = useState<SystemEvent[]>([]);
+    const [pollResults, setPollResults] = useState<PollResultCard[]>([]);
     const bottomRef = useRef<HTMLDivElement>(null);
     const wsRef = useRef<WebSocket | null>(null);
     const selfJoinedRef = useRef(false);
@@ -298,6 +308,24 @@ export default function ClassroomChat({
                 onRecordingEvent?.(payload);
             }
 
+            if (payload.event === "POLL_CLOSED") {
+                const pollId: string | undefined = payload.pollId ?? payload.poll?.id;
+                const id = `pollres-${pollId ?? Date.now()}`;
+                setPollResults((prev) =>
+                    prev.some((r) => r.id === id)
+                        ? prev
+                        : [
+                              ...prev,
+                              {
+                                  id,
+                                  questionText: payload.questionText || "",
+                                  top: (payload.top10 || []).slice(0, 3).map((t: any) => ({ rank: t.rank, name: t.name })),
+                                  totalSubmissions: payload.totalSubmissions ?? 0,
+                                  timestamp: Date.now(),
+                              },
+                          ],
+                );
+            }
             const POLL_EVENTS = ["POLL_CREATED", "POLL_CLOSED"];
             if (POLL_EVENTS.includes(payload.event)) {
                 onPollEvent?.(payload);
@@ -410,8 +438,9 @@ export default function ClassroomChat({
         return [
             ...messages.map((m) => ({ kind: "message" as const, data: m })),
             ...systemEvents.map((e) => ({ kind: "system" as const, data: e })),
+            ...pollResults.map((e) => ({ kind: "pollResult" as const, data: e })),
         ].sort((a, b) => a.data.timestamp - b.data.timestamp);
-    }, [messages, systemEvents]);
+    }, [messages, systemEvents, pollResults]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -475,6 +504,32 @@ export default function ClassroomChat({
                     </div>
                 )}
                 {timeline.map((item) => {
+                    if (item.kind === "pollResult") {
+                        const ev = item.data;
+                        return (
+                            <div key={ev.id} className="my-1 flex justify-center">
+                                <div className="w-[92%] rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-[#1D3163] dark:bg-[#11224E]">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#9AA8C7]">Poll results</p>
+                                    <p className="mt-0.5 text-sm font-semibold text-[#11224E] dark:text-white">{ev.questionText || "Poll"}</p>
+                                    {ev.top.length === 0 ? (
+                                        <p className="mt-1 text-xs text-slate-500 dark:text-[#9AA8C7]">No answers submitted.</p>
+                                    ) : (
+                                        <ol className="mt-1.5 divide-y divide-slate-100 border-y border-slate-200 text-xs dark:divide-[#1D3163] dark:border-[#1D3163]">
+                                            {ev.top.map((t) => (
+                                                <li key={t.rank} className="flex items-center gap-2 py-1 text-slate-700 dark:text-slate-200">
+                                                    <span className={`w-4 font-bold tabular-nums ${t.rank === 1 ? "text-[#F87B1B]" : "text-slate-500"}`}>{t.rank}</span>
+                                                    <span className="min-w-0 truncate">{t.name}</span>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    )}
+                                    <p className="mt-1 text-[10px] text-slate-500 dark:text-[#9AA8C7]">
+                                        {ev.totalSubmissions} {ev.totalSubmissions === 1 ? "answer" : "answers"}
+                                    </p>
+                                </div>
+                            </div>
+                        );
+                    }
                     if (item.kind === "system") {
                         return (
                             <SystemEventItem

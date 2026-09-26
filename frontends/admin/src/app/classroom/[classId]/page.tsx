@@ -38,7 +38,7 @@ const Excalidraw = dynamic(
 );
 import "@excalidraw/excalidraw/index.css";
 import { ClassroomGate, gateBtnPrimary, gateBtnSecondary, gateBtnGhost } from "@/components/classroom/ClassroomGate";
-import { useColorScheme as useMantineColorScheme, ForcedColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { Switch } from "@/components/ui/FormFields";
 import { useDismissable } from "@/hooks/useDismissable";
 import { colors } from "@/theme/tokens";
@@ -60,6 +60,7 @@ import Navbar from "@/components/Navbar";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "@/components/classroom/ParticipantTile";
 import { TabPip } from "@/components/classroom/TabPip";
 import ClassroomShell from "@/components/classroom/ClassroomShell";
+import { VideoStrip } from "@/components/classroom/VideoStrip";
 import ClassroomChat from "@/components/ClassroomChat";
 import PollLeaderboardModal from "@/components/PollLeaderboardModal";
 import { BarChart2 } from "@tailgrids/icons";
@@ -168,7 +169,7 @@ function ObserverRoom({
 
     const [pinnedIdentity, setPinnedIdentity] = useState<string | null>(null);
     const [roomSid, setRoomSid] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<"people" | "chat">("people");
+    const [activeTab, setActiveTab] = useState<"chat">("chat");
     // Floating People/Chat card (bottom sheet on phones). Closed by default on
     // small screens so it never covers the stage on first paint.
     const [panelOpen, setPanelOpen] = useState(false);
@@ -929,14 +930,16 @@ function ObserverRoom({
     }, [excalidrawAPI, room, classId, session, roomSid, requestSync]);
 
     // Dock cells: flat, no fill. Live state = orange rail on top; muted/off = red glyph.
-    const iconBtn =
-        "flex items-center justify-center h-14 w-12 text-slate-300 hover:bg-white/5 hover:text-white transition-colors outline-none focus-visible:bg-white/10";
-    const iconBtnActive =
-        "flex items-center justify-center h-14 w-12 text-white shadow-[inset_0_2px_0_#F87B1B] hover:bg-white/5 transition-colors outline-none focus-visible:bg-white/10";
-    const iconBtnOff =
-        "flex items-center justify-center h-14 w-12 text-red-400 hover:bg-white/5 transition-colors outline-none focus-visible:bg-white/10";
+    const dockBase =
+        "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-room-bar";
+    const iconBtn = `${dockBase} bg-room-line text-room-fg hover:bg-room-line-hover`;
+    const iconBtnActive = `${dockBase} bg-[#F87B1B] text-white hover:bg-[#E06A0F]`;
+    const iconBtnOff = `${dockBase} bg-room-line text-red-600 hover:bg-room-line-hover dark:text-red-400`;
+    const iconBtnDanger = `${dockBase} bg-red-600 text-white hover:bg-red-700`;
+    const stageBtn =
+        "flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";
     const menuItemBtn =
-        "w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-lg text-white hover:bg-[#1D3163] disabled:opacity-50 disabled:cursor-not-allowed";
+        "w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-lg text-room-fg hover:bg-room-line disabled:opacity-50 disabled:cursor-not-allowed";
     const effectsActive = effectsState.watermark || effectsState.pip || effectsState.captions || blurOn;
 
     return (
@@ -955,31 +958,28 @@ function ObserverRoom({
             <ClassroomShell
                 identity={
                     <>
-                        <h1 className="font-bold text-sm sm:text-base truncate max-w-[180px] sm:max-w-[320px] text-white" title={classTitle}>
+                        <h1 className="font-bold text-sm sm:text-base truncate max-w-[180px] sm:max-w-[320px] text-room-fg" title={classTitle}>
                             {classTitle}
                         </h1>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shrink-0">
                             <span className="h-1.5 w-1.5 rounded-full bg-white" />
                             Live
                         </span>
-                        <span className="hidden sm:inline-flex rounded-full bg-[#1D3163] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shrink-0">
+                        <span className="hidden sm:inline-flex rounded-full bg-room-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-room-fg shrink-0">
                             Admin observer
                         </span>
                     </>
                 }
                 controls={
-                    <div className="flex items-stretch divide-x divide-white/10">
-                      <div className="flex items-stretch">
+                    <>
                         <button onClick={toggleMic} title={micOn ? "Mute" : "Unmute"} aria-label={micOn ? "Mute" : "Unmute"} aria-pressed={micOn} className={micOn ? iconBtnActive : iconBtnOff}>
-                            {micOn ? <Mic size={18} /> : <MicOff size={18} />}
+                            {micOn ? <Mic size={22} /> : <MicOff size={22} />}
                         </button>
                         <button onClick={toggleCam} title={camOn ? "Camera off" : "Camera on"} aria-label={camOn ? "Camera off" : "Camera on"} aria-pressed={camOn} className={camOn ? iconBtnActive : iconBtnOff}>
-                            {camOn ? <Video size={18} /> : <VideoOff size={18} />}
+                            {camOn ? <Video size={22} /> : <VideoOff size={22} />}
                         </button>
-                      </div>
-                      <div className="flex items-stretch">
                         <button onClick={toggleScreen} title={screenOn ? "Stop sharing" : "Share screen"} aria-label={screenOn ? "Stop sharing" : "Share screen"} aria-pressed={screenOn} className={screenOn ? iconBtnActive : iconBtn}>
-                            {screenOn ? <MonitorOff size={16} /> : <Monitor size={16} />}
+                            {screenOn ? <MonitorOff size={22} /> : <Monitor size={22} />}
                         </button>
 
                         <div className="relative" ref={effectsMenuRef}>
@@ -990,11 +990,11 @@ function ObserverRoom({
                                 aria-expanded={effectsMenuOpen}
                                 className={effectsActive ? iconBtnActive : iconBtn}
                             >
-                                <Sparkles size={16} />
+                                <Sparkles size={22} />
                             </button>
                             {effectsMenuOpen && (
-                                <div className="absolute left-0 lg:left-1/2 lg:-translate-x-1/2 top-full mt-2 w-[260px] rounded-xl shadow-lg z-50 p-1 bg-[#11224E] border border-[#1D3163]">
-                                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#9AA8C7] px-2.5 pt-2 pb-1">Video effects</p>
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 w-[260px] rounded-xl shadow-lg z-50 p-1 bg-room-surface border border-room-line">
+                                    <p className="text-[10px] font-bold uppercase tracking-wide text-room-muted px-2.5 pt-2 pb-1">Video effects</p>
                                     {[
                                         { label: "Background blur", active: blurOn, onClick: () => toggleBlur() },
                                         { label: "Watermark / timestamp", active: effectsState.watermark, onClick: () => toggleEffect("watermark") },
@@ -1007,7 +1007,7 @@ function ObserverRoom({
                                         </button>
                                     ))}
                                     {effectsState.captions && (
-                                        <p className="text-xs text-[#9AA8C7] px-2.5 pb-2 pt-1 max-w-[230px]">
+                                        <p className="text-xs text-room-muted px-2.5 pb-2 pt-1 max-w-[230px]">
                                             Captions are transcribed by your browser&apos;s speech service - audio leaves this device for
                                             transcription while captions are on.
                                         </p>
@@ -1024,25 +1024,25 @@ function ObserverRoom({
                                 aria-expanded={netOpen}
                                 className={lowBandwidth ? iconBtnActive : iconBtn}
                             >
-                                <DashboardSquare1 size={16} />
+                                <DashboardSquare1 size={22} />
                             </button>
                             {netOpen && (
-                                <div className="absolute left-0 lg:left-1/2 lg:-translate-x-1/2 top-full mt-2 w-[280px] rounded-xl shadow-lg z-50 p-3 bg-[#11224E] border border-[#1D3163]">
-                                    <p className="text-xs font-bold uppercase tracking-wide text-[#9AA8C7] mb-2">Network diagnosis</p>
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 w-[280px] rounded-xl shadow-lg z-50 p-3 bg-room-surface border border-room-line">
+                                    <p className="text-xs font-bold uppercase tracking-wide text-room-muted mb-2">Network diagnosis</p>
                                     <div className="flex items-center gap-4 mb-3">
                                         <div className="flex items-center gap-1.5">
-                                            <ArrowDownward size={15} className="text-[#9AA8C7]" />
+                                            <ArrowDownward size={15} className="text-room-muted" />
                                             <div>
-                                                <p className="text-sm font-semibold text-white">{downMbps === null ? "-" : `${downMbps.toFixed(1)} Mbps`}</p>
+                                                <p className="text-sm font-semibold text-room-fg">{downMbps === null ? "-" : `${downMbps.toFixed(1)} Mbps`}</p>
                                                 <p className="text-[10px]" style={{ color: speedVerdict(downMbps).color }}>
                                                     {downMbps === null ? "Not tested" : speedVerdict(downMbps).label}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-1.5">
-                                            <ArrowUpward size={15} className="text-[#9AA8C7]" />
+                                            <ArrowUpward size={15} className="text-room-muted" />
                                             <div>
-                                                <p className="text-sm font-semibold text-white">{upMbps === null ? "-" : `${upMbps.toFixed(1)} Mbps`}</p>
+                                                <p className="text-sm font-semibold text-room-fg">{upMbps === null ? "-" : `${upMbps.toFixed(1)} Mbps`}</p>
                                                 <p className="text-[10px]" style={{ color: speedVerdict(upMbps).color }}>
                                                     {upMbps === null ? "Not tested" : speedVerdict(upMbps).label}
                                                 </p>
@@ -1052,16 +1052,16 @@ function ObserverRoom({
                                     <button
                                         onClick={runNetworkTest}
                                         disabled={netTesting}
-                                        className="w-full flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-semibold bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors disabled:opacity-60"
+                                        className="w-full flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-semibold bg-room-line text-room-fg hover:bg-room-line-hover transition-colors disabled:opacity-60"
                                     >
                                         {netTesting ? <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <DashboardSquare1 size={14} />}
                                         {netTesting ? "Testing…" : "Run test"}
                                     </button>
-                                    <div className="w-full h-px bg-[#1D3163] my-3" />
+                                    <div className="w-full h-px bg-room-line my-3" />
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <p className="text-xs font-semibold text-white">Low-bandwidth mode</p>
-                                            <p className="text-[10px] text-[#9AA8C7] max-w-[170px]">
+                                            <p className="text-xs font-semibold text-room-fg">Low-bandwidth mode</p>
+                                            <p className="text-[10px] text-room-muted max-w-[170px]">
                                                 Turns off cameras + screen-share (yours and everyone else&apos;s) to save data. You can still
                                                 hear and use the whiteboard/chat.
                                             </p>
@@ -1071,39 +1071,32 @@ function ObserverRoom({
                                 </div>
                             )}
                         </div>
-                      </div>
-                    </div>
-                }
-                actions={
-                    <>
-                        <button
-                            onClick={toggleFullscreen}
-                            title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                            className={`${iconBtn} max-sm:hidden`}
-                        >
-                            {isFullscreen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />}
-                        </button>
+                        <span className="mx-0.5 h-6 w-px shrink-0 bg-room-line" aria-hidden />
                         <button
                             onClick={() => setShowTerminateConfirm(true)}
                             title="Terminate this live session for everyone"
-                            className="flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold whitespace-nowrap bg-red-600 hover:bg-red-700 text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]"
+                            aria-label="Terminate this live session for everyone"
+                            className={iconBtnDanger}
                         >
-                            <AlertTriangle size={16} />
-                            <span className="hidden sm:inline">Terminate</span>
+                            <AlertTriangle size={22} />
                         </button>
-                        <button
-                            onClick={onLeave}
-                            title="Exit"
-                            className="flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold whitespace-nowrap bg-[#1D3163] hover:bg-[#25417F] text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]"
-                        >
-                            <IconPhoneOff size={16} />
-                            <span className="hidden sm:inline">Exit</span>
+                        <button onClick={onLeave} title="Exit" aria-label="Exit" className={iconBtn}>
+                            <IconPhoneOff size={22} />
                         </button>
                     </>
                 }
+                actions={
+                    <button
+                        onClick={toggleFullscreen}
+                        title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        className={`${stageBtn} max-sm:hidden`}
+                    >
+                        {isFullscreen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />}
+                    </button>
+                }
                 stage={
-                    <div className="relative flex-1 min-h-0 overflow-hidden bg-[#0A1836]">
+                    <div className="relative flex-1 min-h-0 overflow-hidden bg-room-bg">
                         {/* Excalidraw stays mounted at all times - toggling `boardEnabled`
                             only hides it visually so its state survives a hide/show cycle
                             instead of remounting blank. Screenshare-mode classes have no
@@ -1144,7 +1137,7 @@ function ObserverRoom({
                                     incidents={[]}
                                 />
                             ) : (
-                                <div className="absolute inset-0 flex items-center justify-center text-[#9AA8C7]">
+                                <div className="absolute inset-0 flex items-center justify-center text-room-muted">
                                     <div className="text-center">
                                         <Presentation size={48} className="mx-auto mb-4 opacity-60" />
                                         <p>No active presentation</p>
@@ -1154,14 +1147,14 @@ function ObserverRoom({
                         )}
                         {isScreenshareWhiteboard && !pinnedIdentity && (
                             teacherScreenTrack ? (
-                                <div className="absolute inset-0 z-0 bg-[#0A1836] overflow-hidden">
+                                <div className="absolute inset-0 z-0 bg-room-bg overflow-hidden">
                                     <ParticipantTile
                                         trackRef={teacherScreenTrack}
                                         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
                                     />
                                 </div>
                             ) : (
-                                <div className="absolute inset-0 flex items-center justify-center text-[#9AA8C7]">
+                                <div className="absolute inset-0 flex items-center justify-center text-room-muted">
                                     <div className="text-center">
                                         <Monitor size={48} className="mx-auto mb-4 opacity-60" />
                                         <p>Waiting for teacher&apos;s screen</p>
@@ -1170,12 +1163,12 @@ function ObserverRoom({
                             )
                         )}
                         {pinnedIdentity && pinnedTrack && (
-                            <div className="absolute inset-0 z-10 bg-[#0A1836] overflow-hidden">
+                            <div className="absolute inset-0 z-10 bg-room-bg overflow-hidden">
                                 <ParticipantTile
                                     trackRef={pinnedTrack}
                                     style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
                                 />
-                                <div className="absolute top-3 left-3 max-w-[60%] bg-[#0E1C42] border border-[#1D3163] text-white text-xs font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5">
+                                <div className="absolute top-3 left-3 max-w-[60%] bg-room-bar border border-room-line text-room-fg text-xs font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5">
                                     <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" className="shrink-0">
                                         <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
                                     </svg>
@@ -1183,7 +1176,7 @@ function ObserverRoom({
                                 </div>
                                 <button
                                     onClick={() => setPinnedIdentity(null)}
-                                    className="absolute top-3 right-3 bg-[#0E1C42] border border-[#1D3163] text-white text-xs font-semibold px-2.5 py-1 rounded-md hover:bg-[#1D3163] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                                    className="absolute top-3 right-3 bg-room-bar border border-room-line text-room-fg text-xs font-semibold px-2.5 py-1 rounded-md hover:bg-room-line transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
                                 >
                                     Unpin
                                 </button>
@@ -1191,24 +1184,14 @@ function ObserverRoom({
                         )}
                     </div>
                 }
-                tabs={[
-                    { id: "people", label: "People", icon: <Users size={14} /> },
-                    { id: "chat", label: "Chat", icon: <MessageSquare size={14} />, badge: unreadCount, badgeTone: "alert" },
-                ]}
+                strip={<VideoStrip pinnedIdentity={pinnedIdentity} onPin={setPinnedIdentity} incidents={[]} />}
+                tabs={[{ id: "chat", label: "Chat", icon: <MessageSquare size={14} />, badge: unreadCount, badgeTone: "alert" }]}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 panelOpen={panelOpen}
                 onPanelOpenChange={setPanelOpen}
                 unreadCount={unreadCount}
                 panels={[
-                    {
-                        id: "people",
-                        node: (
-                            <div className="flex-1 min-h-0 overflow-y-auto p-3 relative">
-                                <VerticalVideoLayout pinnedIdentity={pinnedIdentity} onPin={setPinnedIdentity} incidents={[]} />
-                            </div>
-                        ),
-                    },
                     {
                         id: "chat",
                         node: (
@@ -1244,9 +1227,9 @@ function ObserverRoom({
                                     />
                                 </div>
                                 {openPoll ? (
-                                    <div className="shrink-0 mx-3 mb-3 px-3 py-2.5 rounded-lg border border-[#1D3163] bg-[#11224E] flex items-center gap-2">
+                                    <div className="shrink-0 mx-3 mb-3 px-3 py-2.5 rounded-lg border border-room-line bg-room-surface flex items-center gap-2">
                                         <ChartBar size={15} className="shrink-0 text-[#F87B1B]" />
-                                        <p className="text-xs font-semibold line-clamp-2 text-white">Poll in progress: {openPoll.questionText}</p>
+                                        <p className="text-xs font-semibold line-clamp-2 text-room-fg">Poll in progress: {openPoll.questionText}</p>
                                     </div>
                                 ) : null}
                             </>
@@ -1265,22 +1248,22 @@ function ObserverRoom({
 
             {classEndingNotice && (
                 <div className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-[#11224E] text-white rounded-2xl shadow-2xl border border-[#1D3163] w-full max-w-sm p-8 text-center flex flex-col items-center gap-4">
+                    <div className="bg-room-surface text-room-fg rounded-2xl shadow-2xl border border-room-line w-full max-w-sm p-8 text-center flex flex-col items-center gap-4">
                         <AlertTriangle size={40} className="text-red-500" />
                         <h2 className="text-lg font-bold">{classEndingNotice}</h2>
-                        <p className="text-sm text-[#9AA8C7]">You&apos;ll be returned to the schedule shortly…</p>
+                        <p className="text-sm text-room-muted">You&apos;ll be returned to the schedule shortly…</p>
                     </div>
                 </div>
             )}
 
             {showTerminateConfirm && (
                 <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-[#11224E] text-white rounded-2xl shadow-2xl border border-[#1D3163] w-full max-w-md overflow-hidden p-6">
+                    <div className="bg-room-surface text-room-fg rounded-2xl shadow-2xl border border-room-line w-full max-w-md overflow-hidden p-6">
                         <div className="flex items-center gap-2 mb-3">
                             <AlertTriangle size={20} className="text-red-500" />
                             <h2 className="text-lg font-bold">Terminate this session?</h2>
                         </div>
-                        <p className="text-sm text-[#9AA8C7] mb-6">
+                        <p className="text-sm text-room-muted mb-6">
                             Everyone currently in this class - teacher, students, any other observer - will be
                             notified this class was ended by an administrator and disconnected. This cannot be undone.
                         </p>
@@ -1295,7 +1278,7 @@ function ObserverRoom({
                             <button
                                 onClick={() => setShowTerminateConfirm(false)}
                                 disabled={terminating}
-                                className="w-full py-3 px-4 rounded-xl font-semibold bg-[#1D3163] hover:bg-[#25417F] text-white transition-colors"
+                                className="w-full py-3 px-4 rounded-xl font-semibold bg-room-line hover:bg-room-line-hover text-room-fg transition-colors"
                             >
                                 Cancel
                             </button>
@@ -1489,7 +1472,7 @@ export default function AdminObserverClassroomPage({
             >
                 {consentState === "pending" && (
                     <>
-                        <p className="mt-3 text-sm text-slate-300">
+                        <p className="mt-3 text-sm text-room-muted">
                             Ask the teacher for permission, or join directly as an admin.
                         </p>
                         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -1501,7 +1484,7 @@ export default function AdminObserverClassroomPage({
                 )}
                 {consentState === "asking" && (
                     <>
-                        <p className="mt-3 text-sm text-slate-300">This closes automatically once the teacher responds.</p>
+                        <p className="mt-3 text-sm text-room-muted">This closes automatically once the teacher responds.</p>
                         <div className="mt-6">
                             <button
                                 onClick={() => { consentWsRef.current?.close(); setConsentState("pending"); }}
@@ -1514,7 +1497,7 @@ export default function AdminObserverClassroomPage({
                 )}
                 {consentState === "denied" && (
                     <>
-                        <p className="mt-3 text-sm text-slate-300">
+                        <p className="mt-3 text-sm text-room-muted">
                             The teacher didn&apos;t allow the request. You can still barge in as an admin if needed.
                         </p>
                         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -1530,7 +1513,7 @@ export default function AdminObserverClassroomPage({
     if (errorMsg || !roomData) {
         return (
             <ClassroomGate status="Error" tone="danger" title="Unable to join">
-                <p className="mt-3 text-sm text-slate-300">
+                <p className="mt-3 text-sm text-room-muted">
                     {errorMsg || "This class isn't available to observe right now."}
                 </p>
                 <div className="mt-6">
@@ -1557,7 +1540,7 @@ export default function AdminObserverClassroomPage({
                 <div className="max-lg:landscape:hidden">
                     <Navbar session={session} onLogout={handleLogout} />
                 </div>
-                <ForcedColorScheme scheme="dark">
+                <>
                     <ObserverRoom
                         classId={classId}
                         classTitle={classTitle}
@@ -1565,7 +1548,7 @@ export default function AdminObserverClassroomPage({
                         onLeave={() => router.push("/schedule")}
                         whiteboardMode={roomData.whiteboardMode}
                     />
-                </ForcedColorScheme>
+                </>
             </div>
         </LiveKitRoom>
     );
