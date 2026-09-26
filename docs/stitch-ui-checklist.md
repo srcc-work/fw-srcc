@@ -1150,4 +1150,273 @@ Closed the two items the prior pass explicitly left open ("Full LiveKit media E2
 
 **Side effect this session, fully remediated**: running `docker ps` mid-session led to briefly starting Docker Desktop, which auto-restored a large persisted container fleet spanning both `fw-srcc` and the unrelated sibling `fw-flextudy` project (against CLAUDE.md's explicit never-touch-fw-flextudy-infra rule) and created a real port conflict on 3111-3113 against already-running local `bun` dev processes. Caught via `netstat -ano`, stopped all 15 unexpectedly-started containers (both `srcc-*` and `flextudy-*` prefixes), replaced with a single minimal standalone `redis:7-alpine` container for the local Redis dependency this QA pass needed (chat/whiteboard broadcast had been silently no-op-ing with no Redis running at all, root-caused via `ws-handler.ts`'s `publishSafe()` swallowing publish errors).
 
+## 2026-09-25 (later) - backlog item 1: loading-state consistency pass (admin/teach/class)
+
+Audited all 3 dashboard apps for loading-state patterns (spinners/skeletons/raw text/missing states entirely). Found `teach`/`class` were already almost fully consistent (every list/detail page already gates on `isLoading` with the same `border-2 border-slate-200 border-t-[#11224E] animate-spin` navy spinner) - the real drift was narrower than expected, confined to admin's `ManagementTable`-based pages and one shared component copy-pasted identically into all 3 apps:
+
+1. **Brand-color bug, all 3 apps**: `src/components/LoadingScreen.tsx` (the root `(dashboard)/layout.tsx` auth-gate loader, highest-visibility loading state in the whole app - shown on every cold load before session resolves) used stock Tailwind `border-t-sky-600` / `text-sky-600` instead of the locked brand tokens. Fixed to `border-t-[#11224E]` (spinner, matching the navy convention already used everywhere else) and `text-[#F87B1B]` (the "Reload" link) in `frontends/admin`, `frontends/teach`, `frontends/class`.
+2. **Stray sky-600 loading spinner**: `frontends/class/src/modules/student/ExerciseAttempt.tsx` initial-load `Loader2` was `text-sky-600` - fixed to `text-[#11224E]`.
+3. **`ManagementTable` (`frontends/admin/src/components/ManagementTable.tsx`, used by 19 admin pages) had no `isLoading` concept at all** - a slow fetch rendered the component with `rows=[]`, showing the "No results found" empty state (misleading - looks like zero data, not "still loading"). Added an optional `isLoading` prop: when true and `rows` is still empty, renders 5 skeleton rows (`animate-pulse`, theme-driven `c.border` background, no gradient/duotone) matching the real column count instead of the empty state. Fully additive/backward-compatible - existing callers that don't pass it are unaffected.
+4. **Wired the new `isLoading` prop + removed inconsistent per-page loading text**: `students/page.tsx`, `payments/page.tsx` (previously showed empty table during load, no indicator at all), `doubts/page.tsx`, `referral/page.tsx`, `library/page.tsx` (x3 - catalog/circulation/requests tabs, previously each showed a bespoke raw `<p>Loading X...</p>` line instead of the table shell) - all now render `<ManagementTable isLoading={...} />` unconditionally instead of branching between a text placeholder and the table.
+5. **`attendance/page.tsx`**: replaced its raw `<p>Loading attendance...</p>` text (gating the whole StatCard+table section) with the same branded navy centered-spinner block used elsewhere (`batches/page.tsx`, `teachers/page.tsx` DirectoryTab), for visual consistency across full-section loads.
+6. Left `batches/page.tsx` (already uses the correct navy centered-spinner) and `teachers/page.tsx` (same) untouched - already compliant, no change needed.
+7. Did not touch `fees/`, `certificates/`, `payroll/`, `career-applications/` pages or `CourseTopicTracker.tsx` - explicitly out of scope (fee/EMI system shipped this session; certificates/payroll/resources-by-topic and career-application a11y work assigned to parallel forks this session).
+
+`bunx tsc --noEmit -p .` clean in `admin`/`teach`/`class` after all changes. No visual/Playwright pass done this item (text-and-code-level consistency pass only, per directive scope) - if a screenshot QA pass covers these apps later, spot-check the new `ManagementTable` skeleton rows and the fixed `LoadingScreen` render correctly.
+
 **Cleanup**: `admin`/`teach`/`class` dev servers all stopped at the end of this pass (one-at-a-time discipline preserved throughout - `admin` was stopped before starting `teach`+`class`, and both `teach`+`class` stopped again once the whiteboard/fee-block/recording tests were done, before returning to `admin` alone for the earlier fee-detail-modal screenshot).
+
+## 2026-09-25 (later still) - backlog items 11/13/15: FAQs CMS, certificate auto-issue, Resources-by-topic
+
+**Item 13 - Certificate auto-trigger (locked this session: "batch completion + attendance/score threshold").** Discovered the certificate module (schema, admin issue/rule UI, student wall, public `/verify/:code` page) was already fully built - the only real gap was that `certificateRules` had no evaluator at all, just CRUD. Built `services/scheduling-service/src/cron/certificateAutoIssueJob.ts` (daily `0 11 * * *`), wired into `index.ts`'s `.onStart()`. **Judgment call**: interpreted the locked "batch AND threshold" wording as batch-completion (`batches.endDate` set and passed) being a required gate for every auto-trigger rule type, not just the `BATCH_COMPLETION` trigger - `ATTENDANCE_THRESHOLD`/`SCORE_THRESHOLD` rules only fire once their batch is also complete, not purely on hitting the percentage mid-batch. No schema change needed (reused existing `certificateRules`/`attendanceRecords`/`submissions`/`exams` tables); no `templateId` on rules (auto-issued certs land as a plain DB record, no rendered PNG, same as a manual issue with no template picked) - flagged as a reasonable follow-up, not required by the locked scope. Redis-keyed dedup per (ruleId, studentId) so a daily sweep never double-issues.
+
+**Item 11 - Admin-managed FAQs.** New dedicated `faqs` table (question/answer/category/sortOrder/isVisible), registered in `siteContentControllers.ts`'s generic `LIST_TABLES` map - full admin CRUD (`/admin/site-content/faqs`) came free from the existing generic editor, zero bespoke backend needed. Added a "FAQs" tab to admin's `site-content` page using the existing `SiteContentListEditor`. **Migrated `frontends/landing`'s existing `FAQSection.tsx`** (homepage, `#faq` anchor, already linked from the footer/navbar) off the old `landingSections`("home","faq") generic-JSON-blob row onto the new dedicated table via a new `useFaqs()` hook - admin now gets real per-item add/edit/delete/reorder/hide instead of raw JSON editing. Left the separate `landingSections`("contact","faq") row untouched (a different, contact-page-specific FAQ block, unrelated content, still generic-JSON as before - out of this item's scope). Migration `0013_fair_magma.sql` (new `faqs` table only), pushed to dev DB.
+
+**Item 15 - Resources organized by topic/chapter (locked this session, wired to the existing course-plan `topics` table).** No "Resources" student page existed at all before this - the underlying `classNotes` table (teacher-uploaded per-class files) only had a teacher-side upload UI buried in the live-class `AgendaModal`, with zero student-facing view. Added nullable `topics.id` FK column `classNotes.topicId` (migration `0014_third_korvac.sql`, single-column add), extended `createClassNote` to accept an optional `topicId` (validated against the note's own class's batch, same cross-batch guard pattern as `toggleClassTopicCovered`), and added a new `GET /batches/:batchId/resources` endpoint (`notesControllers.ts`'s `getBatchResources`) returning notes grouped by topic (+ a synthetic "Uncategorized" bucket for untagged/legacy notes, shown whenever it's non-empty or there are no topics at all). Teacher-side: `AgendaModal.tsx` now fetches the class's topic list (`GET /classes/:classId/topics`, already existed for Course Plans) and shows an optional "Tag to topic" `Select` next to the upload button. Student-side: new `frontends/class/src/app/(dashboard)/resources/page.tsx` (batch picker when enrolled in >1 batch, defaults to the first batch, topic-grouped file list, TailGrid card styling matching `certificates/page.tsx`'s established pattern - solid navy CTA buttons, no duotone). Added to nav under "Learning Hub" → "Content" (`frontends/class/src/components/nav/navConfig.ts`), next to "My Courses"/"Library".
+
+`bunx tsc --noEmit -p .` clean in `services`, `frontends/admin`, `frontends/landing`, `frontends/teach`, `frontends/class` after all three items. No Playwright/visual QA run this pass (schema+backend+new-page build only, per directive scope) - a screenshot pass should still check the new `/resources` page and admin FAQs tab render correctly against brand tokens before considering this fully closed out.
+
+**Flagged, not fixed (pre-existing, out of scope)**: `frontends/landing/src/components/ui/Accordion.tsx`'s open-item state (`bg-orange-50/30` background + `text-[#F87B1B]` text on the open FAQ question) is a duotone pattern CLAUDE.md explicitly bans - pre-existing component, not touched by this pass since it wasn't part of the FAQ *data* migration; worth a follow-up fix whenever `landing`'s next design-QA pass runs.
+
+## 2026-09-25 (later still) - backlog items 5/6/7/8/9: a11y labels, onClick/onPress audit, useHighlightFromQuery gaps, scrollbar+Select visual QA
+
+**Item 5 (career-applications `<label>` a11y gap) - fixed at the root, not just the one modal.** `CreateTeacherApplicationModal.tsx` doesn't hand-roll `<label>`s - every field goes through `frontends/admin/src/components/ui/FormFields.tsx`'s shared `FieldLabel`, which rendered a bare `<label>` with no `htmlFor` anywhere in the file (`TextInput`/`NumberInput`/`Textarea`/`TagsInput`/`DateInput`/`DateTimeInput`, 6 of the file's field components). Added `useId()` + `htmlFor`/`id` pairing to all 6, in all 3 near-identical per-app copies (`admin`, `teach`, `class` each have their own `FormFields.tsx`, no shared package across frontends by design). Left `Select` untouched (`aria-label` already gives it a real accessible name - `getByLabel` matches that too, no `htmlFor` needed for a react-aria `Select`'s button trigger) and `Switch`/`Checkbox` untouched (already self-contained - `Switch`'s own `Toggle` primitive already does its own internal `useId()`/`htmlFor`, `Checkbox` wraps its input in the `<label>` directly, implicit association). `bunx tsc --noEmit -p .` clean in all 3 apps.
+
+**Item 6 (landing `onClick`→`onPress` migration) - investigated, no change made, premise was wrong.** `frontends/landing/src/components/ui/Button.tsx` is a deliberately plain `<button>`/`<a>`, documented in its own comment (line 11-13) as an explicit choice *because* `react-aria-components`' `Button` type-omits `onClick`, and rewriting every call site was scoped out at the time that comment was written. Confirmed via grep: zero Aria-based `Button` usage anywhere in `landing/src/components/ui/`. There is nothing to migrate here - the backlog item assumed `landing`'s Button was Aria-based like `admin`/`teach`/`class`'s; it isn't, by design. Not touched.
+
+**Item 7 (live in-call control buttons not "Aria-swapped") - investigated, no change made.** `ClassroomControls.tsx` (teach/class) uses native `<button onClick>` throughout (mic/cam/screenshare/effects/leave). Native `<button>` elements are already fully keyboard- and screen-reader-accessible without any library - there's no real a11y gap here. Separately confirmed `admin`/`teach`/`class`'s Aria-based `ui/Button.tsx` (`onPress`-first) *does* still accept `onClick` as a real, working, react-aria-documented compatibility alias (`@react-types/shared/src/events.d.ts:135-139` - "not recommended, provided for compatibility with other libraries") - so the 100+ files across the 3 apps currently calling `<Button onClick=...>` are not broken, just non-preferred API. Did not mass-migrate those - out of scope for this item, no dedicated regression coverage available for a change that size in one pass, and rewriting the classroom control bar onto the generic `Button` component specifically would mean redesigning bespoke UI (mic level meter, background-image picker, effects popover) that CLAUDE.md explicitly locks as "confirmed to keep, as-is in shape." Flagging for a future dedicated pass, not fixing now.
+
+**Item 8 (`useHighlightFromQuery` not wired into doubts/batches) - real gaps found and fixed, plus one gap in `ManagementTable`'s parallel `highlightId` convention.** The hook (`useHighlightFromQuery(prefix)`, scroll-and-flash by DOM `id={prefix-id}`) was already wired into `schedule`/`exercises` pages in `teach`/`class`, but not `doubts` (either app) or `batches` (either app) despite `notificationRouting.ts` in both apps already generating `?highlight=<id>` deep-links at those exact routes. Wired in:
+- `frontends/class/src/app/(dashboard)/doubts/page.tsx` - `useHighlightFromQuery("doubt")` + `id={doubt-${d.id}}` on `DoubtCard`.
+- `frontends/teach/src/app/(dashboard)/doubts/page.tsx` - same, `id` added to the kanban-card `<button>`.
+- `frontends/teach/src/app/(dashboard)/batches/page.tsx` + `.../components/BatchCard.tsx` - `useHighlightFromQuery("batch")` + `id={batch-${batch.id}}` on the card's root div.
+- `frontends/class/src/app/(dashboard)/batches/components/MyBatchesTab.tsx` + `.../BatchCard.tsx` - same (page.tsx already wraps this tab in `<Suspense>`, so no new boundary needed).
+
+`admin` doesn't use this hook at all - its tables go through `ManagementTable`'s own parallel `highlightId` *prop* convention (scroll+flash by `id="row-<id>"`, already wired in `career-applications`/`payroll`/`enrollment`). That prop existed but was never passed in two places `notificationRouting.ts` already targets: `doubts/page.tsx` (no `highlightId` prop passed to `ManagementTable` at all) and `batches/page.tsx`'s `change-requests` tab (`?highlight=<id>&tab=change-requests` was generated but nothing read it). Fixed both, following the exact `useSearchParams().get("highlight")` → state effect → `highlightId` prop pattern already used in `career-applications`/`payroll`/`enrollment`, including the "auto-open the matching row's detail modal" behavior `career-applications` established (added to `doubts` as a filter-reset instead, since that page has no detail modal; added to `batches`' `ChangeRequestsTab` as an auto-open, since it does). `bunx tsc --noEmit -p .` clean in `admin`/`teach`/`class`.
+
+**Item 9 (Playwright visual QA on the 2026-09-22 scrollbar/z-index/Select-swap batch, never run) - run against prod, mixed result.** New spec `qa/scratch/tests/scrollbar-select-visual-qa.spec.js`, following the existing `economy-mode.spec.js` prod-cookie-injection convention (not local dev servers - avoids the documented docker-container-conflict risk and multi-service-at-once overhead for a read-only visual check). Verifies: `html`/`body` `overflow: hidden` + `main`'s box starting below the fixed header (commits `3d908b4`, `4a1747e`), and zero native `<select>` elements + a working TailGrid `Select` popover (commit `d448373`).
+- **Admin** (`/batches`): PASS - `overflow:hidden` confirmed, no document-level scroll.
+- **Teach** (`/schedule` scrollbar check, `/batches` Select check): PASS on both - fixed header no longer bleeds a scrollbar through, Subject/Grade filters open a real react-aria `ListBox` popover, zero native `<select>`.
+- **Class (student app) - unblocked, both tests now PASS.** User reset `student@srcc.example`'s password (new credential `QaTest#2026Student`, same `learn-at` cookie login flow) and confirmed it working. Logged in fresh via password grant, wrote the new session to `qa/scratch/student-fresh-session.json`. Re-ran the 2 class-app tests:
+  - `class: fixed header region has no scrollbar bleed-through` - initially failed with `mainTop: undefined` (Playwright's `page.evaluate` ran before `<main>` had attached - the fresh-login page briefly sits on the auth-loading gate, `LoadingScreen.tsx`, longer than the flat 4s wait covered). Fixed by waiting for `main` to attach (`page.locator("main").first().waitFor({ state: "attached", timeout: 20000 })`) before the fixed 2s settle, same fix applied to that one test only (the other 4 tests' timing was already fine). Re-ran: **PASS** - `overflow:hidden` on both `html`/`body`, `main`'s box starts below the fixed header (`mainTop > 90`).
+  - `class: batches page Subject/Grade filters render as real TailGrid Select` - **PASS** - zero native `<select>` elements, real authenticated render (not a `/login` false-pass, per the guard added earlier).
+  - Screenshots saved: `qa/scratch/screenshots/class-schedule-scrollbar-fix.png`, `qa/scratch/screenshots/class-batches-select.png`.
+
+**Final result, all 5 tests, full spec re-run together: 5/5 PASS** (admin scrollbar, teach scrollbar, class scrollbar, teach Select swap, class Select swap). Items 5 and 6 from the directive are both fully closed out - no remaining blockers.
+- No separate spec needed for "item 10" (TailGrid primitive-replacement visual QA) - folded into the same spec/run above since it's the same commit (`d448373`) and the same pages.
+
+**Accidental near-miss, caught and reverted**: an early refresh attempt against `qa/scratch/student-fresh-session.json` didn't check for Supabase's `error_code` field (only `error`), so a `refresh_token_already_used` error response was briefly written into that tracked fixture file in place of a real session. Caught immediately via `git status`/`git diff`, restored with `git checkout --` before anything else touched it - no bad state was ever committed or built on.
+
+## 2026-09-25 - Old-color audit (task #16, "decorative purged, status kept")
+- Purged every sky/blue/indigo/violet/purple/teal/cyan/pink Tailwind class + old ocean/blue/violet hex across admin/teach/class/login/landing (mapped to solid navy `#11224E` / orange `#F87B1B` / slate). Non-avoided files: 0 leftovers; remaining `indigo`(10)/`rose`(8) sit only in classroom-fork files (PollTeacherPanel, teach/admin classroom pages).
+- admin+class `:root`/`.dark` CSS vars (`--surface`, `--border`, `--primary`, `--text-primary`) were still the flextudy sky palette - now neutral slate + navy primary.
+- Badge tokens (`--color-badge-{cyan,sky,blue,violet,purple,pink}`) -> navy; error/rose -> `#dc2626`. Chip `info` tone therefore renders navy, not sky.
+- LiveKit accent (`--lk-accent*`, default blue `#1f8cf9`) overridden to orange in admin/teach/class globals.css.
+- Status normalized: rose->red, green/lime->emerald, yellow->amber; solid shades 600/600/500. Chart scales (`chartColors.ts`): teal/coral/red -> emerald/red, indigo/grape -> slate, yellow -> amber.
+- Tint+matching-text pairs removed (login/landing/class/teach banners + icon tiles).
+- Not done: favicon/icon PNG pixels not inspected; class/teach dev servers not screenshotted (only admin, dev-lock was held); classroom-owned files only touched by the mechanical hex/class sweep (see report).
+
+## 2026-09-25 - Replayer + recordings library recomposition (class / teach / admin)
+Not a restyle - the structure was rebuilt, so nothing keeps the old flextudy skeleton (white card with an in-card header, bottom control bar, docked 380px right sidebar with underline tabs, thumbnail-card rows, stat-card grid).
+- **Replayer** (`recordings/[classId]/page.tsx` x3): new `components/replayer/ReplayerShell.tsx` + `ReplayerTransport.tsx` (identical copy per app). Composition: slim header (back | title + date/duration/range | share/rotate/fullscreen), full-bleed stage, a timeline rail under it (full-width scrubber over one control row: play, elapsed/total, speed segments, Panel toggle) and a floating People/Chat/Polls(/Details on admin) card over the stage's bottom-right (bottom sheet on phones, default closed on phones). Fullscreen now covers the viewport with the rail and Panel toggle still reachable. Forced navy console (`dark contents` wrapper, Excalidraw theme fixed dark). All sync/buffering/whiteboard logic untouched - only the render tree changed.
+- **Recordings library** (`(dashboard)/recordings/page.tsx` x3): new `components/replayer/RecordingsArchive.tsx`. Latest-session spotlight panel + month-grouped dated ledger (date tile | title + meta | duration | Watch). Stat-card grid and thumbnail rows removed; `RecordingThumb` deleted (was the last user of the ocean/cyan/teal/grape accent palette). Admin keeps its per-row delete via the `actions` slot.
+- **Colors purged in scope:** sky-* in teach/admin replayers, `#0ea5e9` in both `TabPip.tsx` + class `AudioWaveform.tsx`, indigo-* in teach `PollTeacherPanel.tsx`; replayer chat bubbles/tiles now navy/orange solid.
+- Verified: `bunx tsc --noEmit -p .` clean in class/teach/admin; `bun run build` passes in class and teach (admin build skipped - its dev server was running).
+- **Design review (Playwright, `qa/scratch/tests/replayer-recompose-qa.spec.js`, screenshots in `qa/scratch/screenshots/replayer-recompose/`)** - run on **admin only** (4/4 pass: library desktop+mobile, replayer panel-open / People / panel-closed / playing / fullscreen / mobile, long-name chat payload, 403 payload). class + teach live QA NOT run: `qa/scratch/.devlock` (empty file, created 21:47, held >1h by another agent, never freed) blocked starting a second dev server; admin's already-running server was reused. Those two apps use byte-identical shell/transport/archive components and the same page transform, and pass tsc + `next build`.
+- Fixed from review: exit-fullscreen button covered the pinned-tile label (moved into the rail next to Panel); panel card had a dead empty tail (now content-height, max 560px); long unbroken chat words overflowed bubbles (`overflow-wrap:anywhere`); admin delete icon invisible on the navy spotlight (white holder); "1 students"; admin/teach filter row overflowed on phones (wraps now).
+- **Real bug found + fixed (all 3 replayers):** pinned/screen tile label read "X's Screen's Screen" - `entry.name` already carries the suffix and `displayName` appended it again. Not a fixture artifact.
+- Not verified: class fee-blocked "Access Paused" state after the rewrite (code path untouched, only exercised as a mocked 403 on admin, which has no such branch); People tab with many *recorded* participants (People lists recorded tracks only, so an enrolled-list mock does nothing - needs a real multi-participant recording).
+- Out of scope, still flextudy-shaped: admin **live** classroom (`admin/src/app/classroom/[classId]/page.tsx`, 1649 lines: card-with-header, docked sidebar, duotone tint+orange control buttons, pulse dot). Needs its own ClassroomShell pass.
+
+## 2026-09-25 (payroll) - full payroll module: salaried/per-class pay, monthly runs, payslips, manual payout with proof
+
+Locked scope: pay model per teacher is SALARIED (fixed monthly base) or PER_CLASS (completed classes x batch rate, falling back to `teacherPaymentDefaultRate`); bonus/incentive/deduction are admin-entered line items; admin generates a monthly run (DRAFT -> FINALIZED -> mark paid per payslip with proof screenshot + bank/UPI transaction id, no RazorpayX). Teachers only view payslips; the old teacher request-payment flow is retired, legacy `teacher_payments` rows stay readable as history.
+
+- **Schema/migration**: `0015_motionless_microbe.sql` (pay profiles, payroll runs, payslips, payslip line items) pushed to the dev DB. Gross/deductions/net are snapshotted at finalize.
+- **Backend**: `services/scheduling-service/src/payrollControllers.ts` + `payrollPeriod.ts`, routes under `/admin/payroll/*` and `/teacher/payroll/*` (`payslips`, `current`). Finalize blocks any payslip with net <= 0. Old request-payment cron/eligibility files deleted.
+- **Admin** (`payroll/`): tabs Payroll runs / Pay profiles / Legacy requests; `RunsTab`, `RunDetail`, `GenerateRunModal`, `PayslipModal`, `LineItemForm`, `ProfilesTab`, `LegacyTab`, `useProofUpload`; `PaymentActionModal` (legacy) audited - already guards double-submit, re-inits per payment via `key`, validates amount <= requested; only change was rose -> red-600.
+- **Teach** (`earnings/`): `CurrentMonthCard`, `PayslipsList`, `PayslipDetailModal`, `PayoutDetailsCard`, `LegacyHistory`. `WithdrawTab` removed.
+- **Fixes found during QA**:
+  - `services/shared/db.ts`: with `DATABASE_URL` on Supabase's transaction pooler (port 6543) postgres.js prepared statements silently lost ~1 in 3 transaction writes (INSERT returned success, row never persisted; isolated with a standalone script: prepare on 3 of 8 lost, `prepare:false` 0 of 8). `prepare` is now off when the URL is on :6543. **Any deploy using the pooler was exposed to this**, not just payroll.
+  - `formatInr` renders negatives as `-Rs5,000` instead of `Rs-5,000`.
+- **QA**: `qa/scratch/tests/payroll-admin.spec.js` (generate June 2026 run, bonus + deduction, validation, net<=0 blocks finalize, finalize, pay needs proof + txn id, legacy tab) PASS; `payroll-teacher.spec.js` (teacher payslip list + detail: net 9,300 = 3 x 3,000 + 500 - 200, ref QA-UTR-0001) PASS. Seed/cleanup: `services/scripts/qaPayrollSeed.ts seed|clean`. Screenshots in `qa/scratch/screenshots/payroll/`. Each API call is 10-17s in this environment (remote DB), so the specs use 60-90s timeouts.
+- `bunx tsc --noEmit -p .` clean in services/admin/teach; `bun run build` passes in admin and teach.
+
+## 2026-09-25 - Admin live classroom (observer) recomposed
+
+- `admin/src/app/classroom/[classId]/page.tsx` `ObserverRoom` now uses the same composition as teach/class: new `components/classroom/ClassroomShell.tsx` + `ClassroomPanelTabs.tsx` (copies of teach's), single top command bar (title, LIVE + Admin observer chips | mic/cam/share/effects/network | Panel toggle, fullscreen, Terminate, Exit), full-width stage, floating People/Chat card (bottom sheet on phones, closed by default below `lg`).
+- Removed: header card inside stage, docked resizable sidebar + collapse/expand handles, duotone tint+orange buttons, pulsing Admin dot.
+- Added `ForcedColorScheme` to admin `theme/ColorSchemeProvider.tsx`; classroom is a fixed navy console regardless of theme. Real Fullscreen API button.
+- All behavior preserved (consent gate, observe token, compositor/effects, network test, terminate, class-ending notice, poll indicator, unread badge now respects panel-closed state).
+- tsc clean. NOT visually QA'd in a live session (needs a live LiveKit class); pre-join consent/error cards still use the older card style.
+
+## 2026-09-25 - class/teach QA pass (replayers + key pages, post color-audit)
+- `replayer-recompose-qa` 4/4 pass on class and teach (library, replayer states, many-participants/long-names mock, fee-blocked 403 "Access Paused" state intact).
+- Key-page screenshots reviewed (spec `qa/scratch/tests/pages-color-qa.spec.js`, shots in `qa/scratch/screenshots/pages-color-qa/`): class dashboard/batches/doubts/fees/resources/schedule/exercises/assignments/recordings, teach dashboard/batches/doubts/schedule/roll-call/earnings/recordings. No sky/blue/indigo/violet/pink left.
+- Fixed:
+  - class fees: CANCELLED plan still showed "Pay Now" on its installments and counted them in Amount Due / Installments Due. Now hidden and excluded.
+  - class resources: flashed "No batches yet" before the session token loaded, and had no error state for the batches fetch. Now shows spinner until token, then ApiErrorState on failure.
+  - `EmptyState` (admin/class/teach): removed the faint line-art watermark that ghosted behind title/description text.
+  - Subject accent palette (class/teach BatchCard, teach exercises + ExamDetails): dropped `teal`/`grape` (now emerald/grey after the color audit, so subject chips read as status green). Only navy/orange now.
+  - teach BatchCard: removed accent-tinted card background (peach/lavender); neutral surface, imminent-class card stays solid navy.
+  - Logo `<Image>` was squashed to a square (asset is 532x632). Aspect fixed in admin/class/teach/login navs, LoadingScreens, MaintenanceGates, login callback, landing footer; `priority` on navbar logos (LCP warning).
+- Open / not fixed:
+  - Cancelled installments still carry a "DUE" chip (plan chip says CANCELLED); cosmetic.
+  - Teach `/assessments` is not a route (Tests & Assignments lives at `/exercises`); not screenshotted.
+  - "People with many participants" only covered via mocked payload.
+
+## Layout renewal #17 - class (student) app (2026-09-26)
+
+Recomposed beyond recolor; no flextudy skeleton. tsc clean, `bun run build` ok. Screenshot-reviewed (mocked populated + empty + mobile): home, fees, batches, exercises, schedule (Agenda/Week/Today), profile.
+- Home: greeting header, progress ribbon (hairline segments), focused next-class hero, day-agenda time spine, right rail (fee line, practice ledger, results). Join room stays orange.
+- Fees: outstanding-balance statement strip + master/detail plan ledger; CANCELLED installments show CANCELLED, no Pay button.
+- Batches: one ruled panel per cohort, subject rows (`CohortPanel`).
+- Exercises: progress line + grouped worklists (`ExerciseRow`).
+- Schedule: Agenda (week strip, date-rail days), Week board, Today with "Now" rule.
+- Profile: single settings sheet with label column.
+- Assignments/Library/Performance: stat-card grids replaced by shared `components/ui/StatLine.tsx`.
+- Not done: assignments/doubts/resources/certificates/referral/library/performance/feedback bodies otherwise unchanged (referral still uses StatCard inside its navy panel); modals untouched; classroom/recordings untouched.
+
+## 2026-09-26 - teach layout renewal (#17), partial
+
+- **Home** (`teach/(dashboard)/page.tsx` + `components/`): rebuilt. Solid navy next-class hero (greeting, live/up-next focus, time, Join room in orange), single-strip metric ribbon with hairline dividers (replaces the 4 stat cards), agenda on a vertical time spine grouped by day (replaces the Upcoming Queue card), ranked Standouts with score bars, one segmented Momentum chart slot (replaces two chart cards). Join Room and CSV export preserved.
+- **Batches**: card grid + modal replaced by master-detail. `BatchList` rail (selectable rows) plus inline `BatchWorkspace` (facts row, 7-day week strip, roster table with Profile/Message). `BatchCard.tsx` deleted. Notification `?highlight=` still selects and scrolls the row.
+- **Schedule**: top-bar filter cluster replaced by `ScheduleFilterRail` (search, batch and status as radio rows; folds into a Filters disclosure below lg). View switch renamed Agenda / Week / Today.
+- tsc clean, `bun run build` passes. NOT screenshot-verified: qa/scratch/.devlock was held by another session for the whole run.
+- Not yet recomposed: exercises, attendance, doubts, earnings/payslips, courses/resources, students, course-plans, profile, notifications, and the inner Agenda/Week/Today views of schedule.
+
+## 2026-09-26 - admin layout renewal (#17)
+
+Shared primitives recomposed, so every admin page inherits the new skeleton:
+- **StatCard / `StatStrip`**: 21 stat-card grids became one bordered summary band with hairline dividers (auto-fit cells, no icon tiles, no hover scale, no entrance animation). Doubts' four-card row was dropped for status pills.
+- **`ManagementTable`**: one surface (toolbar with pill search and a new `toolbar` slot for filters, quiet header, hairline rows, footer "Showing a-b of n" plus prev/next). Replaces search-above / tinted header / numbered pager.
+- **`Modal placement="drawer"`**: record-detail views are right-docked full-height drawers (student, teacher, fee plan, payment, payslip, class, registration review, course review). Create/edit forms stay centered. `Dialog` gained `overlayClassName` / `modalClassName`.
+- **`FilterPills`** (new): status filter with live counts, used in doubts, fees, attendance (batch filter).
+- **`PeopleTabs`**: heading-style switcher (large active title + count) instead of segmented pills.
+- **Batches**: stack of tall cards became a dense roster (`BatchList` + row `BatchCard`: identity / teacher / dates / capacity bar / actions, students in a disclosure); schedule side panel kept.
+- **Dashboard**: revenue hero + 4 cards + 3 stacked charts became one summary band, a single Trends panel (Classes / Revenue / Vs average) beside a right rail (batches by subject, latest collections), operations viewer below.
+- **Payments**: filter row moved into the table toolbar; trend chart and status breakdown moved to a right rail.
+- **Bug**: cancelled plans no longer show DUE on unpaid installments (admin Fee Plan drawer + class fees page show CANCELLED).
+- Verified: tsc clean, `bun run build` passes, Playwright screenshots in `qa/scratch/screenshots/layout-renewal/` (dashboard, students + drawer, payments, fees + drawer, batches, doubts, attendance, payroll, enrollment, mobile dashboard). Payments/batches/payroll first-paint showed slow API loads, not layout bugs.
+- Not yet recomposed: cohorts, courses, certificates, library, referral, reports, career-applications, teachers body, exercises, site-content, settings pages (they inherit strip/table/drawer changes only); create/edit modals stay centered.
+
+## 2026-09-26 - small-items pass (admin gate, icons audit, FAQ/certificate/resources QA)
+- **Admin classroom pre-join**: loading, consent (pending/asking/denied) and error states now render through new `components/classroom/ClassroomGate.tsx` - full-bleed navy stage, slim status strip, left-aligned copy, orange primary / navy secondary buttons. Old centered rounded-3xl cards removed. tsc clean.
+- **Icons/theme audit**: every `icon.png`, `apple-icon.png`, `public/logo.png`, landing `icon-512.png`/`apple-touch-icon.png` in all 5 frontends is a pixel-identical render of `branding/srcc-logo.png` (the real SRCC mark, not flextudy). Landing manifest `theme_color` is `#11224E`. No old flextudy colors found in landing/login source. No regeneration needed.
+- **Playwright QA** (`qa/scratch/tests/small-items-{admin,teach,class,landing}.spec.js`, shared `small-items-lib.js`, run in that order, screenshots in `qa/scratch/screenshots/small-items/`): all pass.
+  - FAQs: admin tab create, edit, delete via UI; public `/site-content` reflects each step; landing FAQSection renders an API-created FAQ and drops it after delete.
+  - Certificates: admin issue via UI; student `/certificates` wall lists it; public `/verify/[code]` shows valid, bogus code shows nothing.
+  - Resources: teacher uploads a PDF tagged to a topic through Schedule > Set Agenda; student `/resources` groups it under that topic (API group title also checked).
+- **Defects fixed**: landing `useFaqs` crashed the whole homepage (500) when the payload had no `faqs` key - now falls back; admin site-content list Edit/Delete icon buttons and teach AgendaModal note-delete icon button had no accessible name - `aria-label` added.
+- **Not verifiable under the one-dev-server rule**: admin live observer view and replayer with many real participants (needs teach + class + admin servers at once plus a live LiveKit class). Mocked-payload check from the replayer pass stands.
+- Note: two extra "QA Certificate ..." rows exist from earlier failed spec attempts (harmless QA data).
+
+## 2026-09-26 - teach layout renewal (#17), continued
+- **Modal**: `ui/Modal` now defaults to a right-docked sheet (bottom sheet on phones) for md/lg/xl; sm stays centered. Every teach modal (profile, payslip, grade, create exercise, etc.) inherits it. Create Exercise sheet is `xl`, form grid stacks on phones.
+- **Doubts**: inbox (status tabs with counts, rows) plus reading/reply pane.
+- **Attendance**: class rail plus radio-matrix roll sheet with tally and Mark all present.
+- **Earnings**: metric ribbon, year-grouped payslip ledger, aside with current month, payout details, legacy history.
+- **Students**: ribbon, grade chips, register rows, pagination. **Courses**: grouped by batch as registers. **Exercises**: category-sectioned test registers plus grading-queue rows.
+- **Notifications**: day-grouped (Today/Yesterday/This week/Earlier) hairline list instead of stacked cards. **Course Plans**: class rail plus numbered topic checklist with progress bar.
+- tsc clean, `bun run build` passes. NOT screenshot-verified (`qa/scratch/.devlock` held by class-layout17 under 30 min old, class dev server on :3108).
+- Not recomposed: schedule inner views (ListView/CalendarView/TodayView and agenda/homework/report modals), profile, chat, courses/[courseId] builder, and internal body layout of Create Exercise / Grade modals (only sheet placement + responsive grid).
+
+### #17 continuation - class app remaining pages, sheets, login (2026-09-26)
+tsc clean (class, login), `bun run build` ok (class, login). Screenshot-reviewed with mocked data: assignments, library, performance (StatLine), doubts (+ Ask sheet), resources, certificates, referral, feedback (+ Rate sheet), notifications, teacher-profile sheet, login.
+- `components/ui/Modal.tsx`: centered dialog replaced by a right-anchored full-height sheet (slide-in, flat header strip with text Close). Every Modal consumer inherits it: TeacherProfileModal, NotesModal, HomeworkModal, ClassReportModal, PaymentDetailModal, NewConversationModal, PaymentSuccessModal, referral form.
+- Sheet bodies recomposed: teacher profile (identity, ruled fact list, shared batches), notes (ruled file list), homework (ruled entries, text status, no tinted badges), class report (numeral + bar + ruled facts, no ring/tinted chip), payment detail (receipt-style ruled list).
+- Doubts: filter + ledger thread, ask form moved into sheet. Resources: topic index + file list. Certificates: register rows (no poster cards). Referral: code header + StatLine + pipeline ledger (StatCard dropped). Feedback: queue rows, rating form in sheet, teacher-average bars. Notifications: day-grouped ruled list, unread dot only.
+- Login: 7/5 split - solid navy brand stage left, sign-in sheet right (was even form/illustration halves); error box tint removed.
+- Not recomposed: chat (two-pane messenger, structure kept), assignments/library/performance bodies beyond StatLine, courses, take-exam, PollAttempt/PollLeaderboard/GracefulExit modals (not on ui/Modal).
+- Landing: not edited. Same section order as flextudy (hero, stats, features, programs, personas, testimonial, FAQ, CTA); needs a design decision before a rewrite.
+
+## 2026-09-26 - admin layout renewal (#17), pass 2
+
+- courses, cohorts, career-applications: card/row stacks replaced by `ManagementTable` with `FilterPills` + primary action in the toolbar (cohorts: grade pills, edit/delete row actions, form in drawer).
+- referral: table plus 300px "Top referrers" rail. reports: batch table plus coverage-note rail. exercises: ledger table plus batch-performance chart rail.
+- library, certificates, payroll (runs/run-detail/legacy): add/issue/generate/add-teacher actions moved into table toolbars.
+- site-content: widened to 1200, item editor is a 2-col grid, edit form is a drawer.
+- Form/detail modals now `placement="drawer"`: book, batch create/edit (xl), course, fee plan, cert rule/issue, teacher application, generate run, issue book, payment action, session type, edit class, new message, pay profile, batch-change request, career dossier, teacher payout detail, promo code, user profile. Small confirm/prompt/moderation dialogs stay centered.
+- Screenshots (desktop + phone): `qa/scratch/screenshots/layout-renewal/all/`, spec `layout-renewal-admin-all.spec.js`.
+
+## 2026-09-26 - class (student) layout renewal (#17), pass 3
+
+- New `components/ui/OverlaySheet.tsx`: right-anchored full-height sheet for in-classroom overlays that mount conditionally. `PollAttemptModal` (time numeral + depleting bar, options as ruled radio rows, text-only result states), `PollLeaderboardModal` (ruled rank ledger, own rank in footer) and `GracefulExitModal` (no `onClose`, so still blocking; status text, ruled pending-track rows, solid bar, no pulse) now use it. Poll timer and auto-close logic unchanged.
+- assignments: `AssignmentRow` due-date rail list, `StatLine`, per-class progress bars; single `max-w-4xl` column.
+- library: issued-books ledger plus ruled catalogue; book-cover tiles gone.
+- performance: `StatLine`, score trend, subject accuracy list, ruled scorecards with percent bars.
+- courses: ruled catalogue rows (`CourseCard`), `CourseTopicTracker` as percent numeral + ruled topic list, detail page is player over numbered `ModuleList` sections (no 2/3 + 1/3 grid).
+- take-exam (`ExamTaker`): navigator moved from right sidebar to a numbered top rail with answered/total counts and Submit; options are a ruled lettered list; instructions in a `details`; bottom Previous/Clear/Next bar kept. Loading pulse removed.
+- chat: inbox index (`ConversationList`, search, ruled rows, unread text) is the full page; thread opens as a 720px right sheet with a text Close button. `?newId` / `?convId` handling unchanged.
+- Not touched: landing (needs a design decision).
+- Verification: `bunx tsc --noEmit -p .` and `bun run build` clean in `frontends/class`. Screenshots at 1440 and 390px in `qa/scratch/screenshots/layout-renewal/` (`class2-*`, `class3-*`, `login3*`); throwaway specs and harness page removed. Fixed: library overdue chip stretching on phone, exam header title truncation on phone, poll leaderboard double rule.
+- **Update (same day)**: schedule inner views recomposed - Agenda is day-headed session registers with a hairline "This week" aside (no timeline cards, no pulse), Week is seven day lanes (stack on phones), Today is a time spine with a now marker. Profile settings use a left section rail instead of top tabs. Course builder is a numbered curriculum outline plus an aside (about, add module, review state). Notifications and Course Plans as above.
+- tsc + `bun run build` clean. Playwright (`qa/scratch/tests/teach-layout17.spec.js`, screenshots `qa/scratch/screenshots/teach-layout17/`, 1440 and 390 wide) covered home, batches, schedule, doubts, attendance, earnings, students, courses, exercises, notifications, course-plans, profile. The QA teacher (teacher2) has no classes/students/batches, so only empty states were seen; populated layouts are code-reviewed only. Batches was still on its spinner at 14s (slow API).
+- Not recomposed: chat (existing ConversationList/MessageThread kept), Create Exercise / Grade / Agenda / Homework / Report modal bodies (sheet placement only).
+
+### 2026-09-26 - teach layout renewal (#17), final round
+- Chat recomposed: inbox list (ConversationList) plus right-docked sheet thread (MessageThread with onBack), replacing the two-pane messenger. NewConversationModal kept.
+- Modal bodies recomposed as ruled/receipt rows: Agenda (agenda + documents register), Homework (assign form then assigned register with solid pills), Class Report (participant receipt rows with attendance bar), Create Exercise (responsive grid, ruled question rows), Grade Submissions (ruled per-submission rows, count header).
+- Populated-state QA via Playwright route mocks (teacher2 has no data) at 1440 and 390: home, batches, schedule (agenda/week/today), doubts, attendance, earnings, students, courses, exercises, course-plans, plus agenda/homework/report/create-exercise/chat modals.
+- Mock-found fixes: time-gutter nowrap (AgendaSpine, ListView), schedule current-item text contrast, doubts tab/column widths, attendance and course-plans default class = latest started, student contact cluster width, exercise card pill alignment, home grid min-width on phones, batches filters relocated on phones, batch week strip scrolls on phones, payslip row wrapping, course title clamp, attendance class rail scroll.
+- Not verified: Grade Submissions modal screenshot (mock step failed); phone-width Agenda/Report shots not reviewed beyond Homework/Create Exercise/Chat. Populated states verified via mocks only.
+
+### Admin recomposition pass (fork C, 2026-09-26)
+- Students/Teachers: `DirectoryWorkspace` master-detail (roster + inline detail, detail modals get `embedded`), replaces table+modal.
+- Chat: full-width Inbox list + right-sheet thread (`ConversationList`, `MessageThread`, `chat/page.tsx`).
+- Recomposed: `OperationsTimeline` (run-sheet, no pulse), `SlotScheduleEditor` (day-lane board), `ScheduleBuilder` (day tablist, unused), `PromptModal` (right sheet, unused), `EditClassModal` recording chip solid.
+- email-settings placeholders made generic. Remaining flextudy refs: `portal.ts` getLoginUrl fallback (admin/teach/class), classroom low-bandwidth storage key, platform-status FRIENDLY_NAMES, backend platformMonitorTargets.
+- Not done: mocked 1440/390 screenshots, LiveScheduleViewer/ClassDetailModal/OptionMultiSelect/ComposeForm recompose.
+
+### Landing recomposition (2026-09-26)
+- New "editorial ledger" language across `/`, `/about`, `/team`, `/contact`, `/apply-to-teach`, `/register`: hairline section rules, numbered `01 / Label` sticky left column (`SectionFrame`), `PageMasthead` for inner pages, `StatRows` ruled numerals, ruled rows instead of card grids, `rounded-md`, solid orange CTA band.
+- Home order: Hero, Cohorts, Platform, In numbers, Results (tabbed), Portals (tabbed), Questions, CTA band. Navbar single row with active underline + numbered mobile sheet; footer rebuilt; announcement bar removed.
+- About: masthead+portrait, purpose, history rows, record stats, code list, campus, faculty board. Team: leadership rows, wing lists, standard columns, diagnostic, hiring band. Contact: enquiry form + info column, FAQ, campus, orange band. CMS hooks / 3-state contract / SEO unchanged.
+- Removed: DividedStats, IconTile, LinkRow, SectionHeading, StatCard, PageHero, HeroIllustration, AnnouncementBar; team department filter chips (filtered nothing).
+- Verified: tsc + build clean. Screenshot review: see below once run.
+
+## QA-gap pass (2026-09-26)
+- teach: Grade modal (file link truncation, score/feedback grid, graded note + save footer), StudentRow (batch names dropped from subtitle, phone-icon column aligned), RollMatrix (fits 390px, P/L/E/A initials on phone), course-plans title no longer truncated, profile fields unified (hand-rolled number input, uppercase labels).
+- teach modals (homework, agenda, report, create-exercise) checked desktop + phone with mocked data - clean.
+- admin platform-status/email-settings/promo-codes/profile/notifications/recordings/site-content checked desktop + phone - clean. Fixed stale "auth/host/learn" copy in platform-status maintenance toggle.
+- admin audit-logs showed "Not Found" only because the local QA gateway (`qa/scratch/gateway.mjs`) lacks the `/admin/(audit-logs|...)` -> auth-service rule that `nginx/nginx.conf` has; route itself exists (401 unauthenticated on :3111). Environmental.
+- Not verified: admin reports page (exam-service needs Redis/Docker), class poll/leaderboard/exit sheets in a live classroom (needs several servers + live LiveKit class), promo-code/site-content drawers opened.
+- `bunx tsc --noEmit -p .` clean in admin + teach. `bun run build` not re-run.
+
+## Classroom component layer recompose (2026-09-26)
+
+Structural rebuild of in-classroom components across class/teach/admin (not a recolor):
+- `ParticipantTile` -> roster rows (88px thumb, name/tags, always-visible control cluster), grouped Shared screens / Teacher / Students / Observers with sticky heads. `.roster-thumb` CSS in each globals.css.
+- `ParticipantModerationMenu` (teach) -> inline mic/cam/screen/remove cluster with two-step remove confirm, no popover.
+- Admin `ModerationMenu` -> "Actions" button opening a right drawer of grouped rows (Contact / Access / Danger zone).
+- `PollTeacherPanel` (teach) -> countdown + ruled options live state; compose with underline tabs, A-F radio rows, segmented time limit, sticky launch footer.
+- `PollLeaderboardModal` (teach/admin), `GracefulExitModal` (teach) -> `OverlaySheet` ruled lists.
+- `PreJoinScreen` (teach/class) -> preview stage + 380px "Check your setup" aside with switch rows.
+- localStorage key `flextudy-low-bandwidth-mode` -> `srcc-low-bandwidth-mode`.
+
+Verified: `bunx tsc --noEmit -p .` clean in teach and class. Admin only reports missing `.next/dev/types` (dev server churn), no source errors.
+NOT verified: Playwright screenshots at 1440/390 (dev lock held by other forks), `bun run build`.
+Skipped: `TabPip` (PiP window internals), `ClassroomControls` still close to flextudy in look.
+
+### Admin recomposition pass 2 (fork C, 2026-09-26)
+- Recomposed: `LiveScheduleViewer` (summary+filter toolbar, day-grouped ledger list, stacked on mobile), `ClassDetailModal` (facts list + attendance ledger with bars), `OptionMultiSelect` (selected chips + inline add), `broadcasts/ComposeForm` (write pane + delivery/preview/send side rail). Status colors unified (Live red, Scheduled navy, Completed slate). Student/Teacher detail profile fields now a responsive grid.
+- Deleted dead `ScheduleBuilder` and `PromptModal` (no importers).
+- Flextudy cleanup: admin `getLoginUrl` fallback now localhost:3106 (NEXT_PUBLIC_AUTH_URL still wins); `srcc-low-bandwidth-mode` storage key (admin/teach/class); platform monitor frontend targets renamed `teach|class|admin|login|landing-frontend`, env-driven via `{TEACH,CLASS,ADMIN,LOGIN,LANDING}_FRONTEND_URL` and `PUBLIC_GATEWAY_URL` (unset = not monitored). Old target names in `serviceHealthChecks` history are orphaned.
+- Remaining flextudy in services: email default addresses in `shared/email/sendEmail.ts` (`noreply@/support@flextudy.in`) and schema default `smtp_sender_email`/`smtp_sender_name` (needs migration), `generateAuthLink.ts` comment, `gmailClient.ts` boundary strings/comment, `deleted.flextudy.internal` in adminUsersControllers, `login/cookieAuthStorage.ts` comment fixed. Auth cookie keys (`admin-at` etc.) contain no flextudy.
+- QA: 1440+390 shots (real data, chat mocked) reviewed; fixed COMPLETED orange chip, mobile list truncation, profile grid.
+
+### Classroom component layer - follow-up (2026-09-26)
+- `ClassroomControls` (teach/class) -> flat dock: glyph over caption, orange rail = live, red glyph = muted/off, dividers between groups; Effects moved from popover to `OverlaySheet` with switch rows + background thumbnail grid. Admin observer controls (inline in `classroom/[classId]/page.tsx`) restyled to the same dock cells.
+- `TabPip` visible UI only (teach/class/admin): square tiles with a solid name strip, orange speaking outline, flat control strip with top-rail state instead of round buttons. PiP window internals untouched.
+- `ParticipantTile` row: control cluster moved beneath the text (was squeezing names to "A.") in all 3 apps.
+- class `GracefulExitModal`: status icon no longer squashed to an oval (`shrink-0`).
+- Verified with a temporary mocked harness (deleted) at 1440 and 390: roster, controls, effects sheet, poll compose/live, leaderboard, exit sheets, pre-join (teach+class), admin roster + actions drawer. `tsc` + `bun run build` clean in class, teach, admin.
+- Not visually verified: admin observer dock and TabPip (need a live LiveKit room / Document PiP window).
+
+## Fork B - class exam/result/system-surface recompose (2026-09-26)
+- class `ExamTaker.tsx`: slim header + strikes; briefing screen (rules list + info card); in-progress two-column body with right rail (mono timer, progress, question navigator, Submit), in-flow Prev/Clear/Next. Autosave/timer/strikes/fullscreen/anti-cheat logic untouched.
+- class `ExamResultViewer.tsx`: rewritten - big score numeral + 6-cell ledger, feedback strip, solid question-map grid, ruled per-question review. Pie chart and tinted badge removed.
+- class `notificationDisplay.tsx` (icon+label only, compact timeAgo), `ApiErrorState.tsx` (inline ruled strip), `ThemeToggle.tsx` (two-position switch), `LoadingScreen.tsx` (top-left logo, orange hairline rail).
+- services `shared/email/emailTemplate.ts` restructured (masthead row, bare logo, navy Continue button, no gradient); `assets/logo.png` replaced with SRCC logo; user-visible "Flextudy" -> "SRCC" in email templates, sender names, notificationHelper.
+- QA: `qa/scratch/tests/exam-recompose-b.spec.js` 6/6, 1440+390 shots read. class tsc/build + services tsc clean.
+- Deferred (functional, need decision/migration): admin `portal.ts` auth.flextudy.in redirect, localStorage key `flextudy-low-bandwidth-mode`, platform-status/monitor `*.flextudy.in` targets, schema `smtpSenderName` default 'Flextudy', sendEmail default from/reply-to flextudy.in, `deleted.flextudy.internal` domain.
