@@ -5,7 +5,7 @@ import { OpenBook, Plus, Pencil1, Trash1, UserMultiple1, RefreshCircle1Clockwise
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Chip, BOOK_ISSUE_STATUS_TONE, BOOK_REQUEST_STATUS_TONE } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
@@ -274,74 +274,62 @@ export default function LibraryPage() {
                             { value: "requests", label: `Requests${pendingRequestCount > 0 ? ` (${pendingRequestCount})` : ""}` },
                         ]}
                     />
-                    {activeTab === "catalog" ? (
-                        <Button leftSection={<Plus size={16} />} onClick={() => setFormOpen("new")}>Add book</Button>
-                    ) : activeTab === "circulation" ? (
-                        <Button leftSection={<Plus size={16} />} onClick={() => setIssueOpen(true)}>Issue book</Button>
-                    ) : null}
                 </div>
 
                 {activeTab === "catalog" && (
                     <div className="pt-2 flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatStrip>
                             <StatCard label="Titles" value={stats.titles} icon={<OpenBook size={20} />} />
                             <StatCard label="Total copies" value={stats.totalCopies} icon={<OpenBook size={20} />} delay={0.05} />
                             <StatCard label="Available now" value={stats.available} icon={<OpenBook size={20} />} delay={0.1} />
-                        </div>
-                        {catalogLoading ? (
-                            <p className="text-sm" style={{ color: c.textMuted }}>Loading catalog...</p>
-                        ) : (
-                            <ManagementTable
-                                rows={books}
-                                columns={catalogColumns}
-                                getId={(b) => b.id}
-                                getSearchText={(b) => `${b.title} ${b.author || ""} ${b.isbn || ""} ${b.category || ""}`}
-                                searchPlaceholder="Search by title, author, or ISBN..."
-                                emptyMessage="No books in the catalog yet."
-                            />
-                        )}
+                        </StatStrip>
+                        <ManagementTable
+                            rows={books}
+                            columns={catalogColumns}
+                            getId={(b) => b.id}
+                            getSearchText={(b) => `${b.title} ${b.author || ""} ${b.isbn || ""} ${b.category || ""}`}
+                            searchPlaceholder="Search by title, author, or ISBN..."
+                            emptyMessage="No books in the catalog yet."
+                            isLoading={catalogLoading}
+                            toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setFormOpen("new")}>Add book</Button>}
+                        />
                     </div>
                 )}
 
                 {activeTab === "circulation" && (
                     <div className="pt-2 flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <StatStrip>
                             <StatCard label="Currently issued" value={issues.filter((i) => i.status !== "RETURNED").length} icon={<UserMultiple1 size={20} />} />
                             <StatCard label="Overdue" value={stats.overdue} icon={<UserMultiple1 size={20} />} delay={0.05} />
-                        </div>
-                        {circLoading ? (
-                            <p className="text-sm" style={{ color: c.textMuted }}>Loading circulation desk...</p>
-                        ) : (
-                            <ManagementTable
-                                rows={issues}
-                                columns={circulationColumns}
-                                getId={(i) => i.id}
-                                getSearchText={(i) => `${i.bookTitle} ${i.studentName}`}
-                                searchPlaceholder="Search by book or student..."
-                                emptyMessage="No books issued yet."
-                            />
-                        )}
+                        </StatStrip>
+                        <ManagementTable
+                            rows={issues}
+                            columns={circulationColumns}
+                            getId={(i) => i.id}
+                            getSearchText={(i) => `${i.bookTitle} ${i.studentName}`}
+                            searchPlaceholder="Search by book or student..."
+                            emptyMessage="No books issued yet."
+                            isLoading={circLoading}
+                            toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setIssueOpen(true)}>Issue book</Button>}
+                        />
                     </div>
                 )}
 
                 {activeTab === "requests" && (
                     <div className="pt-2 flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <StatStrip>
                             <StatCard label="Pending" value={pendingRequestCount} icon={<UserMultiple1 size={20} />} />
                             <StatCard label="Resolved" value={requests.length - pendingRequestCount} icon={<UserMultiple1 size={20} />} delay={0.05} />
-                        </div>
-                        {requestsLoading ? (
-                            <p className="text-sm" style={{ color: c.textMuted }}>Loading requests...</p>
-                        ) : (
-                            <ManagementTable
-                                rows={requests}
-                                columns={requestColumns}
-                                getId={(r) => r.id}
-                                getSearchText={(r) => `${r.bookTitle} ${r.studentName}`}
-                                searchPlaceholder="Search by book or student..."
-                                emptyMessage="No book requests yet."
-                            />
-                        )}
+                        </StatStrip>
+                        <ManagementTable
+                            rows={requests}
+                            columns={requestColumns}
+                            getId={(r) => r.id}
+                            getSearchText={(r) => `${r.bookTitle} ${r.studentName}`}
+                            searchPlaceholder="Search by book or student..."
+                            emptyMessage="No book requests yet."
+                            isLoading={requestsLoading}
+                        />
                     </div>
                 )}
             </div>

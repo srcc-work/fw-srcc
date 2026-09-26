@@ -66,7 +66,7 @@ export function IssueCertificateModal({
     };
 
     return (
-        <Modal opened onClose={onClose} title="Issue certificate manually" size="md">
+        <Modal opened onClose={onClose} title="Issue certificate manually" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <Select
                     label="Student"

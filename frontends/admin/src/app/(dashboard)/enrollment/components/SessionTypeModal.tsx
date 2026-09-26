@@ -65,7 +65,7 @@ export function SessionTypeModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={sessionType ? "Edit session type" : "New session type"} size="sm">
+        <Modal opened={opened} onClose={onClose} title={sessionType ? "Edit session type" : "New session type"} size="sm" placement="drawer">
             <div className="flex flex-col gap-4">
                 <TextInput label="Name" required placeholder="e.g. 15-min Intro Call" value={name} onChange={setName} />
                 <NumberInput label="Duration (minutes)" min={5} value={durationMinutes} onChange={setDurationMinutes} />

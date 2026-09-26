@@ -64,6 +64,14 @@ const COMMITMENT_FIELDS: FieldConfig[] = [
     { key: "sortOrder", label: "Sort order", kind: "number" },
 ];
 
+const FAQ_FIELDS: FieldConfig[] = [
+    { key: "question", label: "Question", kind: "text", required: true },
+    { key: "answer", label: "Answer", kind: "textarea", required: true },
+    { key: "category", label: "Category (optional)", kind: "text" },
+    { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
+];
+
 const SECTION_PAGE_OPTIONS = [
     { value: "home", label: "Home" },
     { value: "about", label: "About" },
@@ -199,6 +207,7 @@ const TABS = [
     { value: "socials", label: "Socials" },
     { value: "values", label: "About Values" },
     { value: "commitments", label: "About Commitments" },
+    { value: "faqs", label: "FAQs" },
     { value: "sections", label: "Page Sections" },
     { value: "enquiries", label: "Enquiries" },
     { value: "general", label: "General" },
@@ -211,7 +220,7 @@ export default function SiteContentPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[900px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto">
                 <p className="text-sm mb-5" style={{ color: "var(--text-muted)" }}>
                     Everything on the public landing/about/contact pages that isn't static copy -
                     reviews, team, socials, about-page values and commitments, and the contact/map
@@ -277,6 +286,18 @@ export default function SiteContentPage() {
                         addLabel="Add commitment"
                         emptyLabel="No commitments yet - add the first one above."
                         renderTitle={(i) => i.text}
+                    />
+                )}
+
+                {tab === "faqs" && (
+                    <SiteContentListEditor
+                        type="faqs"
+                        fields={FAQ_FIELDS}
+                        token={token}
+                        addLabel="Add FAQ"
+                        emptyLabel="No FAQs yet - add the first one above."
+                        renderTitle={(i) => i.question}
+                        renderSubtitle={(i) => i.category || ""}
                     />
                 )}
 

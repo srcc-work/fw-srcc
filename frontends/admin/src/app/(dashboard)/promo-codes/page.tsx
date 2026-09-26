@@ -106,7 +106,7 @@ function PromoFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Promo Code" : "New Promo Code"} size="520px">
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Promo Code" : "New Promo Code"} size="md" placement="drawer">
             <form onSubmit={form.onSubmit(handleSubmit)}>
                 <div className="flex flex-col gap-3">
                     <TextInput
@@ -259,7 +259,7 @@ export default function PromoCodesPage() {
                                                 {p.maxUses !== null ? ` / ${p.maxUses}` : " (unlimited)"}
                                             </td>
                                             <td className="px-4 py-3">
-                                                <span className={expired ? "text-rose-600" : "text-slate-500"}>
+                                                <span className={expired ? "text-red-600" : "text-slate-500"}>
                                                     {p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : "Never"}
                                                 </span>
                                             </td>
@@ -286,8 +286,8 @@ export default function PromoCodesPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleDelete(p.id)}
-                                                        className="rounded-lg p-1.5 hover:bg-rose-50"
-                                                        style={{ color: "#E11D48" }}
+                                                        className="rounded-lg p-1.5 hover:bg-red-50"
+                                                        style={{ color: "#DC2626" }}
                                                         aria-label="Delete"
                                                     >
                                                         <Trash1 size={16} />

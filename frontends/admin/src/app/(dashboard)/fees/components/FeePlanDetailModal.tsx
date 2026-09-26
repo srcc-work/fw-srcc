@@ -85,7 +85,7 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={`Fee Plan · ${plan.student.name}`} size="lg">
+        <Modal opened={opened} onClose={onClose} title={`Fee Plan · ${plan.student.name}`} size="lg" placement="drawer">
             <div className="flex flex-col gap-5">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -141,7 +141,7 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
                                                 <td className="px-3 py-2">{i.installmentNumber}</td>
                                                 <td className="px-3 py-2">₹{i.amount.toLocaleString("en-IN")}</td>
                                                 <td className="px-3 py-2">{new Date(i.dueDate).toLocaleDateString()}</td>
-                                                <td className="px-3 py-2"><Chip tone={FEE_INSTALLMENT_STATUS_TONE[i.status] ?? "neutral"}>{i.status}</Chip></td>
+                                                <td className="px-3 py-2">{(() => { const st = i.status !== "PAID" && plan.status === "CANCELLED" ? "CANCELLED" : i.status; return <Chip tone={FEE_INSTALLMENT_STATUS_TONE[st] ?? "neutral"}>{st}</Chip>; })()}</td>
                                             </tr>
                                         ))}
                                 </tbody>

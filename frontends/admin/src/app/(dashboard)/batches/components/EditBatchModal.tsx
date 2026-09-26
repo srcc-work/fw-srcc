@@ -60,7 +60,7 @@ interface FormValues {
 }
 
 function StatusBadge({ status }: { status: string }) {
-    const color = status === "COMPLETED" ? "#0891B2" : status === "ACTIVE" ? colors.success : "#64748B";
+    const color = status === "COMPLETED" ? "#F87B1B" : status === "ACTIVE" ? colors.success : "#64748B";
     return (
         <span className="text-[10px] font-medium rounded-full px-1.5 py-0.5 shrink-0 text-white" style={{ backgroundColor: color }}>
             {status}
@@ -260,10 +260,10 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                     <span className="block text-xs font-normal mt-0.5" style={{ color: c.textMuted }}>{batch.subject} · {batch.grade}</span>
                 </>
             }
-            size="1100px"
+            size="xl" placement="drawer"
             noPadding
         >
-            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col" style={{ maxHeight: "calc(100vh - 120px)" }}>
+            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
                 <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
                     <div className="grid grid-cols-2 gap-3 items-end">
                         <TextInput label="Batch Name" required {...form.getInputProps("name")} />
@@ -271,7 +271,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                     </div>
 
                     <NumberInput
-                        label="Teacher pay rate (₹/month)"
+                        label="Teacher pay rate (₹ per completed class)"
                         description="What shows on the teacher's billing page for this batch."
                         min={0}
                         required

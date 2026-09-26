@@ -9,7 +9,7 @@ const AUTH_STORAGE_KEY = "admin-at";
 // generic "dump everything in localStorage" XSS payload greps for by key
 // name, and it can be cleared host-wide via a server Set-Cookie later if
 // that's ever needed. Deliberately host-scoped only (no `domain=` attribute)
-// - NOT shared across *.flextudy.in subdomains, same isolation storageKey
+// - NOT shared across sibling subdomains, same isolation storageKey
 // already gave each portal's session.
 // Kept well under browsers' ~4096-byte per-cookie cap (name + value +
 // attributes all count) -- a multi-role account with more than one linked
@@ -116,9 +116,9 @@ export function getLoginUrl() {
  if (hostname ==="localhost"|| hostname ==="127.0.0.1") return `http://${hostname}:3106`;
  if (hostname.includes("admin")) return `${protocol}//${hostname.replace("admin","login")}`;
  // Fallback for production environments where the hostname doesn't explicitly contain 'admin'
- return"https://auth.flextudy.in";
+ return "http://localhost:3106";
  }
- return process.env.NODE_ENV ==="production"?"https://auth.flextudy.in":"http://localhost:3106";
+ return "http://localhost:3106";
 }
 
 // Minimum 3 minutes before we give up on a request - cold starts on the

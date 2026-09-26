@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { MultiSelect, Select, TextInput } from "@/components/ui/FormFields";
+import { Button } from "@/components/ui/Button";
 import { Plus } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 import { useAdmin } from "@/modules/admin/AdminContext";
@@ -73,8 +74,10 @@ export function OptionMultiSelect({
         }
     };
 
+    const removeValue = (v: string) => onChange(value.filter((x) => x !== v));
+
     return (
-        <div>
+        <div className="flex flex-col gap-2">
             <MultiSelect
                 label={label}
                 required={required}
@@ -84,8 +87,25 @@ export function OptionMultiSelect({
                 onChange={onChange}
                 placeholder={`Select ${label.toLowerCase()}`}
             />
+            {value.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5" aria-label={`Selected ${label.toLowerCase()}`}>
+                    {value.map((v) => (
+                        <li key={v} className="inline-flex items-center gap-1 rounded-full bg-[#11224E] py-0.5 pl-2.5 pr-1 text-xs font-medium text-white">
+                            {v}
+                            <button
+                                type="button"
+                                onClick={() => removeValue(v)}
+                                aria-label={`Remove ${v}`}
+                                className="rounded-full px-1.5 hover:bg-white/20"
+                            >
+                                x
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
             <div
-                className="flex items-center gap-2 mt-1.5"
+                className="flex items-end gap-2 border-t border-slate-200 pt-2 dark:border-slate-800"
                 onKeyDownCapture={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();
@@ -94,24 +114,22 @@ export function OptionMultiSelect({
                 }}
             >
                 <TextInput
-                    placeholder={`New ${label.toLowerCase().replace(/s$/, "")}...`}
+                    label={`Not listed? Add a new ${label.toLowerCase().replace(/s$/, "")}`}
                     value={newName}
                     onChange={setNewName}
                     className="flex-1"
                 />
-                <button
+                <Button
+                    size="sm"
+                    variant="outline"
                     type="button"
                     onClick={handleAdd}
-                    disabled={!newName.trim() || adding}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: "#11224E", color: "#fff" }}
+                    loading={adding}
+                    disabled={!newName.trim()}
+                    leftSection={<Plus size={14} />}
                 >
-                    {adding ? (
-                        <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                    ) : (
-                        <Plus size={14} />
-                    )}
-                </button>
+                    Add
+                </Button>
             </div>
         </div>
     );

@@ -46,8 +46,8 @@ export default function AdminExercisesPage() {
 
     return (
         <div className="w-full">
-            <div className="p-6 flex flex-col gap-6">
-                <div className="flex items-start justify-between gap-4 -mt-2">
+            <div className="p-6 max-w-[1200px] w-full mx-auto flex flex-col gap-6">
+                <div className="flex items-start justify-between gap-4">
                     <p className="text-sm" style={{ color: colors.textMuted }}>
                         Institutional test governance across every batch and subject - real-time submission and score
                         telemetry pulled from exam-service, not a simulated feed.
@@ -78,20 +78,19 @@ export default function AdminExercisesPage() {
                     <>
                         <TestSeriesKpis exams={exams} />
 
-                        <div className="rounded-2xl border p-5" style={{ borderColor: colors.border }}>
-                            <div className="flex items-center gap-2 mb-1">
-                                <BarChart2 size={16} color={colors.primary} />
-                                <h2 className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-                                    Comparative Batch Performance
-                                </h2>
-                            </div>
-                            <p className="text-xs mb-4" style={{ color: colors.textMuted }}>
-                                Average graded score by batch cohort, across all subjects.
-                            </p>
-                            <BatchPerformanceChart exams={exams} />
+                        <div className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_340px]">
+                            <TestLedgerTable exams={exams} onEdit={handleEdit} onDelete={handleDelete} />
+                            <aside className="rounded-2xl border p-5" style={{ borderColor: colors.border }}>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <BarChart2 size={16} color={colors.primary} />
+                                    <h2 className="text-sm font-bold" style={{ color: colors.textPrimary }}>Batch performance</h2>
+                                </div>
+                                <p className="text-xs mb-4" style={{ color: colors.textMuted }}>
+                                    Average graded score by batch, across all subjects.
+                                </p>
+                                <BatchPerformanceChart exams={exams} />
+                            </aside>
                         </div>
-
-                        <TestLedgerTable exams={exams} onEdit={handleEdit} onDelete={handleDelete} />
                     </>
                 )}
             </div>

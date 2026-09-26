@@ -12,7 +12,7 @@ import { resolveChartColor } from "@/lib/chartColors";
 
 const CATEGORY_COLORS: Record<string, string> = {
     orange: "#F87B1B",
-    teal: "#0ca678",
+    teal: "#059669",
     ocean: "#11224E",
     gray: "#64748B",
 };

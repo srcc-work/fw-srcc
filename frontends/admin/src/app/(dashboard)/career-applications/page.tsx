@@ -7,11 +7,12 @@ import { CreateTeacherApplicationModal } from "./components/CreateTeacherApplica
 import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { Textarea, Select } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 import { colors } from "@/theme/tokens";
@@ -75,7 +76,7 @@ function DossierModal({ application, token, onClose, onUpdated }: { application:
     };
 
     return (
-        <Modal opened={!!application} onClose={onClose} title={application.fullName} size="lg">
+        <Modal opened={!!application} onClose={onClose} title={application.fullName} size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={STATUS_TONE[application.status]}>{application.status}</Chip>
@@ -252,33 +253,12 @@ export default function CareerApplicationsPage() {
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading applications...</p>
                 ) : (
                     <div className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <StatStrip>
                             <StatCard label="Total Applications" value={stats.total} icon={<UserMultiple1 size={20} />} delay={0.05} />
                             <StatCard label="Pending Review" value={stats.pending} icon={<FileText size={20} />} delay={0.1} />
                             <StatCard label="Shortlisted" value={stats.shortlisted} icon={<User2 size={20} />} delay={0.15} />
                             <StatCard label="Approved" value={stats.approved} icon={<Check size={20} />} delay={0.2} />
-                        </div>
-
-                        <div className="flex items-center justify-between flex-wrap gap-3">
-                            <p className="font-semibold" style={{ color: c.textPrimary }}>Applications</p>
-                            <div className="flex items-center gap-2">
-                                <Select
-                                    value={statusFilter}
-                                    onChange={(v) => setStatusFilter(v || "all")}
-                                    data={[
-                                        { value: "all", label: "All" },
-                                        { value: "PENDING", label: "Pending" },
-                                        { value: "SHORTLISTED", label: "Shortlisted" },
-                                        { value: "APPROVED", label: "Approved" },
-                                        { value: "REJECTED", label: "Rejected" },
-                                    ]}
-                                    style={{ width: 160 }}
-                                />
-                                <Button color="primary" leftSection={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
-                                    Create Application
-                                </Button>
-                            </div>
-                        </div>
+                        </StatStrip>
 
                         <ManagementTable
                             rows={filtered}
@@ -288,6 +268,22 @@ export default function CareerApplicationsPage() {
                             searchPlaceholder="Search by name, email, or qualification..."
                             emptyMessage="No applications found."
                             highlightId={highlightId}
+                            toolbar={
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <FilterPills
+                                        value={statusFilter}
+                                        onChange={setStatusFilter}
+                                        options={[
+                                            { value: "all", label: "All", count: applications.length },
+                                            { value: "PENDING", label: "Pending", count: stats.pending },
+                                            { value: "SHORTLISTED", label: "Shortlisted", count: stats.shortlisted },
+                                            { value: "APPROVED", label: "Approved", count: stats.approved },
+                                            { value: "REJECTED", label: "Rejected", count: applications.filter((x) => x.status === "REJECTED").length },
+                                        ]}
+                                    />
+                                    <Button color="primary" leftSection={<Plus size={15} />} onClick={() => setCreateOpen(true)}>Create Application</Button>
+                                </div>
+                            }
                         />
                     </div>
                 )}

@@ -154,7 +154,7 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Edit Class" size="560px">
+        <Modal opened={opened} onClose={onClose} title="Edit Class" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 {locked && (
                     <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}>
@@ -200,8 +200,7 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
 
                 {entry?.hasRecording && (
                     <span
-                        className="inline-flex self-start items-center text-xs font-medium rounded-full px-2 py-0.5"
-                        style={{ backgroundColor: "#be4bdb1A", color: "#be4bdb" }}
+                        className="inline-flex self-start items-center rounded-full bg-[#F87B1B] px-2.5 py-0.5 text-xs font-semibold text-white"
                     >
                         Has recording
                     </span>

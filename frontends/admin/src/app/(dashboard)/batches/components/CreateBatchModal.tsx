@@ -304,8 +304,8 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Batch" size="1100px" noPadding>
-            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col" style={{ maxHeight: "calc(100vh - 120px)" }}>
+        <Modal opened={opened} onClose={onClose} title="Create Batch" size="xl" placement="drawer" noPadding>
+            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
                 <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
                     <TextInput label="Batch Name" placeholder='e.g. "Achiever XI - Section A"' required {...form.getInputProps("name")} />
                     <Textarea
@@ -359,7 +359,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                     <NumberInput label="Max students" min={1} {...form.getInputProps("maxStudents")} />
 
                     <NumberInput
-                        label="Teacher pay rate (₹/month)"
+                        label="Teacher pay rate (₹ per completed class)"
                         description="Required - this is what shows on the teacher's billing page for this batch."
                         min={0}
                         required

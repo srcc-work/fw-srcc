@@ -256,7 +256,7 @@ export function TabPip({
             <button
                 onClick={() => { void openPip({ force: true }); }}
                 title="Pop out video (Picture-in-Picture)"
-                style={{ position: "fixed", bottom: 16, right: 16, zIndex: 1000, width: 44, height: 44, borderRadius: "50%", border: "none", background: "#111827", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}
+                style={{ position: "fixed", bottom: 16, right: 16, zIndex: 1000, width: 44, height: 44, borderRadius: 8, border: "1px solid #1D3163", background: "#0A1836", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}
             >
                 <IconPictureInPictureOn size={18} />
             </button>
@@ -355,20 +355,20 @@ export function TabPip({
                 <div style={{ display: "flex", justifyContent: "center", gap: 10, padding: 10, background: "#111827", flexShrink: 0 }}>
                     <button
                         onClick={() => localParticipant.setMicrophoneEnabled(!micOn)}
-                        style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: micOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: micOn ? "#fff" : "#f87171", borderTop: `2px solid ${micOn ? "#F87B1B" : "transparent"}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                         {micOn ? <Microphone1 size={16} /> : <IconMicrophoneOff size={16} />}
                     </button>
                     <button
                         onClick={() => localParticipant.setCameraEnabled(!camOn)}
-                        style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: camOn ? "#334155" : "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: camOn ? "#fff" : "#f87171", borderTop: `2px solid ${camOn ? "#F87B1B" : "transparent"}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                         {camOn ? <Video size={16} /> : <IconVideoOff size={16} />}
                     </button>
                     {onLeave && (
                         <button
                             onClick={handleLeaveClick}
-                            style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "#dc2626", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            style={{ width: 46, height: 38, borderRadius: 0, border: "none", background: "transparent", color: "#f87171", borderTop: "2px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                         >
                             <IconPhoneOff size={16} />
                         </button>

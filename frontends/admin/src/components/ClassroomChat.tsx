@@ -75,7 +75,7 @@ const SystemEventItem = React.memo(
                         border: `1px solid ${ev.type === "joined" ? "rgba(34,197,94,0.25)" : "rgba(148,163,184,0.2)"}`,
                         fontSize: "11.5px",
                         fontWeight: 600,
-                        color: ev.type === "joined" ? "#16a34a" : "#64748b",
+                        color: ev.type === "joined" ? "#059669" : "#64748b",
                     }}
                 >
                     <span
@@ -84,7 +84,7 @@ const SystemEventItem = React.memo(
                             height: "6px",
                             borderRadius: "50%",
                             background:
-                                ev.type === "joined" ? "#22c55e" : "#94a3b8",
+                                ev.type === "joined" ? "#059669" : "#94a3b8",
                             flexShrink: 0,
                         }}
                     />
@@ -147,7 +147,7 @@ const ChatMessageItem = React.memo(
                             ? "18px 18px 4px 18px"
                             : "18px 18px 18px 4px",
                         background: isLocal
-                            ? "var(--chat-bubble-local, #4f46e5)"
+                            ? "var(--chat-bubble-local, #F87B1B)"
                             : "var(--chat-bubble-remote, #e2e8f0)",
                         color: isLocal
                             ? "#ffffff"
@@ -556,7 +556,7 @@ export default function ClassroomChat({
                         width: "36px",
                         height: "36px",
                         borderRadius: "50%",
-                        background: input.trim() ? "#4f46e5" : "#e2e8f0",
+                        background: input.trim() ? "var(--chat-accent, #F87B1B)" : "var(--chat-border, #e2e8f0)",
                         border: "none",
                         display: "flex",
                         alignItems: "center",

@@ -6,7 +6,7 @@ import { CertificateBadge1, Plus, Target3, Trash1, Brush2, Eye } from "@tailgrid
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
@@ -162,21 +162,16 @@ export default function CertificatesPage() {
                         <Button variant="outline" color="gray" leftSection={<Brush2 size={16} />} onClick={() => router.push("/certificate-templates")}>
                             Manage templates
                         </Button>
-                        {activeTab === "issued" ? (
-                            <Button leftSection={<Plus size={16} />} onClick={() => setIssueOpen(true)}>Issue certificate</Button>
-                        ) : (
-                            <Button leftSection={<Plus size={16} />} onClick={() => setRuleOpen(true)}>New auto-rule</Button>
-                        )}
                     </div>
                 </div>
 
                 {activeTab === "issued" && (
                     <div className="pt-2 flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatStrip>
                             <StatCard label="Total issued" value={stats.total} icon={<CertificateBadge1 size={20} />} />
                             <StatCard label="Issued this month" value={stats.thisMonth} icon={<CertificateBadge1 size={20} />} delay={0.05} />
                             <StatCard label="Auto-triggered" value={stats.auto} hint={`${stats.activeRules} active rule(s)`} icon={<Target3 size={20} />} delay={0.1} />
-                        </div>
+                        </StatStrip>
                         {isLoading ? (
                             <p className="text-sm" style={{ color: c.textMuted }}>Loading certificates...</p>
                         ) : (
@@ -187,6 +182,7 @@ export default function CertificatesPage() {
                                 getSearchText={(cert) => `${cert.studentName} ${cert.title} ${cert.batchName || ""} ${shortId(cert.studentId)}`}
                                 searchPlaceholder="Search by student or certificate title..."
                                 emptyMessage="No certificates issued yet."
+                                toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setIssueOpen(true)}>Issue certificate</Button>}
                             />
                         )}
                     </div>
@@ -194,9 +190,12 @@ export default function CertificatesPage() {
 
                 {activeTab === "rules" && (
                     <div className="pt-2 flex flex-col gap-3">
-                        <p className="text-sm" style={{ color: c.textMuted }}>
+                        <div className="flex items-start justify-between gap-4 flex-wrap">
+                        <p className="text-sm max-w-2xl" style={{ color: c.textMuted }}>
                             Rules issue a certificate automatically the moment a student meets its trigger for the linked batch - review status/score thresholds before turning one on.
                         </p>
+                        <Button leftSection={<Plus size={16} />} onClick={() => setRuleOpen(true)}>New auto-rule</Button>
+                        </div>
                         {rules.length === 0 ? (
                             <EmptyState
                                 icon={<Target3 size={32} />}

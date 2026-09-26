@@ -72,7 +72,7 @@ export function CreateFeePlanModal({ opened, onClose, token, onCreated }: Create
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Fee Plan" size="lg">
+        <Modal opened={opened} onClose={onClose} title="Create Fee Plan" size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-start gap-2 rounded-lg p-3 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200">
                     <Wallet2 size={16} className="shrink-0 mt-0.5" style={{ color: colors.primary }} />

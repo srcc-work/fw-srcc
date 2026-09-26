@@ -96,6 +96,7 @@ export function TeacherDetailModal({
     teacherId,
     startInEditMode,
     onSaved,
+    embedded = false,
 }: {
     opened: boolean;
     onClose: () => void;
@@ -103,6 +104,8 @@ export function TeacherDetailModal({
     teacherId: string | null;
     startInEditMode?: boolean;
     onSaved?: () => void;
+    /** Render inline (master-detail pane) instead of inside a drawer Modal. */
+    embedded?: boolean;
 }) {
     const router = useRouter();
     const { colorScheme } = useMantineColorScheme();
@@ -171,8 +174,8 @@ export function TeacherDetailModal({
         }
     };
 
-    return (
-        <Modal opened={opened} onClose={onClose} size="1300px" noPadding>
+    const body = (
+        <>
             {isLoading && (
                 <div className="flex items-center justify-center flex-1 py-24">
                     <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
@@ -180,7 +183,7 @@ export function TeacherDetailModal({
             )}
 
             {!isLoading && teacher && (
-                <div className="flex flex-col" style={{ height: "88vh", maxHeight: "calc(100vh - 60px)" }}>
+                <div className="flex flex-col" style={{ height: "100%" }}>
                     {/* Fixed header - identity block never scrolls out of view. */}
                     <div className="shrink-0 px-8 py-6" style={{ borderBottom: `1px solid ${c.border}` }}>
                         <div className="flex items-center gap-4">
@@ -204,18 +207,18 @@ export function TeacherDetailModal({
                                     ))}
                                 </div>
                             </div>
-                            <Button variant="outline" color="gray" onClick={onClose}>Close</Button>
+                            {!embedded && <Button variant="outline" color="gray" onClick={onClose}>Close</Button>}
                         </div>
                     </div>
 
                     {/* Scrollable body */}
-                    <div className="flex-1 overflow-y-auto px-8 py-6">
+                    <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
                         {!editing ? (
-                            <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start">
+                            <div className="grid grid-cols-1 gap-6 items-start">
                                 <div className="flex flex-col gap-6">
                                     <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}` }}>
                                         <p className="text-xs font-semibold uppercase mb-3" style={{ color: c.textMuted }}>Profile</p>
-                                        <div className="flex flex-col gap-3">
+                                        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
                                             <InfoField label="Phone" value={teacher.phone || "-"} />
                                             <InfoField label="Location" value={teacher.location || "-"} />
                                             <InfoField label="Preferred Language" value={teacher.preferredLanguage || "-"} />
@@ -318,6 +321,13 @@ export function TeacherDetailModal({
                     </div>
                 </div>
             )}
+        </>
+    );
+
+    if (embedded) return <div className="flex h-full min-h-0 flex-col">{body}</div>;
+    return (
+        <Modal opened={opened} onClose={onClose} size="720px" placement="drawer" noPadding>
+            {body}
         </Modal>
     );
 }

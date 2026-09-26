@@ -6,10 +6,9 @@ import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import useSWR from "swr";
 import { TeacherDetailModal } from "./components/TeacherDetailModal";
-import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
-import { AccountStatusBadge } from "@/components/AccountStatusBadge";
+import { DirectoryWorkspace } from "@/components/people/DirectoryWorkspace";
 import { ModerationMenu } from "@/components/ModerationMenu";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { shortId } from "@/lib/shortId";
@@ -39,41 +38,6 @@ function DirectoryTab({ token, teachers, isLoading, mutate }: {
     const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
     const [detailEditMode, setDetailEditMode] = useState(false);
 
-    const columns: ManagementTableColumn<TeacherRow>[] = [
-        {
-            key: "name",
-            label: "Teacher",
-            render: (t) => (
-                <div className="flex items-center gap-2.5">
-                    <Avatar name={t.fullName} avatarUrl={t.avatarUrl} />
-                    <div>
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-semibold">{t.fullName}</span>
-                            {t.verified && (
-                                <Shield1Check size={13} style={{ color: "#059669" }} />
-                            )}
-                            <span className="text-xs font-mono rounded-full px-1.5 py-0.5 border border-slate-300 text-slate-500">
-                                ID {shortId(t.id)}
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500">{t.email}</p>
-                    </div>
-                </div>
-            ),
-        },
-        { key: "qualification", label: "Qualification", render: (t) => t.qualification || "-" },
-        { key: "phone", label: "Phone", render: (t) => t.phone || "-" },
-        { key: "location", label: "Location", render: (t) => t.location || "-" },
-        { key: "batches", label: "Active Batches", render: (t) => t.existingBatches?.length || 0 },
-        {
-            key: "status",
-            label: "Status",
-            render: (t) => (
-                <AccountStatusBadge isBanned={t.isBanned} suspendedUntil={t.suspendedUntil} />
-            ),
-        },
-    ];
-
     if (isLoading) {
         return (
             <div className="flex items-center justify-center" style={{ minHeight: 300 }}>
@@ -84,36 +48,59 @@ function DirectoryTab({ token, teachers, isLoading, mutate }: {
 
     return (
         <div className="flex flex-col gap-4">
-            <ManagementTable
+            <DirectoryWorkspace
                 rows={teachers}
-                columns={columns}
                 getId={(t) => t.id}
-                getSearchText={(t) => `${t.fullName} ${t.email} ${t.location || ""} ${shortId(t.id)}`}
-                searchPlaceholder="Search teachers by name, email, location, or ID..."
+                getSearchText={(t) => `${t.fullName} ${t.email} ${t.location || ""} ${t.qualification || ""} ${shortId(t.id)}`}
+                searchPlaceholder="Search name, email, location or ID"
                 emptyMessage="No teachers found."
-                onRowClick={(t) => { setSelectedTeacherId(t.id); setDetailEditMode(false); }}
-                renderActions={(t) => (
-                    <div className="flex justify-end">
-                        <ModerationMenu
-                            userId={t.id}
-                            fullName={t.fullName}
-                            isBanned={t.isBanned}
-                            suspendedUntil={t.suspendedUntil}
-                            token={token}
-                            onDone={() => mutate()}
-                            onEdit={() => { setSelectedTeacherId(t.id); setDetailEditMode(true); }}
-                        />
-                    </div>
+                selectedId={selectedTeacherId}
+                onSelect={(id) => { setSelectedTeacherId(id); setDetailEditMode(false); }}
+                idleTitle="Select a teacher"
+                idleHint="Profile, subjects and assigned batches open here, beside the roster."
+                renderRow={(t) => {
+                    const active = t.id === selectedTeacherId;
+                    const batches = t.existingBatches?.length || 0;
+                    return (
+                        <div className="flex items-center gap-3">
+                            <Avatar name={t.fullName} avatarUrl={t.avatarUrl} />
+                            <div className="min-w-0 flex-1">
+                                <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                                    <span className="truncate">{t.fullName}</span>
+                                    {t.verified && <Shield1Check size={13} className={active ? "shrink-0 text-white" : "shrink-0 text-emerald-600"} />}
+                                </p>
+                                <p className={`truncate text-xs ${active ? "text-white/70" : "text-slate-500"}`}>
+                                    {t.qualification || t.email}
+                                </p>
+                            </div>
+                            <span className={`shrink-0 text-xs tabular-nums ${active ? "text-white/80" : "text-slate-500"}`}>
+                                {batches} {batches === 1 ? "batch" : "batches"}
+                            </span>
+                        </div>
+                    );
+                }}
+                detailToolbar={(t) => (
+                    <ModerationMenu
+                        userId={t.id}
+                        fullName={t.fullName}
+                        isBanned={t.isBanned}
+                        suspendedUntil={t.suspendedUntil}
+                        token={token}
+                        onDone={() => mutate()}
+                        onEdit={() => setDetailEditMode(true)}
+                    />
                 )}
-            />
-
-            <TeacherDetailModal
-                opened={!!selectedTeacherId}
-                onClose={() => setSelectedTeacherId(null)}
-                token={token}
-                teacherId={selectedTeacherId}
-                startInEditMode={detailEditMode}
-                onSaved={() => mutate()}
+                detail={
+                    <TeacherDetailModal
+                        embedded
+                        opened={!!selectedTeacherId}
+                        onClose={() => setSelectedTeacherId(null)}
+                        token={token}
+                        teacherId={selectedTeacherId}
+                        startInEditMode={detailEditMode}
+                        onSaved={() => mutate()}
+                    />
+                }
             />
         </div>
     );
@@ -150,12 +137,12 @@ export default function Page() {
                     ]}
                 />
                 {teachers.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+                    <StatStrip className="mb-6">
                         <StatCard label="Total Teachers" value={headerStats.total} hint="On platform" icon={<Hat1 size={20} />} delay={0.05} />
                         <StatCard label="Active Teachers" value={headerStats.activeTeachers} hint="With assigned batches" icon={<BarChart2 size={20} />} delay={0.1} />
                         <StatCard label="Verified" value={headerStats.verified} hint="Credentials verified" icon={<Shield1Check size={20} />} delay={0.15} />
                         <StatCard label="Avg Batches" value={headerStats.avgBatches} hint="Per teacher" icon={<BarChart2 size={20} />} delay={0.2} />
-                    </div>
+                    </StatStrip>
                 )}
                 <DirectoryTab token={token} teachers={teachers} isLoading={isLoading} mutate={mutate} />
             </div>

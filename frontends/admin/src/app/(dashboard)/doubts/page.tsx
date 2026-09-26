@@ -1,14 +1,14 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
-import { QuestionMarkCircle, FileImage } from "@tailgrids/icons";
+import { FileImage } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Chip, DOUBT_STATUS_TONE, type ChipTone } from "@/components/ui/Chip";
-import { Select } from "@/components/ui/FormFields";
 import { colors } from "@/theme/tokens";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -44,6 +44,8 @@ export default function DoubtsPage() {
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
     const token = session?.access_token || "";
+    const searchParams = useSearchParams();
+    const highlightId = searchParams.get("highlight") || undefined;
 
     const { data, isLoading } = useSWR(
         token ? ["/admin/doubts", token] : null,
@@ -52,6 +54,17 @@ export default function DoubtsPage() {
     const doubts: DoubtRow[] = data?.doubts || [];
     const counts: Record<string, number> = data?.counts || { NEW: 0, IN_PROGRESS: 0, ANSWERED: 0, RESOLVED: 0 };
     const [statusFilter, setStatusFilter] = useState("all");
+
+    // A deep-linked doubt may not be in the "all"-excluding default filter
+    // (it never is, since "all" includes everything) - but reset defensively
+    // in case a future default filter narrows it, same pattern as
+    // enrollment/payroll/career-applications' own highlight handling.
+    useEffect(() => {
+        if (!highlightId || doubts.length === 0) return;
+        const match = doubts.find((d) => d.id === highlightId);
+        if (match) setStatusFilter("all");
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [highlightId, doubts.length]);
 
     const filtered = useMemo(
         () => (statusFilter === "all" ? doubts : doubts.filter((d) => d.status === statusFilter)),
@@ -104,30 +117,28 @@ export default function DoubtsPage() {
                     Read-only overview across every batch&apos;s doubt queue - answering a doubt stays the assigned teacher&apos;s responsibility.
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <StatCard label="New" value={counts.NEW || 0} icon={<QuestionMarkCircle size={20} />} />
-                    <StatCard label="In progress" value={counts.IN_PROGRESS || 0} icon={<QuestionMarkCircle size={20} />} delay={0.05} />
-                    <StatCard label="Answered" value={counts.ANSWERED || 0} icon={<QuestionMarkCircle size={20} />} delay={0.1} />
-                    <StatCard label="Resolved" value={counts.RESOLVED || 0} icon={<QuestionMarkCircle size={20} />} delay={0.15} />
-                </div>
+                <ManagementTable
+                    rows={filtered}
+                    columns={columns}
+                    getId={(d) => d.id}
+                    getSearchText={(d) => `${d.question} ${d.studentName} ${d.teacherName || ""} ${d.subject} ${d.batchName}`}
+                    searchPlaceholder="Search by question, student, or batch..."
+                    emptyMessage="No doubts found."
+                    isLoading={isLoading}
+                    highlightId={highlightId}
+                    toolbar={
+                        <FilterPills
+                            value={statusFilter}
+                            onChange={setStatusFilter}
+                            options={STATUS_FILTERS.map((o) => ({
+                                value: o.value,
+                                label: o.value === "all" ? "All" : o.label,
+                                count: o.value === "all" ? Object.values(counts).reduce((x, y) => x + y, 0) : counts[o.value] || 0,
+                            }))}
+                        />
+                    }
+                />
 
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <p className="font-semibold" style={{ color: c.textPrimary }}>All doubts</p>
-                    <Select value={statusFilter} onChange={(v) => setStatusFilter(v || "all")} data={STATUS_FILTERS} className="w-[180px]" />
-                </div>
-
-                {isLoading ? (
-                    <p className="text-sm" style={{ color: c.textMuted }}>Loading doubts...</p>
-                ) : (
-                    <ManagementTable
-                        rows={filtered}
-                        columns={columns}
-                        getId={(d) => d.id}
-                        getSearchText={(d) => `${d.question} ${d.studentName} ${d.teacherName || ""} ${d.subject} ${d.batchName}`}
-                        searchPlaceholder="Search by question, student, or batch..."
-                        emptyMessage="No doubts found."
-                    />
-                )}
             </div>
         </div>
     );

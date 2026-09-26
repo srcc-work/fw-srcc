@@ -66,7 +66,7 @@ export default function AuditLogsPage() {
             case "COURSE_CREATED":
                 return <Book4 size={18} className="text-[var(--primary)]" />;
             case "CLASS_CREATED":
-                return <Video size={18} className="text-purple-500" />;
+                return <Video size={18} className="text-[#11224E]" />;
             case "EXAM_SUBMITTED":
                 return <DoubleCheckMark size={18} className="text-amber-500" />;
             default:
@@ -124,7 +124,7 @@ export default function AuditLogsPage() {
         return (
             <div className="w-full">
                 <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#11224E]"></div>
                 </div>
             </div>
         );

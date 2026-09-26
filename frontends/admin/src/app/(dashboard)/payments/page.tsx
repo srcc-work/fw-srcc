@@ -5,7 +5,7 @@ import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProv
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Chip, PAYMENT_STATUS_TONE } from "@/components/ui/Chip";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
@@ -222,62 +222,77 @@ export default function PaymentsPage() {
                             <p className="text-sm" style={{ color: c.textMuted }}>Loading payments...</p>
                         ) : (
                             <div className="flex flex-col gap-5">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <StatStrip>
                                     <StatCard label="Total Collected" value={`₹${stats.totalCollected.toLocaleString("en-IN")}`} hint="All-time paid" icon={<Wallet2 size={20} />} delay={0.05} />
                                     <StatCard label="Pending Payments" value={`₹${stats.totalPending.toLocaleString("en-IN")}`} hint="Awaiting payment" icon={<ClockThree size={20} />} delay={0.1} />
                                     <StatCard label="This Month" value={`₹${stats.thisMonth.toLocaleString("en-IN")}`} hint="Collected this month" icon={<CalendarTime size={20} />} delay={0.15} />
                                     <StatCard label="Failed / Refunded" value={`₹${stats.failedAmount.toLocaleString("en-IN")}`} hint={`${stats.failedRate.toFixed(1)}% of transactions`} icon={<InfoTriangle size={20} />} delay={0.2} />
-                                </div>
+                                </StatStrip>
 
-                                <div className="rounded-xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
-                                    <p className="text-base font-semibold mb-2" style={{ color: c.textPrimary }}>Revenue Trend - Last 6 Months</p>
-                                    {stats.totalCollected > 0 ? (
-                                        <TrendChart
-                                            data={trend}
-                                            dataKey="month"
-                                            series={[{ name: "Revenue", color: "teal.6" }]}
-                                            h={220}
-                                            valueFormatter={(v) => `₹${v.toLocaleString("en-IN")}`}
-                                        />
-                                    ) : (
-                                        <div className="flex items-center justify-center" style={{ height: 220 }}>
-                                            <p className="text-sm" style={{ color: c.textMuted }}>No revenue collected yet.</p>
+                                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+                                    <ManagementTable
+                                        rows={filtered}
+                                        columns={columns}
+                                        getId={(p) => p.id}
+                                        getSearchText={(p) => `${p.student?.name} ${p.student?.email} ${p.batch?.name} ${p.student?.id ? shortId(p.student.id) : ""}`}
+                                        searchPlaceholder="Search by student or batch..."
+                                        emptyMessage="No payments found."
+                                        isLoading={isLoading}
+                                        toolbar={
+                                            <>
+                                                <Select
+                                                    value={statusFilter}
+                                                    onChange={(v) => setStatusFilter(v || "all")}
+                                                    data={[
+                                                        { value: "all", label: "All statuses" },
+                                                        { value: "paid", label: "Paid" },
+                                                        { value: "pending", label: "Pending" },
+                                                        { value: "failed", label: "Failed" },
+                                                        { value: "refunded", label: "Refunded" },
+                                                    ]}
+                                                    style={{ width: 140 }}
+                                                />
+                                                <DateInput value={dateRange[0]} onChange={(v) => setDateRange([v, dateRange[1]])} className="w-[168px]" />
+                                                <DateInput value={dateRange[1]} onChange={(v) => setDateRange([dateRange[0], v])} className="w-[168px]" />
+                                                <Button size="xs" variant="outline" color="primary" leftSection={<Download1 size={14} />} onClick={handleExport}>
+                                                    Export
+                                                </Button>
+                                            </>
+                                        }
+                                    />
+
+                                    <div className="flex flex-col gap-5 min-w-0">
+                                        <div className="rounded-2xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                            <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Collected - last 6 months</p>
+                                            {stats.totalCollected > 0 ? (
+                                                <TrendChart
+                                                    data={trend}
+                                                    dataKey="month"
+                                                    series={[{ name: "Revenue", color: "#11224E" }]}
+                                                    h={200}
+                                                    valueFormatter={(v) => `₹${v.toLocaleString("en-IN")}`}
+                                                />
+                                            ) : (
+                                                <div className="flex items-center justify-center" style={{ height: 200 }}>
+                                                    <p className="text-sm" style={{ color: c.textMuted }}>No revenue collected yet.</p>
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
-                                </div>
-
-                                <div className="flex items-start justify-between flex-wrap gap-3">
-                                    <p className="font-semibold mt-1.5" style={{ color: c.textPrimary }}>Payments</p>
-                                    <div className="flex items-end gap-2.5 flex-wrap">
-                                        <Select
-                                            label="Status"
-                                            value={statusFilter}
-                                            onChange={(v) => setStatusFilter(v || "all")}
-                                            data={[
-                                                { value: "all", label: "All" },
-                                                { value: "paid", label: "Paid" },
-                                                { value: "pending", label: "Pending" },
-                                                { value: "failed", label: "Failed" },
-                                                { value: "refunded", label: "Refunded" },
-                                            ]}
-                                            style={{ width: 140 }}
-                                        />
-                                        <DateInput label="From" value={dateRange[0]} onChange={(v) => setDateRange([v, dateRange[1]])} className="w-[150px]" />
-                                        <DateInput label="To" value={dateRange[1]} onChange={(v) => setDateRange([dateRange[0], v])} className="w-[150px]" />
-                                        <Button variant="outline" color="primary" leftSection={<Download1 size={16} />} onClick={handleExport}>
-                                            Export
-                                        </Button>
+                                        <div className="rounded-2xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                                            <p className="text-sm font-semibold mb-3" style={{ color: c.textPrimary }}>By status</p>
+                                            <ul className="flex flex-col gap-2">
+                                                {(["paid", "pending", "failed", "refunded"] as const).map((st) => (
+                                                    <li key={st} className="flex items-center justify-between">
+                                                        <Chip tone={PAYMENT_STATUS_TONE[st] ?? "neutral"}>{st}</Chip>
+                                                        <span className="text-sm font-semibold tabular-nums" style={{ color: c.textPrimary }}>
+                                                            {payments.filter((p) => p.status === st).length}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
                                     </div>
                                 </div>
-
-                                <ManagementTable
-                                    rows={filtered}
-                                    columns={columns}
-                                    getId={(p) => p.id}
-                                    getSearchText={(p) => `${p.student?.name} ${p.student?.email} ${p.batch?.name} ${p.student?.id ? shortId(p.student.id) : ""}`}
-                                    searchPlaceholder="Search by student or batch..."
-                                    emptyMessage="No payments found."
-                                />
                             </div>
                         )}
                     </div>

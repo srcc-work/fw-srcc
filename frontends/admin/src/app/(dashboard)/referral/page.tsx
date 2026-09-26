@@ -5,7 +5,7 @@ import { Share1, UserMultiple1, CheckCircle1 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Chip, REFERRAL_STATUS_TONE, type ChipTone } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/FormFields";
@@ -120,38 +120,14 @@ export default function ReferralPage() {
                     Tracking only - who referred whom and their enrollment status. No reward or discount is applied automatically.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <StatStrip>
                     <StatCard label="Total referrals" value={stats.total} icon={<Share1 size={20} />} />
                     <StatCard label="Enrolled" value={stats.enrolled} icon={<CheckCircle1 size={20} />} delay={0.05} />
                     <StatCard label="Pending" value={stats.pending} icon={<UserMultiple1 size={20} />} delay={0.1} />
                     <StatCard label="Conversion rate" value={`${stats.rate.toFixed(1)}%`} icon={<CheckCircle1 size={20} />} delay={0.15} />
-                </div>
+                </StatStrip>
 
-                {leaderboard.length > 0 && (
-                    <div className="rounded-2xl p-5" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
-                        <p className="text-base font-semibold mb-3" style={{ color: c.textPrimary }}>Top referrers</p>
-                        <div className="flex flex-col gap-2">
-                            {leaderboard.slice(0, 5).map((row, i) => (
-                                <div key={row.referrerId} className="flex items-center justify-between gap-3 text-sm">
-                                    <div className="flex items-center gap-2.5">
-                                        <span
-                                            className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-                                            style={{ backgroundColor: i === 0 ? colors.secondary : colors.primary }}
-                                        >
-                                            {i + 1}
-                                        </span>
-                                        <span className="font-medium">{row.referrerName}</span>
-                                    </div>
-                                    <span style={{ color: c.textMuted }}>{row.enrolled} enrolled / {row.total} referred</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {isLoading ? (
-                    <p className="text-sm" style={{ color: c.textMuted }}>Loading referrals...</p>
-                ) : (
+                <div className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_300px]">
                     <ManagementTable
                         rows={referrals}
                         columns={columns}
@@ -159,8 +135,29 @@ export default function ReferralPage() {
                         getSearchText={(r) => `${r.referrerName} ${r.referredName} ${r.referredEmail}`}
                         searchPlaceholder="Search by referrer or referred name..."
                         emptyMessage="No referrals yet."
+                        isLoading={isLoading}
                     />
-                )}
+                    {leaderboard.length > 0 && (
+                        <aside className="rounded-2xl p-5 lg:sticky lg:top-24" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+                            <p className="text-base font-semibold mb-3" style={{ color: c.textPrimary }}>Top referrers</p>
+                            <div className="flex flex-col gap-2">
+                                {leaderboard.slice(0, 5).map((row, i) => (
+                                    <div key={row.referrerId} className="flex items-center justify-between gap-3 text-sm">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+<span
+ className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                                                style={{ backgroundColor: i === 0 ? colors.secondary : colors.primary }}
+                                            >
+                                                {i + 1}
+                                            </span>
+                                            <div className="min-w-0"><p className="font-medium truncate">{row.referrerName}</p><p className="text-xs" style={{ color: c.textMuted }}>{row.enrolled} enrolled of {row.total}</p></div>
+</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </aside>
+                    )}
+                </div>
             </div>
         </div>
     );

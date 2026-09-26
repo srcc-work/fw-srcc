@@ -5,7 +5,8 @@ import { FileTextMultiple, UserMultiple4, CheckCircle1, XmarkCircle } from "@tai
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { Chip, ATTENDANCE_STATUS_TONE } from "@/components/ui/Chip";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { colors } from "@/theme/tokens";
@@ -113,46 +114,17 @@ export default function AdminAttendancePage() {
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
                 {isLoading ? (
-                    <p className="text-sm" style={{ color: c.textMuted }}>Loading attendance...</p>
+                    <div className="flex justify-center items-center min-h-[300px]">
+                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-slate-300 animate-spin" />
+                    </div>
                 ) : (
                     <div className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <StatStrip>
                             <StatCard label="Sessions Recorded" value={stats.sessionCount} hint="Last 50 roll-calls" icon={<FileTextMultiple size={20} />} delay={0.05} />
                             <StatCard label="Average Attendance" value={`${stats.avgRate}%`} hint="Across recorded sessions" icon={<UserMultiple4 size={20} />} delay={0.1} />
                             <StatCard label="Present + Late Marks" value={stats.totalPresent} hint="Total student marks" icon={<CheckCircle1 size={20} />} delay={0.15} />
                             <StatCard label="Absent Marks" value={stats.totalAbsent} hint="Total student marks" icon={<XmarkCircle size={20} />} delay={0.2} />
-                        </div>
-
-                        <div className="flex items-center justify-between flex-wrap gap-3">
-                            <p className="font-semibold" style={{ color: c.textPrimary }}>Session Ledger</p>
-                            {batchNames.length > 0 && (
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                    <button
-                                        onClick={() => setBatchFilter("all")}
-                                        className={`px-2.5 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                                            batchFilter === "all"
-                                                ? "bg-[#11224E] text-white border-[#11224E]"
-                                                : "bg-transparent text-slate-500 border-slate-200 hover:bg-slate-50"
-                                        }`}
-                                    >
-                                        All Batches
-                                    </button>
-                                    {batchNames.map((b) => (
-                                        <button
-                                            key={b}
-                                            onClick={() => setBatchFilter(b)}
-                                            className={`px-2.5 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                                                batchFilter === b
-                                                    ? "bg-[#11224E] text-white border-[#11224E]"
-                                                    : "bg-transparent text-slate-500 border-slate-200 hover:bg-slate-50"
-                                            }`}
-                                        >
-                                            {b}
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        </StatStrip>
 
                         <ManagementTable
                             rows={filtered}
@@ -161,6 +133,15 @@ export default function AdminAttendancePage() {
                             getSearchText={(s) => `${s.title} ${s.batchName ?? ""} ${s.teacherName ?? ""}`}
                             searchPlaceholder="Search by class, batch, or teacher..."
                             emptyMessage="No roll-call sessions recorded yet."
+                            toolbar={
+                                batchNames.length > 0 ? (
+                                    <FilterPills
+                                        value={batchFilter}
+                                        onChange={setBatchFilter}
+                                        options={[{ value: "all", label: "All batches" }, ...batchNames.map((b) => ({ value: b, label: b }))]}
+                                    />
+                                ) : undefined
+                            }
                         />
                     </div>
                 )}

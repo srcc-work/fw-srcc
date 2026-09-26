@@ -40,11 +40,11 @@ const FRIENDLY_NAMES: Record<string, string> = {
     "chat-webhook-service": "Chat/Webhook Service",
     "exam-service": "Exam Service",
     "recording-service": "Recording Service",
-    "host.flextudy.in": "Host (Teacher)",
-    "learn.flextudy.in": "Learn (Student)",
-    "admin.flextudy.in": "Admin",
-    "auth.flextudy.in": "Auth",
-    "www.flextudy.in": "Landing",
+    "teach-frontend": "Teach (Teacher)",
+    "class-frontend": "Class (Student)",
+    "admin-frontend": "Admin",
+    "login-frontend": "Login",
+    "landing-frontend": "Landing",
     redis: "Redis",
     "ec2-backend": "EC2 Backend (Gateway)",
     cloudflare: "Cloudflare",
@@ -73,8 +73,8 @@ function Badge({ children, color, icon }: { children: React.ReactNode; color: st
 }
 
 function StatusBadge({ status }: { status: string }) {
-    if (status === "up") return <Badge color="#0ca678" icon={<CheckCircle1 size={12} />}>Up</Badge>;
-    if (status === "down") return <Badge color="#E11D48" icon={<XmarkCircle size={12} />}>Down</Badge>;
+    if (status === "up") return <Badge color="#059669" icon={<CheckCircle1 size={12} />}>Up</Badge>;
+    if (status === "down") return <Badge color="#DC2626" icon={<XmarkCircle size={12} />}>Down</Badge>;
     return <Badge color="#64748B" icon={<IconCircleDashed size={12} />}>Unknown</Badge>;
 }
 
@@ -112,7 +112,7 @@ function ServiceChartTooltip({ active, payload }: any) {
                 <span className="text-sm font-semibold">{point["Response Time"]}ms</span>
                 <span className="text-xs text-slate-500">latency</span>
             </div>
-            <Badge color={isUp ? "#0ca678" : "#E11D48"}>{isUp ? "Up" : "Down"}</Badge>
+            <Badge color={isUp ? "#059669" : "#DC2626"}>{isUp ? "Up" : "Down"}</Badge>
         </div>
     );
 }
@@ -137,7 +137,7 @@ function ServiceCard({ target, series, includeDate }: { target: HealthTarget; se
             <div className="flex items-center gap-5 mb-3">
                 {target.responseTimeMs !== null && (
                     <span className="text-xs text-slate-500">
-                        Latest: <span className="font-semibold" style={{ color: target.status === "down" ? "#E11D48" : undefined }}>{target.responseTimeMs}ms</span>
+                        Latest: <span className="font-semibold" style={{ color: target.status === "down" ? "#DC2626" : undefined }}>{target.responseTimeMs}ms</span>
                     </span>
                 )}
                 {avgLatency !== null && (
@@ -273,7 +273,7 @@ export default function PlatformStatusPage() {
                                     />
                                 </div>
                                 <p className="text-xs text-slate-500 mb-3">
-                                    When on, auth/host/learn all show a maintenance page instead of the real app. Admin is never gated by this.
+                                    When on, login, teach and class all show a maintenance page instead of the real app. Admin is never gated by this.
                                 </p>
                                 <Textarea
                                     placeholder="Optional custom message shown to users"

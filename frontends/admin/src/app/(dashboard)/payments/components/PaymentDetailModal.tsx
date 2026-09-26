@@ -86,7 +86,7 @@ export default function PaymentDetailModal({ token, paymentId, studentName, batc
     const d = data?.details;
 
     return (
-        <Modal opened onClose={onClose} title={`${studentName} - ${batchName}`} size="560px">
+        <Modal opened onClose={onClose} title={`${studentName} - ${batchName}`} size="560px" placement="drawer">
             {isLoading ? (
                 <div className="flex justify-center py-8">
                     <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />

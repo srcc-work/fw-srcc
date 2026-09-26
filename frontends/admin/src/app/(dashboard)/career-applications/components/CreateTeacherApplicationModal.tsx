@@ -78,7 +78,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Teacher Application" size="lg">
+        <Modal opened={opened} onClose={onClose} title="Create Teacher Application" size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-start gap-2 rounded-lg p-3 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200">
                     <UserMultiple1 size={16} className="shrink-0 mt-0.5" style={{ color: colors.primary }} />

@@ -51,7 +51,7 @@ export function IssueBookModal({
     };
 
     return (
-        <Modal opened onClose={onClose} title="Issue a book" size="sm">
+        <Modal opened onClose={onClose} title="Issue a book" size="sm" placement="drawer">
             <div className="flex flex-col gap-4">
                 <Select label="Book" required placeholder="Select a book" value={bookId} onChange={setBookId} data={books} />
                 <Select label="Student" required placeholder="Select a student" value={studentId} onChange={setStudentId} data={students} />

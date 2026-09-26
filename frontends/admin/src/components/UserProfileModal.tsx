@@ -68,7 +68,7 @@ export function UserProfileModal({
     const avatarSrc = profile?.avatarUrl ? rewriteAssetUrl(profile.avatarUrl) : null;
 
     return (
-        <Modal opened={opened} onClose={onClose} title="User Profile" size="600px" noPadding>
+        <Modal opened={opened} onClose={onClose} title="User Profile" size="md" placement="drawer" noPadding>
             <div style={{ maxHeight: "calc(100vh - 60px)", overflowY: "auto" }}>
                 {loading ? (
                     <div className="flex justify-center py-20">

@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useLayoutEffect } from "react";
 import { Message, Conversation } from "../../hooks/useChat";
 import { supabase } from "@/lib/portal";
-import { Send1, UserMultiple1, User2, FileFormatPdf, FileText, Gallery } from "@tailgrids/icons";
+import { Send1, ChevronLeft, FileFormatPdf, FileText, Gallery } from "@tailgrids/icons";
 import { shortId } from "@/lib/shortId";
 
 function Spinner({ size = 20, light = false }: { size?: number; light?: boolean }) {
@@ -42,6 +42,8 @@ interface Props {
     onSendMessage: (text: string) => Promise<void>;
     onLoadMore?: () => Promise<number>;
     loading?: boolean;
+    /** Closes the thread sheet. */
+    onBack?: () => void;
 }
 
 export function MessageThread({
@@ -50,6 +52,7 @@ export function MessageThread({
     onSendMessage,
     onLoadMore,
     loading,
+    onBack,
 }: Props) {
     const [session, setSession] = useState<any>(null);
 
@@ -124,170 +127,131 @@ export function MessageThread({
         setSending(false);
     };
 
-    if (!conversation) {
-        return (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--surface)]/20">
-                <div className="w-16 h-16 rounded-2xl bg-[var(--surface)] flex items-center justify-center text-[var(--text-muted)] mb-4">
-                    <Send1 size={32} />
-                </div>
-                <h2 className="text-xl font-medium text-[var(--text-muted)]">
-                    Select a conversation to start messaging
-                </h2>
-            </div>
-        );
-    }
+    if (!conversation) return null;
 
     return (
-        <div className="flex-1 flex flex-col bg-[var(--surface)]/20 h-full relative min-h-0">
+        <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-white dark:bg-slate-950">
             {/* Header */}
-            <div className="flex items-center gap-3 px-6 py-3 border-b border-[var(--border)]/80 bg-[var(--surface-card)] shrink-0">
-                <div className="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                    {conversation.avatarUrl ? (
-                        <img src={conversation.avatarUrl} alt={conversation.title} className="w-full h-full object-cover" />
-                    ) : conversation.type === "COURSE_GROUP" ? (
-                        <UserMultiple1 size={18} className="text-[var(--text-muted)]" />
-                    ) : (
-                        <User2 size={18} className="text-[var(--text-muted)]" />
-                    )}
-                </div>
-                <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">{conversation.title}</h3>
+            <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-5 py-3 dark:border-slate-800">
+                {onBack && (
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#11224E] hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                        <ChevronLeft size={16} />
+                        Inbox
+                    </button>
+                )}
+                <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-[#11224E] dark:text-white">{conversation.title}</h3>
+                    <p className="text-xs text-slate-500">
+                        {conversation.type === "COURSE_GROUP" ? "Group conversation" : "Direct conversation"}
+                    </p>
                 </div>
             </div>
 
-            {/* Messages */}
-            <div
-                ref={scrollRef}
-                onScroll={handleScroll}
-                className="flex-1 overflow-y-auto p-6 space-y-4"
-            >
+            {/* Transcript */}
+            <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                 {loadingMore && (
                     <div className="flex justify-center py-2">
                         <Spinner size={20} />
                     </div>
                 )}
                 {loading ? (
-                    <div className="flex items-center justify-center h-full">
+                    <div className="flex h-full items-center justify-center">
                         <Spinner size={24} />
                     </div>
                 ) : messages.length === 0 ? (
-                    <div className="flex items-center justify-center h-full text-[var(--text-muted)] text-sm">
-                        Say hello to start the conversation!
+                    <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                        No messages yet. Say hello to start the conversation.
                     </div>
                 ) : (
-                    messages.map((msg, i) => {
-                        const isMe = msg.senderId === session?.user?.id;
-                        const showName =
-                            conversation.type === "COURSE_GROUP" &&
-                            !isMe &&
-                            (i === 0 ||
-                                messages[i - 1].senderId !== msg.senderId);
-                        const showDateDivider =
-                            i === 0 || dayLabel(messages[i - 1].createdAt) !== dayLabel(msg.createdAt);
+                    <ol className="flex flex-col">
+                        {messages.map((msg, i) => {
+                            const isMe = msg.senderId === session?.user?.id;
+                            const prev = messages[i - 1];
+                            const showDateDivider = i === 0 || dayLabel(prev.createdAt) !== dayLabel(msg.createdAt);
+                            const sameSender = !showDateDivider && prev && prev.senderId === msg.senderId;
 
-                        return (
-                            <React.Fragment key={msg.id}>
-                                {showDateDivider && (
-                                    <div className="flex items-center gap-3 my-2">
-                                        <div className="flex-1 h-px bg-[var(--border)]" />
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                                            {dayLabel(msg.createdAt)}
-                                        </span>
-                                        <div className="flex-1 h-px bg-[var(--border)]" />
-                                    </div>
-                                )}
-                            <div
-                                className={`flex flex-col ${
-                                    isMe ? "items-end" : "items-start"
-                                }`}
-                            >
-                                {showName && (
-                                    <span className="text-[10px] text-[var(--text-muted)] mb-1 ml-1">
-                                        {msg.senderName} <span className="font-mono opacity-70">[{shortId(msg.senderId)}]</span>
-                                    </span>
-                                )}
-                                {msg.attachment && (
-                                    <a
-                                        href={msg.attachment.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={`flex items-center gap-2 max-w-[70%] rounded-2xl px-3 py-2 mb-1 border ${
-                                            isMe
-                                                ? "bg-[#11224E]/5 dark:bg-[#11224E]/20 border-[#11224E]/30 dark:border-slate-600"
-                                                : "bg-[var(--surface-card)] border-[var(--border)]"
-                                        }`}
-                                    >
-                                        <AttachmentIcon fileType={msg.attachment.fileType} />
-                                        <div className="flex flex-col min-w-0">
-                                            <span className="text-xs font-semibold truncate max-w-[180px] text-[var(--text-primary)]">
-                                                {msg.attachment.fileName}
+                            return (
+                                <React.Fragment key={msg.id}>
+                                    {showDateDivider && (
+                                        <li className="my-3 flex items-center gap-3">
+                                            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                                {dayLabel(msg.createdAt)}
                                             </span>
-                                            <span className="text-[10px] text-[var(--text-muted)]">{formatFileSize(msg.attachment.fileSize)}</span>
-                                        </div>
-                                    </a>
-                                )}
-                                {msg.content && (
-                                    <div
-                                        className={`max-w-[70%] rounded-2xl px-4 py-2 ${
-                                            isMe
-                                                ? "bg-[#11224E] text-white rounded-br-sm shadow-sm"
-                                                : "bg-[var(--surface-card)] border border-[var(--border)] text-[var(--text-primary)] rounded-bl-sm"
-                                        }`}
-                                    >
-                                        <p className="text-sm whitespace-pre-wrap">
-                                            {msg.content}
-                                        </p>
-                                    </div>
-                                )}
-                                <span className="text-[10px] text-[var(--text-muted)] mt-1">
-                                    {new Date(msg.createdAt).toLocaleTimeString(
-                                        [],
-                                        {
-                                            hour: "2-digit",
-                                            minute: "2-digit",
-                                        },
+                                            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                                        </li>
                                     )}
-                                </span>
-                            </div>
-                            </React.Fragment>
-                        );
-                    })
+                                    <li className={`rounded-lg px-3 py-1.5 ${isMe ? "bg-slate-100 dark:bg-slate-800/60" : ""} ${sameSender ? "" : "mt-2"}`}>
+                                        {!sameSender && (
+                                            <p className="flex items-baseline gap-2 text-xs">
+                                                <span className="font-semibold text-[#11224E] dark:text-slate-100">
+                                                    {isMe ? "You" : msg.senderName}
+                                                </span>
+                                                {!isMe && conversation.type === "COURSE_GROUP" && (
+                                                    <span className="font-mono text-[10px] text-slate-400">[{shortId(msg.senderId)}]</span>
+                                                )}
+                                                <span className="tabular-nums text-slate-400">
+                                                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                                </span>
+                                            </p>
+                                        )}
+                                        {msg.attachment && (
+                                            <a
+                                                href={msg.attachment.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="my-1 flex max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                                            >
+                                                <AttachmentIcon fileType={msg.attachment.fileType} />
+                                                <span className="flex min-w-0 flex-col">
+                                                    <span className="max-w-[220px] truncate text-xs font-semibold text-[#11224E] dark:text-slate-100">
+                                                        {msg.attachment.fileName}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500">{formatFileSize(msg.attachment.fileSize)}</span>
+                                                </span>
+                                            </a>
+                                        )}
+                                        {msg.content && (
+                                            <p className="whitespace-pre-wrap break-words text-sm text-slate-800 dark:text-slate-200">{msg.content}</p>
+                                        )}
+                                    </li>
+                                </React.Fragment>
+                            );
+                        })}
+                    </ol>
                 )}
                 <div ref={endRef} />
             </div>
 
-            {/* Input */}
-            <div className="p-4 bg-[var(--surface-card)] border-t border-[var(--border)]/80">
-                <form
-                    onSubmit={handleSend}
-                    className="relative flex items-end gap-2"
+            {/* Composer */}
+            <form onSubmit={handleSend} className="flex shrink-0 items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
+                <textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSend(e);
+                        }
+                    }}
+                    placeholder="Write a message"
+                    aria-label="Message"
+                    className="max-h-32 min-h-[44px] flex-1 resize-none rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#11224E] dark:border-slate-800 dark:bg-slate-900/50"
+                    rows={1}
+                />
+                <button
+                    type="submit"
+                    disabled={!input.trim() || sending}
+                    className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-[#11224E] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    <textarea
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey) {
-                                e.preventDefault();
-                                handleSend(e);
-                            }
-                        }}
-                        placeholder="Type a message..."
-                        className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#11224E] focus:ring-1 focus:ring-[#11224E] transition-all resize-none max-h-32 min-h-[44px]"
-                        rows={1}
-                    />
-                    <button
-                        type="submit"
-                        disabled={!input.trim() || sending}
-                        className="shrink-0 w-11 h-11 rounded-xl bg-[#11224E] text-white flex items-center justify-center hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        {sending ? (
-                            <Spinner size={20} light />
-                        ) : (
-                            <Send1 size={20} />
-                        )}
-                    </button>
-                </form>
-            </div>
+                    {sending ? <Spinner size={16} light /> : <Send1 size={16} />}
+                    Send
+                </button>
+            </form>
         </div>
     );
 }

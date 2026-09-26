@@ -101,7 +101,7 @@ export function ReviewRegistrationModal({
     };
 
     return (
-        <Modal opened={!!registration} onClose={onClose} title={registration.fullName} size="lg">
+        <Modal opened={!!registration} onClose={onClose} title={registration.fullName} size="lg" placement="drawer">
             <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={REGISTRATION_STATUS_TONE[registration.status] ?? "neutral"}>{registration.status.replace(/_/g, " ")}</Chip>
@@ -130,7 +130,7 @@ export function ReviewRegistrationModal({
                 {registration.status === "PENDING_APPROVAL" ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="rounded-lg border p-2.5 flex flex-col gap-2.5" style={{ borderColor: "var(--border)" }}>
-                            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Approve</p>
+                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Approve</p>
                             <Select
                                 label="Assign to section"
                                 required
@@ -152,7 +152,7 @@ export function ReviewRegistrationModal({
                         </div>
 
                         <div className="rounded-lg border p-2.5 flex flex-col gap-2.5" style={{ borderColor: "var(--border)" }}>
-                            <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Reject</p>
+                            <p className="text-xs font-semibold text-red-600 dark:text-red-400">Reject</p>
                             <Select
                                 label="Reason"
                                 required
@@ -174,7 +174,7 @@ export function ReviewRegistrationModal({
                         {registration.reviewNote && <p className="mt-1 opacity-90">{registration.reviewNote}</p>}
                     </div>
                 ) : registration.status === "REJECTED" ? (
-                    <div className="rounded-lg p-3 bg-rose-600 text-white text-sm">
+                    <div className="rounded-lg p-3 bg-red-600 text-white text-sm">
                         Rejected.
                         {registration.reviewNote && <p className="mt-1 opacity-90">{registration.reviewNote}</p>}
                     </div>

@@ -18,6 +18,10 @@ export interface DialogProps extends AriaDialogProps {
   defaultOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   showCloseButton?: boolean;
+  /** Extra classes for the full-screen overlay (e.g. to right-align a drawer). */
+  overlayClassName?: string;
+  /** Extra classes for the modal wrapper (e.g. h-full for a drawer). */
+  modalClassName?: string;
 }
 
 export function Dialog({
@@ -26,6 +30,8 @@ export function Dialog({
   onOpenChange,
   className,
   showCloseButton = true,
+  overlayClassName,
+  modalClassName,
   children,
   ...props
 }: DialogProps) {
@@ -34,9 +40,9 @@ export function Dialog({
       isOpen={isOpen}
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      className={cn("fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4", overlayClassName)}
     >
-      <AriaModal className="outline-none">
+      <AriaModal className={cn("outline-none", modalClassName)}>
         <AriaDialog
           className={cn(
             "w-full max-w-140 max-sm:max-w-[calc(100%-2rem)] p-6 border border-base-100 bg-background-100 rounded-xl shadow-lg outline-none",

@@ -49,7 +49,7 @@ export function ReviewCourseModal({
     };
 
     return (
-        <Modal opened={!!course} onClose={onClose} title={course.title} size="md">
+        <Modal opened={!!course} onClose={onClose} title={course.title} size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={COURSE_STATUS_TONE[course.status] ?? "neutral"}>{course.status.replace("_", " ")}</Chip>

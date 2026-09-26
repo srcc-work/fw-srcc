@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Close, ChevronDown, Search1, Check } from "@tailgrids/icons";
 import { colors } from "@/theme/tokens";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
@@ -25,10 +25,10 @@ import {
 // TailGrid's own items/selectedKey shape internally (see the Select
 // component below).
 
-function FieldLabel({ label, required }: { label?: string; required?: boolean }) {
+function FieldLabel({ label, required, htmlFor }: { label?: string; required?: boolean; htmlFor?: string }) {
     if (!label) return null;
     return (
-        <label className="block text-sm font-normal mb-1.5 text-slate-500">
+        <label htmlFor={htmlFor} className="block text-sm font-normal mb-1.5 text-slate-500">
             {label}
             {required && <span style={{ color: colors.danger }}> *</span>}
         </label>
@@ -62,9 +62,10 @@ export interface TextInputProps {
 }
 
 export function TextInput({ label, placeholder, description, required, value, onChange, error, leftSection, className = "", style, type = "text", readOnly, disabled }: TextInputProps) {
+    const id = useId();
     return (
         <div className={className} style={style}>
-            <FieldLabel label={label} required={required} />
+            <FieldLabel label={label} required={required} htmlFor={id} />
             <FieldDescription description={description} />
             <div className="relative">
                 {leftSection && (
@@ -73,6 +74,7 @@ export function TextInput({ label, placeholder, description, required, value, on
                     </div>
                 )}
                 <TgInput
+                    id={id}
                     type={type}
                     value={value}
                     placeholder={placeholder}
@@ -102,11 +104,13 @@ export interface NumberInputProps {
 }
 
 export function NumberInput({ label, description, required, min, max, value, onChange, error, className = "", disabled }: NumberInputProps) {
+    const id = useId();
     return (
         <div className={className}>
-            <FieldLabel label={label} required={required} />
+            <FieldLabel label={label} required={required} htmlFor={id} />
             <FieldDescription description={description} />
             <TgInput
+                id={id}
                 type="number"
                 value={value}
                 min={min}
@@ -133,10 +137,12 @@ export interface TextareaProps {
 }
 
 export function Textarea({ label, placeholder, minRows = 3, value, onChange, onBlur, error, className = "" }: TextareaProps) {
+    const id = useId();
     return (
         <div className={className}>
-            <FieldLabel label={label} />
+            <FieldLabel label={label} htmlFor={id} />
             <TgTextArea
+                id={id}
                 value={value}
                 placeholder={placeholder}
                 rows={minRows}
@@ -272,6 +278,7 @@ export interface TagsInputProps {
 }
 
 export function TagsInput({ label, placeholder, required, value, onChange, error, className = "" }: TagsInputProps) {
+    const id = useId();
     const [draft, setDraft] = useState("");
 
     const commit = () => {
@@ -291,7 +298,7 @@ export function TagsInput({ label, placeholder, required, value, onChange, error
 
     return (
         <div className={className}>
-            <FieldLabel label={label} required={required} />
+            <FieldLabel label={label} required={required} htmlFor={id} />
             <div
                 className="flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1.5 min-h-[38px] bg-input-background border border-base-300"
                 style={error ? { borderColor: colors.danger } : undefined}
@@ -309,6 +316,7 @@ export function TagsInput({ label, placeholder, required, value, onChange, error
                     </span>
                 ))}
                 <input
+                    id={id}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleKeyDown}
@@ -529,11 +537,13 @@ function toDateInputValue(d: Date | null): string {
 }
 
 export function DateInput({ label, description, required, value, onChange, minDate, disabled, error, className = "" }: DateInputProps) {
+    const id = useId();
     return (
         <div className={className}>
-            <FieldLabel label={label} required={required} />
+            <FieldLabel label={label} required={required} htmlFor={id} />
             <FieldDescription description={description} />
             <TgInput
+                id={id}
                 type="date"
                 value={toDateInputValue(value)}
                 min={minDate ? toDateInputValue(minDate) : undefined}
@@ -569,12 +579,14 @@ function toDateTimeInputValue(d: Date | null): string {
 }
 
 export function DateTimeInput({ label, description, placeholder, value, onChange, clearable, error, className = "" }: DateTimeInputProps) {
+    const id = useId();
     return (
         <div className={className}>
-            <FieldLabel label={label} />
+            <FieldLabel label={label} htmlFor={id} />
             <FieldDescription description={description} />
             <div className="relative">
                 <TgInput
+                    id={id}
                     type="datetime-local"
                     value={toDateTimeInputValue(value)}
                     placeholder={placeholder}

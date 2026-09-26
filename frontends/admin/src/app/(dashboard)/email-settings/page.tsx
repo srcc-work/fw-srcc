@@ -29,11 +29,11 @@ const EMAIL_TYPES = [
 
 function typeColor(t: string) {
     const map: Record<string, string> = {
-        signup_confirmation: "#2563EB",
+        signup_confirmation: "#11224E",
         password_recovery: "#F87B1B",
-        magic_link: "#7C3AED",
-        email_change: "#0ca678",
-        invite: "#be4bdb",
+        magic_link: "#11224E",
+        email_change: "#059669",
+        invite: "#f87b1b",
     };
     return map[t] || "#64748B";
 }
@@ -297,7 +297,7 @@ export default function EmailSettingsPage() {
                                         label="Auth User (Gmail account)"
                                         value={smtpUser ?? s?.smtpUser ?? ""}
                                         onChange={setSmtpUser}
-                                        placeholder="flextudy.official@gmail.com"
+                                        placeholder="smtp.user@example.com"
                                         description="The Gmail account used for SMTP auth"
                                     />
                                     <div className="flex gap-3">
@@ -305,7 +305,7 @@ export default function EmailSettingsPage() {
                                             label="Sender Email (FROM)"
                                             value={smtpSenderEmail ?? s?.smtpSenderEmail ?? ""}
                                             onChange={setSmtpSenderEmail}
-                                            placeholder="noreply@flextudy.in"
+                                            placeholder="noreply@srcc.example"
                                             description="Must be a verified 'Send mail as' alias"
                                             className="flex-1"
                                         />
@@ -424,7 +424,7 @@ export default function EmailSettingsPage() {
                                                         {u.roles.length > 0 ? (
                                                             <div className="flex flex-wrap gap-1">
                                                                 {u.roles.map((r: string) => (
-                                                                    <Badge key={r} color="#2563EB">{r}</Badge>
+                                                                    <Badge key={r} color="#11224E">{r}</Badge>
                                                                 ))}
                                                             </div>
                                                         ) : (
@@ -436,21 +436,21 @@ export default function EmailSettingsPage() {
                                                     <td className="px-4 py-3">
                                                         <div className="flex flex-wrap gap-1">
                                                             {!u.emailConfirmedAt && <Badge color="#F87B1B">Unconfirmed</Badge>}
-                                                            {u.isBanned && <Badge color="#E11D48">Banned</Badge>}
+                                                            {u.isBanned && <Badge color="#DC2626">Banned</Badge>}
                                                             {u.suspendedUntil && new Date(u.suspendedUntil) > new Date() && <Badge color="#CA8A04">Suspended</Badge>}
-                                                            {u.emailConfirmedAt && !u.isBanned && !u.suspendedUntil && <Badge color="#0ca678">Active</Badge>}
+                                                            {u.emailConfirmedAt && !u.isBanned && !u.suspendedUntil && <Badge color="#059669">Active</Badge>}
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center justify-end gap-1">
                                                             <Tooltip label="Send password reset">
-                                                                <button type="button" disabled={actingUserId === u.id} onClick={() => handleResetPassword(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#2563EB" }}>
+                                                                <button type="button" disabled={actingUserId === u.id} onClick={() => handleResetPassword(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#11224E" }}>
                                                                     <Locked3 size={15} />
                                                                 </button>
                                                             </Tooltip>
                                                             {!u.emailConfirmedAt && (
                                                                 <Tooltip label="Manually confirm email">
-                                                                    <button type="button" disabled={actingUserId === u.id} onClick={() => handleConfirmEmail(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#0ca678" }}>
+                                                                    <button type="button" disabled={actingUserId === u.id} onClick={() => handleConfirmEmail(u)} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#059669" }}>
                                                                         <Envelope1 size={15} />
                                                                     </button>
                                                                 </Tooltip>
@@ -463,7 +463,7 @@ export default function EmailSettingsPage() {
                                                                 </Tooltip>
                                                             )}
                                                             <Tooltip label="Delete user permanently">
-                                                                <button type="button" onClick={() => setDeleteTarget({ id: u.id, label: u.fullName || u.email })} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#E11D48" }}>
+                                                                <button type="button" onClick={() => setDeleteTarget({ id: u.id, label: u.fullName || u.email })} className="rounded-lg p-1.5 hover:bg-slate-100" style={{ color: "#DC2626" }}>
                                                                     <Trash1 size={15} />
                                                                 </button>
                                                             </Tooltip>
@@ -544,10 +544,10 @@ export default function EmailSettingsPage() {
                                                 </td>
                                                 <td className="px-4 py-3">{log.recipientEmail}</td>
                                                 <td className="px-4 py-3">
-                                                    <Badge color={log.status === "sent" ? "#0ca678" : "#E11D48"}>{log.status}</Badge>
+                                                    <Badge color={log.status === "sent" ? "#059669" : "#DC2626"}>{log.status}</Badge>
                                                     {log.errorMessage && (
                                                         <Tooltip label={log.errorMessage}>
-                                                            <p className="text-xs mt-0.5 cursor-help" style={{ color: "#E11D48" }}>⚠ {log.errorMessage.slice(0, 30)}…</p>
+                                                            <p className="text-xs mt-0.5 cursor-help" style={{ color: "#DC2626" }}>⚠ {log.errorMessage.slice(0, 30)}…</p>
                                                         </Tooltip>
                                                     )}
                                                 </td>
@@ -568,7 +568,7 @@ export default function EmailSettingsPage() {
                         {/* Bulk resend for teachers */}
                         <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
                             <div className="flex items-center gap-3 mb-2">
-                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#2563EB1A", color: "#2563EB" }}>
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#2563EB1A", color: "#11224E" }}>
                                     <UserMultiple1 size={20} />
                                 </div>
                                 <div>
@@ -576,7 +576,7 @@ export default function EmailSettingsPage() {
                                     <p className="text-xs text-slate-500">Sends signup confirmation to all teachers with unverified emails</p>
                                 </div>
                             </div>
-                            <Alert color="#2563EB">
+                            <Alert color="#11224E">
                                 This sends a verification link to every teacher who hasn't confirmed their email yet.
                                 Safe to run multiple times - GoTrue deduplicates.
                             </Alert>
@@ -588,7 +588,7 @@ export default function EmailSettingsPage() {
                         {/* Manual single-user email */}
                         <div className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-card)" }}>
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#7C3AED1A", color: "#7C3AED" }}>
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: "#7C3AED1A", color: "#11224E" }}>
                                     <Send1 size={20} />
                                 </div>
                                 <div>

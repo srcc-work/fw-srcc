@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Conversation } from "../../hooks/useChat";
 import { shortId } from "@/lib/shortId";
-import { Search1, Comment1, UserMultiple1, User2, Shield1Check } from "@tailgrids/icons";
+import { Search1, Comment1, ChevronRight } from "@tailgrids/icons";
 
 const ROLE_LABELS: Record<string, string> = {
     ADMIN: "Admin Team",
@@ -18,10 +18,18 @@ function previewText(content: string): string {
     try {
         const parsed = JSON.parse(content);
         if (parsed && parsed.__attachment && typeof parsed.fileName === "string") {
-            return parsed.text ? `📎 ${parsed.fileName} · ${parsed.text}` : `📎 ${parsed.fileName}`;
+            return parsed.text ? `Attachment: ${parsed.fileName} · ${parsed.text}` : `Attachment: ${parsed.fileName}`;
         }
     } catch {}
     return content;
+}
+
+function stamp(iso: string): string {
+    const d = new Date(iso);
+    if (d.toDateString() === new Date().toDateString()) {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    return d.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
 interface Props {
@@ -31,152 +39,108 @@ interface Props {
     onNew: () => void;
 }
 
-export function ConversationList({
-    conversations,
-    activeId,
-    onSelect,
-    onNew,
-}: Props) {
+/** Inbox index: one ruled list grouped by unread state; threads open in a sheet. */
+export function ConversationList({ conversations, activeId, onSelect, onNew }: Props) {
+    const [query, setQuery] = useState("");
+    const visible = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return conversations;
+        return conversations.filter((c) => c.title.toLowerCase().includes(q));
+    }, [conversations, query]);
+    const unreadTotal = conversations.reduce((n, c) => n + (c.unreadCount || 0), 0);
+
     return (
-        <div className="w-80 border-r border-[var(--border)]/80 flex flex-col bg-[var(--surface)]/50">
-            <div className="p-4 border-b border-[var(--border)]/80 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                    <h2 className="font-semibold text-[var(--text-primary)]">
-                        Chats
-                    </h2>
-                    <button
-                        onClick={onNew}
-                        className="text-[#11224E] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-md transition-colors"
-                    >
-                        <Comment1 size={20} />
-                    </button>
+        <section className="mx-auto w-full max-w-4xl px-4 py-6 md:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl font-bold text-[#11224E] dark:text-white">Inbox</h1>
+                    <p className="mt-1 text-sm text-slate-500">
+                        {conversations.length} conversation{conversations.length === 1 ? "" : "s"}
+                        {unreadTotal > 0 ? ` · ${unreadTotal} unread` : ""}
+                    </p>
                 </div>
-                <div className="relative">
-                    <Search1
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-                        size={16}
-                    />
-                    <input
-                        type="text"
-                        placeholder="Search conversations..."
-                        className="w-full pl-9 pr-3 h-10 text-xs rounded-xl border border-[var(--border)] bg-[var(--surface-card)] outline-none focus:border-[#11224E]"
-                    />
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                    <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+                        <Search1 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                        <input
+                            type="text"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search conversations"
+                            aria-label="Search conversations"
+                            className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#11224E] dark:border-slate-800 dark:bg-slate-900/50"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onNew}
+                        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#F87B1B] px-4 text-sm font-semibold text-white hover:bg-[#E06A0F]"
+                    >
+                        <Comment1 size={16} />
+                        New chat
+                    </button>
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2">
-                {conversations.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)]">
-                        <Comment1
-                            size={36}
-                            className="mb-2"
-                        />
-                        <span className="text-xs font-medium">
-                            No active chats
-                        </span>
-                    </div>
-                ) : (
-                    conversations.map((conv) => (
-                        <button
-                            key={conv.id}
-                            onClick={() => onSelect(conv.id)}
-                            className={`w-full text-left p-3 rounded-xl mb-1 flex items-start gap-3 transition-colors ${
-                                activeId === conv.id
-                                    ? "bg-[var(--surface-card)] border border-[#11224E] dark:border-slate-500"
-                                    : "hover:bg-[var(--surface)] border border-transparent"
-                            }`}
-                        >
-                            <div className="relative shrink-0">
-                                <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden">
-                                    {conv.avatarUrl ? (
-                                        <img
-                                            src={conv.avatarUrl}
-                                            alt={conv.title}
-                                            className="w-full h-full object-cover"
-                                        />
-                                    ) : conv.type === "COURSE_GROUP" ? (
-                                        <UserMultiple1
-                                            size={20}
-                                            className="text-[var(--text-muted)]"
-                                        />
-                                    ) : (
-                                        <User2
-                                            size={20}
-                                            className="text-[var(--text-muted)]"
-                                        />
-                                    )}
-                                </div>
-                                {conv.unreadCount > 0 && (
-                                    <div className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-[#E11D48] border-2 border-white dark:border-[var(--surface)] rounded-full flex items-center justify-center">
-                                        <span className="text-[9px] font-bold text-white leading-none">{conv.unreadCount}</span>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between mb-0.5">
-                                    <h3
-                                        className={`text-sm truncate pr-2 flex items-center gap-1 min-w-0 ${activeId === conv.id ? "font-semibold text-[var(--text-primary)]" : "font-medium text-[var(--text-primary)] "}`}
-                                    >
-                                        <span className="truncate">
-                                            {conv.title}
-                                        </span>
-                                        {conv.type === "DIRECT" && !conv.isAdminCounterpart && conv.participants?.[0]?.userId && (
-                                            <span className="text-[9px] font-mono text-[var(--text-muted)] shrink-0">
-                                                [{shortId(conv.participants[0].userId)}]
+            {visible.length === 0 ? (
+                <div className="mt-6 border-y border-slate-200 py-12 text-center dark:border-slate-800">
+                    <p className="text-sm font-medium text-slate-500">
+                        {conversations.length === 0 ? "No conversations yet." : "No conversations match your search."}
+                    </p>
+                </div>
+            ) : (
+                <ul className="mt-6 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/40">
+                    {visible.map((conv) => {
+                        const unread = conv.unreadCount > 0;
+                        return (
+                            <li key={conv.id}>
+                                <button
+                                    onClick={() => onSelect(conv.id)}
+                                    aria-current={activeId === conv.id ? "true" : undefined}
+                                    className="grid w-full grid-cols-[1fr_auto] items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="flex items-baseline gap-2">
+                                            <span className={`truncate text-sm ${unread ? "font-bold text-[#11224E] dark:text-white" : "font-semibold text-slate-800 dark:text-slate-200"}`}>
+                                                {conv.title}
                                             </span>
-                                        )}
-                                        {conv.counterpartRole && (
-                                            <span
-                                                className={`inline-flex items-center gap-0.5 w-fit shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
-                                                    conv.counterpartRole === "ADMIN"
-                                                        ? "bg-[#11224E] text-white"
-                                                        : conv.counterpartRole === "TEACHER"
-                                                          ? "bg-emerald-600 text-white"
-                                                          : "bg-slate-500 text-white"
-                                                }`}
-                                            >
-                                                {conv.counterpartRole === "ADMIN" && <Shield1Check size={10} />}
-                                                {ROLE_LABELS[conv.counterpartRole]}
-                                            </span>
-                                        )}
-                                    </h3>
-                                    {conv.lastMessage && (
-                                        <span className="text-[10px] text-[var(--text-muted)] shrink-0">
-                                            {new Date(
-                                                conv.lastMessage.createdAt,
-                                            ).toLocaleTimeString([], {
-                                                hour: "2-digit",
-                                                minute: "2-digit",
-                                            })}
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-xs text-[var(--text-muted)] truncate">
-                                    {conv.lastMessage ? (
-                                        <>
-                                            {conv.type === "COURSE_GROUP" && (
-                                                <span className="font-medium mr-1">
-                                                    {
-                                                        conv.lastMessage.senderName.split(
-                                                            " ",
-                                                        )[0]
-                                                    }
-                                                    :
+                                            {conv.counterpartRole && (
+                                                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                                    {ROLE_LABELS[conv.counterpartRole]}
                                                 </span>
                                             )}
-                                            {previewText(conv.lastMessage.content)}
-                                        </>
-                                    ) : (
-                                        <span className="italic opacity-60">
-                                            No messages yet
-                                        </span>
-                                    )}
-                                </p>
-                            </div>
-                        </button>
-                    ))
-                )}
-            </div>
-        </div>
+                                            {conv.type === "DIRECT" && !conv.isAdminCounterpart && conv.participants?.[0]?.userId && (
+                                                <span className="shrink-0 font-mono text-[10px] font-normal text-slate-400">
+                                                    [{shortId(conv.participants[0].userId)}]
+                                                </span>
+                                            )}
+                                        </p>
+                                        <p className={`mt-0.5 truncate text-sm ${unread ? "text-slate-700 dark:text-slate-300" : "text-slate-500 dark:text-slate-400"}`}>
+                                            {conv.lastMessage ? (
+                                                <>
+                                                    {conv.type === "COURSE_GROUP" && (
+                                                        <span className="mr-1 font-medium">{conv.lastMessage.senderName.split(" ")[0]}:</span>
+                                                    )}
+                                                    {previewText(conv.lastMessage.content)}
+                                                </>
+                                            ) : (
+                                                <span className="italic opacity-70">No messages yet</span>
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <div className="text-right">
+                                            {conv.lastMessage && <p className="text-xs tabular-nums text-slate-400">{stamp(conv.lastMessage.createdAt)}</p>}
+                                            {unread && <p className="mt-0.5 text-xs font-bold tabular-nums text-[#F87B1B]">{conv.unreadCount} new</p>}
+                                        </div>
+                                        <ChevronRight size={16} className="text-slate-300" />
+                                    </div>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
     );
 }

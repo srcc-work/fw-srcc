@@ -55,7 +55,7 @@ export type NavGroup = {
 // 2026-09-11): no vertical sidebar anywhere. Redesigned 2026-09-13 from a
 // flat 8-group/1-level layout into hover-opening mega-panels with real
 // subgroup nesting on the two densest clusters (Classroom & Curriculum,
-// Comms Center) - deliberately not a 1:1 relabel of fw-flextudy's sidebar
+// Comms Center) - deliberately not a 1:1 relabel of the previous flat sidebar
 // items, see the per-group comments below for what moved/merged/renamed.
 export const ADMIN_NAV: NavGroup[] = [
     {

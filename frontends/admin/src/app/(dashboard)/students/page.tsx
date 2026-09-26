@@ -4,10 +4,9 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
-import { AccountStatusBadge } from "@/components/AccountStatusBadge";
+import { DirectoryWorkspace } from "@/components/people/DirectoryWorkspace";
 import { ModerationMenu } from "@/components/ModerationMenu";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { StudentDetailModal } from "./components/StudentDetailModal";
@@ -44,35 +43,6 @@ export default function Page() {
         return { total: students.length, unassigned, assigned: students.length - unassigned };
     }, [students]);
 
-    const columns: ManagementTableColumn<StudentRow>[] = [
-        {
-            key: "name",
-            label: "Student",
-            render: (s) => (
-                <div className="flex items-center gap-2.5">
-                    <Avatar name={s.fullName} avatarUrl={s.avatarUrl} />
-                    <div>
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-semibold">{s.fullName}</span>
-                            <span className="text-xs font-mono rounded-full px-1.5 py-0.5 border border-slate-300 text-slate-500">
-                                ID {shortId(s.id)}
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500">{s.email}</p>
-                    </div>
-                </div>
-            ),
-        },
-        { key: "batches", label: "Batches", render: (s) => s.batchCount },
-        {
-            key: "status",
-            label: "Status",
-            render: (s) => (
-                <AccountStatusBadge isBanned={s.isBanned} suspendedUntil={s.suspendedUntil} />
-            ),
-        },
-    ];
-
     return (
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
@@ -86,7 +56,7 @@ export default function Page() {
                     <p className="text-sm text-slate-500">Loading students...</p>
                 ) : (
                     <div className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <StatStrip>
                             <StatCard
                                 label="Total Students"
                                 value={stats.total}
@@ -108,40 +78,58 @@ export default function Page() {
                                 icon={<User2 size={20} />}
                                 delay={0.15}
                             />
-                        </div>
-                        <ManagementTable
+                        </StatStrip>
+                        <DirectoryWorkspace
                             rows={students}
-                            columns={columns}
                             getId={(s) => s.id}
                             getSearchText={(s) => `${s.fullName} ${s.email} ${shortId(s.id)}`}
-                            searchPlaceholder="Search students by name, email, or ID..."
+                            searchPlaceholder="Search name, email or ID"
                             emptyMessage="No students found."
-                            onRowClick={(s) => { setSelectedStudentId(s.id); setDetailEditMode(false); }}
-                            renderActions={(s) => (
-                                <div className="flex justify-end">
-                                    <ModerationMenu
-                                        userId={s.id}
-                                        fullName={s.fullName}
-                                        isBanned={s.isBanned}
-                                        suspendedUntil={s.suspendedUntil}
-                                        token={token}
-                                        onDone={() => mutate()}
-                                        onEdit={() => { setSelectedStudentId(s.id); setDetailEditMode(true); }}
-                                    />
-                                </div>
+                            selectedId={selectedStudentId}
+                            onSelect={(id) => { setSelectedStudentId(id); setDetailEditMode(false); }}
+                            idleTitle="Select a student"
+                            idleHint="Profile, batches and payments open here, beside the roster."
+                            renderRow={(s) => {
+                                const active = s.id === selectedStudentId;
+                                return (
+                                    <div className="flex items-center gap-3">
+                                        <Avatar name={s.fullName} avatarUrl={s.avatarUrl} />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold">{s.fullName}</p>
+                                            <p className={`truncate text-xs ${active ? "text-white/70" : "text-slate-500"}`}>{s.email}</p>
+                                        </div>
+                                        <span className={`shrink-0 text-xs tabular-nums ${active ? "text-white/80" : "text-slate-500"}`}>
+                                            {s.batchCount} {s.batchCount === 1 ? "batch" : "batches"}
+                                        </span>
+                                    </div>
+                                );
+                            }}
+                            detailToolbar={(s) => (
+                                <ModerationMenu
+                                    userId={s.id}
+                                    fullName={s.fullName}
+                                    isBanned={s.isBanned}
+                                    suspendedUntil={s.suspendedUntil}
+                                    token={token}
+                                    onDone={() => mutate()}
+                                    onEdit={() => setDetailEditMode(true)}
+                                />
                             )}
+                            detail={
+                                <StudentDetailModal
+                                    embedded
+                                    opened={!!selectedStudentId}
+                                    onClose={() => setSelectedStudentId(null)}
+                                    token={token}
+                                    studentId={selectedStudentId}
+                                    startInEditMode={detailEditMode}
+                                    onSaved={() => mutate()}
+                                />
+                            }
                         />
                     </div>
                 )}
 
-                <StudentDetailModal
-                    opened={!!selectedStudentId}
-                    onClose={() => setSelectedStudentId(null)}
-                    token={token}
-                    studentId={selectedStudentId}
-                    startInEditMode={detailEditMode}
-                    onSaved={() => mutate()}
-                />
             </div>
         </div>
     );

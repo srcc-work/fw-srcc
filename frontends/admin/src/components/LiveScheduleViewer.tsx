@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarTime, ClockThree, User2, Eye, Video, CheckCircle1, FileTextMultiple, Layout5, Pencil1 } from "@tailgrids/icons";
+import { Eye, Pencil1 } from "@tailgrids/icons";
 import { Select, SegmentedControl, DateInput } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -10,8 +10,6 @@ import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
 import { colors } from "@/theme/tokens";
-import { resolveChartColor } from "@/lib/chartColors";
-import { StatCard } from "@/components/ui/StatCard";
 import { ClassDetailModal, canObserverJoin } from "@/components/ClassDetailModal";
 import { EditClassModal } from "@/components/EditClassModal";
 import { OperationsTimeline } from "@/components/OperationsTimeline";
@@ -34,10 +32,10 @@ interface ScheduleClass {
 }
 
 const statusColors: Record<string, string> = {
-    PENDING: "#64748B",
+    PENDING: colors.primary,
     APPROVED: colors.primary,
-    ACTIVE: "#0ca678",
-    COMPLETED: resolveChartColor("cyan.6"),
+    ACTIVE: "#DC2626",
+    COMPLETED: "#64748B",
 };
 
 function Badge({ children, color, outline }: { children: React.ReactNode; color: string; outline?: boolean }) {
@@ -106,6 +104,22 @@ export function LiveScheduleViewer() {
         return { live, completed, upcoming, total: dayClasses.length };
     }, [dayClasses]);
 
+    const groupedByDay = useMemo(() => {
+        const sorted = [...classes].sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime());
+        const groups: { key: string; label: string; items: ScheduleClass[] }[] = [];
+        for (const c of sorted) {
+            const d = new Date(c.scheduledFor);
+            const key = d.toDateString();
+            let g = groups[groups.length - 1];
+            if (!g || g.key !== key) {
+                g = { key, label: d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }), items: [] };
+                groups.push(g);
+            }
+            g.items.push(c);
+        }
+        return groups;
+    }, [classes]);
+
     function handleTimelineSelect(c: { id: string; title: string; status: string }) {
         // Timeline rows are the same ScheduleClass objects (just narrowed to
         // TimelineClass's shape by the component's prop type) - always open
@@ -117,27 +131,38 @@ export function LiveScheduleViewer() {
 
     return (
         <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <StatCard label="Classes today" value={stats.total} icon={<FileTextMultiple size={20} />} />
-                <StatCard label="Live now" value={stats.live} hint="Join as observer" icon={<Video size={20} />} />
-                <StatCard label="Scheduled" value={stats.upcoming} icon={<ClockThree size={20} />} />
-                <StatCard label="Completed" value={stats.completed} hint="Reports available" icon={<CheckCircle1 size={20} />} />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
-                <div className="flex items-center gap-3 flex-wrap">
-                    <DateInput
-                        value={selectedDate}
-                        onChange={(v) => v && setSelectedDate(v)}
-                        className="w-[190px]"
+            <div className="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                    <p className="text-sm text-slate-500">
+                        <span className="font-semibold text-[#11224E] dark:text-white">
+                            {selectedDate.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
+                        </span>
+                        {" · "}
+                        {stats.total} {stats.total === 1 ? "class" : "classes"}
+                        {" · "}
+                        <span className={stats.live > 0 ? "font-semibold text-red-600" : ""}>{stats.live} live</span>
+                        {" · "}
+                        {stats.upcoming} scheduled
+                        {" · "}
+                        {stats.completed} completed
+                    </p>
+                    <SegmentedControl
+                        value={viewMode}
+                        onChange={(v) => setViewMode(v as "timeline" | "list")}
+                        data={[
+                            { value: "timeline", label: "Timeline" },
+                            { value: "list", label: "List" },
+                        ]}
                     />
+                </div>
+                <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <DateInput value={selectedDate} onChange={(v) => v && setSelectedDate(v)} />
                     <Select
                         placeholder="Filter by teacher"
                         data={teacherOptions}
                         value={teacherFilter}
                         onChange={setTeacherFilter}
                         clearable
-                        className="w-[200px]"
                     />
                     <Select
                         placeholder="Filter by batch"
@@ -145,7 +170,6 @@ export function LiveScheduleViewer() {
                         value={batchFilter}
                         onChange={setBatchFilter}
                         clearable
-                        className="w-[200px]"
                     />
                     <Select
                         data={[
@@ -157,17 +181,8 @@ export function LiveScheduleViewer() {
                         ]}
                         value={statusFilter}
                         onChange={(v) => setStatusFilter(v || "ALL")}
-                        className="w-[170px]"
                     />
                 </div>
-                <SegmentedControl
-                    value={viewMode}
-                    onChange={(v) => setViewMode(v as "timeline" | "list")}
-                    data={[
-                        { value: "timeline", label: "Timeline" },
-                        { value: "list", label: "List" },
-                    ]}
-                />
             </div>
 
             {isLoading && (
@@ -187,58 +202,73 @@ export function LiveScheduleViewer() {
             )}
 
             {!isLoading && classes.length > 0 && viewMode === "list" && (
-                <div className="space-y-3">
-                    {classes.map((c) => (
-                        <div
-                            key={c.id}
-                            onClick={() => setDetailTarget(c)}
-                            className="bg-[var(--surface-card)] border border-[var(--border)] p-4 rounded-xl shadow-sm flex items-center justify-between flex-wrap gap-3 cursor-pointer hover:shadow-md transition-shadow"
-                        >
-                            <div>
-                                <p className="font-semibold text-sm">{c.title}</p>
-                                <div className="flex items-center gap-1.5 mt-1">
-                                    {c.batchName && <Badge color="#F87B1B">{c.batchName}</Badge>}
-                                    {c.subject && <Badge color="#64748B">{c.subject}</Badge>}
-                                    {c.grade && <Badge color="#64748B" outline>{c.grade}</Badge>}
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-5">
-                                <div className="flex items-center gap-1">
-                                    <User2 size={14} className="text-[var(--text-muted)]" />
-                                    <span className="text-xs text-slate-500">{c.teacherName || "Unknown"}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <ClockThree size={14} className="text-[var(--text-muted)]" />
-                                    <span className="text-xs text-slate-500">
-                                        {new Date(c.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {c.duration}min
-                                    </span>
-                                </div>
-                                <Badge color={statusColors[c.status] || "#64748B"}>{c.status}</Badge>
-                                <Tooltip label={c.status === "COMPLETED" || c.status === "ACTIVE" ? "Edit title/agenda (schedule is locked)" : "Edit class"}>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); setEditTarget(c); }}
-                                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-                                        aria-label="Edit class"
-                                    >
-                                        <Pencil1 size={16} />
-                                    </button>
-                                </Tooltip>
-                                {canObserverJoin(c) && (
-                                    <Button
-                                        size="xs"
-                                        color={c.status === "ACTIVE" ? "teal" : "primary"}
-                                        leftSection={<Eye size={14} />}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            router.push(`/classroom/${c.id}?title=${encodeURIComponent(c.title)}`);
-                                        }}
-                                    >
-                                        Join as Observer
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                <div className="flex flex-col gap-5">
+                    {groupedByDay.map((group) => (
+                        <section key={group.key}>
+                            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                                {group.label}
+                                <span className="ml-2 font-medium normal-case tracking-normal">
+                                    {group.items.length} {group.items.length === 1 ? "class" : "classes"}
+                                </span>
+                            </h3>
+                            <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/40">
+                                {group.items.map((c) => (
+                                    <li key={c.id}>
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => setDetailTarget(c)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter" || e.key === " ") {
+                                                    e.preventDefault();
+                                                    setDetailTarget(c);
+                                                }
+                                            }}
+                                            className="grid cursor-pointer grid-cols-[72px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[84px_minmax(0,1fr)_auto] transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                        >
+                                            <span className="text-sm font-semibold tabular-nums text-[#11224E] dark:text-white">
+                                                {new Date(c.scheduledFor).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                                <span className="block text-xs font-normal text-slate-500">{c.duration} min</span>
+                                            </span>
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-semibold">{c.title}</span>
+                                                <span className="block truncate text-xs text-slate-500">
+                                                    {[c.batchName, c.subject, c.grade].filter(Boolean).join(" · ") || "No batch"}
+                                                    {" · "}
+                                                    {c.teacherName || "Unknown teacher"}
+                                                </span>
+                                            </span>
+                                            <span className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
+                                                <Badge color={statusColors[c.status] || "#64748B"}>{c.status}</Badge>
+                                                <Tooltip label={c.status === "COMPLETED" || c.status === "ACTIVE" ? "Edit title/agenda (schedule is locked)" : "Edit class"}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => { e.stopPropagation(); setEditTarget(c); }}
+                                                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                        aria-label="Edit class"
+                                                    >
+                                                        <Pencil1 size={16} />
+                                                    </button>
+                                                </Tooltip>
+                                                {canObserverJoin(c) && (
+                                                    <Button
+                                                        size="xs"
+                                                        color={c.status === "ACTIVE" ? "teal" : "primary"}
+                                                        leftSection={<Eye size={14} />}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            router.push(`/classroom/${c.id}?title=${encodeURIComponent(c.title)}`);
+                                                        }}
+                                                    >
+                                                        Join as Observer
+                                                    </Button>
+                                                )}
+                                            </span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     ))}
                 </div>
             )}

@@ -25,13 +25,13 @@ export const colors = {
   // Semantic (unrelated to brand palette, kept as-is)
   success: "#059669", // Emerald-600
   warning: "#F59E0B", // Amber-500
-  danger: "#E11D48", // Rose-600
+  danger: "#DC2626", // Red-600
 
   // Decorative accent - sparing use only, "human moment" touches (a live-now
   // indicator, a streak badge, one highlighted landing stat). Not semantic:
   // don't reach for this where success/warning/danger already fits. No dark
   // variant, same as success/warning/danger - used as-is in both modes.
-  coral: "#FB7185", // Rose-400
+  coral: "#DC2626", // Red-600
 
   // Dark mode parallels
   dark: {
@@ -203,16 +203,16 @@ export const mantineColors = {
   ],
 
   coral: [
-    "#FFF1F2", // 0 - lightest
-    "#FFE4E6", // 1
-    "#FECDD3", // 2
-    "#FDA4AF", // 3
-    "#FB7185", // 4 - coral accent
-    "#F43F5E", // 5
-    "#E11D48", // 6
-    "#BE123C", // 7
-    "#9F1239", // 8
-    "#881337", // 9 - darkest
+    "#FEF2F2", // 0 - lightest
+    "#FECACA", // 1
+    "#FECACA", // 2
+    "#FCA5A5", // 3
+    "#DC2626", // 4 - coral accent
+    "#DC2626", // 5
+    "#DC2626", // 6
+    "#DC2626", // 7
+    "#B91C1C", // 8
+    "#B91C1C", // 9 - darkest
   ] as [
     string,
     string,

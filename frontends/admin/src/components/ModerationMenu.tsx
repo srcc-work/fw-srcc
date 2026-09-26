@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import {
-    MenuKebab1,
     Comment1,
     ClockThree,
     Locked3,
@@ -28,18 +26,42 @@ const SUSPEND_PRESETS = [
     { label: "30 days", value: "30" },
 ];
 
-function MenuItem({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
-    const { colorScheme } = useMantineColorScheme();
-    const c = colorScheme === "dark" ? colors.dark : colors;
+// One full-width row in the account-actions drawer: icon, label and a line of
+// consequence text, so the effect of an action is readable before it is chosen.
+function ActionRow({
+    icon,
+    label,
+    hint,
+    onClick,
+    danger,
+}: {
+    icon: React.ReactNode;
+    label: string;
+    hint: string;
+    onClick: () => void;
+    danger?: boolean;
+}) {
     return (
         <button
             type="button"
             onClick={onClick}
-            className="w-full flex items-center gap-2 text-sm px-3 py-2 text-left hover:opacity-75"
-            style={{ color: danger ? colors.danger : c.textPrimary }}
+            className="flex w-full items-start gap-3 border-b border-slate-100 px-1 py-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
         >
-            {children}
+            <span className={`mt-0.5 shrink-0 ${danger ? "text-red-600" : "text-[#11224E] dark:text-slate-200"}`}>{icon}</span>
+            <span className="min-w-0">
+                <span className={`block text-sm font-semibold ${danger ? "text-red-600" : "text-slate-900 dark:text-white"}`}>{label}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>
+            </span>
         </button>
+    );
+}
+
+function ActionGroup({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="mb-5">
+            <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</h3>
+            <div className="border-t border-slate-200 dark:border-slate-700">{children}</div>
+        </section>
     );
 }
 
@@ -71,43 +93,11 @@ export function ModerationMenu({
     const c = colorScheme === "dark" ? colors.dark : colors;
     const notifications = useNotifications();
     const [open, setOpen] = useState(false);
-    const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
     const [modal, setModal] = useState<"suspend" | "ban" | "delete" | null>(null);
     const [reason, setReason] = useState("");
     const [days, setDays] = useState("1");
     const [confirmName, setConfirmName] = useState("");
     const [loading, setLoading] = useState(false);
-
-    // Menu is portaled to document.body (see render below) so it isn't a DOM
-    // descendant of ManagementTable's `overflow-x-auto` wrapper - that wrapper
-    // forces overflow-y to auto too per CSS spec (an axis can't stay auto-
-    // scrolling while the other is truly visible), which was clipping/
-    // scrolling this menu instead of letting it float freely over the table.
-    useEffect(() => {
-        if (!open) return;
-        const updatePos = () => {
-            const r = buttonRef.current?.getBoundingClientRect();
-            if (!r) return;
-            setMenuPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
-        };
-        updatePos();
-        function onDocClick(e: MouseEvent) {
-            const target = e.target as Node;
-            if (buttonRef.current?.contains(target)) return;
-            if (menuRef.current?.contains(target)) return;
-            setOpen(false);
-        }
-        document.addEventListener("mousedown", onDocClick);
-        window.addEventListener("scroll", updatePos, true);
-        window.addEventListener("resize", updatePos);
-        return () => {
-            document.removeEventListener("mousedown", onDocClick);
-            window.removeEventListener("scroll", updatePos, true);
-            window.removeEventListener("resize", updatePos);
-        };
-    }, [open]);
 
     const isCurrentlySuspended =
         !!suspendedUntil && new Date(suspendedUntil).getTime() > Date.now();
@@ -197,51 +187,72 @@ export function ModerationMenu({
     return (
         <>
             <button
-                ref={buttonRef}
                 type="button"
-                onClick={() => setOpen((o) => !o)}
-                className="rounded-lg p-1.5 hover:opacity-75"
-                style={{ backgroundColor: `${c.textMuted}1A`, color: c.textMuted }}
-                aria-label="Moderation actions"
+                onClick={() => setOpen(true)}
+                className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-[#11224E] transition-colors hover:border-[#11224E] dark:border-slate-600 dark:text-slate-200"
+                aria-label={`Account actions for ${fullName}`}
             >
-                <MenuKebab1 size={16} />
+                Actions
             </button>
-            {open && menuPos && createPortal(
-                <div
-                    ref={menuRef}
-                    className="fixed w-48 rounded-lg shadow-lg overflow-hidden py-1 z-50"
-                    style={{ top: menuPos.top, right: menuPos.right, backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
-                >
-                    {onEdit && (
-                        <MenuItem onClick={() => { setOpen(false); onEdit(); }}>
-                            <Pencil1 size={14} /> Edit
-                        </MenuItem>
-                    )}
-                    <MenuItem onClick={() => { setOpen(false); router.push(`/chat?newId=${userId}`); }}>
-                        <Comment1 size={14} /> Message
-                    </MenuItem>
-                    {!isBanned && (
-                        <MenuItem onClick={() => { setOpen(false); setModal("suspend"); }}>
-                            <ClockThree size={14} /> {isCurrentlySuspended ? "Update suspension" : "Suspend"}
-                        </MenuItem>
-                    )}
-                    {!isBanned && (
-                        <MenuItem danger onClick={() => { setOpen(false); setModal("ban"); }}>
-                            <Locked3 size={14} /> Ban
-                        </MenuItem>
-                    )}
-                    {(isBanned || isCurrentlySuspended) && (
-                        <MenuItem onClick={() => { setOpen(false); handleReinstate(); }}>
-                            <RefreshCircle1Clockwise size={14} /> Reinstate
-                        </MenuItem>
-                    )}
-                    <hr className="my-1" style={{ borderColor: c.border }} />
-                    <MenuItem danger onClick={() => { setOpen(false); setModal("delete"); }}>
-                        <Trash1 size={14} /> Delete
-                    </MenuItem>
-                </div>,
-                document.body,
-            )}
+
+            <Modal opened={open} onClose={() => setOpen(false)} title={modalTitle("Account actions:")} placement="drawer" size="md">
+                <div className="flex flex-col">
+                    <ActionGroup title="Contact">
+                        {onEdit && (
+                            <ActionRow
+                                icon={<Pencil1 size={16} />}
+                                label="Edit details"
+                                hint="Change name, contact details and profile fields."
+                                onClick={() => { setOpen(false); onEdit(); }}
+                            />
+                        )}
+                        <ActionRow
+                            icon={<Comment1 size={16} />}
+                            label="Message"
+                            hint="Open a direct conversation with this user."
+                            onClick={() => { setOpen(false); router.push(`/chat?newId=${userId}`); }}
+                        />
+                    </ActionGroup>
+
+                    <ActionGroup title="Access">
+                        {!isBanned && (
+                            <ActionRow
+                                icon={<ClockThree size={16} />}
+                                label={isCurrentlySuspended ? "Update suspension" : "Suspend"}
+                                hint="Block sign-in for a fixed number of days."
+                                onClick={() => { setOpen(false); setModal("suspend"); }}
+                            />
+                        )}
+                        {(isBanned || isCurrentlySuspended) && (
+                            <ActionRow
+                                icon={<RefreshCircle1Clockwise size={16} />}
+                                label="Reinstate"
+                                hint="Restore platform access immediately."
+                                onClick={() => { setOpen(false); handleReinstate(); }}
+                            />
+                        )}
+                        {!isBanned && (
+                            <ActionRow
+                                danger
+                                icon={<Locked3 size={16} />}
+                                label="Ban"
+                                hint="Block all platform access until an admin reinstates the account."
+                                onClick={() => { setOpen(false); setModal("ban"); }}
+                            />
+                        )}
+                    </ActionGroup>
+
+                    <ActionGroup title="Danger zone">
+                        <ActionRow
+                            danger
+                            icon={<Trash1 size={16} />}
+                            label="Delete account"
+                            hint="Removes their login for good. Classes, recordings and history are kept."
+                            onClick={() => { setOpen(false); setModal("delete"); }}
+                        />
+                    </ActionGroup>
+                </div>
+            </Modal>
 
             <Modal opened={modal === "suspend"} onClose={closeModal} title={modalTitle("Suspend")}>
                 <div className="flex flex-col gap-4">

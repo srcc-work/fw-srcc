@@ -109,6 +109,7 @@ export const FEE_INSTALLMENT_STATUS_TONE: Record<string, ChipTone> = {
     PAID: "success",
     OVERDUE: "warning",
     BLOCKED: "danger",
+    CANCELLED: "neutral",
 };
 
 // Fee plan (not per-installment) lifecycle status.
@@ -116,6 +117,13 @@ export const FEE_PLAN_STATUS_TONE: Record<string, ChipTone> = {
     ACTIVE: "info",
     COMPLETED: "success",
     CANCELLED: "danger",
+};
+
+// Payroll run/payslip lifecycle - FINALIZED means issued but not yet paid out.
+export const PAYSLIP_STATUS_TONE: Record<string, ChipTone> = {
+    DRAFT: "neutral",
+    FINALIZED: "warning",
+    PAID: "success",
 };
 
 export function Chip({ tone = "neutral", children, dot = true }: { tone?: ChipTone; children: ReactNode; dot?: boolean }) {

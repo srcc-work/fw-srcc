@@ -6,7 +6,7 @@ import { IdCard, UserMultiple4, Check, ClockThree } from "@tailgrids/icons";
 import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Chip, REGISTRATION_STATUS_TONE } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/FormFields";
@@ -110,17 +110,12 @@ export default function EnrollmentPage() {
                         <p className="text-sm" style={{ color: c.textMuted }}>Loading registrations...</p>
                     ) : (
                         <div className="flex flex-col gap-5">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <StatStrip>
                                 <StatCard label="Awaiting approval" value={counts.PENDING_APPROVAL || 0} icon={<ClockThree size={20} />} delay={0.05} />
                                 <StatCard label="Fee paid, picking batch" value={counts.REG_FEE_PAID || 0} icon={<UserMultiple4 size={20} />} delay={0.1} />
                                 <StatCard label="Approved" value={counts.APPROVED || 0} icon={<Check size={20} />} delay={0.15} />
                                 <StatCard label="Total applicants" value={registrations.length} icon={<IdCard size={20} />} delay={0.2} />
-                            </div>
-
-                            <div className="flex items-center justify-between flex-wrap gap-3">
-                                <p className="font-semibold" style={{ color: c.textPrimary }}>Applicants</p>
-                                <Select value={statusFilter} onChange={(v) => setStatusFilter(v || "all")} data={STATUS_FILTERS} style={{ width: 200 }} />
-                            </div>
+                            </StatStrip>
 
                             <ManagementTable
                                 rows={filtered}
@@ -130,6 +125,7 @@ export default function EnrollmentPage() {
                                 searchPlaceholder="Search by name, email, or cohort..."
                                 emptyMessage="No registrations found."
                                 highlightId={highlightId}
+                                toolbar={<Select value={statusFilter} onChange={(v) => setStatusFilter(v || "all")} data={STATUS_FILTERS} style={{ width: 190 }} />}
                             />
                         </div>
                     )

@@ -6,11 +6,13 @@ import { OpenBook, Plus } from "@tailgrids/icons";
 import { useColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
-import { Select } from "@/components/ui/FormFields";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
+import { FilterPills } from "@/components/ui/FilterPills";
+import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
+import { Chip, COURSE_STATUS_TONE } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { colors } from "@/theme/tokens";
-import { CourseRow, type AdminCourse } from "./components/CourseRow";
+import { CourseCell, type AdminCourse } from "./components/CourseRow";
 import { CreateCourseModal } from "./components/CreateCourseModal";
 import { ReviewCourseModal } from "./components/ReviewCourseModal";
 
@@ -33,59 +35,68 @@ export default function AdminCoursesPage() {
         [courses, statusFilter],
     );
 
-    const stats = useMemo(() => ({
-        total: courses.length,
-        pendingReview: courses.filter((cs) => cs.status === "PENDING_REVIEW").length,
-        published: courses.filter((cs) => cs.status === "PUBLISHED").length,
-        draft: courses.filter((cs) => cs.status === "DRAFT").length,
-    }), [courses]);
+    const countOf = (s: string) => courses.filter((cs) => cs.status === s).length;
+
+    const columns: ManagementTableColumn<AdminCourse>[] = [
+        { key: "course", label: "Course", render: (course) => <CourseCell course={course} /> },
+        { key: "batch", label: "Batch", render: (course) => <span className="text-sm">{course.batchName}</span> },
+        {
+            key: "owner",
+            label: "Author",
+            render: (course) => (
+                <div>
+                    <p className="text-sm">{course.ownerName || "Unknown owner"}</p>
+                    <p className="text-xs" style={{ color: c.textMuted }}>{course.ownerType === "ADMIN" ? "Admin" : "Teacher"}</p>
+                </div>
+            ),
+        },
+        { key: "created", label: "Created", render: (course) => <span className="text-sm">{new Date(course.createdAt).toLocaleDateString()}</span> },
+        {
+            key: "status",
+            label: "Status",
+            render: (course) => <Chip tone={COURSE_STATUS_TONE[course.status] ?? "neutral"}>{course.status.replace("_", " ")}</Chip>,
+        },
+    ];
 
     return (
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
-                {isLoading ? (
-                    <p className="text-sm" style={{ color: c.textMuted }}>Loading courses...</p>
-                ) : (
-                    <div className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <StatCard label="Total Courses" value={stats.total} icon={<OpenBook size={20} />} delay={0.05} />
-                            <StatCard label="Pending Review" value={stats.pendingReview} icon={<OpenBook size={20} />} delay={0.1} />
-                            <StatCard label="Published" value={stats.published} icon={<OpenBook size={20} />} delay={0.15} />
-                            <StatCard label="Draft" value={stats.draft} icon={<OpenBook size={20} />} delay={0.2} />
-                        </div>
+                <StatStrip>
+                    <StatCard label="Total Courses" value={courses.length} icon={<OpenBook size={20} />} delay={0.05} />
+                    <StatCard label="Pending Review" value={countOf("PENDING_REVIEW")} icon={<OpenBook size={20} />} delay={0.1} />
+                    <StatCard label="Published" value={countOf("PUBLISHED")} icon={<OpenBook size={20} />} delay={0.15} />
+                    <StatCard label="Draft" value={countOf("DRAFT")} icon={<OpenBook size={20} />} delay={0.2} />
+                </StatStrip>
 
-                        <div className="flex items-center justify-between flex-wrap gap-3">
-                            <p className="font-semibold" style={{ color: c.textPrimary }}>Courses</p>
-                            <div className="flex items-center gap-2">
-                                <Select
-                                    value={statusFilter}
-                                    onChange={(v) => setStatusFilter(v || "all")}
-                                    data={[
-                                        { value: "all", label: "All" },
-                                        { value: "DRAFT", label: "Draft" },
-                                        { value: "PENDING_REVIEW", label: "Pending review" },
-                                        { value: "PUBLISHED", label: "Published" },
-                                        { value: "REJECTED", label: "Rejected" },
-                                    ]}
-                                    style={{ width: 170 }}
-                                />
-                                <Button leftSection={<Plus size={15} />} onClick={() => setCreating(true)}>New course</Button>
-                            </div>
+                <ManagementTable
+                    rows={filtered}
+                    columns={columns}
+                    getId={(cs) => cs.id}
+                    getSearchText={(cs) => `${cs.title} ${cs.batchName} ${cs.ownerName || ""}`}
+                    searchPlaceholder="Search courses..."
+                    emptyMessage="No courses found."
+                    isLoading={isLoading}
+                    onRowClick={setReviewing}
+                    toolbar={
+                        <div className="flex items-center gap-3 flex-wrap">
+                            <FilterPills
+                                value={statusFilter}
+                                onChange={setStatusFilter}
+                                options={[
+                                    { value: "all", label: "All", count: courses.length },
+                                    { value: "PENDING_REVIEW", label: "Pending review", count: countOf("PENDING_REVIEW") },
+                                    { value: "PUBLISHED", label: "Published", count: countOf("PUBLISHED") },
+                                    { value: "DRAFT", label: "Draft", count: countOf("DRAFT") },
+                                    { value: "REJECTED", label: "Rejected", count: countOf("REJECTED") },
+                                ]}
+                            />
+                            <Button leftSection={<Plus size={15} />} onClick={() => setCreating(true)}>New course</Button>
                         </div>
-
-                        {filtered.length === 0 ? (
-                            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-10 text-center">
-                                <p className="text-sm" style={{ color: c.textMuted }}>No courses found.</p>
-                            </div>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {filtered.map((course) => (
-                                    <CourseRow key={course.id} course={course} onReview={setReviewing} />
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
+                    }
+                    renderActions={(course) => (
+                        <Button variant="outline" color="gray" onClick={() => setReviewing(course)}>Review</Button>
+                    )}
+                />
             </div>
 
             <CreateCourseModal

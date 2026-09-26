@@ -140,10 +140,10 @@ export function TestLedgerTable({
                 emptyMessage="No tests in this state."
                 renderActions={(e) => (
                     <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => onEdit(e)} className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600" aria-label="Edit">
+                        <button type="button" onClick={() => onEdit(e)} className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#11224E]" aria-label="Edit">
                             <Pencil1 size={16} />
                         </button>
-                        <button type="button" onClick={() => onDelete(e)} className="rounded-lg p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950 text-rose-600" aria-label="Delete">
+                        <button type="button" onClick={() => onDelete(e)} className="rounded-lg p-1.5 hover:bg-red-50 dark:hover:bg-red-950 text-red-600" aria-label="Delete">
                             <Trash1 size={16} />
                         </button>
                     </div>

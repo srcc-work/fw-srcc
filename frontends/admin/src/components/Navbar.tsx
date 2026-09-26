@@ -1,14 +1,19 @@
 "use client";
 
-import { User2, Exit } from "@tailgrids/icons";
-import ThemeToggle from "./ThemeToggle";
-import { rewriteAssetUrl } from "@/lib/portal";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Poppins } from "next/font/google";
+import { User2, Exit, ArrowLeft } from "@tailgrids/icons";
+import { rewriteAssetUrl } from "@/lib/portal";
 
-const poppins = Poppins({ weight: ["600", "700", "800"], subsets: ["latin"] });
+const poppins = Poppins({ weight: ["700", "800"], subsets: ["latin"], display: "swap" });
 const Logo = require("@public/logo.png");
 
+/**
+ * Slim app bar for full-screen routes (live classroom, recording replay).
+ * Mirrors the dashboard top nav (navy bar, orange underline, bare logo) so
+ * moving between the dashboard and these pages does not change the chrome.
+ */
 export default function Navbar({
     session,
     onLogout,
@@ -16,52 +21,54 @@ export default function Navbar({
     session?: any;
     onLogout?: () => void;
 }) {
+    const router = useRouter();
+    const meta = session?.user?.user_metadata as any;
+    const name: string = meta?.full_name || session?.user?.email || "";
     return (
-        <header className="fixed top-0 left-0 w-full h-16 bg-[var(--surface-card)]/80 backdrop-blur-md border-b border-[var(--border)] flex justify-between items-center px-6 z-50 transition-colors duration-300">
-            <div className={`flex items-center gap-2.5 text-xl tracking-tight ${poppins.className}`}>
-                <Image src={Logo} alt="Logo" width={30} height={30} />
-                <span className="font-extrabold text-[#11224E] dark:text-[#E0F2FE] text-[20px]">
-                    SRCC
-                    <span className="text-[12px] font-medium text-[var(--text-muted)] ml-2">
-                        Admin
-                    </span>
-                </span>
+        <header className="fixed top-0 left-0 w-full h-14 z-50 flex items-center justify-between gap-4 px-4 sm:px-6 bg-[#11224E] text-white border-b-2 border-[#F87B1B]">
+            <div className="flex items-center gap-4 min-w-0">
+                <button
+                    type="button"
+                    onClick={() => router.push("/")}
+                    className="flex items-center gap-2 shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                    aria-label="Go to dashboard"
+                >
+                    <Image src={Logo} alt="" width={27} height={32} priority className="shrink-0" />
+                    <span className={`${poppins.className} text-lg font-extrabold leading-none`}>SRCC</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => router.push("/")}
+                    className="hidden sm:flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-semibold text-white/80 hover:text-white hover:bg-white/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                >
+                    <ArrowLeft size={16} />
+                    Dashboard
+                </button>
             </div>
-
-            <div className="flex items-center gap-4">
-                {session && onLogout && (
-                    <div className="flex items-center gap-3 bg-[var(--surface)] border border-[var(--border)] py-1.5 px-3 rounded-full">
-                        <div className="w-6 h-6 rounded-full bg-[#11224E] flex items-center justify-center overflow-hidden">
-                            {(session.user?.user_metadata as any)
-                                ?.avatar_url ? (
-                                <img
-                                    src={rewriteAssetUrl(
-                                        (session.user?.user_metadata as any)
-                                            ?.avatar_url,
-                                    )}
-                                    alt="Profile"
-                                    className="w-full h-full object-cover"
-                                />
+            {session && onLogout && (
+                <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-[#F87B1B] flex items-center justify-center overflow-hidden shrink-0">
+                            {meta?.avatar_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={rewriteAssetUrl(meta.avatar_url)} alt="" className="w-full h-full object-cover" />
                             ) : (
-                                <User2 size={14} className="text-white" />
+                                <User2 size={16} className="text-white" />
                             )}
                         </div>
-                        <span className="text-sm font-medium text-[var(--text-primary)] max-w-[120px] truncate hidden sm:inline-block">
-                            {(session.user?.user_metadata as any)?.full_name ||
-                                session.user?.email}
-                        </span>
-                        <button
-                            onClick={onLogout}
-                            className="text-[var(--text-muted)] hover:text-rose-500 transition-colors ml-1"
-                            aria-label="Logout"
-                            title="Logout"
-                        >
-                            <Exit size={16} />
-                        </button>
+                        <span className="hidden sm:block text-sm font-semibold max-w-[160px] truncate">{name}</span>
                     </div>
-                )}
-                <ThemeToggle />
-            </div>
+                    <button
+                        type="button"
+                        onClick={onLogout}
+                        aria-label="Logout"
+                        title="Logout"
+                        className="w-9 h-9 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                    >
+                        <Exit size={18} />
+                    </button>
+                </div>
+            )}
         </header>
     );
 }

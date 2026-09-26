@@ -5,10 +5,10 @@ import useSWR from "swr";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Chip, FEE_PLAN_STATUS_TONE } from "@/components/ui/Chip";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
-import { Select } from "@/components/ui/FormFields";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { Button } from "@/components/ui/Button";
 import { colors } from "@/theme/tokens";
 import { shortId } from "@/lib/shortId";
@@ -107,33 +107,12 @@ export default function FeesPage() {
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading fee plans...</p>
                 ) : (
                     <div className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <StatStrip>
                             <StatCard label="Active Plans" value={stats.active} hint="Currently enforced" icon={<Wallet2 size={20} />} delay={0.05} />
                             <StatCard label="Collected" value={`₹${stats.collected.toLocaleString("en-IN")}`} hint="Across all installments" icon={<DoubleCheckMark size={20} />} delay={0.1} />
                             <StatCard label="Overdue" value={stats.overdue} hint="In grace period" icon={<ClockThree size={20} />} delay={0.15} />
                             <StatCard label="Blocked" value={stats.blocked} hint="Access paused" icon={<InfoTriangle size={20} />} delay={0.2} />
-                        </div>
-
-                        <div className="flex items-start justify-between flex-wrap gap-3">
-                            <p className="font-semibold mt-1.5" style={{ color: c.textPrimary }}>Fee Plans</p>
-                            <div className="flex items-end gap-2.5 flex-wrap">
-                                <Select
-                                    label="Status"
-                                    value={statusFilter}
-                                    onChange={(v) => setStatusFilter(v || "all")}
-                                    data={[
-                                        { value: "all", label: "All" },
-                                        { value: "ACTIVE", label: "Active" },
-                                        { value: "COMPLETED", label: "Completed" },
-                                        { value: "CANCELLED", label: "Cancelled" },
-                                    ]}
-                                    style={{ width: 140 }}
-                                />
-                                <Button color="primary" leftSection={<Plus size={16} />} onClick={() => setCreateOpened(true)}>
-                                    Create fee plan
-                                </Button>
-                            </div>
-                        </div>
+                        </StatStrip>
 
                         <ManagementTable
                             rows={filtered}
@@ -142,6 +121,23 @@ export default function FeesPage() {
                             getSearchText={(p) => `${p.student?.name} ${p.student?.email} ${p.batch?.name}`}
                             searchPlaceholder="Search by student or batch..."
                             emptyMessage="No fee plans found."
+                            toolbar={
+                                <>
+                                    <FilterPills
+                                        value={statusFilter}
+                                        onChange={setStatusFilter}
+                                        options={[
+                                            { value: "all", label: "All", count: plans.length },
+                                            { value: "ACTIVE", label: "Active", count: plans.filter((p) => p.status === "ACTIVE").length },
+                                            { value: "COMPLETED", label: "Completed", count: plans.filter((p) => p.status === "COMPLETED").length },
+                                            { value: "CANCELLED", label: "Cancelled", count: plans.filter((p) => p.status === "CANCELLED").length },
+                                        ]}
+                                    />
+                                    <Button size="xs" color="primary" leftSection={<Plus size={14} />} onClick={() => setCreateOpened(true)}>
+                                        Create fee plan
+                                    </Button>
+                                </>
+                            }
                         />
                     </div>
                 )}

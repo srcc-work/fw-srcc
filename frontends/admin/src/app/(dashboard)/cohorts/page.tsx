@@ -1,9 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Hat1, Plus, UserMultiple4, LabelPercent1, Search1, Filter, Pencil1, Trash1 } from "@tailgrids/icons";
+import { Hat1, Plus, UserMultiple4, LabelPercent1, Pencil1, Trash1 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Button } from "@/components/ui/Button";
+import { FilterPills } from "@/components/ui/FilterPills";
+import { Chip } from "@/components/ui/Chip";
+import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { Modal } from "@/components/ui/Modal";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { TextInput, NumberInput, Textarea, Select, SegmentedControl, Switch, TagsInput, Divider } from "@/components/ui/FormFields";
@@ -118,7 +121,7 @@ function CohortFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Cohort" : "New Cohort"} size="900px" noPadding>
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Cohort" : "New Cohort"} size="lg" placement="drawer" noPadding>
             <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
                 <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
                     <TextInput label="Cohort name" placeholder="e.g. Achiever XI" required {...form.getInputProps("name")} />
@@ -240,63 +243,6 @@ function CohortFormModal({
     );
 }
 
-function CohortCard({ cohort, onEdit, onDelete }: { cohort: Cohort; onEdit: () => void; onDelete: () => void }) {
-    const c = useThemeColors();
-    return (
-        <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}>
-            <div className="flex items-start justify-between mb-2">
-                <div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold" style={{ color: c.textPrimary }}>{cohort.name}</span>
-                        <span
-                            className="text-xs font-medium rounded-md px-1.5 py-0.5"
-                            style={{ backgroundColor: colors.secondary, color: "#FFFFFF" }}
-                        >
-                            {cohort.grade}
-                        </span>
-                        {!cohort.isActive && (
-                            <span className="text-xs font-medium rounded-md px-1.5 py-0.5" style={{ backgroundColor: "#E2E8F0", color: "#64748B" }}>
-                                Inactive
-                            </span>
-                        )}
-                    </div>
-                    {cohort.description && <p className="text-xs mt-1" style={{ color: c.textMuted }}>{cohort.description}</p>}
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                    <Tooltip label="Edit cohort">
-                        <button
-                            onClick={onEdit}
-                            className="rounded-lg p-1.5 hover:opacity-90 text-white"
-                            style={{ backgroundColor: c.textMuted }}
-                            aria-label="Edit cohort"
-                        >
-                            <Pencil1 size={15} />
-                        </button>
-                    </Tooltip>
-                    <Tooltip label="Delete cohort">
-                        <button
-                            onClick={onDelete}
-                            className="rounded-lg p-1.5 hover:opacity-90 text-white"
-                            style={{ backgroundColor: colors.danger }}
-                            aria-label="Delete cohort"
-                        >
-                            <Trash1 size={15} />
-                        </button>
-                    </Tooltip>
-                </div>
-            </div>
-            <div className="flex flex-wrap gap-1.5 mb-3">
-                {cohort.subjects.map((s) => (
-                    <span key={s} className="text-xs font-medium rounded-md px-1.5 py-0.5" style={{ backgroundColor: `${colors.primary}0D`, color: c.textMuted }}>
-                        {s}
-                    </span>
-                ))}
-            </div>
-            <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>₹{cohort.fee}/month per student</p>
-        </div>
-    );
-}
-
 export default function AdminCohortsPage() {
     const { session } = useAdmin();
     const c = useThemeColors();
@@ -304,8 +250,7 @@ export default function AdminCohortsPage() {
     const token = session?.access_token || "";
     const [modalOpened, setModalOpened] = useState(false);
     const [editing, setEditing] = useState<Cohort | null>(null);
-    const [search, setSearch] = useState("");
-    const [gradeFilter, setGradeFilter] = useState<string | null>(null);
+    const [gradeFilter, setGradeFilter] = useState<string>("all");
     const [deleteTarget, setDeleteTarget] = useState<Cohort | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [seeding, setSeeding] = useState(false);
@@ -323,14 +268,31 @@ export default function AdminCohortsPage() {
         return { total: cohortList.length, active: cohortList.filter((c) => c.isActive).length, subjects: subjectSet.size };
     }, [cohortList]);
 
-    const filteredCohorts = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        return cohortList.filter((c) => {
-            if (q && !c.name.toLowerCase().includes(q)) return false;
-            if (gradeFilter && c.grade !== gradeFilter) return false;
-            return true;
-        });
-    }, [cohortList, search, gradeFilter]);
+    const filteredCohorts = useMemo(
+        () => (gradeFilter === "all" ? cohortList : cohortList.filter((co) => co.grade === gradeFilter)),
+        [cohortList, gradeFilter],
+    );
+
+    const columns: ManagementTableColumn<Cohort>[] = [
+        {
+            key: "name",
+            label: "Cohort",
+            render: (co) => (
+                <div>
+                    <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{co.name}</p>
+                    {co.description && <p className="text-xs line-clamp-1" style={{ color: c.textMuted }}>{co.description}</p>}
+                </div>
+            ),
+        },
+        { key: "grade", label: "Grade", render: (co) => <span className="text-sm">{co.grade}</span> },
+        {
+            key: "subjects",
+            label: "Subjects",
+            render: (co) => <span className="text-sm" style={{ color: c.textMuted }}>{co.subjects.join(" · ")}</span>,
+        },
+        { key: "fee", label: "Monthly fee", render: (co) => <span className="text-sm font-semibold tabular-nums">₹{co.fee}</span> },
+        { key: "status", label: "Status", render: (co) => <Chip tone={co.isActive ? "success" : "neutral"}>{co.isActive ? "Active" : "Inactive"}</Chip> },
+    ];
 
     const handleDelete = async (id: string) => {
         setDeleting(true);
@@ -359,92 +321,71 @@ export default function AdminCohortsPage() {
         }
     };
 
+    const openNew = () => { setEditing(null); setModalOpened(true); };
+
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1400px] mx-auto">
-                <div className="flex items-start justify-between gap-4 mb-5">
-                    <p className="text-sm" style={{ color: c.textMuted }}>
-                        Cohorts are the standing programs students enroll into (e.g. Achiever XI, Pace XII) - each has a
-                        fixed subject list, grade, and monthly fee. Creating a batch picks a cohort and gives it a
-                        section name; multiple sections of the same cohort can run in parallel.
-                    </p>
-                    <Button leftSection={<Plus size={16} />} color="primary" onClick={() => { setEditing(null); setModalOpened(true); }} className="shrink-0">
-                        Add Cohort
-                    </Button>
-                </div>
-
-                {isLoading && (
-                    <div className="flex justify-center items-center min-h-[200px]">
-                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-slate-300 animate-spin" />
-                    </div>
-                )}
+            <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto space-y-6">
+                <p className="text-sm max-w-3xl" style={{ color: c.textMuted }}>
+                    Cohorts are the standing programs students enroll into (e.g. Achiever XI, Pace XII) - each has a
+                    fixed subject list, grade, and monthly fee. A batch picks a cohort and gets a section name; several
+                    sections of one cohort can run in parallel.
+                </p>
 
                 {!isLoading && cohortList.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                    <StatStrip>
                         <StatCard label="Total Cohorts" value={stats.total} hint="Configured programs" icon={<Hat1 size={20} />} delay={0.05} />
                         <StatCard label="Active" value={stats.active} hint="Offered for new sections" icon={<UserMultiple4 size={20} />} delay={0.1} />
                         <StatCard label="Subjects Covered" value={stats.subjects} hint="Distinct subjects across cohorts" icon={<LabelPercent1 size={20} />} delay={0.15} />
-                    </div>
+                    </StatStrip>
                 )}
 
-                {!isLoading && cohortList.length === 0 && (
+                {!isLoading && cohortList.length === 0 ? (
                     <div className="rounded-2xl p-10 text-center" style={{ border: `1px solid ${c.border}` }}>
                         <p className="text-sm mb-4" style={{ color: c.textMuted }}>No cohorts yet.</p>
                         <div className="flex items-center justify-center gap-2.5">
                             <Button variant="outline" loading={seeding} onClick={handleSeed}>Seed default cohorts</Button>
-                            <Button color="primary" onClick={() => { setEditing(null); setModalOpened(true); }}>Add Cohort</Button>
+                            <Button color="primary" onClick={openNew}>Add Cohort</Button>
                         </div>
                     </div>
-                )}
-
-                {!isLoading && cohortList.length > 0 && (
-                    <>
-                        <div className="rounded-2xl p-4 mb-5" style={{ border: `1px solid ${c.border}` }}>
-                            <div className="flex items-end gap-3.5 flex-wrap">
-                                <TextInput
-                                    label="Search"
-                                    placeholder="Cohort name..."
-                                    leftSection={<Search1 size={14} />}
-                                    value={search}
-                                    onChange={setSearch}
-                                    style={{ minWidth: 200 }}
-                                />
-                                <Select
-                                    label="Grade"
-                                    placeholder="All grades"
-                                    data={gradeOptions}
+                ) : (
+                    <ManagementTable
+                        rows={filteredCohorts}
+                        columns={columns}
+                        getId={(co) => co.id}
+                        getSearchText={(co) => `${co.name} ${co.grade} ${co.subjects.join(" ")}`}
+                        searchPlaceholder="Search cohorts..."
+                        emptyMessage="No cohorts match these filters."
+                        isLoading={isLoading}
+                        onRowClick={(co) => { setEditing(co); setModalOpened(true); }}
+                        toolbar={
+                            <div className="flex items-center gap-3 flex-wrap">
+                                <FilterPills
                                     value={gradeFilter}
                                     onChange={setGradeFilter}
-                                    clearable
-                                    style={{ minWidth: 150 }}
+                                    options={[
+                                        { value: "all", label: "All", count: cohortList.length },
+                                        ...gradeOptions.map((g) => ({ value: g, label: g, count: cohortList.filter((co) => co.grade === g).length })),
+                                    ]}
                                 />
-                                <Button
-                                    leftSection={<Filter size={16} />}
-                                    variant="outline"
-                                    onClick={() => { setSearch(""); setGradeFilter(null); }}
-                                >
-                                    Reset
-                                </Button>
+                                <Button leftSection={<Plus size={16} />} onClick={openNew}>Add Cohort</Button>
                             </div>
-                        </div>
-
-                        {filteredCohorts.length === 0 ? (
-                            <div className="flex flex-col p-12 rounded-2xl text-center items-center justify-center min-h-[200px]" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
-                                <p className="text-sm" style={{ color: c.textMuted }}>No cohorts match these filters.</p>
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                {filteredCohorts.map((cohort) => (
-                                    <CohortCard
-                                        key={cohort.id}
-                                        cohort={cohort}
-                                        onEdit={() => { setEditing(cohort); setModalOpened(true); }}
-                                        onDelete={() => setDeleteTarget(cohort)}
-                                    />
-                                ))}
+                        }
+                        renderActions={(co) => (
+                            <div className="flex items-center gap-1.5">
+                                <Tooltip label="Edit cohort">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(co); setModalOpened(true); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: c.textMuted }} aria-label="Edit cohort">
+                                        <Pencil1 size={15} />
+                                    </button>
+                                </Tooltip>
+                                <Tooltip label="Delete cohort">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setDeleteTarget(co); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: colors.danger }} aria-label="Delete cohort">
+                                        <Trash1 size={15} />
+                                    </button>
+                                </Tooltip>
                             </div>
                         )}
-                    </>
+                    />
                 )}
             </div>
 

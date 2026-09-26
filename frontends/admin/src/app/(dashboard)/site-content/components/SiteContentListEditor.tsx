@@ -178,7 +178,7 @@ export function SiteContentListEditor({
             )}
 
             {!isLoading && items.length > 0 && (
-                <div className="flex flex-col gap-1.5">
+                <div className="grid gap-2 md:grid-cols-2">
                     {items.map((item) => (
                         <div
                             key={item.id}
@@ -207,6 +207,7 @@ export function SiteContentListEditor({
                                 <button
                                     type="button"
                                     onClick={() => openEdit(item)}
+                                    aria-label={`Edit ${renderTitle(item)}`}
                                     className="flex items-center justify-center w-7 h-7 rounded-md text-white"
                                     style={{ backgroundColor: colors.primary }}
                                 >
@@ -215,6 +216,7 @@ export function SiteContentListEditor({
                                 <button
                                     type="button"
                                     onClick={() => setDeleteTarget({ id: item.id, label: renderTitle(item) })}
+                                    aria-label={`Delete ${renderTitle(item)}`}
                                     className="flex items-center justify-center w-7 h-7 rounded-md text-white bg-red-600"
                                 >
                                     <Trash1 size={14} />
@@ -225,7 +227,7 @@ export function SiteContentListEditor({
                 </div>
             )}
 
-            <Modal opened={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit item" : addLabel}>
+            <Modal opened={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit item" : addLabel} size="md" placement="drawer">
                 <div className="flex flex-col gap-3">
                     {fields.map((f) => {
                         if (f.kind === "textarea") {

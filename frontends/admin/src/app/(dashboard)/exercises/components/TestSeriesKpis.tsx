@@ -1,6 +1,6 @@
 "use client";
 
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { FileTextMultiple, DoubleCheckMark, BarChart2, ClockThree } from "@/lib/navIcons";
 import type { AdminExam } from "../types";
 
@@ -21,7 +21,7 @@ export function TestSeriesKpis({ exams }: { exams: AdminExam[] }) {
     const draftCount = exams.filter((e) => e.status === "DRAFT").length;
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatStrip>
             <StatCard
                 label="Tests Scheduled"
                 value={total}
@@ -46,6 +46,6 @@ export function TestSeriesKpis({ exams }: { exams: AdminExam[] }) {
                 hint="Drafts not yet live to students"
                 icon={<ClockThree size={20} />}
             />
-        </div>
+        </StatStrip>
     );
 }

@@ -7,10 +7,13 @@ import { Chip, TEACHER_PAYMENT_STATUS_TONE } from "@/components/ui/Chip";
 import { Upload1, FileText } from "@tailgrids/icons";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
-import { colors } from "@/theme/tokens";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { useProofUpload } from "./useProofUpload";
 import type { TeacherPayment } from "./PaymentRow";
 
+// Legacy (pre-payroll) payment request settlement. Mount with key={payment.id}
+// so local form state is re-initialised per payment instead of leaking the
+// previous payment's amount/notes/proof (the old version seeded useState from
+// props once and went stale).
 export function PaymentActionModal({
     payment,
     token,
@@ -23,119 +26,84 @@ export function PaymentActionModal({
     onUpdated: () => void;
 }) {
     const notifications = useNotifications();
-    const { colorScheme } = useMantineColorScheme();
-    const c = colorScheme === "dark" ? colors.dark : colors;
     const [approvedAmount, setApprovedAmount] = useState<number | "">(payment?.approvedAmount ?? payment?.requestedAmount ?? "");
     const [adminNotes, setAdminNotes] = useState(payment?.adminNotes || "");
     const [rejectReason, setRejectReason] = useState("");
-    const [proofPath, setProofPath] = useState<string | null>(null);
-    const [proofPreviewName, setProofPreviewName] = useState<string | null>(null);
     const [transactionId, setTransactionId] = useState("");
+    const [amountError, setAmountError] = useState<string | undefined>();
     const [busy, setBusy] = useState<string | null>(null);
+    const proof = useProofUpload(token, "/admin/teacher-payments/proof/upload-url");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     if (!payment) return null;
+    const locked = busy !== null || proof.uploading;
 
-    const uploadProof = async (file: File | null) => {
-        if (!file) return;
-        setBusy("uploading");
+    const submit = async (key: string, path: string, method: string, body: unknown, success: string, color: string) => {
+        if (busy) return; // double-submit guard
+        setBusy(key);
         try {
-            const urlData = await apiFetch("/admin/teacher-payments/proof/upload-url", token, {
-                method: "POST",
-                body: JSON.stringify({ fileName: file.name }),
-            });
-            if (!urlData.success) throw new Error(urlData.error || "Failed to get upload URL");
-            const uploadRes = await fetch(urlData.uploadUrl, { method: "PUT", body: file });
-            if (!uploadRes.ok) throw new Error("Failed to upload proof");
-            setProofPath(urlData.path);
-            setProofPreviewName(file.name);
-        } catch (err: any) {
-            notifications.show({ color: "red", message: err.message || "Failed to upload proof." });
-        } finally {
-            setBusy(null);
-        }
-    };
-
-    const approve = async () => {
-        setBusy("approve");
-        try {
-            const res = await apiFetch(`/admin/teacher-payments/${payment.id}`, token, {
-                method: "PATCH",
-                body: JSON.stringify({ approvedAmount: approvedAmount === "" ? undefined : Number(approvedAmount), adminNotes: adminNotes.trim() || undefined, approve: true }),
-            });
-            if (!res.success) throw new Error(res.error || "Failed to approve payment");
-            notifications.show({ color: "teal", message: "Payment approved." });
+            const res = await apiFetch(path, token, { method, body: JSON.stringify(body) });
+            if (!res.success) throw new Error(res.error || "Request failed");
+            notifications.show({ color, message: success });
             onUpdated();
             onClose();
         } catch (err: any) {
-            notifications.show({ color: "red", message: err.message });
+            notifications.show({ color: "red", message: err.message || "Something went wrong." });
         } finally {
             setBusy(null);
         }
     };
 
-    const reject = async () => {
-        setBusy("reject");
-        try {
-            const res = await apiFetch(`/admin/teacher-payments/${payment.id}/reject`, token, {
-                method: "POST",
-                body: JSON.stringify({ reason: rejectReason.trim() || undefined }),
-            });
-            if (!res.success) throw new Error(res.error || "Failed to reject payment");
-            notifications.show({ color: "red", message: "Payment rejected." });
-            onUpdated();
-            onClose();
-        } catch (err: any) {
-            notifications.show({ color: "red", message: err.message });
-        } finally {
-            setBusy(null);
+    const approve = () => {
+        if (approvedAmount === "" || !Number.isFinite(approvedAmount) || approvedAmount <= 0) {
+            setAmountError("Enter an amount above ₹0.");
+            return;
         }
+        if (approvedAmount > payment.requestedAmount) {
+            setAmountError("Approved amount can't exceed the requested amount.");
+            return;
+        }
+        setAmountError(undefined);
+        return submit("approve", `/admin/teacher-payments/${payment.id}`, "PATCH",
+            { approvedAmount: Math.round(approvedAmount), adminNotes: adminNotes.trim() || undefined, approve: true }, "Payment approved.", "teal");
     };
 
-    const markPaid = async () => {
-        if (!proofPath || !transactionId.trim()) {
+    const reject = () => submit("reject", `/admin/teacher-payments/${payment.id}/reject`, "POST",
+        { reason: rejectReason.trim() || undefined }, "Payment rejected.", "red");
+
+    const markPaid = () => {
+        if (!proof.path || !transactionId.trim()) {
             notifications.show({ color: "red", message: "Upload a proof and enter the bank/UPI transaction id first." });
             return;
         }
-        setBusy("pay");
-        try {
-            const res = await apiFetch(`/admin/teacher-payments/${payment.id}/pay`, token, {
-                method: "POST",
-                body: JSON.stringify({ proofUrl: proofPath, transactionId: transactionId.trim(), notes: adminNotes.trim() || undefined }),
-            });
-            if (!res.success) throw new Error(res.error || "Failed to mark payment paid");
-            notifications.show({ color: "teal", message: "Marked as paid." });
-            onUpdated();
-            onClose();
-        } catch (err: any) {
-            notifications.show({ color: "red", message: err.message });
-        } finally {
-            setBusy(null);
-        }
+        return submit("pay", `/admin/teacher-payments/${payment.id}/pay`, "POST",
+            { proofUrl: proof.path, transactionId: transactionId.trim(), notes: adminNotes.trim() || undefined }, "Marked as paid.", "teal");
     };
 
+    const open = payment.status === "requested" || payment.status === "approved";
+
     return (
-        <Modal opened={!!payment} onClose={onClose} title={payment.teacherName || payment.teacherEmail || "Payment"} size="md">
+        <Modal opened={!!payment} onClose={locked ? () => {} : onClose} title={payment.teacherName || payment.teacherEmail || "Payment"} size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={TEACHER_PAYMENT_STATUS_TONE[payment.status] ?? "neutral"}>{payment.status}</Chip>
-                    <span className="text-xs" style={{ color: c.textMuted }}>{payment.batchName}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{payment.batchName}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                        <p className="text-xs" style={{ color: c.textMuted }}>Requested amount</p>
-                        <p className="font-normal">₹{payment.requestedAmount.toLocaleString("en-IN")}</p>
+                        <p className="text-xs text-[var(--text-muted)]">Requested amount</p>
+                        <p>₹{payment.requestedAmount.toLocaleString("en-IN")}</p>
                     </div>
                     <div>
-                        <p className="text-xs" style={{ color: c.textMuted }}>Period</p>
-                        <p className="font-normal">{new Date(payment.periodStart).toLocaleDateString()} – {new Date(payment.periodEnd).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--text-muted)]">Period</p>
+                        <p>{new Date(payment.periodStart).toLocaleDateString()} – {new Date(payment.periodEnd).toLocaleDateString()}</p>
                     </div>
                 </div>
 
-                {(payment.status === "requested" || payment.status === "approved") && (
+                {open && (
                     <>
-                        <NumberInput label="Approved amount (₹)" min={1} value={approvedAmount} onChange={setApprovedAmount} />
+                        <NumberInput label="Approved amount (₹)" min={1} value={approvedAmount} onChange={(v) => { setApprovedAmount(v); setAmountError(undefined); }} error={amountError} disabled={locked} />
                         <Textarea label="Admin notes (optional)" minRows={2} value={adminNotes} onChange={setAdminNotes} placeholder="e.g. Reduced for 2 missed classes" />
                     </>
                 )}
@@ -145,52 +113,48 @@ export function PaymentActionModal({
                 )}
 
                 {payment.status === "approved" && (
-                    <div className="flex flex-col gap-2 pt-1 border-t" style={{ borderColor: c.border }}>
-                        <p className="text-xs font-semibold" style={{ color: c.textPrimary }}>Mark as paid</p>
+                    <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border)]">
+                        <p className="text-xs font-semibold">Mark as paid</p>
                         <div className="flex items-center gap-3">
                             <input
                                 ref={fileInputRef}
                                 type="file"
                                 accept="image/png,image/jpeg,image/webp,application/pdf"
                                 className="hidden"
-                                onChange={(e) => uploadProof(e.target.files?.[0] || null)}
+                                onChange={(e) => { proof.upload(e.target.files?.[0] || null); e.target.value = ""; }}
                             />
-                            <Button variant="outline" size="xs" loading={busy === "uploading"} leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
-                                {proofPreviewName ? "Replace proof" : "Upload transfer proof"}
+                            <Button variant="outline" size="xs" loading={proof.uploading} disabled={locked} leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
+                                {proof.fileName ? "Replace proof" : "Upload transfer proof"}
                             </Button>
-                            {proofPreviewName && (
-                                <span className="inline-flex items-center gap-1 text-xs" style={{ color: c.textMuted }}>
-                                    <FileText size={13} /> {proofPreviewName}
-                                </span>
+                            {proof.fileName && (
+                                <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]"><FileText size={13} /> {proof.fileName}</span>
                             )}
                         </div>
-                        <TextInput label="Bank/UPI transaction id" value={transactionId} onChange={setTransactionId} placeholder="e.g. UPI ref, NEFT UTR" />
+                        <TextInput label="Bank/UPI transaction id" value={transactionId} onChange={setTransactionId} placeholder="e.g. UPI ref, NEFT UTR" disabled={locked} />
                     </div>
                 )}
 
                 {payment.status === "paid" && (
                     <div className="rounded-lg p-3 bg-emerald-600 text-white text-sm">
                         Paid {payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : ""} · ref {payment.transactionId}
-                        {payment.proofUrl && (
-                            <a href={payment.proofUrl} target="_blank" rel="noreferrer" className="block underline mt-1">View proof</a>
-                        )}
+                        {payment.proofUrl && <a href={payment.proofUrl} target="_blank" rel="noreferrer" className="block underline mt-1">View proof</a>}
                     </div>
                 )}
 
                 {payment.status === "rejected" && payment.rejectionReason && (
-                    <div className="rounded-lg p-3 bg-rose-600 text-white text-sm">Rejected: {payment.rejectionReason}</div>
+                    <div className="rounded-lg p-3 bg-red-600 text-white text-sm">Rejected: {payment.rejectionReason}</div>
                 )}
 
-                {(payment.status === "requested" || payment.status === "approved") && (
+                {open && (
                     <div className="flex items-center justify-end gap-2 flex-wrap pt-1">
                         {payment.status === "requested" && (
-                            <Button variant="outline" color="red" loading={busy === "reject"} onClick={reject}>Reject</Button>
+                            <Button variant="outline" color="red" loading={busy === "reject"} disabled={locked} onClick={reject}>Reject</Button>
                         )}
                         {payment.status === "requested" && (
-                            <Button color="primary" loading={busy === "approve"} onClick={approve}>Approve</Button>
+                            <Button color="primary" loading={busy === "approve"} disabled={locked} onClick={approve}>Approve</Button>
                         )}
                         {payment.status === "approved" && (
-                            <Button color="primary" loading={busy === "pay"} onClick={markPaid}>Mark paid</Button>
+                            <Button color="primary" loading={busy === "pay"} disabled={locked} onClick={markPaid}>Mark paid</Button>
                         )}
                     </div>
                 )}

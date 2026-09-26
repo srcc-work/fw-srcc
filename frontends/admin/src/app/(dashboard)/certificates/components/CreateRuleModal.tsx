@@ -63,7 +63,7 @@ export function CreateRuleModal({
     };
 
     return (
-        <Modal opened onClose={onClose} title="New auto-issue rule" size="md">
+        <Modal opened onClose={onClose} title="New auto-issue rule" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <Select label="Batch" required placeholder="Select a batch" value={batchId} onChange={setBatchId} data={batches} />
                 <Select label="Trigger" required value={trigger} onChange={setTrigger} data={TRIGGER_OPTIONS} />

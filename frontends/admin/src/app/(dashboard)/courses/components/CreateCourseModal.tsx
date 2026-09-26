@@ -69,7 +69,7 @@ export function CreateCourseModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create a course" size="md">
+        <Modal opened={opened} onClose={onClose} title="Create a course" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <Select
                     label="Batch"

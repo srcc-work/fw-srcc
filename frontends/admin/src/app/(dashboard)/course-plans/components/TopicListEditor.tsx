@@ -167,7 +167,7 @@ export function TopicListEditor({ batchId, batchLabel, token }: { batchId: strin
                             </button>
                             <button
                                 onClick={() => setPendingDelete(t)}
-                                className="p-1.5 rounded hover:bg-rose-50 text-rose-600"
+                                className="p-1.5 rounded hover:bg-red-50 text-red-600"
                                 title="Delete topic"
                             >
                                 <Trash1 size={14} />

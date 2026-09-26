@@ -258,98 +258,130 @@ export function SlotScheduleEditor({
     const teacherOptions = selectedTeachers.map((t) => ({ value: t.id, label: t.fullName }));
     const teachersById = new Map(selectedTeachers.map((t) => [t.id, t]));
 
+    // Day-lane board: one lane per weekday that has slots (Mon..Sun), the day
+    // rail on the left, that day's slots stacked to its right. Day is still
+    // editable per slot (moving it re-lanes the slot on the next render).
+    const lanes = DAY_ORDER.map((day) => ({
+        day,
+        slots: slots.filter((s) => s.day.toLowerCase() === day),
+    })).filter((l) => l.slots.length > 0);
+    const knownDay = (d: string) => DAY_ORDER.includes(d.toLowerCase());
+    const strays = slots.filter((s) => !knownDay(s.day));
+    if (strays.length > 0) lanes.push({ day: "other", slots: strays });
+
     return (
         <div className="flex flex-col gap-3">
-            {slots.length > 0 && (
-                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${c.border}` }}>
-                    {slots.map((slot, i) => {
-                        const assignedId = slotTeachers[slot.id] || null;
-                        const assigned = assignedId ? teachersById.get(assignedId) : undefined;
-                        const conflict = assigned ? findSlotTeacherConflict(slot, assigned, excludeBatchId) : null;
-                        return (
+            {lanes.length > 0 && (
+                <div
+                    className="overflow-hidden rounded-xl"
+                    style={{ border: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}
+                >
+                    {lanes.map((lane, li) => (
+                        <div
+                            key={lane.day}
+                            className="grid grid-cols-[72px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)]"
+                            style={{ borderTop: li === 0 ? "none" : `1px solid ${c.border}` }}
+                        >
                             <div
-                                key={slot.id}
-                                className="px-3 py-2.5"
-                                style={{
-                                    borderBottom: i === slots.length - 1 ? "none" : `1px solid ${c.border}`,
-                                    backgroundColor: c.surfaceCard,
-                                }}
+                                className="flex flex-col justify-start gap-0.5 px-3 py-3"
+                                style={{ borderRight: `1px solid ${c.border}`, backgroundColor: c.surface }}
                             >
-                                <div className="flex items-center justify-between flex-wrap gap-2.5">
-                                    <div className="flex items-center gap-2.5 flex-wrap">
-                                        <Select
-                                            data={DAY_OPTIONS}
-                                            value={slot.day.toLowerCase()}
-                                            onChange={(v) => v && onDayChange(slot.id, v)}
-                                            style={{ width: 110 }}
-                                        />
-                                        <input
-                                            type="time"
-                                            value={slot.from}
-                                            onChange={(e) => onTimeChange(slot.id, "from", e.target.value)}
-                                            className="text-xs rounded-md px-2 py-1.5"
-                                            style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
-                                        />
-                                        <span className="text-xs" style={{ color: c.textMuted }}>to</span>
-                                        <input
-                                            type="time"
-                                            value={slot.to}
-                                            onChange={(e) => onTimeChange(slot.id, "to", e.target.value)}
-                                            className="text-xs rounded-md px-2 py-1.5"
-                                            style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
-                                        />
-                                        <Select
-                                            placeholder="Subject"
-                                            data={subjectOptions}
-                                            value={slot.subject || null}
-                                            onChange={(v) => v && onSubjectChange(slot.id, v)}
-                                            style={{ width: 140 }}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <Select
-                                            placeholder={ready ? "Assign teacher" : "Pick teacher & student first"}
-                                            data={teacherOptions}
-                                            value={assignedId}
-                                            onChange={(v) => onAssignTeacher(slot.id, v)}
-                                            clearable
-                                            style={{ width: 200, opacity: ready ? 1 : 0.6, pointerEvents: ready ? "auto" : "none" }}
-                                        />
-                                        <Tooltip label="Remove slot">
-                                            <button
-                                                onClick={() => onRemoveSlot(slot.id)}
-                                                className="rounded-lg p-1.5 hover:opacity-75 text-white"
-                                                style={{ backgroundColor: colors.danger }}
-                                                aria-label="Remove slot"
-                                            >
-                                                <Trash1 size={15} />
-                                            </button>
-                                        </Tooltip>
-                                    </div>
-                                </div>
-                                {assigned && (
-                                    <div className="flex items-start gap-1.5 mt-1.5">
-                                        {conflict ? (
-                                            <>
-                                                <InfoTriangle size={13} color={colors.danger} style={{ flexShrink: 0, marginTop: 2 }} />
-                                                <p className="text-xs" style={{ color: colors.danger }}>
-                                                    {assigned.fullName} already teaches {conflict} in this window.
-                                                </p>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <CheckCircle1 size={13} color={colors.success} style={{ flexShrink: 0, marginTop: 2 }} />
-                                                <p className="text-xs" style={{ color: colors.success }}>
-                                                    {assigned.fullName} is available {slot.day} {slot.from}-{slot.to}
-                                                    {formatTeacherSchedule(assigned) ? ` (current: ${formatTeacherSchedule(assigned)})` : ""}.
-                                                </p>
-                                            </>
-                                        )}
-                                    </div>
-                                )}
+                                <span className="text-xs font-bold uppercase tracking-wide" style={{ color: c.textPrimary }}>
+                                    {lane.day.slice(0, 3)}
+                                </span>
+                                <span className="text-[11px]" style={{ color: c.textMuted }}>
+                                    {lane.slots.length} {lane.slots.length === 1 ? "slot" : "slots"}
+                                </span>
                             </div>
-                        );
-                    })}
+                            <div className="min-w-0">
+                                {lane.slots.map((slot, i) => {
+                                    const assignedId = slotTeachers[slot.id] || null;
+                                    const assigned = assignedId ? teachersById.get(assignedId) : undefined;
+                                    const conflict = assigned ? findSlotTeacherConflict(slot, assigned, excludeBatchId) : null;
+                                    return (
+                                        <div
+                                            key={slot.id}
+                                            className="flex flex-col gap-2 px-3 py-3"
+                                            style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}
+                                        >
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <input
+                                                    type="time"
+                                                    aria-label="Start time"
+                                                    value={slot.from}
+                                                    onChange={(e) => onTimeChange(slot.id, "from", e.target.value)}
+                                                    className="rounded-md px-2 py-1.5 text-xs"
+                                                    style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
+                                                />
+                                                <span className="text-xs" style={{ color: c.textMuted }}>to</span>
+                                                <input
+                                                    type="time"
+                                                    aria-label="End time"
+                                                    value={slot.to}
+                                                    onChange={(e) => onTimeChange(slot.id, "to", e.target.value)}
+                                                    className="rounded-md px-2 py-1.5 text-xs"
+                                                    style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface, color: c.textPrimary }}
+                                                />
+                                                <Select
+                                                    data={DAY_OPTIONS}
+                                                    value={slot.day.toLowerCase()}
+                                                    onChange={(v) => v && onDayChange(slot.id, v)}
+                                                    style={{ width: 118 }}
+                                                />
+                                                <Tooltip label="Remove slot">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onRemoveSlot(slot.id)}
+                                                        className="ml-auto rounded-lg p-1.5 text-white hover:opacity-75"
+                                                        style={{ backgroundColor: colors.danger }}
+                                                        aria-label="Remove slot"
+                                                    >
+                                                        <Trash1 size={15} />
+                                                    </button>
+                                                </Tooltip>
+                                            </div>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                <Select
+                                                    placeholder="Subject"
+                                                    data={subjectOptions}
+                                                    value={slot.subject || null}
+                                                    onChange={(v) => v && onSubjectChange(slot.id, v)}
+                                                />
+                                                <Select
+                                                    placeholder={ready ? "Assign teacher" : "Pick teacher & student first"}
+                                                    data={teacherOptions}
+                                                    value={assignedId}
+                                                    onChange={(v) => onAssignTeacher(slot.id, v)}
+                                                    clearable
+                                                    style={{ opacity: ready ? 1 : 0.6, pointerEvents: ready ? "auto" : "none" }}
+                                                />
+                                            </div>
+                                            {assigned && (
+                                                <div className="flex items-start gap-1.5">
+                                                    {conflict ? (
+                                                        <>
+                                                            <InfoTriangle size={13} color={colors.danger} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                            <p className="text-xs" style={{ color: colors.danger }}>
+                                                                {assigned.fullName} already teaches {conflict} in this window.
+                                                            </p>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <CheckCircle1 size={13} color={colors.success} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                            <p className="text-xs" style={{ color: colors.success }}>
+                                                                {assigned.fullName} is available {slot.day} {slot.from}-{slot.to}
+                                                                {formatTeacherSchedule(assigned) ? ` (current: ${formatTeacherSchedule(assigned)})` : ""}.
+                                                            </p>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             )}
             <Button

@@ -10,11 +10,12 @@ import React, {
 import { rewriteAssetUrl, supabase, getApiBaseUrl, getLoginUrl } from "@/lib/portal";
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
+import ReplayerShell from "@/components/replayer/ReplayerShell";
+import ReplayerTransport from "@/components/replayer/ReplayerTransport";
 
 import { Share1, FileTextMultiple, Download1, Trash1, CalendarTime, ClockThree, User2, BarChart2, CertificateBadge1, Paperclip2, InfoTriangle, ArrowLeft, Play as MonitorPlay, Comment1 as MessageSquare, UserMultiple1 as Users, Pin } from "@tailgrids/icons";
 import { IconPresentation as Presentation, IconLoader2 as Loader2, IconMaximize as Maximize2, IconMinimize as Minimize2, IconDeviceDesktop as Monitor, IconChalkboard, IconVideoOff, IconVolumeOff, IconMicrophoneOff, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand } from "@tabler/icons-react";
 import Navbar from "@/components/Navbar";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -410,7 +411,7 @@ function AudioEqualizerBars({ isSpeaking }: { isSpeaking: boolean }) {
 export default function AdminRecordingPlayer() {
     const router = useRouter();
     const { classId } = useParams() as { classId: string };
-    const { colorScheme } = useMantineColorScheme();
+    const colorScheme = "dark" as const;
     const notifications = useNotifications();
 
     const [session, setSession] = useState<any>(null);
@@ -498,6 +499,10 @@ export default function AdminRecordingPlayer() {
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [isFullscreen]);
+    const [panelOpen, setPanelOpen] = useState(false);
+    useEffect(() => {
+        if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(true);
+    }, []);
     const [activeTab, setActiveTab] = useState<"people" | "chat" | "details" | "polls">(
         "details",
     );
@@ -576,7 +581,7 @@ export default function AdminRecordingPlayer() {
     const [isPlaying, setIsPlaying] = useState(false);
     const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
     const [hoverTime, setHoverTime] = useState<number | null>(null);
-    const [hoverFrac, setHoverFrac] = useState(0);
+    const [hoverFrac, setHoverFrac] = useState<number | null>(null);
     const [totalDuration, setTotalDuration] = useState<number>(0);
 
     // Global buffering lock - every currently-mounted synced media element
@@ -1735,7 +1740,7 @@ export default function AdminRecordingPlayer() {
                 ? isTeacher
                     ? `${prettyName} (Host)`
                     : prettyName
-                : `${prettyName}'s Screen`;
+                : prettyName;
 
         MainPaneContent = (
             <div className="flex-grow relative bg-slate-950 overflow-hidden">
@@ -1786,7 +1791,7 @@ export default function AdminRecordingPlayer() {
                         }
                     />
                 ) : null}
-                <div className="absolute top-3 left-3 bg-sky-500/90 text-white text-xs font-bold px-2.5 py-1 rounded-full z-20">
+                <div className="absolute top-3 left-3 bg-[#F87B1B]/90 text-white text-xs font-bold px-2.5 py-1 rounded-full z-20">
                     {displayName}
                 </div>
                 <button
@@ -1827,7 +1832,7 @@ export default function AdminRecordingPlayer() {
                 />
                 {isBuffering && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/10 dark:bg-black/30 pointer-events-none z-10">
-                        <Loader2 size={26} className="animate-spin text-sky-600" />
+                        <Loader2 size={26} className="animate-spin text-[#F87B1B]" />
                     </div>
                 )}
             </div>
@@ -1836,8 +1841,8 @@ export default function AdminRecordingPlayer() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0B1121] gap-4">
-                <Loader2 className="animate-spin text-sky-600" size={44} />
+            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0A1836] gap-4">
+                <Loader2 className="animate-spin text-[#F87B1B]" size={44} />
                 <p className="text-slate-500 dark:text-slate-400 font-medium">
                     Loading recording...
                 </p>
@@ -1849,8 +1854,8 @@ export default function AdminRecordingPlayer() {
         return (
             <>
                 <Navbar session={session} onLogout={handleLogout} />
-                <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0B1121] pt-16 px-4">
-                    <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-slate-800 max-w-md w-full">
+                <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0A1836] pt-14 px-4">
+                    <div className="bg-white dark:bg-[#11224E] p-8 rounded-3xl shadow-sm text-center border border-slate-200 dark:border-[#1D3163] max-w-md w-full">
                         <MonitorPlay
                             size={40}
                             className="mx-auto mb-4 text-slate-300 dark:text-slate-700"
@@ -1865,7 +1870,7 @@ export default function AdminRecordingPlayer() {
                         </p>
                         <button
                             onClick={() => router.push("/recordings")}
-                            className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                            className="w-full bg-[#F87B1B] hover:bg-[#E06A0F] text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
                         >
                             <ArrowLeft size={18} /> Back to Recordings
                         </button>
@@ -1885,16 +1890,7 @@ export default function AdminRecordingPlayer() {
                     .App-toolbar { display: none !important; }
                 }
             `}</style>
-            <div className="flex flex-col landscape:flex-row lg:flex-row h-screen bg-slate-50 dark:bg-[#0B1121] pt-16 max-lg:landscape:pt-0 max-lg:portrait:overflow-y-auto landscape:overflow-hidden lg:overflow-hidden text-slate-900 dark:text-slate-100">
-                {/* Hidden pre-loader for duration gathering - ONLY for segments
-                    near the current playhead (or coming up soon), not every
-                    segment of every participant for the whole class. A class
-                    with many participants/segment-restarts (one crash class
-                    had 82 class_recordings rows) used to mount a preload
-                    element for all 82 on page load regardless of whether
-                    they'd ever be watched; this mirrors the same
-                    current-position-plus-lookahead buffering used for
-                    whiteboard windowing and, going forward, video decode. */}
+            <div className="dark contents">
                 <div className="hidden">
                     {participants.map((p) => {
                         const playheadMs = sessionStart != null ? sessionStart + currentTime * 1000 : null;
@@ -1978,248 +1974,132 @@ export default function AdminRecordingPlayer() {
                         );
                     })}
                 </div>
-
-                <div className="shrink-0 landscape:shrink landscape:flex-grow lg:shrink lg:flex-grow p-2 sm:p-4 lg:p-6 flex flex-col gap-2 sm:gap-4 relative min-w-0 min-h-0">
-                    <div className="max-lg:portrait:flex-none max-lg:portrait:h-[64vh] bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex-grow relative overflow-hidden flex flex-col">
-                        <div className="max-lg:landscape:hidden p-2.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-start gap-2 flex-wrap bg-slate-50/50 dark:bg-slate-900/50">
-                            <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <button
-                                        onClick={() => router.push("/recordings")}
-                                        className="p-1 -ml-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors shrink-0"
-                                        title="Back to Recordings"
-                                    >
-                                        <ArrowLeft size={16} />
-                                    </button>
-                                    <MonitorPlay
-                                        size={16}
-                                        className="text-sky-500 shrink-0"
-                                    />
-                                    <h2 className="font-bold text-sm md:text-base truncate">
-                                        {classInfo?.title || "Recording"}
-                                    </h2>
-                                    <span className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5 text-white" style={{ backgroundColor: "#228be6" }}>
-                                        Timestamped Tracks
-                                    </span>
-                                    <span className="inline-flex items-center text-xs font-medium rounded-full px-2 py-0.5" style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}>
-                                        Admin · Oversight
-                                    </span>
-                                </div>
-                                {classInfo && (
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                                        {classInfo.scheduledFor &&
-                                            new Date(classInfo.scheduledFor).toLocaleDateString("en-US", {
-                                                month: "short",
-                                                day: "numeric",
-                                                year: "numeric",
-                                            })}
-                                        {" · "}
-                                        {formatTime(totalDuration)} duration
-                                        {classInfo.recordingStartedAt && classInfo.endedAt && (
-                                            <>
-                                                {" · "}
-                                                {new Date(classInfo.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                {" - "}
-                                                {new Date(classInfo.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                            </>
-                                        )}
-                                        {classInfo.teacherName && ` · ${classInfo.teacherName}`}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                                <Button
-                                    variant="outline"
-                                    size="xs"
-                                    leftSection={<Share1 size={13} />}
-                                    onClick={() => {
-                                        if (typeof window !== "undefined") {
-                                            navigator.clipboard.writeText(window.location.href);
-                                            notifications.show({
-                                                title: "Link copied",
-                                                message: "Recording link copied to clipboard.",
-                                                color: "teal",
-                                            });
-                                        }
-                                    }}
-                                >
-                                    Share
-                                </Button>
-                                <button
-                                    onClick={() => setIsFullscreen((f) => !f)}
-                                    className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
-                                >
-                                    {isFullscreen ? (
-                                        <Minimize2 size={13} />
-                                    ) : (
-                                        <Maximize2 size={13} />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                        <div
-                            className={
-                                isFullscreen
-                                    ? "fixed inset-0 z-[100] bg-black flex flex-col p-4"
-                                    : "flex-grow flex flex-col min-h-0"
-                            }
-                        >
-                            <div className="flex-grow relative min-h-0 flex flex-col">
-                                {MainPaneContent}
-                                {isFullscreen && (
-                                    <button
-                                        onClick={() => setIsFullscreen(false)}
-                                        className="absolute top-4 right-4 z-[9999] bg-black/60 hover:bg-black/80 text-white rounded-full p-2 transition-all"
-                                    >
-                                        <Minimize2 size={18} />
-                                    </button>
-                                )}
-                            </div>
-
-                            <div
-                                className={`w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 ${isFullscreen ? "bg-slate-900 border-t border-slate-800 text-white" : "bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800"}`}
-                            >
-                                <button
-                                    onClick={() => {
-                                        const willPlay = !isPlaying;
-                                        setIsPlaying(willPlay);
-                                    }}
-                                    disabled={isBuffering}
-                                    title={isBuffering ? "Buffering…" : undefined}
-                                    className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 disabled:cursor-wait text-white transition-all active:scale-95 shadow-sm flex-shrink-0"
-                                >
-                                    {isBuffering ? (
-                                        <Loader2 size={16} className="animate-spin" />
-                                    ) : isPlaying ? (
-                                        <svg
-                                            className="w-3.5 h-3.5 fill-current"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                        </svg>
-                                    ) : (
-                                        <svg
-                                            className="w-3.5 h-3.5 fill-current ml-0.5"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path d="M8 5v14l11-7z" />
-                                        </svg>
-                                    )}
-                                </button>
-
-                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 min-w-[75px] text-center select-none flex-shrink-0">
-                                    {isBuffering ? "Buffering…" : `${formatTime(currentTime)} / ${formatTime(totalDuration)}`}
-                                </span>
-
-                                <div className="relative flex-grow">
-                                    {hoverTime !== null && !isBuffering && (
-                                        <span
-                                            className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white z-50"
-                                            style={{ left: `${hoverFrac * 100}%` }}
-                                        >
-                                            {formatTime(hoverTime)}
-                                        </span>
-                                    )}
-                                    <input
-                                        type="range"
-                                        min={0}
-                                        max={totalDuration}
-                                        step={0.1}
-                                        value={currentTime}
-                                        disabled={isBuffering}
-                                        onChange={(e) => {
-                                            const val = parseFloat(e.target.value);
-                                            setCurrentTime(val);
-                                        }}
-                                        onMouseMove={(e) => {
-                                            const rect = e.currentTarget.getBoundingClientRect();
-                                            const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                                            setHoverFrac(frac);
-                                            setHoverTime(frac * totalDuration);
-                                        }}
-                                        onMouseLeave={() => setHoverTime(null)}
-                                        className="w-full accent-sky-500 h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer disabled:cursor-wait disabled:opacity-60 outline-none focus:outline-none focus-visible:outline-none [&::-webkit-slider-thumb]:shadow-none [&::-moz-range-thumb]:shadow-none"
-                                    />
-                                </div>
-
-                                <div className="flex items-center bg-slate-200/60 dark:bg-slate-800 p-0.5 rounded-xl flex-shrink-0">
-                                    {[1, 1.5, 2].map((speed) => (
-                                        <button
-                                            key={speed}
-                                            onClick={() => {
-                                                setPlaybackSpeed(speed);
-                                            }}
-                                            className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${playbackSpeed === speed ? "bg-white dark:bg-slate-700 text-sky-600 shadow-sm" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
-                                        >
-                                            {speed}x
-                                        </button>
-                                    ))}
-                                </div>
-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {isMaximized && (
+            <ReplayerShell<typeof activeTab>
+                pinned={false}
+                isFullscreen={isFullscreen}
+                identity={
+                    <>
                     <button
-                        onClick={() => setIsMaximized(false)}
-                        title="Show details panel"
-                        className="hidden landscape:flex lg:flex items-center justify-center h-9 w-6 rounded-l-lg bg-white dark:bg-slate-900 border border-r-0 border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 shadow-sm shrink-0 self-center -mr-2 z-10"
+                        type="button"
+                        onClick={() => router.push("/recordings")}
+                        aria-label="Back to recordings"
+                        title="Back to recordings"
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 shrink-0"
                     >
-                        <IconLayoutSidebarRightExpand size={14} />
+                        <ArrowLeft size={16} />
                     </button>
-                )}
-                <div
-                    style={{ ["--sidebar-w" as any]: `${sidebarWidth}px` }}
-                    className={`relative shrink-0 flex flex-col p-2 sm:p-4 lg:p-6 landscape:pl-0 lg:pl-0 w-full landscape:w-[var(--sidebar-w)] lg:w-[var(--sidebar-w)] min-h-0 ${isMaximized ? "landscape:hidden lg:hidden" : "landscape:flex lg:flex"}`}
-                >
-                    <div
-                        onPointerDown={handleSidebarResizeStart}
-                        className="hidden landscape:block lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-10 hover:bg-sky-300/50 dark:hover:bg-sky-600/40 rounded-full transition-colors"
-                        title="Drag to resize"
-                    />
-                    <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden min-h-0">
-                        <div className="flex border-b border-slate-200 dark:border-slate-800 px-2 pt-2 bg-slate-50/50 dark:bg-slate-900/50">
-                            <button
-                                onClick={() => setActiveTab("details")}
-                                className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "details" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
-                            >
-                                <FileTextMultiple size={15} /> <span className="max-lg:landscape:hidden">Details</span>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("people")}
-                                className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "people" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
-                            >
-                                <Users size={15} /> <span className="max-lg:landscape:hidden">People</span>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("chat")}
-                                className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "chat" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
-                            >
-                                <MessageSquare size={15} /> <span className="max-lg:landscape:hidden">Chat</span>
-                            </button>
-                            {allPolls.length > 0 && (
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <h1 className="text-sm font-bold truncate" title={classInfo?.title}>{classInfo?.title || "Recording"}</h1>
+                            <span className="hidden sm:inline-flex shrink-0 items-center rounded-full bg-[#F87B1B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin oversight</span>
+                        </div>
+                        {classInfo && (
+                            <p className="text-[11px] text-[#9AA8C7] truncate">
+                                {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                {" · "}
+                                {formatTime(totalDuration)} duration
+                                {classInfo.recordingStartedAt && classInfo.endedAt && (
+                                    <>
+                                        {" · "}
+                                        {new Date(classInfo.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                                        {" - "}
+                                        {new Date(classInfo.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                                    </>
+                                )}
+                                {classInfo.teacherName && ` · ${classInfo.teacherName}`}
+                            </p>
+                        )}
+                    </div>
+                    </>
+                }
+                actions={
+                    <>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (typeof window !== "undefined") {
+                                navigator.clipboard.writeText(window.location.href);
+                                notifications.show({ title: "Link copied", message: "Recording link copied to clipboard.", color: "green" });
+                            }
+                        }}
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] px-3"
+                    >
+                        <Share1 size={14} />
+                        <span className="hidden sm:inline">Share</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsFullscreen((f) => !f)}
+                        aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9"
+                    >
+                        {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                    </button>
+                    </>
+                }
+                stage={
+                    <div className="flex-1 min-h-0 relative flex flex-col">
+                        {MainPaneContent}
+                    </div>
+                }
+                transport={
+                    <ReplayerTransport
+                        isPlaying={isPlaying}
+                        isBuffering={isBuffering}
+                        onTogglePlay={() => setIsPlaying(!isPlaying)}
+                        currentTime={currentTime}
+                        totalDuration={totalDuration}
+                        onSeek={setCurrentTime}
+                        playbackSpeed={playbackSpeed}
+                        onSpeedChange={setPlaybackSpeed}
+                        formatTime={formatTime}
+                        hoverFrac={hoverFrac}
+                        hoverTime={hoverTime}
+                        onHover={(frac, seconds) => { setHoverFrac(frac); setHoverTime(seconds); }}
+                        trailing={
+                            <>
+                            {isFullscreen && (
                                 <button
-                                    onClick={() => setActiveTab("polls")}
-                                    className={`flex items-center gap-2 px-2 max-lg:landscape:px-1.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${activeTab === "polls" ? "border-sky-500 text-sky-600" : "border-transparent text-slate-500"}`}
+                                    type="button"
+                                    onClick={() => setIsFullscreen(false)}
+                                    aria-label="Exit fullscreen"
+                                    title="Exit fullscreen"
+                                    className="flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
                                 >
-                                    <BarChart2 size={15} /> <span className="max-lg:landscape:hidden">Polls</span>
+                                    <Minimize2 size={16} />
+                                    <span className="hidden sm:inline">Exit</span>
                                 </button>
                             )}
                             <button
-                                onClick={() => setIsMaximized(true)}
-                                title="Minimize panel - more room for the player"
-                                className="hidden landscape:flex lg:flex items-center justify-center h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-colors shrink-0 ml-auto mt-1 mr-1"
+                                type="button"
+                                onClick={() => setPanelOpen((o) => !o)}
+                                aria-pressed={panelOpen}
+                                title={panelOpen ? "Hide panel" : "Show panel"}
+                                className={`flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${panelOpen ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
                             >
-                                <IconLayoutSidebarRightCollapse size={16} />
+                                <MessageSquare size={16} />
+                                <span className="hidden sm:inline">Panel</span>
                             </button>
-                        </div>
-
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-4 overflow-y-auto ${activeTab === "polls" ? "block" : "hidden"}`}
-                        >
+                            </>
+                        }
+                    />
+                }
+                tabs={[
+                { id: "details", label: "Details", icon: <FileTextMultiple size={14} /> },
+                { id: "people", label: "People", icon: <Users size={14} /> },
+                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
+                ...(allPolls.length > 0 ? [{ id: "polls" as const, label: "Polls", icon: <BarChart2 size={14} /> }] : []),
+            ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={setPanelOpen}
+                panels={[
+                    { id: "polls", node: (
+                        <div className="p-3">
                             {visiblePoll ? (
-                                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3">
+                                <div className="bg-white dark:bg-[#11224E] rounded-2xl border border-slate-200 dark:border-[#1D3163] p-4 flex flex-col gap-3">
                                     <div className="flex items-center gap-2">
                                         <CertificateBadge1 size={18} className="text-amber-500" />
                                         <p className="text-sm font-bold text-slate-900 dark:text-white">
@@ -2235,7 +2115,7 @@ export default function AdminRecordingPlayer() {
                                             {visiblePoll.top10.map((entry) => (
                                                 <div
                                                     key={entry.studentId}
-                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60"
+                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1D3163]"
                                                 >
                                                     <div className="flex items-center gap-2.5">
                                                         <span className="text-xs font-bold text-slate-400 w-5">
@@ -2263,15 +2143,10 @@ export default function AdminRecordingPlayer() {
                                 </p>
                             )}
                         </div>
-
-                        {/* Admin-only addition: Session Details / Attendance panel. Real
-                            data only - teacher/date/duration come straight from classInfo,
-                            attendance durations are derived from presenceIntervals above
-                            (actual join/leave events), nothing here is fabricated. */}
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-4 overflow-y-auto ${activeTab === "details" ? "flex flex-col gap-4" : "hidden"}`}
-                        >
-                            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+                    ) },
+                    { id: "details", node: (
+                        <div className="p-3 flex flex-col gap-4">
+                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
                                 <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-3">
                                     Session Details
                                 </h3>
@@ -2320,7 +2195,7 @@ export default function AdminRecordingPlayer() {
                                 </dl>
                             </div>
 
-                            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
                                 <div className="flex items-center justify-between mb-3">
                                     <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
                                         Attendance
@@ -2393,21 +2268,9 @@ export default function AdminRecordingPlayer() {
                                 </Button>
                             </div>
                         </div>
-
-                        <ConfirmModal
-                            opened={deleteModalOpen}
-                            onClose={() => setDeleteModalOpen(false)}
-                            onConfirm={handleDeleteRecording}
-                            loading={deleting}
-                            danger
-                            title="Delete this recording?"
-                            message="This permanently removes the video/audio assets from storage and cannot be undone. Chat and whiteboard history are kept."
-                            confirmLabel="Delete Recording"
-                        />
-
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-4 overflow-y-auto ${activeTab === "people" ? "block" : "hidden"}`}
-                        >
+                    ) },
+                    { id: "people", node: (
+                        <div className="p-3">
                             <div className="flex flex-col gap-3">
                                 {visibleEntries.map((entry, idx) => {
                                     const isTeacher = entry.role === "TEACHER";
@@ -2422,7 +2285,7 @@ export default function AdminRecordingPlayer() {
                                             ? isTeacher
                                                 ? `${prettyName} (Host)`
                                                 : prettyName
-                                            : `${prettyName}'s Screen`;
+                                            : prettyName;
 
                                     const initial = prettyName
                                         .charAt(0)
@@ -2454,16 +2317,16 @@ export default function AdminRecordingPlayer() {
                                         return (
                                             <div
                                                 key={`${entry.id}-${entry.type}`}
-                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700/50"
+                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-slate-200 dark:border-[#1D3163]"
                                             >
-                                                <div className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-100 dark:bg-slate-800/60">
+                                                <div className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-100 dark:bg-[#1D3163]">
                                                     <div className="w-8 h-8 shrink-0 rounded-full bg-slate-400 dark:bg-slate-600 flex items-center justify-center text-white font-bold text-xs">
                                                         {initial}
                                                     </div>
                                                     <span className="flex-1 min-w-0 truncate text-slate-800 dark:text-white text-xs font-medium">
                                                         {entry.name} <span className="font-mono text-slate-400 dark:text-slate-500 text-[10px]">[{shortId(entry.id)}]</span>
                                                     </span>
-                                                    <span className="shrink-0 text-white text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-600">
+                                                    <span className="shrink-0 text-white text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#11224E]">
                                                         Admin
                                                     </span>
                                                 </div>
@@ -2514,7 +2377,7 @@ export default function AdminRecordingPlayer() {
                                         return (
                                             <div
                                                 key={`${entry.id}-${entry.type}`}
-                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-sky-500"
+                                                className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-[#F87B1B]"
                                             >
                                                 <div className="w-full aspect-video flex flex-col items-center justify-center gap-2">
                                                     <div className="w-12 h-12 rounded-full bg-slate-400 flex items-center justify-center text-white font-bold text-lg">
@@ -2523,7 +2386,7 @@ export default function AdminRecordingPlayer() {
                                                     <span className="text-slate-800 dark:text-white text-xs font-medium">
                                                         {displayName}
                                                     </span>
-                                                    <span className="text-sky-600 dark:text-sky-400 text-[11px] font-semibold">
+                                                    <span className="text-[#F87B1B] dark:text-[#F87B1B] text-[11px] font-semibold">
                                                         Pinned in main view
                                                     </span>
                                                 </div>
@@ -2532,7 +2395,7 @@ export default function AdminRecordingPlayer() {
                                                         e.stopPropagation();
                                                         setPinnedIdentity(null);
                                                     }}
-                                                    className="absolute top-2 right-2 z-10 px-2 py-1 rounded-md text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all shadow-sm bg-sky-600 text-white border border-sky-500"
+                                                    className="absolute top-2 right-2 z-10 px-2 py-1 rounded-md text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all shadow-sm bg-[#F87B1B] text-white border border-[#F87B1B]"
                                                     title="Unpin from center"
                                                 >
                                                     <Pin size={10} className="fill-current rotate-45" />
@@ -2545,7 +2408,7 @@ export default function AdminRecordingPlayer() {
                                     return (
                                         <div
                                             key={`${entry.id}-${entry.type}`}
-                                            className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700/50"
+                                            className="relative rounded-xl overflow-hidden bg-slate-200 dark:bg-[#1D3163] shadow-sm border border-slate-200 dark:border-[#1D3163]"
                                         >
                                             {entry.track ? (
                                                 // Real live decode per tile (per user request - the earlier
@@ -2598,7 +2461,7 @@ export default function AdminRecordingPlayer() {
                                                         }}
                                                         className={`absolute top-2 right-2 z-10 px-2 py-1 rounded-md text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all shadow-sm ${
                                                             isPinned
-                                                                ? "bg-sky-600 text-white border border-sky-500"
+                                                                ? "bg-[#F87B1B] text-white border border-[#F87B1B]"
                                                                 : "bg-black/60 text-white/90 hover:bg-black/80 hover:scale-105 border border-white/10"
                                                         }`}
                                                         title={
@@ -2626,8 +2489,8 @@ export default function AdminRecordingPlayer() {
                                                 <div
                                                     className={`w-full aspect-video flex flex-col items-center justify-center gap-2 ${
                                                         isGenuinelyLost(entry, videoTrackKind, entry.type === "SCREEN" ? "screenTracks" : "cameraTracks")
-                                                            ? "bg-slate-100 dark:bg-slate-800/60 border border-dashed border-sky-300 dark:border-sky-800"
-                                                            : "bg-slate-200 dark:bg-slate-800"
+                                                            ? "bg-slate-100 dark:bg-[#1D3163] border border-dashed border-slate-200 dark:border-[#1D3163]"
+                                                            : "bg-slate-200 dark:bg-[#1D3163]"
                                                     }`}
                                                 >
                                                     <div className="w-12 h-12 rounded-full bg-slate-400 flex items-center justify-center text-white font-bold text-lg">
@@ -2637,7 +2500,7 @@ export default function AdminRecordingPlayer() {
                                                         {displayName}
                                                     </span>
                                                     {isGenuinelyLost(entry, videoTrackKind, entry.type === "SCREEN" ? "screenTracks" : "cameraTracks") ? (
-                                                        <span className="flex items-center gap-1 text-sky-600 dark:text-sky-400 text-[11px] font-medium text-center px-1 max-w-[180px]">
+                                                        <span className="flex items-center gap-1 text-[#F87B1B] dark:text-[#F87B1B] text-[11px] font-medium text-center px-1 max-w-[180px]">
                                                             <IconVideoOff size={12} className="shrink-0" />
                                                             {diagnosticReasons.get(`${entry.id.toLowerCase()}:${videoTrackKind}`) ??
                                                                 "This part wasn't recorded"}
@@ -2690,12 +2553,12 @@ export default function AdminRecordingPlayer() {
                                                     onSpeakingChange={(speaking) => handleSpeakingChange(entry.audioTrack.url, speaking)}
                                                 />
                                             ) : isGenuinelyLost(entry, audioTrackKind, entry.type === "SCREEN" ? "screenAudioTracks" : "micTracks") ? (
-                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 text-sky-600 dark:text-sky-400 text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
+                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-[#1D3163]/80 text-[#F87B1B] dark:text-[#F87B1B] text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
                                                     <IconVolumeOff size={10} />
                                                     No audio recorded
                                                 </div>
                                             ) : (
-                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
+                                                <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-slate-100/90 dark:bg-[#1D3163]/80 text-slate-500 dark:text-slate-400 text-[10px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
                                                     <IconMicrophoneOff size={10} />
                                                     Mic off
                                                 </div>
@@ -2711,9 +2574,9 @@ export default function AdminRecordingPlayer() {
                                 )}
                             </div>
                         </div>
-                        <div
-                            className={`flex-1 min-h-0 bg-slate-50 dark:bg-[#0F172A] p-4 flex flex-col gap-3 overflow-y-auto ${activeTab === "chat" ? "flex" : "hidden"}`}
-                        >
+                    ) },
+                    { id: "chat", node: (
+                        <div className="p-3 flex flex-col gap-3 min-h-full">
                             {allChatMessages.filter((m) => ((m.timestamp || 0) - (sessionStart || 0)) / 1000 <= currentTime).length === 0 && (
                                 <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-600 gap-2">
                                     <MessageSquare size={28} className="opacity-40" />
@@ -2764,7 +2627,7 @@ export default function AdminRecordingPlayer() {
                                                                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold ${
                                                                     isJoin
                                                                         ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30"
-                                                                        : "bg-slate-100 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-slate-800/50"
+                                                                        : "bg-slate-100 dark:bg-[#1D3163]/40 text-slate-500 dark:text-slate-400 border border-slate-200/50 dark:border-[#1D3163]"
                                                                 }`}
                                                             >
                                                                 <span
@@ -2820,7 +2683,7 @@ export default function AdminRecordingPlayer() {
                                                             href={parsed.url}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-sky-600 text-white rounded-tr-none"}`}
+                                                            className={`flex items-center gap-2 px-3 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                                         >
                                                             <Paperclip2 size={14} className="shrink-0" />
                                                             <span className="truncate max-w-[160px] font-semibold">
@@ -2829,7 +2692,7 @@ export default function AdminRecordingPlayer() {
                                                         </a>
                                                         {parsed.text && (
                                                             <div
-                                                                className={`mt-1 px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-sky-600 text-white rounded-tr-none"}`}
+                                                                className={`mt-1 break-words [overflow-wrap:anywhere] px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                                             >
                                                                 {parsed.text}
                                                             </div>
@@ -2849,7 +2712,7 @@ export default function AdminRecordingPlayer() {
                                                 {msg.senderName}
                                             </span>
                                             <div
-                                                className={`px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-slate-900 text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-sky-600 text-white rounded-tr-none"}`}
+                                                className={`break-words [overflow-wrap:anywhere] px-3.5 py-2 rounded-2xl text-xs shadow-sm ${msg.senderRole === "TEACHER" ? "bg-white dark:bg-[#1D3163] text-slate-850 dark:text-slate-100 rounded-tl-none" : "bg-[#F87B1B] text-white rounded-tr-none"}`}
                                             >
                                                 {msg.content}
                                             </div>
@@ -2858,8 +2721,26 @@ export default function AdminRecordingPlayer() {
                                 })}
                             <div ref={chatBottomRef} />
                         </div>
-                    </div>
-                </div>
+                    ) },
+                ]}
+            />
+
+                        {/* Admin-only addition: Session Details / Attendance panel. Real
+                            data only - teacher/date/duration come straight from classInfo,
+                            attendance durations are derived from presenceIntervals above
+                            (actual join/leave events), nothing here is fabricated. */}
+
+                        <ConfirmModal
+                            opened={deleteModalOpen}
+                            onClose={() => setDeleteModalOpen(false)}
+                            onConfirm={handleDeleteRecording}
+                            loading={deleting}
+                            danger
+                            title="Delete this recording?"
+                            message="This permanently removes the video/audio assets from storage and cannot be undone. Chat and whiteboard history are kept."
+                            confirmLabel="Delete Recording"
+                        />
+
             </div>
         </>
     );

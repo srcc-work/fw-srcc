@@ -9,17 +9,9 @@ import { useNotifications } from "@/lib/toast";
 import { Video, Play, UserMultiple1, Filter, Trash1 } from "@tailgrids/icons";
 import { apiFetch, rewriteAssetUrl } from "@/lib/portal";
 import { useAdmin } from "@/modules/admin/AdminContext";
-import { RecordingThumb } from "@/components/ui/RecordingThumb";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import RecordingsArchive from "@/components/replayer/RecordingsArchive";
 import { shortId } from "@/lib/shortId";
-import { resolveChartColor } from "@/lib/chartColors";
-
-const ACCENT_COLORS = ["ocean", "cyan"] as const;
-function accentForSubject(subject: string): (typeof ACCENT_COLORS)[number] {
-    let hash = 0;
-    for (let i = 0; i < subject.length; i++) hash = (hash * 31 + subject.charCodeAt(i)) >>> 0;
-    return ACCENT_COLORS[hash % ACCENT_COLORS.length];
-}
 
 const PAGE_SIZE = 12;
 
@@ -99,7 +91,7 @@ export default function AdminRecordingsPage() {
     const visible = filtered.slice(0, visibleCount);
 
     const filterActions = recordings.length > 0 ? (
-        <div className="flex items-center gap-2.5 flex-nowrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
             <Select
                 placeholder="Subject: All"
                 data={subjectOptions}
@@ -169,103 +161,31 @@ export default function AdminRecordingsPage() {
                     </div>
                 ) : (
                     <>
-                        {/* Vertical management list, not a card grid - admin scans a platform-wide
-                            feed of recordings, a dense row list beats a tile wall for that job. */}
-                        <div className="flex flex-col gap-3">
-                            {visible.map((rec: any) => {
-                                const accent = accentForSubject(rec.subject || rec.batchName);
-                                return (
-                                    <div
-                                        key={rec.id}
-                                        className="flex gap-4 bg-[var(--surface-card)] border border-[var(--border)] hover:border-[#F87B1B]/40 hover:shadow-md transition-all p-3.5 rounded-xl shadow-sm"
-                                    >
-                                        <button
-                                            onClick={() => router.push(`/recordings/${rec.classId || rec.id}`)}
-                                            className="relative w-32 sm:w-40 h-24 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
-                                        >
-                                            <RecordingThumb accent={accent} seed={rec.id} />
-                                            <span
-                                                className="relative inline-flex items-center justify-center w-9 h-9 rounded-full shadow-lg text-white"
-                                                style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
+                        <RecordingsArchive
+                            items={visible.map((rec: any) => ({
+                                id: rec.classId || rec.id,
+                                title: rec.subject ? `${rec.subject} - ${rec.grade}` : rec.batchName,
+                                subtitle: [rec.batchName, rec.teacherName].filter(Boolean).join(" · ") || undefined,
+                                date: new Date(rec.scheduledFor).toISOString(),
+                                startAt: rec.recordingStartedAt,
+                                endAt: rec.endedAt,
+                                durationMin: rec.duration,
+                                meta: (() => { const n = rec.totalEnrolled ?? rec.attendedCount ?? 0; return `${n} student${n === 1 ? "" : "s"}`; })(),
+                                        actions: (
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget({ classId: rec.classId || rec.id })}
+                                                title="Delete recording"
+                                                aria-label="Delete recording"
+                                                className="flex items-center justify-center w-9 h-9 rounded-lg text-red-600 hover:bg-red-50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-red-600"
                                             >
-                                                <Play size={16} />
-                                            </span>
-                                            <span className="absolute bottom-1.5 right-1.5 text-[10px] font-bold text-white bg-black/80 rounded px-1.5 py-0.5">
-                                                {rec.duration} min
-                                            </span>
-                                        </button>
-
-                                        <div className="flex-1 min-w-0 flex flex-col">
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-1.5 mb-1">
-                                                        <span
-                                                            className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
-                                                            style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                        >
-                                                            {rec.subject || rec.batchName}
-                                                        </span>
-                                                        <span className="text-[11px] text-slate-400">
-                                                            {new Date(rec.scheduledFor).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                                                        </span>
-                                                    </div>
-                                                    <h3 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
-                                                        {rec.subject ? `${rec.subject} - ${rec.grade}` : rec.batchName}
-                                                    </h3>
-                                                    <div className="flex items-center gap-1.5 mt-0.5">
-                                                        <span
-                                                            className="inline-flex items-center justify-center w-[16px] h-[16px] rounded-full text-white text-[8px] font-semibold shrink-0"
-                                                            style={{ backgroundColor: resolveChartColor(`${accent}.6`) }}
-                                                        >
-                                                            {rec.teacherName?.[0]?.toUpperCase()}
-                                                        </span>
-                                                        <span className="text-xs text-slate-500 truncate">{rec.teacherName}</span>
-                                                        {rec.teacherId && (
-                                                            <span className="text-[10px] font-mono rounded-full px-1.5 py-0.5 border border-slate-300 text-slate-500 shrink-0">
-                                                                {shortId(rec.teacherId)}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    <Button
-                                                        onClick={() => router.push(`/recordings/${rec.classId || rec.id}`)}
-                                                        variant="outline"
-                                                        size="xs"
-                                                        leftSection={<Play size={13} />}
-                                                    >
-                                                        Watch
-                                                    </Button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setDeleteTarget({ classId: rec.classId || rec.id })}
-                                                        title="Delete recording"
-                                                        className="flex items-center justify-center w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
-                                                    >
-                                                        <Trash1 size={14} />
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="mt-auto pt-2 flex items-center gap-3 text-[11px] text-slate-500">
-                                                {rec.recordingStartedAt && rec.endedAt && (
-                                                    <span>
-                                                        {new Date(rec.recordingStartedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                        {" – "}
-                                                        {new Date(rec.endedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                                                    </span>
-                                                )}
-                                                <span className="flex items-center gap-1">
-                                                    <UserMultiple1 size={12} />
-                                                    {rec.totalEnrolled ?? rec.attendedCount ?? 0} students
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
+                                                <Trash1 size={14} />
+                                            </button>
+                                        ),
+                            }))}
+                            onOpen={(item) => router.push(`/recordings/${item.id}`)}
+                        />
+                        
                         {visibleCount < filtered.length && (
                             <div className="flex justify-center mt-6">
                                 <Button

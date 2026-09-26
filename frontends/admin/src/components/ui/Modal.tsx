@@ -10,6 +10,8 @@ export interface ModalProps {
     children: React.ReactNode;
     /** Body gets no padding, for modals that manage their own scroll area/footer. */
     noPadding?: boolean;
+    /** "drawer" docks the panel to the right edge at full height - use for record-detail views. */
+    placement?: "center" | "drawer";
 }
 
 // Explicit w-[...] (not w-full) - Dialog sits as a flex item inside the
@@ -23,9 +25,12 @@ const SIZE_MAP: Record<string, string> = {
     xl: "w-[1100px] max-w-[calc(100%-2rem)]",
 };
 
+const DRAWER_WIDTH: Record<string, number> = { sm: 440, md: 560, lg: 720, xl: 900 };
+
 /** Real TailGrid Dialog (react-aria-components Modal+Dialog) - keeps the old
  * opened/onClose/title/size/noPadding API so call sites don't change. */
-export function Modal({ opened, onClose, title, size = "md", children, noPadding = false }: ModalProps) {
+export function Modal({ opened, onClose, title, size = "md", children, noPadding = false, placement = "center" }: ModalProps) {
+    const isDrawer = placement === "drawer";
     const presetWidth = SIZE_MAP[size];
     // Custom pixel/size strings (e.g. "1300px") used to fall back to a
     // max-width-only inline style - same flex-item shrink-to-content bug as
@@ -43,8 +48,10 @@ export function Modal({ opened, onClose, title, size = "md", children, noPadding
             isOpen={opened}
             onOpenChange={(next) => { if (!next) onClose(); }}
             showCloseButton={false}
-            className={`${presetWidth || ""} ${isCustomSize ? "max-w-[calc(100%-2rem)]" : ""} max-h-[calc(100vh-60px)] flex flex-col p-0 overflow-hidden`}
-            style={isCustomSize ? { width: size } : undefined}
+            overlayClassName={isDrawer ? "items-stretch justify-end p-0" : undefined}
+            modalClassName={isDrawer ? "h-full" : undefined}
+            className={isDrawer ? "h-full max-w-full max-h-none rounded-none rounded-l-2xl flex flex-col p-0 overflow-hidden" : `${presetWidth || ""} ${isCustomSize ? "max-w-[calc(100%-2rem)]" : ""} max-h-[calc(100vh-60px)] flex flex-col p-0 overflow-hidden`}
+            style={isDrawer ? { width: `min(${isCustomSize ? size : `${DRAWER_WIDTH[size] ?? 560}px`}, 100vw)` } : isCustomSize ? { width: size } : undefined}
         >
             {title !== undefined && title !== null && (
                 <div className="flex items-center justify-between px-4 py-3 shrink-0 border-b border-base-100">

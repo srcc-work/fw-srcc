@@ -26,8 +26,8 @@ let toastId = 0;
 // matching-hue icon (locked "no duotone" rule - applies to every icon tile,
 // this one included, not just dashboard StatCards).
 function toastVisual(color: ToastColor) {
-    if (color === "teal") return { icon: <Check size={18} />, bg: "#0CA678" };
-    if (color === "red") return { icon: <Close size={18} />, bg: "#E03131" };
+    if (color === "teal") return { icon: <Check size={18} />, bg: "#059669" };
+    if (color === "red") return { icon: <Close size={18} />, bg: "#DC2626" };
     if (color === "gray") return { icon: <InfoTriangle size={18} />, bg: "#5C6B85" };
     return { icon: <InfoCircle size={18} />, bg: "#11224E" };
 }

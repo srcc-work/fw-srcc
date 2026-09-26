@@ -47,7 +47,7 @@ export function NewConversationModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="New Message" size="420px">
+        <Modal opened={opened} onClose={onClose} title="New Message" size="sm" placement="drawer">
             <div className="flex flex-col gap-4">
                 <TextInput
                     placeholder="Search by name or email..."

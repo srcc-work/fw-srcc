@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { Wallet2, ClockThree, CalendarTime, Check, Close, Send1, FileText, Upload1 } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Modal } from "@/components/ui/Modal";
@@ -42,7 +42,7 @@ interface TeacherPaymentRow {
 
 const STATUS_COLOR: Record<TeacherPaymentRow["status"], string> = {
     requested: "#CA8A04",
-    approved: "#2563EB",
+    approved: "#11224E",
     paid: colors.success,
     rejected: colors.danger,
     failed: colors.danger,
@@ -162,7 +162,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
     };
 
     return (
-        <Modal opened onClose={onClose} title={`${payment.teacherName} - ${payment.batchName}`} size="720px">
+        <Modal opened onClose={onClose} title={`${payment.teacherName} - ${payment.batchName}`} size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -418,11 +418,11 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <StatStrip>
                 <StatCard label="Pending review" value={String(stats.pendingReview)} icon={<ClockThree size={20} />} />
                 <StatCard label="Awaiting payout" value={`₹${stats.awaitingPayout.toLocaleString("en-IN")}`} icon={<Wallet2 size={20} />} delay={0.1} />
                 <StatCard label="Paid this month" value={`₹${stats.paidThisMonth.toLocaleString("en-IN")}`} icon={<CalendarTime size={20} />} delay={0.2} />
-            </div>
+            </StatStrip>
 
             <div className="flex items-start justify-between flex-wrap gap-3">
                 <p className="font-semibold mt-1.5" style={{ color: c.textPrimary }}>Withdrawal requests</p>

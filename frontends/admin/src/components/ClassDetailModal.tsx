@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, CalendarTime, User2 } from "@tailgrids/icons";
+import { Eye } from "@tailgrids/icons";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Divider } from "@/components/ui/FormFields";
 import { apiFetch } from "@/lib/portal";
 import { shortId } from "@/lib/shortId";
 import { colors } from "@/theme/tokens";
-import { resolveChartColor } from "@/lib/chartColors";
 
 interface AttendanceRow {
     userId: string;
@@ -21,7 +19,7 @@ interface AttendanceRow {
 }
 
 const STATUS_HEX: Record<AttendanceRow["status"], string> = {
-    PRESENT: "#0ca678",
+    PRESENT: "#059669",
     PARTIAL: "#F59E0B",
     ABSENT: colors.danger,
 };
@@ -47,10 +45,10 @@ export interface DetailClass {
 }
 
 const statusColors: Record<string, string> = {
-    PENDING: "#64748B",
+    PENDING: colors.primary,
     APPROVED: colors.primary,
-    ACTIVE: "#0ca678",
-    COMPLETED: resolveChartColor("cyan.6"),
+    ACTIVE: "#DC2626",
+    COMPLETED: "#64748B",
 };
 
 function Badge({ children, color, outline }: { children: React.ReactNode; color: string; outline?: boolean }) {
@@ -128,40 +126,45 @@ export function ClassDetailModal({
 
     const canJoin = canObserverJoin(entry);
 
+    const facts: { label: string; value: React.ReactNode }[] = [
+        {
+            label: "Teacher",
+            value: (
+                <>
+                    {entry.teacherName || "Unassigned"}{" "}
+                    <span className="font-mono text-xs text-slate-500">[{shortId(entry.teacherId)}]</span>
+                </>
+            ),
+        },
+        { label: "Batch", value: entry.batchName || "-" },
+        { label: "Subject", value: [entry.subject, entry.grade].filter(Boolean).join(" · ") || "-" },
+        {
+            label: "When",
+            value: new Date(entry.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
+        },
+        { label: "Duration", value: `${entry.duration} min` },
+    ];
+
     return (
-        <Modal opened={opened} onClose={onClose} title={entry.title} size="640px">
-            <div className="flex flex-col gap-2 mb-4">
-                <div className="flex items-center gap-1.5">
-                    <Badge color={statusColors[entry.status] || "#64748B"}>{entry.status}</Badge>
-                    {entry.isEvaluation && <Badge color="#be4bdb">Evaluation</Badge>}
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <User2 size={14} className="text-[var(--text-muted)]" />
-                    <span className="text-sm">
-                        {entry.teacherName || "Unassigned"}{" "}
-                        <span className="text-xs text-slate-500 font-mono">[{shortId(entry.teacherId)}]</span>
-                    </span>
-                </div>
-                {(entry.batchName || entry.subject || entry.grade) && (
-                    <div className="flex items-center gap-1.5">
-                        {entry.batchName && <Badge color="#F87B1B">{entry.batchName}</Badge>}
-                        {entry.subject && <Badge color="#64748B">{entry.subject}</Badge>}
-                        {entry.grade && <Badge color="#64748B" outline>{entry.grade}</Badge>}
-                    </div>
-                )}
-                <div className="flex items-center gap-1.5">
-                    <CalendarTime size={14} className="text-[var(--text-muted)]" />
-                    <span className="text-sm text-slate-500">
-                        {new Date(entry.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} ·{" "}
-                        {entry.duration}min
-                    </span>
-                </div>
+        <Modal opened={opened} onClose={onClose} title={entry.title} size="560px" placement="drawer">
+            <div className="mb-4 flex items-center gap-1.5">
+                <Badge color={statusColors[entry.status] || "#64748B"}>{entry.status}</Badge>
+                {entry.isEvaluation && <Badge color="#F87B1B">Evaluation</Badge>}
             </div>
+
+            <dl className="mb-5 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                {facts.map((f) => (
+                    <div key={f.label} className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{f.label}</dt>
+                        <dd className="min-w-0 text-sm">{f.value}</dd>
+                    </div>
+                ))}
+            </dl>
 
             {canJoin && (
                 <Button
                     fullWidth
-                    className="mb-4"
+                    className="mb-5"
                     leftSection={<Eye size={14} />}
                     onClick={() => router.push(`/classroom/${entry.id}?title=${encodeURIComponent(entry.title)}`)}
                 >
@@ -169,61 +172,55 @@ export function ClassDetailModal({
                 </Button>
             )}
             {!canJoin && !isCompleted && (
-                <p className="text-xs text-slate-500 mb-4">
+                <p className="mb-4 text-xs text-slate-500">
                     {entry.isEvaluation
                         ? "This evaluation class hasn't started yet or has expired."
                         : "Only the assigned teacher can start this class from their own dashboard - it'll be joinable here once live."}
                 </p>
             )}
 
-            {isCompleted && <div className="mb-4"><Divider label="Attendance" /></div>}
-            {isCompleted &&
-                (loading ? (
-                    <div className="flex justify-center py-8">
-                        <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
-                    </div>
-                ) : rows.length === 0 ? (
-                    <div className="flex flex-col items-center py-8 gap-1">
-                        <p className="text-sm text-slate-500">
-                            No attendance data recorded for this class.
-                        </p>
-                    </div>
-                ) : (
-                    <>
+            {isCompleted && (
+                <section>
+                    <div className="mb-2 flex items-baseline justify-between gap-2">
+                        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Attendance</h3>
                         {durationMinutes != null && (
-                            <p className="text-sm text-slate-500 mb-3">
-                                Scheduled duration: {durationMinutes} min
-                            </p>
+                            <span className="text-xs text-slate-500">Scheduled {durationMinutes} min</span>
                         )}
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b text-left" style={{ borderColor: "var(--border)" }}>
-                                    <th className="py-2 font-medium text-slate-500">Name</th>
-                                    <th className="py-2 font-medium text-slate-500">Role</th>
-                                    <th className="py-2 font-medium text-slate-500">Time in class</th>
-                                    <th className="py-2 font-medium text-slate-500">%</th>
-                                    <th className="py-2 font-medium text-slate-500">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.map((r) => (
-                                    <tr key={r.userId} className="border-b last:border-0" style={{ borderColor: "var(--border)" }}>
-                                        <td className="py-2">
+                    </div>
+                    {loading ? (
+                        <div className="flex justify-center py-8">
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                        </div>
+                    ) : rows.length === 0 ? (
+                        <p className="py-6 text-center text-sm text-slate-500">No attendance data recorded for this class.</p>
+                    ) : (
+                        <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                            {rows.map((r) => (
+                                <li key={r.userId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium">
                                             {r.fullName}{" "}
-                                            <span className="text-xs text-slate-500 font-mono">[{shortId(r.userId)}]</span>
-                                        </td>
-                                        <td className="py-2 capitalize">{r.role || "-"}</td>
-                                        <td className="py-2">{formatDuration(r.totalSeconds)}</td>
-                                        <td className="py-2">{r.percentage}%</td>
-                                        <td className="py-2">
-                                            <Badge color={STATUS_HEX[r.status]}>{r.status}</Badge>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </>
-                ))}
+                                            <span className="font-mono text-xs font-normal text-slate-500">[{shortId(r.userId)}]</span>
+                                        </p>
+                                        <div className="mt-1.5 flex items-center gap-2">
+                                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                                                <div
+                                                    className="h-full"
+                                                    style={{ width: `${Math.min(100, Math.max(0, r.percentage))}%`, backgroundColor: STATUS_HEX[r.status] }}
+                                                />
+                                            </div>
+                                            <span className="text-xs tabular-nums text-slate-500">
+                                                {r.percentage}% · {formatDuration(r.totalSeconds)} · <span className="capitalize">{r.role || "-"}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <Badge color={STATUS_HEX[r.status]}>{r.status}</Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
         </Modal>
     );
 }

@@ -5,7 +5,7 @@ import { BarChart2, Target3, CheckCircle1, UserMultiple4 } from "@tailgrids/icon
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { colors } from "@/theme/tokens";
 import { BatchPerformanceTable, type BatchPerformanceRow } from "./components/BatchPerformanceTable";
 
@@ -107,7 +107,7 @@ export default function ReportsPage() {
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading reports...</p>
                 ) : (
                     <div className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <StatStrip>
                             <StatCard
                                 label="Overall Avg Score"
                                 value={overall.avgScore !== null ? `${overall.avgScore}%` : "No data"}
@@ -124,17 +124,17 @@ export default function ReportsPage() {
                             />
                             <StatCard label="Exams Authored" value={overall.totalExams} hint="Across all batches" icon={<CheckCircle1 size={20} />} delay={0.15} />
                             <StatCard label="Roll-Call Sessions" value={overall.totalSessions} hint="Total recorded" icon={<BarChart2 size={20} />} delay={0.2} />
-                        </div>
+                        </StatStrip>
 
-                        <div>
-                            <p className="font-semibold mb-3" style={{ color: c.textPrimary }}>Performance by Batch</p>
-                            <BatchPerformanceTable rows={batchRows} />
-                        </div>
-
-                        <div className="rounded-xl p-4 text-sm" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}`, color: c.textMuted }}>
-                            Topic-level weak-point analysis requires exam questions to be tagged by topic (see CLAUDE.md&apos;s
-                            &quot;Weak-point analysis is topic-level&quot; note) - that tagging does not exist in exam-service yet,
-                            so this page currently reports score/attendance aggregates only, not a per-topic breakdown.
+                        <div className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_280px]">
+                            <div>
+                                <p className="font-semibold mb-3" style={{ color: c.textPrimary }}>Performance by Batch</p>
+                                <BatchPerformanceTable rows={batchRows} />
+                            </div>
+                            <aside className="rounded-2xl p-5 text-sm leading-relaxed" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}`, color: c.textMuted }}>
+                                <p className="font-semibold mb-2" style={{ color: c.textPrimary }}>Coverage note</p>
+                                Topic-level weak-point analysis needs exam questions tagged by topic, which exam-service does not have yet. This page reports score and attendance aggregates only.
+                            </aside>
                         </div>
                     </div>
                 )}

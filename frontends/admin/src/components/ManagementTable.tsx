@@ -17,8 +17,9 @@ export interface ManagementTableColumn<T> {
  * Generic search + paginated table for admin management pages (students,
  * teachers, cohorts) - columns and row actions are fully
  * caller-supplied so this stays reusable across different data shapes.
- * Restyled from a bare Mantine table into a bordered card with a tinted
- * header row and row-count context - one change here reaches every admin
+ * Renders as ONE bordered surface: toolbar (search + optional filters +
+ * count) on top, quiet column header, hairline-separated rows, and a
+ * footer pager (range + prev/next) - one change here reaches every admin
  * list page that consumes it.
  */
 export function ManagementTable<T>({
@@ -35,6 +36,8 @@ export function ManagementTable<T>({
     selectedIds,
     onSelectionChange,
     highlightId,
+    isLoading = false,
+    toolbar,
 }: {
     rows: T[];
     columns: ManagementTableColumn<T>[];
@@ -52,6 +55,12 @@ export function ManagementTable<T>({
     onSelectionChange?: (ids: Set<string>) => void;
     // Row id to jump-to-page and flash, e.g. from a notification's `?highlight=` param.
     highlightId?: string;
+    // True while the initial fetch for `rows` hasn't resolved yet - renders
+    // skeleton rows instead of the empty state, so a slow fetch doesn't
+    // flash "No results found" before real data arrives.
+    isLoading?: boolean;
+    // Optional filter controls rendered inside the table card, right of the search box.
+    toolbar?: ReactNode;
 }) {
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -78,143 +87,164 @@ export function ManagementTable<T>({
     }, [highlightId, filtered.length]);
 
     const allSelected = filtered.length > 0 && filtered.every((r) => selectedIds?.has(getId(r)));
-    const someSelected = !allSelected && filtered.some((r) => selectedIds?.has(getId(r)));
+
+    const rangeStart = filtered.length === 0 ? 0 : (page - 1) * pageSize + 1;
+    const rangeEnd = Math.min(page * pageSize, filtered.length);
+
+    const head = (
+        <thead style={{ borderBottom: `1px solid ${c.border}` }}>
+            <tr>
+                {selectable && (
+                    <th className="w-10 px-4 py-2.5">
+                        <Checkbox
+                            checked={allSelected}
+                            onChange={(checked) => {
+                                if (!onSelectionChange) return;
+                                const next = new Set(selectedIds);
+                                filtered.forEach((r) => {
+                                    if (checked) next.add(getId(r));
+                                    else next.delete(getId(r));
+                                });
+                                onSelectionChange(next);
+                            }}
+                        />
+                    </th>
+                )}
+                {columns.map((col) => (
+                    <th key={col.key} className="px-4 py-2.5 text-xs font-medium whitespace-nowrap" style={{ color: c.textMuted }}>
+                        {col.label}
+                    </th>
+                ))}
+                {renderActions && <th className="px-4 py-2.5" />}
+            </tr>
+        </thead>
+    );
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="relative flex-1" style={{ maxWidth: 320 }}>
+        <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+            <div className="flex items-center gap-3 flex-wrap px-4 py-3" style={{ borderBottom: `1px solid ${c.border}` }}>
+                <div className="relative flex-1" style={{ minWidth: 200, maxWidth: 340 }}>
                     <Search1 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: c.textMuted }} />
                     <input
                         value={search}
                         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                         placeholder={searchPlaceholder}
-                        className="w-full rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2"
+                        className="w-full rounded-full pl-9 pr-3 py-1.5 text-sm outline-none focus:ring-2"
                         style={{ backgroundColor: c.surface, border: `1px solid ${c.border}`, color: c.textPrimary }}
                     />
                 </div>
-                <p className="text-sm font-medium" style={{ color: c.textMuted }}>
-                    {filtered.length} {filtered.length === 1 ? "result" : "results"}
-                </p>
+                {toolbar && <div className="flex items-center gap-2 flex-wrap">{toolbar}</div>}
+                {!toolbar && (
+                    <p className="ml-auto text-xs font-medium tabular-nums" style={{ color: c.textMuted }}>
+                        {filtered.length} {filtered.length === 1 ? "result" : "results"}
+                    </p>
+                )}
             </div>
 
-            {filtered.length === 0 ? (
-                <EmptyState icon={<Folder1 size={32} />} title={emptyMessage} />
+            {isLoading && rows.length === 0 ? (
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse" style={{ minWidth: 600 }}>
+                        {head}
+                        <tbody>
+                            {Array.from({ length: 5 }, (_, i) => (
+                                <tr key={i} style={{ borderTop: i === 0 ? undefined : `1px solid ${c.border}` }}>
+                                    {columns.map((col) => (
+                                        <td key={col.key} className="px-4 py-3.5">
+                                            <div className="h-3.5 rounded-full animate-pulse" style={{ backgroundColor: c.border, width: `${55 + ((i * 13 + col.key.length * 7) % 35)}%` }} />
+                                        </td>
+                                    ))}
+                                    {renderActions && (
+                                        <td className="px-4 py-3.5">
+                                            <div className="h-3.5 w-16 rounded-full animate-pulse" style={{ backgroundColor: c.border }} />
+                                        </td>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : filtered.length === 0 ? (
+                <div className="p-4">
+                    <EmptyState icon={<Folder1 size={32} />} title={emptyMessage} className="!border-0 !bg-transparent" />
+                </div>
             ) : (
                 <>
-                    <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${c.border}` }}>
-                        <div className="overflow-x-auto" style={{ minWidth: 600 }}>
-                            <table className="w-full text-left border-collapse">
-                                <thead style={{ backgroundColor: c.surface, borderBottom: `1px solid ${c.border}` }}>
-                                    <tr>
-                                        {selectable && (
-                                            <th className="w-10 px-4 py-3">
-                                                <Checkbox
-                                                    checked={allSelected}
-                                                    onChange={(checked) => {
-                                                        if (!onSelectionChange) return;
-                                                        const next = new Set(selectedIds);
-                                                        filtered.forEach((r) => {
-                                                            if (checked) next.add(getId(r));
-                                                            else next.delete(getId(r));
-                                                        });
-                                                        onSelectionChange(next);
-                                                    }}
-                                                />
-                                            </th>
-                                        )}
-                                        {columns.map((col) => (
-                                            <th
-                                                key={col.key}
-                                                className="px-4 py-3 text-xs font-bold uppercase tracking-wide"
-                                                style={{ color: c.textMuted }}
-                                            >
-                                                {col.label}
-                                            </th>
-                                        ))}
-                                        {renderActions && <th className="px-4 py-3" />}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {pageRows.map((row) => {
-                                        const id = getId(row);
-                                        const isHighlighted = id === highlightId;
-                                        return (
-                                            <tr
-                                                key={id}
-                                                id={`row-${id}`}
-                                                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                                                className={onRowClick ? "cursor-pointer" : ""}
-                                                style={{ borderTop: `1px solid ${c.border}`, backgroundColor: isHighlighted ? colors.primary + "14" : "transparent", transition: "background-color 0.3s" }}
-                                                onMouseEnter={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = c.surface; }}
-                                                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isHighlighted ? colors.primary + "14" : "transparent"; }}
-                                            >
-                                                {selectable && (
-                                                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                                                        <Checkbox
-                                                            checked={selectedIds?.has(id) ?? false}
-                                                            onChange={(checked) => {
-                                                                if (!onSelectionChange) return;
-                                                                const next = new Set(selectedIds);
-                                                                if (checked) next.add(id);
-                                                                else next.delete(id);
-                                                                onSelectionChange(next);
-                                                            }}
-                                                        />
-                                                    </td>
-                                                )}
-                                                {columns.map((col) => (
-                                                    <td key={col.key} className="px-4 py-3 align-middle">{col.render(row)}</td>
-                                                ))}
-                                                {renderActions && (
-                                                    <td className="px-4 py-3 align-middle" onClick={(e) => e.stopPropagation()}>{renderActions(row)}</td>
-                                                )}
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse" style={{ minWidth: 600 }}>
+                            {head}
+                            <tbody>
+                                {pageRows.map((row, idx) => {
+                                    const id = getId(row);
+                                    const isHighlighted = id === highlightId;
+                                    return (
+                                        <tr
+                                            key={id}
+                                            id={`row-${id}`}
+                                            onClick={onRowClick ? () => onRowClick(row) : undefined}
+                                            className={onRowClick ? "cursor-pointer" : ""}
+                                            style={{ borderTop: idx === 0 ? undefined : `1px solid ${c.border}`, backgroundColor: isHighlighted ? colors.primary + "14" : "transparent", transition: "background-color 0.3s" }}
+                                            onMouseEnter={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = c.surface; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isHighlighted ? colors.primary + "14" : "transparent"; }}
+                                        >
+                                            {selectable && (
+                                                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                                                    <Checkbox
+                                                        checked={selectedIds?.has(id) ?? false}
+                                                        onChange={(checked) => {
+                                                            if (!onSelectionChange) return;
+                                                            const next = new Set(selectedIds);
+                                                            if (checked) next.add(id);
+                                                            else next.delete(id);
+                                                            onSelectionChange(next);
+                                                        }}
+                                                    />
+                                                </td>
+                                            )}
+                                            {columns.map((col) => (
+                                                <td key={col.key} className="px-4 py-3 align-middle">{col.render(row)}</td>
+                                            ))}
+                                            {renderActions && (
+                                                <td className="px-4 py-3 align-middle" onClick={(e) => e.stopPropagation()}>{renderActions(row)}</td>
+                                            )}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
 
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-1.5">
-                            <button
-                                type="button"
-                                disabled={page === 1}
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                className="rounded-lg p-2 disabled:opacity-40"
-                                style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
-                                aria-label="Previous page"
-                            >
-                                <ChevronLeft size={14} />
-                            </button>
-                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ borderTop: `1px solid ${c.border}` }}>
+                        <p className="text-xs tabular-nums" style={{ color: c.textMuted }}>
+                            Showing {rangeStart}-{rangeEnd} of {filtered.length}
+                        </p>
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1">
                                 <button
-                                    key={p}
                                     type="button"
-                                    onClick={() => setPage(p)}
-                                    className="text-sm font-medium rounded-lg w-8 h-8"
-                                    style={{
-                                        backgroundColor: p === page ? colors.primary : "transparent",
-                                        color: p === page ? "#FFFFFF" : c.textMuted,
-                                    }}
+                                    disabled={page === 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="rounded-full p-1.5 disabled:opacity-40"
+                                    style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
+                                    aria-label="Previous page"
                                 >
-                                    {p}
+                                    <ChevronLeft size={14} />
                                 </button>
-                            ))}
-                            <button
-                                type="button"
-                                disabled={page === totalPages}
-                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                                className="rounded-lg p-2 disabled:opacity-40"
-                                style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
-                                aria-label="Next page"
-                            >
-                                <ChevronRight size={14} />
-                            </button>
-                        </div>
-                    )}
+                                <span className="px-2 text-xs font-medium tabular-nums" style={{ color: c.textPrimary }}>
+                                    {page} / {totalPages}
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={page === totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="rounded-full p-1.5 disabled:opacity-40"
+                                    style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
+                                    aria-label="Next page"
+                                >
+                                    <ChevronRight size={14} />
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </>
             )}
         </div>

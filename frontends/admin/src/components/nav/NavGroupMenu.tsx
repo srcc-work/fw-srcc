@@ -19,7 +19,7 @@ function ItemRow({ item, active, badge, onNavigate }: { item: NavItem; active: b
                 <span className="flex items-center gap-2">
                     <span className={`text-sm font-semibold truncate ${active ? "text-[#11224E]" : "text-slate-800"}`}>{item.label}</span>
                     {badge > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold shrink-0">
                             {badge > 99 ? "99+" : badge}
                         </span>
                     )}
