@@ -101,13 +101,11 @@ export function BatchChangeTab() {
             ) : myBatches.length === 0 ? (
                 <EmptyState icon={<ArrowRight size={26} />} title="No batch to change" description="You need to be enrolled in a batch before requesting a change." />
             ) : hasPending ? (
-                <div className="rounded-2xl border border-amber-500 bg-[#11224E]/[0.04] dark:bg-amber-500/[0.06] p-4">
-                    <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">You already have a pending request</p>
-                    <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">Wait for admin to decide before submitting a new one.</p>
-                </div>
-            ) : (
-                <div className="rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 flex flex-col gap-3">
-                    <p className="font-semibold text-sm text-slate-900 dark:text-white">Request a batch change</p>
+                <p className="border-y border-slate-200 py-4 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    <span className="font-semibold text-[#11224E] dark:text-white">A request is already pending.</span> Wait for admin to decide before submitting a new one.
+                </p>            ) : (
+                <section className="flex flex-col gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Request a batch change</h2>
                     <Select label="Current batch" placeholder="Select your batch" data={currentOptions} value={currentBatchId} onChange={setCurrentBatchId} required />
                     <Select label="Target batch" placeholder="Select the batch you want to move to" data={targetOptions} value={targetBatchId} onChange={setTargetBatchId} required disabled={!currentBatchId} />
                     <Textarea label="Reason" minRows={3} value={reason} onChange={setReason} placeholder="Why do you want to change batches?" />
@@ -122,11 +120,11 @@ export function BatchChangeTab() {
                     <div className="flex justify-end">
                         <Button size="sm" loading={submitting} onClick={submit} leftSection={<IconSend size={13} />}>Submit Request</Button>
                     </div>
-                </div>
+                </section>
             )}
 
             <div>
-                <p className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Your requests</p>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Your requests</h2>
                 {reqError ? (
                     <ApiErrorState onRetry={() => mutateReqs()} />
                 ) : reqLoading ? (
@@ -134,28 +132,28 @@ export function BatchChangeTab() {
                 ) : requests.length === 0 ? (
                     <EmptyState icon={<ArrowRight size={26} />} title="No requests yet" description="Batch change requests you submit will appear here." />
                 ) : (
-                    <div className="flex flex-col gap-2.5">
+                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                         {requests.map((r) => (
-                            <div key={r.id} className="rounded-2xl border p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <li key={r.id} className="px-5 py-3.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                                         {r.currentBatchName} <ArrowRight size={14} className="text-slate-400" /> {r.targetBatchName}
                                     </div>
                                     <Chip tone={BATCH_CHANGE_STATUS_TONE[r.status]}>{r.status}</Chip>
                                 </div>
-                                <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">{r.reason}</p>
-                                {r.attachmentUrl && (
-                                    <a href={r.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold mt-2 text-[#11224E] dark:text-[#F87B1B]">
-                                        <IconPaperclip size={13} /> Attachment
-                                    </a>
-                                )}
-                                {r.reviewNote && (
-                                    <p className="text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">Admin note: {r.reviewNote}</p>
-                                )}
-                                <p className="text-[11px] text-slate-400 mt-2">{new Date(r.createdAt).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" })}</p>
-                            </div>
+                                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{r.reason}</p>
+                                <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                    <span>{new Date(r.createdAt).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" })}</span>
+                                    {r.attachmentUrl && (
+                                        <a href={r.attachmentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#11224E] dark:text-[#F87B1B]">
+                                            <IconPaperclip size={13} /> Attachment
+                                        </a>
+                                    )}
+                                    {r.reviewNote && <span>Admin note: {r.reviewNote}</span>}
+                                </p>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
             </div>
         </div>
