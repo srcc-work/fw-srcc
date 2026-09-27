@@ -20,11 +20,11 @@ export function ClassroomGate({
     children?: ReactNode;
 }) {
     return (
-        <div className="min-h-screen bg-room-bar text-room-fg flex flex-col">
-            <div className="h-12 shrink-0 border-b border-room-line bg-room-surface px-4 flex items-center gap-2">
+        <div className="min-h-screen bg-[#0E1C42] text-white flex flex-col">
+            <div className="h-12 shrink-0 border-b border-[#1D3163] bg-[#11224E] px-4 flex items-center gap-2">
                 <span
                     className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${
-                        tone === "danger" ? "bg-red-600" : "bg-room-line"
+                        tone === "danger" ? "bg-red-600" : "bg-[#1D3163]"
                     }`}
                 >
                     {status}
@@ -42,8 +42,8 @@ export function ClassroomGate({
 }
 
 export const gateBtnPrimary =
-    "h-11 px-5 rounded-lg text-sm font-semibold bg-[#F87B1B] text-white hover:bg-[#E06A0F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-room-bar disabled:opacity-60";
+    "h-11 px-5 rounded-lg text-sm font-semibold bg-[#F87B1B] text-white hover:bg-[#E06A0F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42] disabled:opacity-60";
 export const gateBtnSecondary =
-    "h-11 px-5 rounded-lg text-sm font-semibold bg-room-line text-room-fg hover:bg-room-line-hover transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-room-bar";
+    "h-11 px-5 rounded-lg text-sm font-semibold bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]";
 export const gateBtnGhost =
-    "h-11 px-3 rounded-lg text-sm font-semibold text-room-muted hover:text-room-fg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";
+    "h-11 px-3 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";

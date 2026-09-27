@@ -95,7 +95,7 @@ export default function GracefulExitModal({
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                            className="h-full rounded-full bg-[#11224E] dark:bg-[#F87B1B] transition-all duration-1000 ease-linear"
+                            className="h-full rounded-full bg-[#11224E] transition-all duration-1000 ease-linear"
                             style={{ width: `${(countdown / EXIT_TIMEOUT_SEC) * 100}%` }}
                         />
                     </div>

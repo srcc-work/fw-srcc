@@ -73,7 +73,7 @@ export default function PollLeaderboardModal({
                             </span>
                             <span className="min-w-0 truncate text-sm font-medium text-slate-900 dark:text-white">
                                 {entry.name}
-                                <span className="ml-1.5 font-mono text-xs font-normal text-room-muted">[{shortId(entry.studentId)}]</span>
+                                <span className="ml-1.5 font-mono text-xs font-normal text-slate-400">[{shortId(entry.studentId)}]</span>
                             </span>
                             <span className="text-xs tabular-nums text-slate-500">{formatTime(entry.timeTakenMs)}</span>
                         </li>

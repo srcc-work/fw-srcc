@@ -94,7 +94,7 @@ export default function PollAttemptModal({ poll, alreadySubmitted, onSubmit, onC
         onSubmit(answer);
     };
 
-    const barColor = pct > 50 ? "var(--color-room-fg)" : pct > 20 ? "#CA8A04" : "#DC2626";
+    const barColor = pct > 50 ? "#11224E" : pct > 20 ? "#CA8A04" : "#DC2626";
 
     return (
         <OverlaySheet
@@ -118,7 +118,7 @@ export default function PollAttemptModal({ poll, alreadySubmitted, onSubmit, onC
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Time left</p>
                     <p className="text-5xl font-bold tabular-nums" style={{ color: barColor }}>
                         {remainingSec}
-                        <span className="ml-1 text-lg font-semibold text-room-muted">s</span>
+                        <span className="ml-1 text-lg font-semibold text-slate-400">s</span>
                     </p>
                 </div>
             </div>

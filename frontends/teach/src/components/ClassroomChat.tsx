@@ -96,16 +96,7 @@ interface PollLogEvent {
     timestamp: number;
 }
 
-interface PollResultCard {
-    id: string;
-    questionText: string;
-    top: { rank: number; name: string }[];
-    totalSubmissions: number;
-    timestamp: number;
-}
-
 type ChatItem =
-    | { kind: "pollResult"; data: PollResultCard }
     | { kind: "message"; data: ChatMessage }
     | { kind: "system"; data: SystemEvent }
     | { kind: "poll"; data: PollLogEvent };
@@ -173,31 +164,6 @@ const SystemEventItem = React.memo(
     },
 );
 SystemEventItem.displayName = "SystemEventItem";
-
-const PollResultItem = React.memo(({ ev, formatTime }: { ev: PollResultCard; formatTime: (ts: number) => string }) => (
-    <div className="my-1 flex justify-center">
-        <div className="w-[92%] rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-[#1D3163] dark:bg-[#11224E]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#9AA8C7]">Poll results</p>
-            <p className="mt-0.5 text-sm font-semibold text-[#11224E] dark:text-white">{ev.questionText || "Poll"}</p>
-            {ev.top.length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500 dark:text-[#9AA8C7]">No answers submitted.</p>
-            ) : (
-                <ol className="mt-1.5 divide-y divide-slate-100 border-y border-slate-200 text-xs dark:divide-[#1D3163] dark:border-[#1D3163]">
-                    {ev.top.map((t) => (
-                        <li key={t.rank} className="flex items-center gap-2 py-1 text-slate-700 dark:text-slate-200">
-                            <span className={`w-4 font-bold tabular-nums ${t.rank === 1 ? "text-[#F87B1B]" : "text-slate-500"}`}>{t.rank}</span>
-                            <span className="min-w-0 truncate">{t.name}</span>
-                        </li>
-                    ))}
-                </ol>
-            )}
-            <p className="mt-1 text-[10px] text-slate-500 dark:text-[#9AA8C7]">
-                {ev.totalSubmissions} {ev.totalSubmissions === 1 ? "answer" : "answers"} - {formatTime(ev.timestamp)}
-            </p>
-        </div>
-    </div>
-));
-PollResultItem.displayName = "PollResultItem";
 
 const PollLogItem = React.memo(
     ({
@@ -371,9 +337,6 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [systemEvents, setSystemEvents] = useState<SystemEvent[]>([]);
     const [pollLogEvents, setPollLogEvents] = useState<PollLogEvent[]>([]);
-    const [pollResults, setPollResults] = useState<PollResultCard[]>([]);
-    const pollLogRef = useRef<PollLogEvent[]>([]);
-    pollLogRef.current = pollLogEvents;
     const [pendingFile, setPendingFile] = useState<File | null>(null);
     const [attachError, setAttachError] = useState<string | null>(null);
     const [joinRequests, setJoinRequests] = useState<{ requesterId: string; requesterName: string }[]>([]);
@@ -553,25 +516,6 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                 "POLL_YOUR_RESULT",
                 "POLL_ERROR",
             ];
-            if (payload.event === "POLL_CLOSED") {
-                const pollId: string | undefined = payload.pollId ?? payload.poll?.id;
-                const id = `pollres-${pollId ?? Date.now()}`;
-                const q = pollLogRef.current.find((e) => e.pollId === pollId)?.questionText || payload.questionText || "";
-                setPollResults((prev) =>
-                    prev.some((r) => r.id === id)
-                        ? prev
-                        : [
-                              ...prev,
-                              {
-                                  id,
-                                  questionText: q,
-                                  top: (payload.top10 || []).slice(0, 3).map((t: any) => ({ rank: t.rank, name: t.name })),
-                                  totalSubmissions: payload.totalSubmissions ?? 0,
-                                  timestamp: Date.now(),
-                              },
-                          ],
-                );
-            }
             if (POLL_EVENTS.includes(payload.event) || POLL_EVENTS.includes(payload.type)) {
                 onPollEvent?.(payload);
             }
@@ -693,9 +637,8 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
             ...messages.map((m) => ({ kind: "message" as const, data: m })),
             ...systemEvents.map((e) => ({ kind: "system" as const, data: e })),
             ...pollLogEvents.map((e) => ({ kind: "poll" as const, data: e })),
-            ...pollResults.map((e) => ({ kind: "pollResult" as const, data: e })),
         ].sort((a, b) => a.data.timestamp - b.data.timestamp);
-    }, [messages, systemEvents, pollLogEvents, pollResults]);
+    }, [messages, systemEvents, pollLogEvents]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -812,7 +755,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                                     <button
                                         type="button"
                                         onClick={() => respondJoinRequest(r.requesterId, "denied")}
-                                        className="text-xs font-semibold rounded-md px-2.5 py-1 text-room-fg"
+                                        className="text-xs font-semibold rounded-md px-2.5 py-1 text-white"
                                         style={{ backgroundColor: "#DC2626" }}
                                     >
                                         Deny
@@ -855,9 +798,6 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                                 formatTime={formatTime}
                             />
                         );
-                    }
-                    if (item.kind === "pollResult") {
-                        return <PollResultItem key={item.data.id} ev={item.data} formatTime={formatTime} />;
                     }
                     if (item.kind === "poll") {
                         return (
@@ -997,7 +937,7 @@ const ClassroomChat = React.forwardRef<ClassroomChatHandle, ClassroomChatProps>(
                     }}
                 >
                     {uploading ? (
-                        <Spinner size={15} className="text-room-muted" />
+                        <Spinner size={15} className="text-slate-400" />
                     ) : (
                         <Send
                             size={15}

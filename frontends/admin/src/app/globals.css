@@ -437,30 +437,3 @@ body {
 .roster-thumb .lk-participant-media-video {
   object-fit: cover;
 }
-
-/* ===== Classroom / replayer chrome tokens (follow the theme toggle) =====
-   Light: white/slate surfaces, navy text. Dark: navy surfaces, white text.
-   The video/whiteboard stage wraps itself in `.dark`, so tokens resolve to the
-   dark values there in either mode. Use bg-room-*, text-room-*, border-room-*. */
-@theme {
-  --color-room-bg: #f1f5f9;
-  --color-room-bar: #ffffff;
-  --color-room-surface: #ffffff;
-  --color-room-line: #d5dde8;
-  --color-room-line-hover: #c3cddb;
-  --color-room-raised: #eef2f7;
-  --color-room-muted: #64748b;
-  --color-room-fg: #11224e;
-  --color-room-fg-soft: #334155;
-}
-.dark {
-  --color-room-bg: #0a1836;
-  --color-room-bar: #0e1c42;
-  --color-room-surface: #11224e;
-  --color-room-line: #1d3163;
-  --color-room-line-hover: #25417f;
-  --color-room-raised: #162b5f;
-  --color-room-muted: #9aa8c7;
-  --color-room-fg: #ffffff;
-  --color-room-fg-soft: #e2e8f0;
-}

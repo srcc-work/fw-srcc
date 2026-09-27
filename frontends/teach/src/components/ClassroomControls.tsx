@@ -13,10 +13,8 @@ interface ClassroomControlsProps {
     // While set, Leave is disabled - nobody can leave before their own
     // camera/mic has had a turn in the recording queue.
     leaveDisabledReason?: string | null;
-    /** Extra dock buttons rendered before Leave (e.g. the teacher's poll composer). */
-    extra?: React.ReactNode;
-    /** Tooltip / aria label for the leave button. */
-    leaveLabel?: string;
+    /** Dock mode (used by the classroom shell): Leave is placed by the parent. */
+    bar?: boolean;
     // True while muted but the mic monitor tap detects real talking - shows a
     // nudge under the mic control. Derived in TeacherClassroom.tsx.
     mutedButTalking?: boolean;
@@ -32,34 +30,28 @@ interface ClassroomControlsProps {
     onSetBackgroundImage?: (path: string) => void;
 }
 
-// One dock control: a round icon button, caption only as tooltip. State is
-// colour: orange = live/on, red glyph = muted/off, red fill = leave.
-export function DockItem({
+// One dock control: glyph over a caption. State is shown by an indicator rail
+// on top (orange = live) and by glyph colour (red = muted/off), never a filled
+// pill - so the bar reads as an instrument strip, not a row of buttons.
+function DockItem({
+    label,
     icon,
     live,
     off,
-    danger,
     onClick,
     title,
     disabled,
     pressed,
 }: {
+    label: string;
     icon: React.ReactNode;
     live?: boolean;
     off?: boolean;
-    danger?: boolean;
     onClick: () => void;
     title: string;
     disabled?: boolean;
     pressed?: boolean;
 }) {
-    const tone = danger
-        ? "bg-red-600 text-white hover:bg-red-700"
-        : live
-          ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]"
-          : off
-            ? "bg-room-line text-red-600 hover:bg-room-line-hover dark:text-red-400"
-            : "bg-room-line text-room-fg hover:bg-room-line-hover";
     return (
         <button
             type="button"
@@ -68,9 +60,11 @@ export function DockItem({
             aria-label={title}
             aria-pressed={pressed}
             disabled={disabled}
-            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-room-bar disabled:cursor-not-allowed disabled:opacity-40 ${tone}`}
+            className="group relative flex h-14 min-w-[52px] flex-col items-center justify-center gap-1 px-2 outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[60px]"
         >
-            {icon}
+            <span className={`absolute inset-x-2 top-0 h-0.5 transition-colors ${live ? "bg-[#F87B1B]" : "bg-transparent"}`} />
+            <span className={off ? "text-red-400" : live ? "text-white" : "text-slate-300 group-hover:text-white"}>{icon}</span>
+            <span className={`text-[10px] font-semibold uppercase tracking-wider ${off ? "text-red-400" : live ? "text-white" : "text-slate-400"}`}>{label}</span>
         </button>
     );
 }
@@ -112,8 +106,7 @@ export default function ClassroomControls({
     screenShareEnabled = true,
     onLeave,
     leaveDisabledReason = null,
-    extra = null,
-    leaveLabel = "Leave",
+    bar = false,
     mutedButTalking = false,
     effects = { watermark: false, pip: false, captions: false },
     onToggleEffect,
@@ -161,51 +154,66 @@ export default function ClassroomControls({
         }
     };
 
-    const mutedButTalkingNudge = mutedButTalking ? (
-        <span className="absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2 py-1 text-xs text-white">
-            You&apos;re muted, but it looks like you&apos;re talking
-        </span>
-    ) : null;
     const effectsActive = effects.watermark || effects.pip || effects.captions || blurOn || !!bgImagePath;
 
     return (
-        <>
-            <DockItem
-                title={micOn ? "Mute microphone" : "Unmute microphone"}
-                live={micOn}
-                off={!micOn}
-                pressed={micOn}
-                onClick={toggleMic}
-                icon={micOn ? <Microphone1 size={22} /> : <IconMicrophoneOff size={22} />}
-            />
-            <DockItem
-                title={camOn ? "Turn camera off" : "Turn camera on"}
-                live={camOn}
-                off={!camOn}
-                pressed={camOn}
-                onClick={toggleCam}
-                icon={camOn ? <Video size={22} /> : <IconVideoOff size={22} />}
-            />
-            {mutedButTalkingNudge}
-            {screenShareEnabled && (
+        <div className="flex items-stretch divide-x divide-white/10">
+            <div className="relative flex items-stretch">
                 <DockItem
-                    title={screenOn ? "Stop sharing" : "Share screen"}
-                    live={screenOn}
-                    pressed={screenOn}
-                    onClick={toggleScreen}
-                    icon={screenOn ? <IconScreenShareOff size={22} /> : <IconScreenShare size={22} />}
+                    label={micOn ? "Mic" : "Muted"}
+                    title={micOn ? "Mute microphone" : "Unmute microphone"}
+                    live={micOn}
+                    off={!micOn}
+                    pressed={micOn}
+                    onClick={toggleMic}
+                    icon={micOn ? <Microphone1 size={18} /> : <IconMicrophoneOff size={18} />}
+                />
+                {mutedButTalking && (
+                    <span className="absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2 py-1 text-xs text-white">
+                        You&apos;re muted, but it looks like you&apos;re talking
+                    </span>
+                )}
+                <DockItem
+                    label={camOn ? "Camera" : "Cam off"}
+                    title={camOn ? "Turn camera off" : "Turn camera on"}
+                    live={camOn}
+                    off={!camOn}
+                    pressed={camOn}
+                    onClick={toggleCam}
+                    icon={camOn ? <Video size={18} /> : <IconVideoOff size={18} />}
+                />
+            </div>
+
+            <div className="flex items-stretch">
+                {screenShareEnabled && (
+                    <DockItem
+                        label={screenOn ? "Stop share" : "Present"}
+                        title={screenOn ? "Stop sharing" : "Share screen"}
+                        live={screenOn}
+                        pressed={screenOn}
+                        onClick={toggleScreen}
+                        icon={screenOn ? <IconScreenShareOff size={18} /> : <IconScreenShare size={18} />}
+                    />
+                )}
+                <DockItem
+                    label="Effects"
+                    title="Video effects"
+                    live={effectsActive}
+                    onClick={() => setEffectsOpen(true)}
+                    icon={<SparkleFill size={18} />}
+                />
+            </div>
+
+            {!bar && (
+                <DockItem
+                    label="Leave"
+                    title={leaveDisabledReason ?? "Leave"}
+                    off
+                    disabled={!!leaveDisabledReason}
+                    onClick={onLeave}
+                    icon={<IconPhoneOff size={18} />}
                 />
             )}
-            <DockItem title="Video effects" live={effectsActive} onClick={() => setEffectsOpen(true)} icon={<SparkleFill size={22} />} />
-            {extra}
-            <span className="mx-0.5 h-6 w-px shrink-0 bg-room-line" aria-hidden />
-            <DockItem
-                title={leaveDisabledReason ?? leaveLabel}
-                danger
-                disabled={!!leaveDisabledReason}
-                onClick={onLeave}
-                icon={<IconPhoneOff size={22} />}
-            />
 
             {effectsOpen && (
                 <OverlaySheet title="Video effects" subtitle="Applies to your own camera feed." onClose={() => setEffectsOpen(false)}>
@@ -259,6 +267,6 @@ export default function ClassroomControls({
                     </section>
                 </OverlaySheet>
             )}
-        </>
+        </div>
     );
 }

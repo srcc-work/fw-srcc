@@ -14,7 +14,7 @@ import {
 } from "@livekit/components-react";
 import "@livekit/components-styles";
 import dynamic from "next/dynamic";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
+import { useColorScheme as useMantineColorScheme, ForcedColorScheme } from "@/theme/ColorSchemeProvider";
 import { useNotifications } from "@/lib/toast";
 import { VerticalVideoLayout, isScreenPinKey, identityFromPinKey } from "./classroom/ParticipantTile";
 import { ParticipantModerationMenu } from "./classroom/ParticipantModerationMenu";
@@ -67,11 +67,10 @@ import "@excalidraw/excalidraw/index.css";
 import ClassroomChat, { type ClassroomChatHandle } from "./ClassroomChat";
 import PollTeacherPanel from "./PollTeacherPanel";
 import PollLeaderboardModal from "./PollLeaderboardModal";
-import ClassroomControls, { DockItem } from "./ClassroomControls";
-import { OverlaySheet } from "@/components/ui/OverlaySheet";
-import { VideoStrip } from "./classroom/VideoStrip";
+import ClassroomControls from "./ClassroomControls";
 import ClassroomShell from "./classroom/ClassroomShell";
 import ClassroomStageHeader from "./classroom/ClassroomStageHeader";
+import LeaveButton from "./classroom/LeaveButton";
 import NetworkDiagnosisButton from "./NetworkDiagnosisButton";
 import AudioWaveform from "./AudioWaveform";
 import GracefulExitModal, { ExitState, TrackProgressRow, TRACK_LABEL, TRACK_ICON, shortIdentity } from "./GracefulExitModal";
@@ -1916,7 +1915,7 @@ export default function TeacherClassroom({
     // guessing independently from track presence alone.
     const [teacherView, setTeacherView] = useState<"WHITEBOARD" | "SCREENSHARE">("WHITEBOARD");
     const [pinnedIdentity, setPinnedIdentity] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<"chat">("chat");
+    const [activeTab, setActiveTab] = useState<"people" | "chat" | "polls">("people");
 
     const [unreadCount, setUnreadCount] = useState(0);
     const participants = useParticipants();
@@ -1926,7 +1925,6 @@ export default function TeacherClassroom({
 
     const chatRef = useRef<ClassroomChatHandle>(null);
     const [openPoll, setOpenPoll] = useState<any>(null);
-    const [pollSheetOpen, setPollSheetOpen] = useState(false);
     const [pollLeaderboard, setPollLeaderboard] = useState<{
         questionText: string;
         top10: any[];
@@ -2706,7 +2704,7 @@ export default function TeacherClassroom({
                         height: "100%",
                     }}
                 />
-                <div className="absolute top-3 left-3 bg-room-surface/90 text-room-fg text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                <div className="absolute top-3 left-3 bg-[#11224E]/90 text-white text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
                     <svg
                         width="10"
                         height="10"
@@ -2939,7 +2937,7 @@ export default function TeacherClassroom({
                             }}
                         />
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center text-room-muted">
+                        <div className="absolute inset-0 flex items-center justify-center text-slate-400">
                             <div className="text-center">
                                 <Presentation
                                     size={48}
@@ -2972,14 +2970,14 @@ export default function TeacherClassroom({
 
     const panelOpen = !isMaximized;
     const iconBtn =
-        "flex items-center justify-center h-9 w-9 rounded-full border border-room-line bg-room-bar text-room-fg hover:bg-room-line transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]";
+        "flex items-center justify-center h-9 w-9 rounded-lg bg-[#1D3163] text-white hover:bg-[#25417F] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1C42]";
     const leaveReason =
         recordingActive && queuedTrackTypes.length > 0
             ? `Waiting for your ${queuedTrackTypes.join(" & ")} recording to start before you can leave...`
             : null;
 
     return (
-        <>
+        <ForcedColorScheme scheme="dark">
             <GracefulExitModal
                 exitState={exitState}
                 countdown={countdown}
@@ -3084,6 +3082,7 @@ export default function TeacherClassroom({
                 }
                 controls={
                     <ClassroomControls
+                        bar
                         screenShareEnabled={true}
                         mutedButTalking={micMutedButTalking}
                         effects={effectsState}
@@ -3092,17 +3091,8 @@ export default function TeacherClassroom({
                         onToggleBlur={toggleBlur}
                         bgImagePath={bgImagePath}
                         onSetBackgroundImage={setBackgroundImage}
-                        onLeave={() => setShowEndModal(true)}
-                        leaveLabel="End session"
+                        onLeave={() => startGracefulExit(false)}
                         leaveDisabledReason={leaveReason}
-                        extra={
-                            <DockItem
-                                title={openPoll ? "Poll in progress" : "Start a poll"}
-                                live={!!openPoll}
-                                onClick={() => setPollSheetOpen(true)}
-                                icon={<ChartBar size={22} />}
-                            />
-                        }
                     />
                 }
                 actions={
@@ -3115,23 +3105,24 @@ export default function TeacherClassroom({
                         >
                             {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                         </button>
+                        <LeaveButton onLeave={() => setShowEndModal(true)} label="End session" />
                     </>
                 }
                 toolbar={
                     <>
                             {!isScreenshareWhiteboard && screenShareTracks.length > 0 && (
-                                <div className="flex bg-room-line p-1 rounded-lg">
+                                <div className="flex bg-[#1D3163] p-1 rounded-lg">
                                     <button
                                         onClick={() => changeTeacherView("WHITEBOARD")}
                                         title="Show whiteboard to everyone"
-                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "WHITEBOARD" ? "bg-[#F87B1B] text-white" : "text-room-muted hover:text-white"}`}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "WHITEBOARD" ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
                                     >
                                         Whiteboard
                                     </button>
                                     <button
                                         onClick={() => changeTeacherView("SCREENSHARE")}
                                         title="Show screen share to everyone"
-                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "SCREENSHARE" ? "bg-[#F87B1B] text-white" : "text-room-muted hover:text-white"}`}
+                                        className={`text-xs font-semibold px-3 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${teacherView === "SCREENSHARE" ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:text-white"}`}
                                     >
                                         Screen Share
                                     </button>
@@ -3151,7 +3142,7 @@ export default function TeacherClassroom({
                             )}
                             <button
                                 onClick={handleToggleBoard}
-                                className={`flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${boardEnabled ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-room-line text-white hover:bg-room-line-hover"}`}
+                                className={`flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${boardEnabled ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
                             >
                                 <LayoutPanelLeft size={16} className="shrink-0" />
                                 <span className="ml-1.5 whitespace-nowrap text-xs font-semibold">
@@ -3172,7 +3163,7 @@ export default function TeacherClassroom({
                                 disabled={syncState === "syncing"}
                                 className={`flex items-center h-8 px-3 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${
                                     syncState === "syncing"
-                                        ? "bg-room-line text-room-muted cursor-wait"
+                                        ? "bg-[#1D3163] text-[#9AA8C7] cursor-wait"
                                         : syncState === "success"
                                           ? "bg-emerald-600 text-white"
                                           : syncState === "error"
@@ -3181,7 +3172,7 @@ export default function TeacherClassroom({
                                               ? "bg-red-600 text-white"
                                               : recordingStatus === "starting"
                                                 ? "bg-amber-500 text-white"
-                                                : "bg-room-line text-room-fg hover:bg-room-line-hover"
+                                                : "bg-[#1D3163] text-white hover:bg-[#25417F]"
                                 }`}
                             >
                                 <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
@@ -3249,7 +3240,7 @@ export default function TeacherClassroom({
                                                 ? `Uploading ${totalCount}…`
                                                 : `${confirmedCount}/${totalCount} uploaded${failedCount > 0 ? `, ${failedCount} failed` : ""}`
                                         }
-                                        className="relative flex items-center justify-center h-7 w-7 rounded-lg transition-all bg-room-line text-room-fg hover:bg-room-line-hover"
+                                        className="relative flex items-center justify-center h-7 w-7 rounded-lg transition-all bg-[#1D3163] text-white hover:bg-[#25417F]"
                                     >
                                         <UploadCloud size={15} className={pendingCount > 0 ? "" : ""} />
                                         {failedCount > 0 ? (
@@ -3270,13 +3261,13 @@ export default function TeacherClassroom({
                                                         Recording in progress
                                                     </p>
                                                 </div>
-                                                <p className="text-[11px] text-room-muted mt-0.5">
+                                                <p className="text-[11px] text-slate-400 mt-0.5">
                                                     {confirmedCount} of {totalCount} segment{totalCount === 1 ? "" : "s"} uploaded so far
                                                     {pendingCount > 0 ? ` · ${pendingCount} in progress` : ""}
                                                 </p>
                                             </div>
                                             {clientProgress.length === 0 ? (
-                                                <p className="text-xs text-room-muted px-1 py-2">
+                                                <p className="text-xs text-slate-400 px-1 py-2">
                                                     No tracks recording yet.
                                                 </p>
                                             ) : (
@@ -3287,12 +3278,12 @@ export default function TeacherClassroom({
                                                             key={`${t.identity}-${t.trackType}`}
                                                             className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0A1836]"
                                                         >
-                                                            <Icon size={15} className="text-room-muted shrink-0" />
+                                                            <Icon size={15} className="text-slate-400 shrink-0" />
                                                             <div className="flex-1 min-w-0">
                                                                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                                                                     {shortIdentity(t.identity)}
                                                                 </p>
-                                                                <p className="text-[11px] text-room-muted truncate">
+                                                                <p className="text-[11px] text-slate-400 truncate">
                                                                     {TRACK_LABEL[t.trackType] ?? t.trackType}
                                                                 </p>
                                                             </div>
@@ -3301,7 +3292,7 @@ export default function TeacherClassroom({
                                                             ) : t.status === "failed" ? (
                                                                 <InfoTriangle size={15} className="text-amber-500 shrink-0" />
                                                             ) : t.status === "queued" ? (
-                                                                <span className="text-[11px] font-medium text-room-muted shrink-0">
+                                                                <span className="text-[11px] font-medium text-slate-400 shrink-0">
                                                                     Queued
                                                                 </span>
                                                             ) : (
@@ -3346,39 +3337,46 @@ export default function TeacherClassroom({
                 }
                 stageFooter={
                     !isFullscreen ? (
-                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-room-muted shrink-0 border-t border-room-line">
+                        <div className="hidden max-lg:portrait:flex items-center justify-center gap-2 py-2 text-xs text-[#9AA8C7] shrink-0 border-t border-[#1D3163]">
                             <Reload size={12} />
                             Rotate your device for a better view
                         </div>
                     ) : null
                 }
-                strip={
-                    <VideoStrip
-                        pinnedIdentity={pinnedIdentity}
-                        onPin={setPinnedIdentity}
-                        onProfileClick={(id, role, name) => setSelectedProfile({ id, role, name })}
-                        incidents={incidents}
-                        renderModerationActions={(participant) => {
-                            if (participant.isLocal || !participant.identity.endsWith("-student")) return null;
-                            const targetUserId = participant.identity.replace(/-student$/i, "");
-                            return (
-                                <ParticipantModerationMenu
-                                    classId={classId}
-                                    targetUserId={targetUserId}
-                                    token={session?.access_token}
-                                    participant={participant}
-                                />
-                            );
-                        }}
-                    />
-                }
-                tabs={[{ id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" }]}
+                tabs={[
+                    { id: "people", label: "People", icon: <Users size={13} />, badge: participants.length },
+                    { id: "chat", label: "Chat", icon: <MessageSquare size={13} />, badge: unreadCount, badgeTone: "alert" },
+                    { id: "polls", label: "Polls", icon: <ChartBar size={13} />, badge: openPoll ? 1 : 0, badgeTone: "alert" },
+                ]}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 panelOpen={panelOpen}
                 onPanelOpenChange={(open) => setIsMaximized(!open)}
                 unreadCount={unreadCount}
                 panels={[
+                    {
+                        id: "people",
+                        node: (
+                        <VerticalVideoLayout
+                            pinnedIdentity={pinnedIdentity}
+                            onPin={setPinnedIdentity}
+                            onProfileClick={(id, role, name) => setSelectedProfile({ id, role, name })}
+                            incidents={incidents}
+                            renderModerationActions={(participant) => {
+                                if (participant.isLocal || !participant.identity.endsWith("-student")) return null;
+                                const targetUserId = participant.identity.replace(/-student$/i, "");
+                                return (
+                                    <ParticipantModerationMenu
+                                        classId={classId}
+                                        targetUserId={targetUserId}
+                                        token={session?.access_token}
+                                        participant={participant}
+                                    />
+                                );
+                            }}
+                        />
+                        ),
+                    },
                     {
                         id: "chat",
                         node: (
@@ -3399,19 +3397,23 @@ export default function TeacherClassroom({
                         />
                         ),
                     },
+                    {
+                        id: "polls",
+                        node: (
+                        <PollTeacherPanel
+                            openPoll={openPoll}
+                            error={pollError}
+                            onCreate={(poll) =>
+                                chatRef.current?.sendPoll({ type: "POLL_CREATE", ...poll })
+                            }
+                            onClose={(pollId) =>
+                                chatRef.current?.sendPoll({ type: "POLL_CLOSE", pollId })
+                            }
+                        />
+                        ),
+                    },
                 ]}
             />
-
-            {pollSheetOpen && (
-                <OverlaySheet title="Poll" subtitle="Ask a quick question - students answer in a popup." onClose={() => setPollSheetOpen(false)}>
-                    <PollTeacherPanel
-                        openPoll={openPoll}
-                        error={pollError}
-                        onCreate={(poll) => chatRef.current?.sendPoll({ type: "POLL_CREATE", ...poll })}
-                        onClose={(pollId) => chatRef.current?.sendPoll({ type: "POLL_CLOSE", pollId })}
-                    />
-                </OverlaySheet>
-            )}
 
             <PollLeaderboardModal
                 opened={!!pollLeaderboard}
@@ -3430,6 +3432,6 @@ export default function TeacherClassroom({
             />
 
             <TabPip pinnedIdentity={pinnedIdentity} onLeave={() => setShowEndModal(true)} />
-        </>
+        </ForcedColorScheme>
     );
 }

@@ -15,7 +15,7 @@ interface ReplayerTransportProps {
     hoverFrac: number | null;
     hoverTime: number | null;
     onHover: (frac: number | null, seconds: number | null) => void;
-    /** Optional extra controls at the far right of the control row. */
+    /** Panel toggle button, rendered at the far right of the control row. */
     trailing?: ReactNode;
 }
 
@@ -55,7 +55,7 @@ export default function ReplayerTransport({
                         {formatTime(hoverTime ?? 0)}
                     </div>
                 )}
-                <div className="absolute inset-x-0 h-2 rounded-full bg-room-line overflow-hidden pointer-events-none">
+                <div className="absolute inset-x-0 h-2 rounded-full bg-[#1D3163] overflow-hidden pointer-events-none">
                     <div className="h-full bg-[#F87B1B]" style={{ width: `${pct}%` }} />
                 </div>
                 <input
@@ -82,7 +82,7 @@ export default function ReplayerTransport({
                     onClick={onTogglePlay}
                     title={isPlaying ? "Pause" : "Play"}
                     aria-label={isPlaying ? "Pause" : "Play"}
-                    className="flex items-center justify-center h-11 w-11 rounded-full bg-[#F87B1B] hover:bg-[#E06A0F] text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0"
+                    className="flex items-center justify-center h-10 w-10 rounded-lg bg-[#F87B1B] hover:bg-[#E06A0F] text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0"
                 >
                     {isPlaying ? (
                         <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden>
@@ -95,25 +95,28 @@ export default function ReplayerTransport({
                     )}
                 </button>
 
-                <span className="font-mono text-xs font-bold tabular-nums text-room-fg select-none">
+                <span className="font-mono text-xs font-bold tabular-nums text-white select-none">
                     {formatTime(currentTime)}
-                    <span className="text-room-muted"> / {formatTime(totalDuration)}</span>
-                    {isBuffering && <span className="ml-2 text-room-muted font-medium" role="status">Buffering…</span>}
+                    <span className="text-[#9AA8C7]"> / {formatTime(totalDuration)}</span>
+                    {isBuffering && <span className="ml-2 text-[#9AA8C7] font-medium" role="status">Buffering…</span>}
                 </span>
 
                 <div className="ml-auto flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => onSpeedChange(SPEEDS[(SPEEDS.indexOf(playbackSpeed) + 1) % SPEEDS.length])}
-                        title={`Playback speed ${playbackSpeed}x - click to change`}
-                        aria-label={`Playback speed ${playbackSpeed}x, click to change`}
-                        className="flex h-9 min-w-[3.25rem] items-center justify-center gap-1 rounded-full border border-room-line bg-room-bar px-3 text-xs font-bold tabular-nums text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
-                    >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                        </svg>
-                        {playbackSpeed}x
-                    </button>
+                    <div role="group" aria-label="Playback speed" className="flex items-center rounded-lg border border-[#1D3163] overflow-hidden">
+                        {SPEEDS.map((speed) => (
+                            <button
+                                key={speed}
+                                type="button"
+                                onClick={() => onSpeedChange(speed)}
+                                aria-pressed={playbackSpeed === speed}
+                                className={`h-9 px-3 text-xs font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F87B1B] ${
+                                    playbackSpeed === speed ? "bg-[#F87B1B] text-white" : "text-[#9AA8C7] hover:bg-[#1D3163] hover:text-white"
+                                }`}
+                            >
+                                {speed}x
+                            </button>
+                        ))}
+                    </div>
                     {trailing}
                 </div>
             </div>

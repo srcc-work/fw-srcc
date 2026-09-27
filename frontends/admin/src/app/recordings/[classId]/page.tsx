@@ -217,7 +217,7 @@ function VideoWithLoader({
             />
             {loading && !hasError && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none z-10">
-                    <Loader2 size={22} className="animate-spin text-room-fg/90" />
+                    <Loader2 size={22} className="animate-spin text-white/90" />
                 </div>
             )}
             {hasError && (
@@ -1761,7 +1761,7 @@ export default function AdminRecordingPlayer() {
                         }
                     />
                 ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-room-muted text-center">
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-slate-400 text-center">
                         <Presentation
                             size={48}
                             className="mx-auto mb-4 opacity-50"
@@ -1807,7 +1807,7 @@ export default function AdminRecordingPlayer() {
         );
     } else if (isScreenshareWhiteboard) {
         MainPaneContent = (
-            <div className="absolute inset-0 flex items-center justify-center text-room-muted">
+            <div className="absolute inset-0 flex items-center justify-center text-slate-400">
                 <div className="text-center">
                     <Monitor size={48} className="mx-auto mb-4 opacity-50" />
                     <p>
@@ -1987,7 +1987,7 @@ export default function AdminRecordingPlayer() {
                         onClick={() => router.push("/recordings")}
                         aria-label="Back to recordings"
                         title="Back to recordings"
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] shrink-0"
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9 shrink-0"
                     >
                         <ArrowLeft size={16} />
                     </button>
@@ -1997,7 +1997,7 @@ export default function AdminRecordingPlayer() {
                             <span className="hidden sm:inline-flex shrink-0 items-center rounded-full bg-[#F87B1B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Admin oversight</span>
                         </div>
                         {classInfo && (
-                            <p className="text-[11px] text-room-muted truncate">
+                            <p className="text-[11px] text-[#9AA8C7] truncate">
                                 {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                                 {" · "}
                                 {formatTime(totalDuration)} duration
@@ -2025,7 +2025,7 @@ export default function AdminRecordingPlayer() {
                                 notifications.show({ title: "Link copied", message: "Recording link copied to clipboard.", color: "green" });
                             }
                         }}
-                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-room-line hover:bg-room-line-hover text-room-fg text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] px-3"
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] px-3"
                     >
                         <Share1 size={14} />
                         <span className="hidden sm:inline">Share</span>
@@ -2035,7 +2035,7 @@ export default function AdminRecordingPlayer() {
                         onClick={() => setIsFullscreen((f) => !f)}
                         aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                         title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-room-line bg-room-bar text-room-fg transition-colors hover:bg-room-line outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                        className="flex items-center justify-center gap-2 h-9 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] w-9"
                     >
                         {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                     </button>
@@ -2060,10 +2060,221 @@ export default function AdminRecordingPlayer() {
                         hoverFrac={hoverFrac}
                         hoverTime={hoverTime}
                         onHover={(frac, seconds) => { setHoverFrac(frac); setHoverTime(seconds); }}
+                        trailing={
+                            <>
+                            {isFullscreen && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsFullscreen(false)}
+                                    aria-label="Exit fullscreen"
+                                    title="Exit fullscreen"
+                                    className="flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1D3163] hover:bg-[#25417F] text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B]"
+                                >
+                                    <Minimize2 size={16} />
+                                    <span className="hidden sm:inline">Exit</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setPanelOpen((o) => !o)}
+                                aria-pressed={panelOpen}
+                                title={panelOpen ? "Hide panel" : "Show panel"}
+                                className={`flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] ${panelOpen ? "bg-[#F87B1B] text-white hover:bg-[#E06A0F]" : "bg-[#1D3163] text-white hover:bg-[#25417F]"}`}
+                            >
+                                <MessageSquare size={16} />
+                                <span className="hidden sm:inline">Panel</span>
+                            </button>
+                            </>
+                        }
                     />
                 }
-                strip={
-                        <div role="list" className="flex w-full gap-2 max-lg:overflow-x-auto max-lg:pb-1 lg:h-full lg:flex-col lg:overflow-y-auto lg:pr-1 [&>*]:max-lg:w-[132px] [&>*]:max-lg:shrink-0">
+                tabs={[
+                { id: "details", label: "Details", icon: <FileTextMultiple size={14} /> },
+                { id: "people", label: "People", icon: <Users size={14} /> },
+                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
+                ...(allPolls.length > 0 ? [{ id: "polls" as const, label: "Polls", icon: <BarChart2 size={14} /> }] : []),
+            ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                panelOpen={panelOpen}
+                onPanelOpenChange={setPanelOpen}
+                panels={[
+                    { id: "polls", node: (
+                        <div className="p-3">
+                            {visiblePoll ? (
+                                <div className="bg-white dark:bg-[#11224E] rounded-2xl border border-slate-200 dark:border-[#1D3163] p-4 flex flex-col gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <CertificateBadge1 size={18} className="text-amber-500" />
+                                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                            {visiblePoll.questionText}
+                                        </p>
+                                    </div>
+                                    {visiblePoll.top10.length === 0 ? (
+                                        <p className="text-xs text-slate-400">
+                                            No submissions yet at this point in the class.
+                                        </p>
+                                    ) : (
+                                        <div className="flex flex-col gap-1.5">
+                                            {visiblePoll.top10.map((entry) => (
+                                                <div
+                                                    key={entry.studentId}
+                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1D3163]"
+                                                >
+                                                    <div className="flex items-center gap-2.5">
+                                                        <span className="text-xs font-bold text-slate-400 w-5">
+                                                            #{entry.rank}
+                                                        </span>
+                                                        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                                            {entry.name}
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-xs text-slate-400 font-medium">
+                                                        {(entry.timeTakenMs / 1000).toFixed(2)}s
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                    <p className="text-[11px] text-slate-400">
+                                        {visiblePoll.totalSubmissions} submission
+                                        {visiblePoll.totalSubmissions === 1 ? "" : "s"}
+                                    </p>
+                                </div>
+                            ) : (
+                                <p className="text-center text-slate-400 text-sm mt-8">
+                                    No poll running at this point in the class.
+                                </p>
+                            )}
+                        </div>
+                    ) },
+                    { id: "details", node: (
+                        <div className="p-3 flex flex-col gap-4">
+                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
+                                <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-3">
+                                    Session Details
+                                </h3>
+                                <dl className="flex flex-col gap-2.5 text-xs">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                            <User2 size={13} /> Teacher
+                                        </dt>
+                                        <dd className="font-semibold text-right truncate">
+                                            {classInfo?.teacherName || "-"}
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                            <IconChalkboard size={13} /> Class / Batch
+                                        </dt>
+                                        <dd
+                                            className="font-semibold text-right truncate max-w-[60%]"
+                                            title={classInfo?.title}
+                                        >
+                                            {classInfo?.title || "-"}
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                            <CalendarTime size={13} /> Date
+                                        </dt>
+                                        <dd className="font-semibold text-right">
+                                            {classInfo?.scheduledFor
+                                                ? new Date(classInfo.scheduledFor).toLocaleDateString("en-US", {
+                                                      month: "short",
+                                                      day: "numeric",
+                                                      year: "numeric",
+                                                  })
+                                                : "-"}
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
+                                            <ClockThree size={13} /> Duration
+                                        </dt>
+                                        <dd className="font-semibold text-right">
+                                            {formatTime(totalDuration)}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                                        Attendance
+                                    </h3>
+                                    <Button
+                                        size="xs"
+                                        variant="outline"
+                                        leftSection={<Download1 size={13} />}
+                                        onClick={exportAttendanceCsv}
+                                        disabled={attendanceRows.length === 0}
+                                    >
+                                        Export CSV
+                                    </Button>
+                                </div>
+                                <div className="flex flex-col gap-2.5">
+                                    {/* Checking this tab while a class is still live (before enough
+                                        recording/presence data has accumulated) could show a real
+                                        participant's duration as 00:00 - technically true at that
+                                        instant, but reads as "they're absent" when they're actually
+                                        mid-class. Below ~60s of real session length there's not
+                                        enough signal for a meaningful reading yet, so show a
+                                        calculating state instead of numbers that look alarmingly wrong. */}
+                                    {totalDuration > 0 && totalDuration < 60 ? (
+                                        <p className="text-xs text-slate-400 text-center py-4">
+                                            Calculating attendance - check back in a moment.
+                                        </p>
+                                    ) : (
+                                        <>
+                                            {attendanceRows.map((row) => (
+                                                <div
+                                                    key={row.id}
+                                                    className="flex items-center justify-between text-xs gap-2"
+                                                >
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                                            {(row.name || "?").charAt(0).toUpperCase()}
+                                                        </div>
+                                                        <span className="truncate">
+                                                            {row.name}
+                                                            {row.role === "TEACHER" ? (
+                                                                <span className="text-slate-400"> (Teacher)</span>
+                                                            ) : null}
+                                                            <span className="text-slate-400 font-mono text-[10px]"> [{shortId(row.id)}]</span>
+                                                        </span>
+                                                    </div>
+                                                    <span className="font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                                                        {formatTime(row.durationMs / 1000)}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                            {attendanceRows.length === 0 && (
+                                                <p className="text-xs text-slate-400 text-center py-4">
+                                                    No presence data recorded for this session.
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                <Button
+                                    fullWidth
+                                    variant="outline"
+                                    color="red"
+                                    leftSection={<Trash1 size={14} />}
+                                    onClick={() => setDeleteModalOpen(true)}
+                                >
+                                    Delete Recording
+                                </Button>
+                            </div>
+                        </div>
+                    ) },
+                    { id: "people", node: (
+                        <div className="p-3">
+                            <div className="flex flex-col gap-3">
                                 {visibleEntries.map((entry, idx) => {
                                     const isTeacher = entry.role === "TEACHER";
                                     const isAdmin = entry.role === "ADMIN";
@@ -2254,7 +2465,7 @@ export default function AdminRecordingPlayer() {
                                                         className={`absolute top-2 right-2 z-10 px-2 py-1 rounded-md text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all shadow-sm ${
                                                             isPinned
                                                                 ? "bg-[#F87B1B] text-white border border-[#F87B1B]"
-                                                                : "bg-black/60 text-white/90 hover:bg-black/80 hover:scale-105 border border-room-fg/10"
+                                                                : "bg-black/60 text-white/90 hover:bg-black/80 hover:scale-105 border border-white/10"
                                                         }`}
                                                         title={
                                                             isPinned
@@ -2364,139 +2575,6 @@ export default function AdminRecordingPlayer() {
                                         <p className="text-sm">Waiting for participants to join...</p>
                                     </div>
                                 )}
-                            </div>
-                }
-                tabs={[
-                { id: "details", label: "Details", icon: <FileTextMultiple size={14} /> },
-                { id: "chat", label: "Chat", icon: <MessageSquare size={14} /> },
-            ]}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                panelOpen={panelOpen}
-                onPanelOpenChange={setPanelOpen}
-                panels={[
-                    { id: "details", node: (
-                        <div className="p-3 flex flex-col gap-4">
-                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
-                                <h3 className="text-[11px] font-bold uppercase tracking-wide text-room-muted mb-3">
-                                    Session Details
-                                </h3>
-                                <dl className="flex flex-col gap-2.5 text-xs">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <User2 size={13} /> Teacher
-                                        </dt>
-                                        <dd className="font-semibold text-right truncate">
-                                            {classInfo?.teacherName || "-"}
-                                        </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <IconChalkboard size={13} /> Class / Batch
-                                        </dt>
-                                        <dd
-                                            className="font-semibold text-right truncate max-w-[60%]"
-                                            title={classInfo?.title}
-                                        >
-                                            {classInfo?.title || "-"}
-                                        </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <CalendarTime size={13} /> Date
-                                        </dt>
-                                        <dd className="font-semibold text-right">
-                                            {classInfo?.scheduledFor
-                                                ? new Date(classInfo.scheduledFor).toLocaleDateString("en-US", {
-                                                      month: "short",
-                                                      day: "numeric",
-                                                      year: "numeric",
-                                                  })
-                                                : "-"}
-                                        </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                        <dt className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 shrink-0">
-                                            <ClockThree size={13} /> Duration
-                                        </dt>
-                                        <dd className="font-semibold text-right">
-                                            {formatTime(totalDuration)}
-                                        </dd>
-                                    </div>
-                                </dl>
-                            </div>
-
-                            <div className="bg-white dark:bg-[#11224E] rounded-xl border border-slate-200 dark:border-[#1D3163] p-4">
-                                <div className="flex items-center justify-between mb-3">
-                                    <h3 className="text-[11px] font-bold uppercase tracking-wide text-room-muted">
-                                        Attendance
-                                    </h3>
-                                    <Button
-                                        size="xs"
-                                        variant="outline"
-                                        leftSection={<Download1 size={13} />}
-                                        onClick={exportAttendanceCsv}
-                                        disabled={attendanceRows.length === 0}
-                                    >
-                                        Export CSV
-                                    </Button>
-                                </div>
-                                <div className="flex flex-col gap-2.5">
-                                    {/* Checking this tab while a class is still live (before enough
-                                        recording/presence data has accumulated) could show a real
-                                        participant's duration as 00:00 - technically true at that
-                                        instant, but reads as "they're absent" when they're actually
-                                        mid-class. Below ~60s of real session length there's not
-                                        enough signal for a meaningful reading yet, so show a
-                                        calculating state instead of numbers that look alarmingly wrong. */}
-                                    {totalDuration > 0 && totalDuration < 60 ? (
-                                        <p className="text-xs text-room-muted text-center py-4">
-                                            Calculating attendance - check back in a moment.
-                                        </p>
-                                    ) : (
-                                        <>
-                                            {attendanceRows.map((row) => (
-                                                <div
-                                                    key={row.id}
-                                                    className="flex items-center justify-between text-xs gap-2"
-                                                >
-                                                    <div className="flex items-center gap-2 min-w-0">
-                                                        <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
-                                                            {(row.name || "?").charAt(0).toUpperCase()}
-                                                        </div>
-                                                        <span className="truncate">
-                                                            {row.name}
-                                                            {row.role === "TEACHER" ? (
-                                                                <span className="text-room-muted"> (Teacher)</span>
-                                                            ) : null}
-                                                            <span className="text-room-muted font-mono text-[10px]"> [{shortId(row.id)}]</span>
-                                                        </span>
-                                                    </div>
-                                                    <span className="font-mono text-slate-500 dark:text-slate-400 shrink-0">
-                                                        {formatTime(row.durationMs / 1000)}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                            {attendanceRows.length === 0 && (
-                                                <p className="text-xs text-room-muted text-center py-4">
-                                                    No presence data recorded for this session.
-                                                </p>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-2">
-                                <Button
-                                    fullWidth
-                                    variant="outline"
-                                    color="red"
-                                    leftSection={<Trash1 size={14} />}
-                                    onClick={() => setDeleteModalOpen(true)}
-                                >
-                                    Delete Recording
-                                </Button>
                             </div>
                         </div>
                     ) },
@@ -2644,30 +2722,6 @@ export default function AdminRecordingPlayer() {
                                         </div>
                                     );
                                 })}
-
-                            {allPolls
-                                .filter((p) => p.closedAt && ((p.closedAt - (sessionStart || 0)) / 1000) <= currentTime)
-                                .map((p) => (
-                                    <div key={`pollres-${p.id}`} className="w-full rounded-xl border border-room-line bg-room-surface px-3 py-2.5">
-                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-room-muted">Poll results</p>
-                                        <p className="mt-0.5 text-sm font-semibold text-room-fg">{p.questionText || "Poll"}</p>
-                                        {p.top10.length === 0 ? (
-                                            <p className="mt-1 text-xs text-room-muted">No answers submitted.</p>
-                                        ) : (
-                                            <ol className="mt-1.5 divide-y divide-room-line border-y border-room-line text-xs text-room-fg-soft">
-                                                {p.top10.slice(0, 3).map((t) => (
-                                                    <li key={t.studentId} className="flex items-center gap-2 py-1">
-                                                        <span className={`w-4 font-bold tabular-nums ${t.rank === 1 ? "text-[#F87B1B]" : "text-room-muted"}`}>{t.rank}</span>
-                                                        <span className="min-w-0 truncate">{t.name}</span>
-                                                    </li>
-                                                ))}
-                                            </ol>
-                                        )}
-                                        <p className="mt-1 text-[10px] text-room-muted">
-                                            {p.totalSubmissions} {p.totalSubmissions === 1 ? "answer" : "answers"}
-                                        </p>
-                                    </div>
-                                ))}
                             <div ref={chatBottomRef} />
                         </div>
                     ) },

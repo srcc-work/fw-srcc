@@ -22,10 +22,7 @@ export function ColorSchemeProvider({ children }: { children: React.ReactNode })
     // state in sync with what's actually on the page post-hydration.
     useEffect(() => {
         const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored === "light" || stored === "dark") {
-            setColorSchemeState(stored);
-            document.documentElement.classList.toggle("dark", stored === "dark");
-        }
+        if (stored === "light" || stored === "dark") setColorSchemeState(stored);
     }, []);
 
     const setColorScheme = (value: ColorScheme) => {
