@@ -78,6 +78,7 @@ export function setCameraSourceTrack(track: MediaStreamTrack | null): void {
     cameraSourceEl = document.createElement("video");
     cameraSourceEl.muted = true;
     cameraSourceEl.playsInline = true;
+    attachOffscreen(cameraSourceEl);
   }
   if (track) {
     cameraSourceEl.srcObject = new MediaStream([track]);
@@ -102,6 +103,30 @@ function makeCanvas(w: number, h: number): HTMLCanvasElement {
   c.width = w;
   c.height = h;
   return c;
+}
+
+// A <video> element that is never inserted into the DOM decodes at a much
+// lower, bursty rate in Chrome — confirmed live: a fully detached element
+// driven by requestVideoFrameCallback delivered only ~4-5 real frames/sec
+// into the compositor's canvas (measured via ffprobe on a recorded segment:
+// 2647 frames over 591s = ~4.5fps, vs ~25fps for a raw, non-composited
+// screen track recorded the same way), which is exactly why watermark/PiP/
+// caption recordings looked choppy and under-bitrated even with a healthy
+// bitrate setting — the encoder had almost nothing new to encode. Chrome
+// deprioritizes decode work for video elements it knows will never actually
+// be painted on screen; a real (if invisible) place in the render tree keeps
+// full-rate decode. `display: none` also gets throttled in some browsers, so
+// this uses an off-screen position instead, which stays "rendered" from the
+// browser's perspective.
+function attachOffscreen(el: HTMLVideoElement): void {
+  el.style.position = "fixed";
+  el.style.left = "-9999px";
+  el.style.top = "0";
+  el.style.width = "1px";
+  el.style.height = "1px";
+  el.style.opacity = "0";
+  el.style.pointerEvents = "none";
+  document.body.appendChild(el);
 }
 
 export interface CompositorDriver {
@@ -205,6 +230,7 @@ export async function startCompositorDriver(
     newElement.muted = true;
     newElement.playsInline = true;
     newElement.srcObject = new MediaStream([track]);
+    attachOffscreen(newElement);
     await newElement.play().catch(() => {});
     if (!newElement.videoWidth) {
       await new Promise<void>((resolve) => {
@@ -219,6 +245,7 @@ export async function startCompositorDriver(
     element = newElement;
     if (oldElement) {
       oldElement.srcObject = null; // release the old track/element promptly
+      oldElement.remove();
     }
     const settings = track.getSettings();
     const w = settings.width || newElement.videoWidth || 1280;
@@ -261,7 +288,10 @@ export async function startCompositorDriver(
       destroyed = true;
       if (rafHandle !== null) cancelAnimationFrame(rafHandle);
       outputStream?.getTracks().forEach((t) => t.stop());
-      if (element) element.srcObject = null;
+      if (element) {
+        element.srcObject = null;
+        element.remove();
+      }
     },
   };
 }

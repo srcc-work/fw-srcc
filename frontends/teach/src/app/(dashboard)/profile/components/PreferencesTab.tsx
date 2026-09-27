@@ -1,42 +1,30 @@
 "use client";
-import { motion } from "motion/react";
+
+const PREFS = [
+    { title: "Class reminders", hint: "An email 30 minutes before a class starts." },
+    { title: "New student enrollments", hint: "When a new student joins your class." },
+];
 
 export function PreferencesTab() {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-        >
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-6 sm:p-8">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-6">
-                    Email Notifications
-                </h3>
-                <div className="space-y-4">
-                    <label className="flex items-start gap-3 p-4 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <input type="checkbox" className="mt-1" defaultChecked />
-                        <div>
-                            <p className="font-medium text-slate-900 dark:text-white text-sm">
-                                Class Reminders
-                            </p>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                                Receive emails 30 minutes before a class starts.
-                            </p>
-                        </div>
-                    </label>
-                    <label className="flex items-start gap-3 p-4 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <input type="checkbox" className="mt-1" defaultChecked />
-                        <div>
-                            <p className="font-medium text-slate-900 dark:text-white text-sm">
-                                New Student Enrollments
-                            </p>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                                Get notified when a new student joins your class.
-                            </p>
-                        </div>
-                    </label>
-                </div>
+        <section id="settings-preferences" className="grid scroll-mt-24 gap-x-10 gap-y-4 py-8 md:grid-cols-[12rem_1fr]">
+            <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Email notifications</h4>
+                <p className="mt-1 text-xs text-slate-500">Choose what lands in your inbox.</p>
             </div>
-        </motion.div>
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                {PREFS.map((p) => (
+                    <li key={p.title}>
+                        <label className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                            <input type="checkbox" className="mt-1" defaultChecked />
+                            <span>
+                                <span className="block text-sm font-medium text-slate-900 dark:text-white">{p.title}</span>
+                                <span className="block text-xs text-slate-500">{p.hint}</span>
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ConnectionQuality, RoomEvent, Track, TrackEvent } from "livekit-client";
 import { setDiagnosticsContext, installGlobalErrorReporting, reportDiagnostic } from "@/lib/diagnostics";
 import {
@@ -92,6 +93,36 @@ import {
 } from "@/lib/videoCompositor";
 
 const EXIT_TIMEOUT_SEC = 90;
+
+// Cross-browser Fullscreen API wrappers - Safari/older browsers only expose
+// the webkit-prefixed variants, and calling requestFullscreen via an
+// unguarded optional chain silently no-ops on those browsers, leaving only a
+// CSS-driven pseudo-fullscreen with the real browser chrome still visible.
+function requestFullscreenCompat(el: HTMLElement): Promise<void> {
+    const req =
+        el.requestFullscreen ||
+        (el as any).webkitRequestFullscreen ||
+        (el as any).mozRequestFullScreen ||
+        (el as any).msRequestFullscreen;
+    return req ? req.call(el) : Promise.reject(new Error("Fullscreen API not supported"));
+}
+function exitFullscreenCompat(): Promise<void> {
+    const exit =
+        document.exitFullscreen ||
+        (document as any).webkitExitFullscreen ||
+        (document as any).mozCancelFullScreen ||
+        (document as any).msExitFullscreen;
+    return exit ? exit.call(document) : Promise.reject(new Error("Fullscreen API not supported"));
+}
+function currentFullscreenElement(): Element | null {
+    return (
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement ||
+        null
+    );
+}
 
 const getApiBaseUrl = () => {
     if (process.env.NEXT_PUBLIC_API_BASE_URL)
@@ -1281,12 +1312,40 @@ export default function TeacherClassroom({
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape" && isFullscreen) {
-                setIsFullscreen(false);
+                exitFullscreenMode();
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isFullscreen]);
+
+    // isFullscreen derives solely from the browser's own fullscreenchange
+    // event, never set optimistically on click - otherwise the UI can claim
+    // fullscreen is on even when the browser silently refused the request.
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            setIsFullscreen(!!currentFullscreenElement());
+        };
+        document.addEventListener("fullscreenchange", handleFullscreenChange);
+        document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+        return () => {
+            document.removeEventListener("fullscreenchange", handleFullscreenChange);
+            document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+        };
+    }, []);
+
+    const enterFullscreenMode = () => {
+        requestFullscreenCompat(document.documentElement).catch((err) => {
+            console.error("[Fullscreen] requestFullscreen failed:", err);
+        });
+    };
+    const exitFullscreenMode = () => {
+        if (currentFullscreenElement()) {
+            exitFullscreenCompat().catch((err) => {
+                console.error("[Fullscreen] exitFullscreen failed:", err);
+            });
+        }
+    };
 
     // Toggling fullscreen swaps the whiteboard pane's container dimensions
     // via a CSS class, not a remount - Excalidraw keeps the same
@@ -3049,7 +3108,7 @@ export default function TeacherClassroom({
                 actions={
                     <>
                         <button
-                            onClick={() => setIsFullscreen((f: boolean) => !f)}
+                            onClick={() => (isFullscreen ? exitFullscreenMode() : enterFullscreenMode())}
                             title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                             aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                             className={iconBtn}
@@ -3265,14 +3324,24 @@ export default function TeacherClassroom({
                 stage={
                     <div className={isFullscreen ? "fixed inset-0 z-50 flex flex-col bg-black" : "contents"}>
                         {MainPaneContent}
-                        {isFullscreen && (
-                            <button
-                                onClick={() => setIsFullscreen(false)}
-                                className="absolute top-4 right-4 z-[9999] bg-black/60 hover:bg-black/80 text-white rounded-full p-2 transition-all"
-                            >
-                                <Minimize2 size={18} />
-                            </button>
-                        )}
+                        {/* Portaled to document.body, not rendered inline here: Excalidraw's
+                            canvas creates its own stacking context that swallows clicks on an
+                            inline-positioned sibling regardless of z-index, so this button would
+                            be visually present but unclickable while a whiteboard is on stage. */}
+                        {isFullscreen &&
+                            typeof document !== "undefined" &&
+                            createPortal(
+                                <button
+                                    onClick={() => exitFullscreenMode()}
+                                    title="Exit fullscreen"
+                                    aria-label="Exit fullscreen"
+                                    style={{ zIndex: 2147483647 }}
+                                    className="fixed top-4 right-4 pointer-events-auto bg-black/60 hover:bg-black/80 text-white rounded-full p-2 transition-all"
+                                >
+                                    <Minimize2 size={18} />
+                                </button>,
+                                document.body,
+                            )}
                     </div>
                 }
                 stageFooter={

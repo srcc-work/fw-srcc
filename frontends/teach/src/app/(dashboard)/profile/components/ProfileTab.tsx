@@ -102,9 +102,9 @@ export function ProfileTab({
         <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
+            className="space-y-0"
         >
-            <div className="bg-[var(--surface-card)] border border-[var(--border)] rounded-xl shadow-sm p-6 sm:p-8">
+            <div className="border-b border-[var(--border)] pb-8">
                 <div className="flex flex-col sm:flex-row items-center gap-6">
                     <input
                         ref={avatarInputRef}
@@ -157,11 +157,11 @@ export function ProfileTab({
                 </div>
             </div>
 
-            <div className="bg-[var(--surface-card)] border border-[var(--border)] rounded-xl shadow-sm p-6 sm:p-8">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-5">
+            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Account Details
                 </h4>
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Full Name
@@ -211,13 +211,13 @@ export function ProfileTab({
                         <CopyableUid label={userId || "-"} value={userId || ""} />
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div className="bg-[var(--surface-card)] border border-[var(--border)] rounded-xl shadow-sm p-6 sm:p-8">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-5">
+            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Academic Profile
                 </h4>
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Qualification
@@ -251,10 +251,10 @@ export function ProfileTab({
                         />
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div className="bg-[var(--surface-card)] border border-[var(--border)] rounded-xl shadow-sm p-6 sm:p-8">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-5">
+            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Professional Bio
                 </h4>
                 <div className="[&_label]:mb-2 [&_label]:text-xs [&_label]:font-semibold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-slate-500">
@@ -266,9 +266,9 @@ export function ProfileTab({
                     minRows={3}
                 />
                 </div>
-            </div>
+            </section>
 
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-3 pt-6">
                 <Button onClick={onSave} loading={loading} className="h-11 px-6 rounded-xl">
                     Save Changes
                 </Button>

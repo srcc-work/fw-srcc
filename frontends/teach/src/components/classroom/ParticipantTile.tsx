@@ -5,7 +5,7 @@ import { Track } from "livekit-client";
 import {
     useTracks,
     useParticipants,
-    ParticipantTile as LKParticipantTile,
+    VideoTrack,
     AudioTrack,
     useIsSpeaking,
     useConnectionQualityIndicator,
@@ -125,7 +125,7 @@ export const ParticipantTileItem = React.memo(
                 >
                     {showVideo ? (
                         <div data-lk-theme={colorScheme as any} className="h-full w-full">
-                            <LKParticipantTile trackRef={track} style={{ display: "block", width: "100%", height: "100%" }} />
+                            <VideoTrack trackRef={track} style={{ display: "block", width: "100%", height: "100%", objectFit: track.source === Track.Source.ScreenShare ? "contain" : "cover" }} />
                         </div>
                     ) : (
                         <span className="flex h-full w-full items-center justify-center text-base font-semibold text-room-fg">

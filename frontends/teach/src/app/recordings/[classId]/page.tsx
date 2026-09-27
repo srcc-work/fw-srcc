@@ -692,10 +692,13 @@ export default function InteractiveRecordingPlayer() {
     // loading=true from here feeds back into `isBuffering` blocking
     // `video.play()` in syncVideoToTimeline, and Chrome throttles further
     // buffering on a paused element: a real self-inflicted deadlock.
+    // Read by the watchdog below: only skip ahead while actually playing, never while paused.
+    const isPlayingRef = useRef(false);
+    isPlayingRef.current = isPlaying;
     useEffect(() => {
         const STUCK_LOADING_MS = 8000;
-        const STUCK_NUDGE_MS = 12000;
-        const NUDGE_SECONDS = 3;
+        const STUCK_NUDGE_MS = 10000;
+        const NUDGE_SECONDS = 5;
         // A brief gap this long or shorter doesn't count as "buffering
         // genuinely over" - see bufferingSince's doc comment below for why.
         const BUFFERING_GRACE_MS = 1000;
@@ -766,7 +769,7 @@ export default function InteractiveRecordingPlayer() {
                 }
             }
 
-            if (bufferingSince !== null && now - bufferingSince > STUCK_NUDGE_MS) {
+            if (bufferingSince !== null && isPlayingRef.current && now - bufferingSince > STUCK_NUDGE_MS) {
                 bufferingSince = null;
                 loadingSinceRef.current.clear();
                 setLoadingKeys(new Set());

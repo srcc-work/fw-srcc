@@ -1,45 +1,29 @@
 "use client";
 import { Button } from "@/components/ui/Button";
-import { motion } from "motion/react";
 
 export function SecurityTab() {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-        >
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-6 sm:p-8">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-6">
-                    Password &amp; Authentication
-                </h3>
-                <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-800 rounded-lg">
-                        <div>
-                            <p className="font-medium text-slate-900 dark:text-white text-sm">
-                                Two-Factor Authentication
-                            </p>
-                            <p className="text-xs text-slate-500 mt-1">
-                                Add an extra layer of security.
-                            </p>
-                        </div>
-                        <Button variant="outline" size="sm">
-                            Enable
-                        </Button>
-                    </div>
-                    <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-800 rounded-lg">
-                        <div>
-                            <p className="font-medium text-slate-900 dark:text-white text-sm">
-                                Change Password
-                            </p>
-                            <p className="text-xs text-slate-500 mt-1">Update your password.</p>
-                        </div>
-                        <Button variant="outline" size="sm">
-                            Update
-                        </Button>
-                    </div>
-                </div>
+        <section id="settings-security" className="grid scroll-mt-24 gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+            <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Security</h4>
+                <p className="mt-1 text-xs text-slate-500">Password and sign-in protection.</p>
             </div>
-        </motion.div>
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                <li className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">Two-factor authentication</p>
+                        <p className="text-xs text-slate-500">Add an extra layer of security.</p>
+                    </div>
+                    <Button variant="outline" size="sm">Enable</Button>
+                </li>
+                <li className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">Password</p>
+                        <p className="text-xs text-slate-500">Update your password.</p>
+                    </div>
+                    <Button variant="outline" size="sm">Update</Button>
+                </li>
+            </ul>
+        </section>
     );
 }
