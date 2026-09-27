@@ -7,6 +7,8 @@ import { enforceRateLimit, clientIp } from '../../shared/rateLimiter';
 import { provisionInvitedAccount } from '../../shared/accountProvisioning';
 import { createNotification } from '../../shared/notificationHelper';
 import { verifyTurnstileToken } from '../../shared/turnstile';
+import { normalizeState } from '../../shared/indianStates';
+import { loadFormDef, validateAnswers, answersFromBody, notifyFormSubmission } from '../../shared/formSubmissions';
 
 const RESUME_EXTENSIONS: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -52,7 +54,7 @@ export async function submitTeacherApplication({ headers, body, set }: any) {
   const rl = await enforceRateLimit({ set, ip, routeKey: 'teacher-app-submit', limit: 5, windowSeconds: 3600, extraKey: body?.email });
   if (rl.blocked) return rl.response;
 
-  const { fullName, email, phone, qualification, yearsExperience, subjects, preferredMode, availability, resumePath, captchaToken } = body || {};
+  const { fullName, email, phone, qualification, yearsExperience, subjects, preferredMode, availability, resumePath, captchaToken, state } = body || {};
   if (!fullName || !email || !qualification) {
     set.status = 400;
     return { success: false, error: 'fullName, email, and qualification are required.' };
@@ -61,6 +63,24 @@ export async function submitTeacherApplication({ headers, body, set }: any) {
   if (!captcha.success) {
     set.status = 400;
     return { success: false, error: captcha.error || 'Captcha verification failed.' };
+  }
+  const stateResult = normalizeState(state);
+  if (!stateResult.ok) {
+    set.status = 400;
+    return { success: false, error: stateResult.error };
+  }
+  // Admin-defined form (CMS): required fields + option membership + extra
+  // answers. No definition row = legacy checks above only.
+  const formDef = await loadFormDef('apply');
+  const answers = answersFromBody(body);
+  let extraAnswers: Record<string, unknown> | null = null;
+  if (formDef) {
+    const check = validateAnswers(formDef, answers);
+    if (!check.ok) {
+      set.status = 400;
+      return { success: false, error: check.error };
+    }
+    extraAnswers = Object.keys(check.extra).length ? check.extra : null;
   }
   const normalizedEmail = String(email).trim().toLowerCase();
 
@@ -94,8 +114,12 @@ export async function submitTeacherApplication({ headers, body, set }: any) {
     subjects: subjects ? JSON.stringify(subjects) : null,
     preferredMode: preferredMode || null,
     availability: availability || null,
+    state: stateResult.state,
+    extraAnswers,
     resumePath: resumePath || null,
   }).returning();
+
+  notifyFormSubmission({ formKey: 'apply', def: formDef, answers, submitterName: fullName, submitterEmail: normalizedEmail });
 
   try {
     const adminRows = await db.select({ id: admins.id }).from(admins);
@@ -135,10 +159,15 @@ export async function adminCreateTeacherApplication({ headers, body, set }: any)
     return { success: false, error: 'Unauthorized.' };
   }
 
-  const { fullName, email, phone, qualification, yearsExperience, subjects, preferredMode, availability } = body || {};
+  const { fullName, email, phone, qualification, yearsExperience, subjects, preferredMode, availability, state } = body || {};
   if (!fullName || !email || !qualification) {
     set.status = 400;
     return { success: false, error: 'fullName, email, and qualification are required.' };
+  }
+  const stateResult = normalizeState(state);
+  if (!stateResult.ok) {
+    set.status = 400;
+    return { success: false, error: stateResult.error };
   }
   const normalizedEmail = String(email).trim().toLowerCase();
 
@@ -164,6 +193,7 @@ export async function adminCreateTeacherApplication({ headers, body, set }: any)
     subjects: subjects ? JSON.stringify(subjects) : null,
     preferredMode: preferredMode || null,
     availability: availability || null,
+    state: stateResult.state,
     resumePath: null,
   }).returning();
 
@@ -221,6 +251,7 @@ export async function updateTeacherApplication({ headers, params, body, set }: a
       triggeredBy: user.id,
       extra: {
         phone: application.phone,
+        state: application.state,
         qualification: application.qualification,
         yearsExperience: application.yearsExperience,
         subjectsTaught: application.subjects,

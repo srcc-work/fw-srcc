@@ -6,7 +6,7 @@ import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAd
 import { listFeePlansAdmin, createAdHocFeeAdmin, updateFeePlanAdmin, cancelFeePlanAdmin, grantOverrideAdmin, getMyFeePlansStudent, chooseFeePlanTypeStudent } from './feePlanControllers';
 import { createInstallmentOrderStudent, verifyInstallmentPaymentStudent, createPayoffOrderStudent, verifyPayoffStudent } from './feePaymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
-import { getSiteContent, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
+import { getSiteContent, getSiteContentAdmin, getBlogPostsPublic, getBlogPostPublic, getCataloguePublic, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote, getBatchResources } from './notesControllers';
 import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getStudentAllHomework, getTeacherAllHomework, getHomeworkSubmissions, gradeHomeworkSubmission } from './homeworkControllers';
 import { getStudentFeedbackQueue, submitClassFeedback, getAdminTeacherRatings } from './feedbackControllers';
@@ -106,6 +106,10 @@ const app = new Elysia()
   .patch('/admin/options/:type/:id', updateOption)
   .delete('/admin/options/:type/:id', deleteOption)
   .get('/site-content', getSiteContent)
+  .get('/admin/site-content/all', getSiteContentAdmin)
+  .get('/site-content/blog', getBlogPostsPublic)
+  .get('/site-content/blog/:slug', getBlogPostPublic)
+  .get('/public/catalogue', getCataloguePublic)
   .post('/admin/site-content/upload-image-url', generateSiteContentImageUploadUrl)
   .patch('/admin/site-content/settings', updateSiteSettingsAdmin)
   .post('/admin/site-content/:type', createSiteContentItem)

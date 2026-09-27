@@ -692,6 +692,12 @@ export async function studentJoinRoom({ params, headers, set }: any) {
       set.status = 403; return { success: false, error: `Forbidden: Only enrolled students can join class sessions. Found role: ${user.roles.join(', ')}` };
     }
 
+    // 404 first: auto-enroll below would otherwise hit an FK violation (500) for a deleted class.
+    const classRecords = await db.select().from(classes).where(eq(classes.id, classId)).limit(1);
+    if (classRecords.length === 0) {
+      set.status = 404; return { success: false, error: `Not Found: Class session "${classId}" does not exist.` };
+    }
+
     // 1. Verify student exists in enrollment roster for this specific classId or its associated batch
     const tRecords = await db.select().from(timetables).where(eq(timetables.classId, classId)).limit(1);
     let isEnrolled = false;
@@ -733,11 +739,6 @@ export async function studentJoinRoom({ params, headers, set }: any) {
       }
     }
 
-    // 2. Fetch the class status
-    const classRecords = await db.select().from(classes).where(eq(classes.id, classId)).limit(1);
-    if (classRecords.length === 0) {
-      set.status = 404; return { success: false, error: `Not Found: Class session "${classId}" does not exist.` };
-    }
 
     const targetClass = classRecords[0];
 

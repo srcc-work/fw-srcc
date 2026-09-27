@@ -12,6 +12,7 @@ import { requireAdmin } from './authHelpers';
 import { filterRealPayments } from './paymentControllers';
 import { allocateFeePlan } from './feePlanControllers';
 import { signAvatarUrls } from '../../shared/storageUrl';
+import { normalizeState } from '../../shared/indianStates';
 import { deleteClassRecordingAssets } from './cron/recordingCleanupJob';
 
 // A malformed/legacy value in one JSON text column (e.g. subjectsTaught saved
@@ -470,6 +471,7 @@ async function fetchStudentsDirectory() {
       email: users.email,
       avatarUrl: users.avatarUrl,
       flexibleHours: students.flexibleHours,
+      state: students.state,
       isBanned: users.isBanned,
       suspendedUntil: users.suspendedUntil,
       statusReason: users.statusReason,
@@ -545,6 +547,7 @@ async function fetchTeachersDirectory() {
       email: users.email,
       phone: teachers.phone,
       location: teachers.location,
+      state: teachers.state,
       flexibleHours: teachers.flexibleHours,
       qualification: teachers.qualification,
       verified: teachers.verified,
@@ -659,6 +662,7 @@ export async function getTeacherDetailAdmin({ params, headers, set }: any) {
       statusReason: users.statusReason,
       phone: teachers.phone,
       location: teachers.location,
+      state: teachers.state,
       preferredLanguage: teachers.preferredLanguage,
       qualification: teachers.qualification,
       yearsExperience: teachers.yearsExperience,
@@ -704,6 +708,7 @@ export async function getTeacherDetailAdmin({ params, headers, set }: any) {
         avatarUrl: signedTeacher.avatarUrl,
         phone: t.phone,
         location: t.location,
+        state: t.state,
         preferredLanguage: t.preferredLanguage,
         qualification: t.qualification,
         yearsExperience: t.yearsExperience,
@@ -733,7 +738,7 @@ export async function updateTeacherAdmin({ params, body, headers, set }: any) {
       set.status = 403; return { success: false, error: 'Forbidden: Admin only.' };
     }
 
-    const { fullName, phone, location, preferredLanguage, qualification, yearsExperience, subjectsTaught, bio, flexibleHours } = body;
+    const { fullName, phone, location, state, preferredLanguage, qualification, yearsExperience, subjectsTaught, bio, flexibleHours } = body;
 
     if (fullName !== undefined) {
       if (!fullName.trim()) { set.status = 400; return { success: false, error: 'fullName cannot be empty.' }; }
@@ -743,6 +748,11 @@ export async function updateTeacherAdmin({ params, body, headers, set }: any) {
     const teacherValues: any = {};
     if (phone !== undefined) teacherValues.phone = phone || null;
     if (location !== undefined) teacherValues.location = location || null;
+    if (state !== undefined) {
+      const stateResult = normalizeState(state);
+      if (!stateResult.ok) { set.status = 400; return { success: false, error: stateResult.error }; }
+      teacherValues.state = stateResult.state;
+    }
     if (preferredLanguage !== undefined) teacherValues.preferredLanguage = preferredLanguage || null;
     if (qualification !== undefined) teacherValues.qualification = qualification || null;
     if (yearsExperience !== undefined) teacherValues.yearsExperience = yearsExperience === null || yearsExperience === '' ? null : Number(yearsExperience);
@@ -792,6 +802,7 @@ export async function getTeacherDetailForStudent({ params, headers, set }: any) 
       email: users.email,
       phone: teachers.phone,
       location: teachers.location,
+      state: teachers.state,
       preferredLanguage: teachers.preferredLanguage,
       qualification: teachers.qualification,
       yearsExperience: teachers.yearsExperience,
@@ -814,6 +825,7 @@ export async function getTeacherDetailForStudent({ params, headers, set }: any) 
         id: t.id,
         fullName: t.fullName,
         location: t.location,
+        state: t.state,
         preferredLanguage: t.preferredLanguage,
         qualification: t.qualification,
         yearsExperience: t.yearsExperience,
@@ -848,6 +860,7 @@ export async function getStudentDetailAdmin({ params, headers, set }: any) {
       statusReason: users.statusReason,
       phone: students.phone,
       location: students.location,
+      state: students.state,
       preferredLanguage: students.preferredLanguage,
       flexibleHours: students.flexibleHours,
     })
@@ -899,6 +912,7 @@ export async function getStudentDetailAdmin({ params, headers, set }: any) {
         avatarUrl: signed.avatarUrl,
         phone: s.phone,
         location: s.location,
+        state: s.state,
         preferredLanguage: s.preferredLanguage,
         flexibleHours: s.flexibleHours,
         isBanned: s.isBanned,
@@ -923,7 +937,7 @@ export async function updateStudentAdmin({ params, body, headers, set }: any) {
       set.status = 403; return { success: false, error: 'Forbidden: Admin only.' };
     }
 
-    const { fullName, phone, location, preferredLanguage, flexibleHours } = body;
+    const { fullName, phone, location, state, preferredLanguage, flexibleHours } = body;
 
     if (fullName !== undefined) {
       if (!fullName.trim()) { set.status = 400; return { success: false, error: 'fullName cannot be empty.' }; }
@@ -933,6 +947,11 @@ export async function updateStudentAdmin({ params, body, headers, set }: any) {
     const studentValues: any = {};
     if (phone !== undefined) studentValues.phone = phone || null;
     if (location !== undefined) studentValues.location = location || null;
+    if (state !== undefined) {
+      const stateResult = normalizeState(state);
+      if (!stateResult.ok) { set.status = 400; return { success: false, error: stateResult.error }; }
+      studentValues.state = stateResult.state;
+    }
     if (preferredLanguage !== undefined) studentValues.preferredLanguage = preferredLanguage || null;
     if (flexibleHours !== undefined) studentValues.flexibleHours = !!flexibleHours;
     if (Object.keys(studentValues).length > 0) {
@@ -1481,7 +1500,13 @@ export async function editBatch({ params, body, headers, set }: any) {
       await invalidateCachePattern('schedule:*');
     } catch (e) { console.warn('[Redis] Failed to invalidate cache:', e); }
 
-    return { success: true, batch: serializeBatch(batch, finalStudentIds.size) };
+    let classesGenerated: number | undefined;
+    try {
+      const [row] = await db.select({ n: count() }).from(classes).where(and(eq(classes.batchId, batch.id), gte(classes.scheduledFor, new Date())));
+      classesGenerated = Number(row?.n ?? 0);
+    } catch (e) { console.warn('[editBatch] classesGenerated count failed:', e); }
+
+    return { success: true, batch: serializeBatch(batch, finalStudentIds.size), classesGenerated };
   } catch (err: any) {
     console.error('editBatch Error:', err);
     if (err.message.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }

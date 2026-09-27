@@ -11,6 +11,8 @@ import { createNotification } from '../../shared/notificationHelper';
 import { createOrder, verifyOrderPaymentSignature, fetchPaymentDetails } from './razorpay';
 import { allocateFeePlan } from './feePlanControllers';
 import { verifyTurnstileToken } from '../../shared/turnstile';
+import { normalizeState } from '../../shared/indianStates';
+import { loadFormDef, validateAnswers, answersFromBody, notifyFormSubmission } from '../../shared/formSubmissions';
 
 async function getRegistrationFeeAmount(): Promise<number> {
   const rows = await db.select({ amount: platformSettings.registrationFeeAmount })
@@ -36,15 +38,32 @@ export async function registerPublic({ headers, body, set }: any) {
   const rl = await enforceRateLimit({ set, ip, routeKey: 'public-register', limit: 5, windowSeconds: 3600, extraKey: body?.email });
   if (rl.blocked) return rl.response;
 
-  const { fullName, email, phone, grade, captchaToken } = body || {};
+  const { fullName, email, phone, grade, captchaToken, state } = body || {};
   if (!fullName || !email) {
     set.status = 400;
     return { success: false, error: 'fullName and email are required.' };
+  }
+  const stateResult = normalizeState(state);
+  if (!stateResult.ok) {
+    set.status = 400;
+    return { success: false, error: stateResult.error };
   }
   const captcha = await verifyTurnstileToken(captchaToken, ip);
   if (!captcha.success) {
     set.status = 400;
     return { success: false, error: captcha.error || 'Captcha verification failed.' };
+  }
+  // Admin-defined form (CMS): required fields + option membership + extra answers.
+  const formDef = await loadFormDef('register');
+  const answers = answersFromBody(body);
+  let extraAnswers: Record<string, unknown> | null = null;
+  if (formDef) {
+    const check = validateAnswers(formDef, answers);
+    if (!check.ok) {
+      set.status = 400;
+      return { success: false, error: check.error };
+    }
+    extraAnswers = Object.keys(check.extra).length ? check.extra : null;
   }
   const normalizedEmail = String(email).trim().toLowerCase();
 
@@ -56,9 +75,12 @@ export async function registerPublic({ headers, body, set }: any) {
 
   const feeAmount = await getRegistrationFeeAmount();
   const [registration] = await db.insert(studentRegistrations).values({
-    fullName, email: normalizedEmail, phone: phone || null, grade: grade || null,
+    fullName, email: normalizedEmail, phone: phone || null, state: stateResult.state, grade: grade || null,
+    extraAnswers,
     registrationFeeAmount: feeAmount,
   }).returning();
+
+  notifyFormSubmission({ formKey: 'register', def: formDef, answers, submitterName: fullName, submitterEmail: normalizedEmail });
 
   return { success: true, registration };
 }
@@ -73,7 +95,7 @@ export async function getRegistrationPublic({ params, set }: any) {
   return {
     success: true,
     registration: {
-      id: r.id, fullName: r.fullName, email: r.email, phone: r.phone, grade: r.grade,
+      id: r.id, fullName: r.fullName, email: r.email, phone: r.phone, state: r.state, grade: r.grade,
       status: r.status, registrationFeeAmount: r.registrationFeeAmount, regFeePaidAt: r.regFeePaidAt,
       selectedCohortId: r.selectedCohortId, reviewNote: r.reviewNote,
     },
@@ -357,7 +379,7 @@ export async function reviewRegistrationAdmin({ headers, params, body, set }: an
     fullName: registration.fullName,
     role: 'STUDENT',
     triggeredBy: user.id,
-    extra: { phone: registration.phone },
+    extra: { phone: registration.phone, state: registration.state },
   });
   if (!provisioned.ok) {
     set.status = 500;

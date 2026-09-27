@@ -77,6 +77,7 @@ export const users = pgTable('users', {
 export const students = pgTable('students', {
   id: uuid('id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
   phone: text('phone'),
+  state: text('state'),
   location: text('location'),
   preferredLanguage: text('preferred_language'),
   // Real per-account flexibility flag, distinct from teacherApplications.flexibleHours
@@ -89,6 +90,7 @@ export const students = pgTable('students', {
 export const teachers = pgTable('teachers', {
   id: uuid('id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
   phone: text('phone'),
+  state: text('state'),
   location: text('location'),
   preferredLanguage: text('preferred_language'),
   qualification: text('qualification'),
@@ -116,11 +118,15 @@ export const teacherApplications = pgTable('teacher_applications', {
   fullName: text('full_name').notNull(),
   email: text('email').notNull(),
   phone: text('phone'),
+  state: text('state'),
   qualification: text('qualification'),
   yearsExperience: integer('years_experience'),
   subjects: text('subjects'), // JSON string array, e.g. '["Physics","Mathematics"]'
   preferredMode: text('preferred_mode'), // 'online' | 'offline' | 'hybrid', free text - no fixed option set yet
   availability: text('availability'),
+  // Answers to admin-defined extra form-builder fields (CMS `formdef/apply`),
+  // keyed by field key. Core columns above stay authoritative for core fields.
+  extraAnswers: jsonb('extra_answers'),
   resumePath: text('resume_path'), // signed via signRecordingUrl on read, same as every other upload
   status: teacherApplicationStatusEnum('status').default('PENDING').notNull(),
   reviewNote: text('review_note'),
@@ -156,7 +162,9 @@ export const studentRegistrations = pgTable('student_registrations', {
   fullName: text('full_name').notNull(),
   email: text('email').notNull(),
   phone: text('phone'),
+  state: text('state'),
   grade: text('grade'), // "XI" | "XII", free text - matches cohorts.grade convention
+  extraAnswers: jsonb('extra_answers'), // admin-defined extra fields, see teacherApplications.extraAnswers
   status: registrationStatusEnum('status').default('REGISTERED').notNull(),
   // Snapshot of platformSettings.registrationFeeAmount at registration time,
   // so a later admin rate change doesn't retroactively change what an
@@ -863,8 +871,52 @@ export const contactSubmissions = pgTable('contact_submissions', {
   phone: text('phone'),
   subject: text('subject'),
   message: text('message').notNull(),
+  extraAnswers: jsonb('extra_answers'), // admin-defined extra fields (CMS `formdef/contact`)
   status: contactSubmissionStatusEnum('status').default('NEW').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// --- Public-site content lists (Results / Gallery / Blog) -----------------------------
+// Same shape convention as testimonials/teamMembers: sortOrder + isVisible,
+// admin CRUD through the generic /admin/site-content/:type endpoints, images
+// stored as a storage object path and signed on read.
+export const resultEntries = pgTable('result_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  studentName: text('student_name').notNull(),
+  exam: text('exam').notNull(), // e.g. "CBSE Class XII Board"
+  score: text('score').notNull().default(''), // free text: "98.4%", "AIR 12", "497/500"
+  rankLabel: text('rank_label'), // optional: "School topper", "AIR 3"
+  year: text('year').notNull().default(''),
+  imageUrl: text('image_url'),
+  quote: text('quote'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isVisible: boolean('is_visible').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const galleryItems = pgTable('gallery_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  imageUrl: text('image_url').notNull(),
+  caption: text('caption'),
+  category: text('category'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isVisible: boolean('is_visible').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const blogPosts = pgTable('blog_posts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  coverUrl: text('cover_url'),
+  excerpt: text('excerpt'),
+  body: text('body').notNull().default(''), // simple markdown, rendered by landing
+  publishedAt: timestamp('published_at').defaultNow().notNull(),
+  isPublished: boolean('is_published').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
 // --- Cohorts ------------------------------------------------------------------------
