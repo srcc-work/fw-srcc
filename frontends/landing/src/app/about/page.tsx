@@ -1,6 +1,7 @@
 import LandingShell from "@/components/landing/LandingShell";
 import { SiteContentProvider } from "@/components/landing/SiteContentProvider";
-import { fetchSiteContent } from "@/lib/siteContent";
+import { fetchSiteContent, fetchSeo } from "@/lib/siteContent";
+import { PageBlocks } from "@/components/landing/PageBlocks";
 import { AboutHero } from "@/components/landing/about/AboutHero";
 import { AboutStatsBanner } from "@/components/landing/about/AboutStatsBanner";
 import { AboutMissionVision } from "@/components/landing/about/AboutMissionVision";
@@ -10,24 +11,29 @@ import { AboutFacilities } from "@/components/landing/about/AboutFacilities";
 import { AboutFacultyBoard } from "@/components/landing/about/AboutFacultyBoard";
 import CTASection from "@/components/landing/CTASection";
 
-export const metadata = {
-    title: "About us - SRCC",
-    description: "How SRCC's Commerce coaching institute became a single live-teaching platform for Achiever and Pace batches.",
-};
+export async function generateMetadata() {
+    const seo = await fetchSeo("about");
+    return { title: seo.title, description: seo.description };
+}
 
 export default async function AboutPage() {
     const content = await fetchSiteContent();
     return (
         <SiteContentProvider initialData={content}>
             <LandingShell>
-                <AboutHero />
-                <AboutMissionVision />
-                <AboutTimeline />
-                <AboutStatsBanner />
-                <AboutValues />
-                <AboutFacilities />
-                <AboutFacultyBoard />
-                <CTASection />
+                <PageBlocks
+                    page="about"
+                    blocks={{
+                        hero: <AboutHero />,
+                        "mission-vision": <AboutMissionVision />,
+                        timeline: <AboutTimeline />,
+                        stats: <AboutStatsBanner />,
+                        values: <AboutValues />,
+                        facilities: <AboutFacilities />,
+                        "faculty-board": <AboutFacultyBoard />,
+                        cta: <CTASection />,
+                    }}
+                />
             </LandingShell>
         </SiteContentProvider>
     );

@@ -3,6 +3,7 @@ export interface RegistrationState {
     fullName: string;
     email: string;
     phone: string | null;
+    state?: string | null;
     grade: string | null;
     status: "REGISTERED" | "REG_FEE_PAID" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
     registrationFeeAmount: number;

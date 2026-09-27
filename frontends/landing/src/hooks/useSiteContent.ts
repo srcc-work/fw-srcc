@@ -4,12 +4,15 @@ import { useContext } from "react";
 import { SiteContentContext } from "@/components/landing/SiteContentProvider";
 import type {
     AboutValueRow,
+    GalleryRow,
+    ResultRow,
     FaqRow,
     SiteSettingsRow,
     SocialLinkRow,
     TeamMemberRow,
     TestimonialRow,
 } from "@/lib/siteContent";
+import { readConfig, readLayout, type LayoutConfig } from "@/lib/pageConfig";
 
 /** Generic `landing_sections` reader. Three states:
  *  - fetch failed / not resolved yet (`data === null`) -> use the caller's hardcoded fallback, page must never blank out from a network hiccup.
@@ -58,4 +61,27 @@ export function useSiteSettings(fallback: SiteSettingsRow | null): SiteSettingsR
     const { data } = useContext(SiteContentContext);
     if (data === null) return fallback;
     return data.settings ?? fallback;
+}
+
+/** Admin-editable CONFIG row (form copy/options, nav, footer). Never hidden:
+ * a missing row or failed fetch just means "use the built-in defaults", and
+ * stored fields are merged over those defaults so old rows stay valid. */
+export function useLandingConfig<T extends object>(page: string, key: string, fallback: T): T {
+    const { data } = useContext(SiteContentContext);
+    return readConfig(data?.sections, page, key, fallback);
+}
+
+export function usePageLayout(page: string): LayoutConfig {
+    const { data } = useContext(SiteContentContext);
+    return readLayout(data?.sections, page);
+}
+
+export function useResults(): ResultRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data?.results ?? [];
+}
+
+export function useGallery(): GalleryRow[] {
+    const { data } = useContext(SiteContentContext);
+    return data?.gallery ?? [];
 }

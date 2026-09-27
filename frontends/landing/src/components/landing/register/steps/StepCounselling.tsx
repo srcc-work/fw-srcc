@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { getApiBaseUrl } from "@/lib/siteContent";
 import { loadRazorpayCheckout } from "../types";
+import { useLandingConfig } from "@/hooks/useSiteContent";
+import { DEFAULT_REGISTER_FORM } from "@/lib/pageConfig";
 
 interface SessionType {
     id: string;
@@ -15,6 +17,7 @@ interface SessionType {
 }
 
 export function StepCounselling({ registrationId, onDone }: { registrationId: string; onDone: () => void }) {
+    const cfg = useLandingConfig("forms", "register", DEFAULT_REGISTER_FORM);
     const [sessionTypes, setSessionTypes] = useState<SessionType[]>([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState<SessionType | null>(null);
@@ -93,8 +96,8 @@ export function StepCounselling({ registrationId, onDone }: { registrationId: st
     return (
         <Card padding="lg">
             <div className="border-b border-slate-100 pb-5 mb-6">
-                <h2 className="text-2xl font-extrabold text-[#11224E]">Career counselling</h2>
-                <p className="text-sm text-slate-500 mt-1">Optional - book a session with our academic counsellors, or skip ahead to registration.</p>
+                <h2 className="text-2xl font-extrabold text-[#11224E]">{cfg.counsellingTitle}</h2>
+                <p className="text-sm text-slate-500 mt-1">{cfg.counsellingSubtitle}</p>
             </div>
 
             {loading ? (

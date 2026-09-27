@@ -6,45 +6,8 @@ import Logo from "@public/logo.png";
 import { Phone, Envelope1, Pin } from "@tailgrids/icons";
 import { useSocialLinks } from "@/hooks/useSiteContent";
 import type { SocialLinkRow } from "@/lib/siteContent";
-
-const FOOTER_COLUMNS = [
-    {
-        title: "Programs",
-        links: [
-            { label: "Achiever XI", href: "/#programs" },
-            { label: "Achiever XII", href: "/#programs" },
-            { label: "Pace XI", href: "/#programs" },
-            { label: "Pace XII", href: "/#programs" },
-        ],
-    },
-    {
-        title: "Institute",
-        links: [
-            { label: "About us", href: "/about" },
-            { label: "Our team", href: "/team" },
-            { label: "Faculty council", href: "/team" },
-            { label: "Contact", href: "/contact" },
-        ],
-    },
-    {
-        title: "Platform",
-        links: [
-            { label: "Live classes", href: "/#features" },
-            { label: "Recordings", href: "/#features" },
-            { label: "Test series", href: "/#features" },
-            { label: "Certificates", href: "/#features" },
-        ],
-    },
-    {
-        title: "Support",
-        links: [
-            { label: "FAQs", href: "/#faq" },
-            { label: "Fee collection", href: "/#programs" },
-            { label: "Student portal", href: "/contact" },
-            { label: "Apply to teach", href: "/apply-to-teach" },
-        ],
-    },
-];
+import { useLandingConfig } from "@/hooks/useSiteContent";
+import { DEFAULT_FOOTER, DEFAULT_NAV } from "@/lib/pageConfig";
 
 // Inline SVG path data per platform key - `socialLinks.platform` is a fixed
 // icon key resolved through this allowlist, never executed as code.
@@ -64,34 +27,40 @@ const DEFAULT_SOCIALS: SocialLinkRow[] = [
 
 export default function Footer() {
     const socials = useSocialLinks(DEFAULT_SOCIALS);
+    const f = useLandingConfig("global", "footer", DEFAULT_FOOTER);
+    const nav = useLandingConfig("global", "nav", DEFAULT_NAV);
+    // Admin can hide individual links; a column with none left disappears.
+    const columns = f.columns
+        .map((c) => ({ ...c, links: c.links.filter((l) => l.visible !== false) }))
+        .filter((c) => c.links.length > 0);
     return (
         <footer className="bg-[#11224E] text-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-20">
                 <div className="grid gap-8 lg:grid-cols-12 lg:items-end pb-12 md:pb-16 border-b border-white/15">
                     <div className="lg:col-span-8">
-                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F87B1B]">Admissions 2026&ndash;27</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F87B1B]">{f.ctaEyebrow}</p>
                         <p className="mt-4 text-3xl sm:text-4xl md:text-5xl font-black leading-[1.06] tracking-tight max-w-3xl">
-                            Small cohorts. Named faculty. Every class recorded.
+                            {f.ctaTitle}
                         </p>
                     </div>
                     <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
                         <a
-                            href="/register"
+                            href={f.primaryHref}
                             className="inline-flex items-center justify-center rounded-md bg-[#F87B1B] px-6 py-3.5 text-sm font-bold text-[#11224E] hover:bg-[#ff8d36] transition-colors"
                         >
-                            Register for a batch
+                            {f.primaryLabel}
                         </a>
                         <a
-                            href="/contact"
+                            href={f.secondaryHref}
                             className="inline-flex items-center justify-center rounded-md border border-white/30 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/10 transition-colors"
                         >
-                            Talk to admissions
+                            {f.secondaryLabel}
                         </a>
                     </div>
                 </div>
 
                 <div className="grid gap-x-10 gap-y-10 py-12 md:py-14 sm:grid-cols-2 lg:grid-cols-5">
-                    {FOOTER_COLUMNS.map((col, i) => (
+                    {columns.map((col, i) => (
                         <nav key={col.title} aria-label={col.title}>
                             <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-300 pb-3 mb-3 border-b border-white/15">
                                 <span className="tabular-nums text-[#F87B1B] mr-2">{String(i + 1).padStart(2, "0")}</span>
@@ -99,7 +68,7 @@ export default function Footer() {
                             </p>
                             <ul className="space-y-2.5">
                                 {col.links.map((link) => (
-                                    <li key={link.label}>
+                                    <li key={`${link.href}-${link.label}`}>
                                         <a href={link.href} className="text-sm text-slate-300 hover:text-white transition-colors">
                                             {link.label}
                                         </a>
@@ -110,20 +79,20 @@ export default function Footer() {
                     ))}
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-300 pb-3 mb-3 border-b border-white/15">
-                            <span className="tabular-nums text-[#F87B1B] mr-2">05</span>Reach us
+                            <span className="tabular-nums text-[#F87B1B] mr-2">{String(columns.length + 1).padStart(2, "0")}</span>{f.reachTitle}
                         </p>
                         <ul className="space-y-2.5 text-sm text-slate-300">
-                            <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-[#F87B1B] shrink-0" /> +91 00000 00000</li>
-                            <li className="flex items-center gap-2"><Envelope1 className="w-4 h-4 text-[#F87B1B] shrink-0" /> hello@srcc.example</li>
-                            <li className="flex items-center gap-2"><Pin className="w-4 h-4 text-[#F87B1B] shrink-0" /> Mumbai, India</li>
+                            <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-[#F87B1B] shrink-0" /> {f.phone}</li>
+                            <li className="flex items-center gap-2"><Envelope1 className="w-4 h-4 text-[#F87B1B] shrink-0" /> {f.email}</li>
+                            <li className="flex items-center gap-2"><Pin className="w-4 h-4 text-[#F87B1B] shrink-0" /> {f.address}</li>
                         </ul>
                     </div>
                 </div>
 
                 <div className="border-t border-white/15 py-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                     <Link href="/" className="flex items-center gap-3">
-                        <Image src={Logo} alt="SRCC" width={22} height={26} />
-                        <span className="text-xs text-slate-400">&copy; {new Date().getFullYear()} SRCC. All rights reserved.</span>
+                        <Image src={Logo} alt={nav.brandName} width={22} height={26} />
+                        <span className="text-xs text-slate-400">&copy; {new Date().getFullYear()} {f.copyright}</span>
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-slate-400">
                         <Link href="/privacy" className="hover:text-white transition-colors">Privacy policy</Link>

@@ -1,13 +1,13 @@
 import LandingShell from "@/components/landing/LandingShell";
 import { SiteContentProvider } from "@/components/landing/SiteContentProvider";
-import { fetchSiteContent } from "@/lib/siteContent";
+import { fetchSiteContent, fetchSeo } from "@/lib/siteContent";
 import { ApplyHero } from "@/components/landing/apply/ApplyHero";
 import { ApplyForm } from "@/components/landing/apply/ApplyForm";
 
-export const metadata = {
-    title: "Apply to teach - SRCC",
-    description: "Apply to join SRCC's Commerce faculty council - Achiever and Pace batch teaching opportunities.",
-};
+export async function generateMetadata() {
+    const seo = await fetchSeo("apply-to-teach");
+    return { title: seo.title, description: seo.description };
+}
 
 export default async function ApplyToTeachPage() {
     const content = await fetchSiteContent();

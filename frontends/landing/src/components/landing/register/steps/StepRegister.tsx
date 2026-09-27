@@ -1,18 +1,21 @@
 "use client";
 import { useRef, useState } from "react";
-import { User2, Envelope1, Phone, ArrowRight } from "@tailgrids/icons";
+import { ArrowRight } from "@tailgrids/icons";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { CaptchaField, type CaptchaFieldHandle } from "@/components/ui/CaptchaField";
 import { getApiBaseUrl } from "@/lib/siteContent";
+import { useLandingConfig } from "@/hooks/useSiteContent";
+import { DEFAULT_REGISTER_FORM, DEFAULT_REGISTER_DEF } from "@/lib/pageConfig";
+import { activeFields, emptyValues, serializeAnswers, validateValues, type FormValues } from "@/lib/formEngine";
+import { DynamicFields } from "@/components/landing/forms/DynamicFields";
 import type { RegistrationState } from "../types";
 
 export function StepRegister({ onRegistered }: { onRegistered: (r: RegistrationState) => void }) {
-    const [fullName, setFullName] = useState("");
-    const [email, setEmail] = useState("");
-    const [phone, setPhone] = useState("");
-    const [grade, setGrade] = useState("");
+    const cfg = useLandingConfig("forms", "register", DEFAULT_REGISTER_FORM);
+    const def = useLandingConfig("formdef", "register", DEFAULT_REGISTER_DEF);
+    const [values, setValues] = useState<FormValues>(() => emptyValues(def.fields));
+    const [consent, setConsent] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -21,8 +24,9 @@ export function StepRegister({ onRegistered }: { onRegistered: (r: RegistrationS
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
-        if (!fullName.trim() || !email.trim()) {
-            setError("Name and email are required.");
+        const problem = validateValues(def, values, consent);
+        if (problem) {
+            setError(problem);
             return;
         }
         if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken) {
@@ -32,10 +36,18 @@ export function StepRegister({ onRegistered }: { onRegistered: (r: RegistrationS
         setSubmitting(true);
         try {
             const base = getApiBaseUrl();
+            // Every enabled core field goes top-level under its own key (maps to
+            // a real column, e.g. `state`); extras travel only inside `answers`.
+            const core: Record<string, unknown> = {};
+            for (const f of activeFields(def)) {
+                if (!f.core) continue;
+                const v = values[f.key];
+                core[f.key] = typeof v === "string" ? v.trim() || null : v || null;
+            }
             const res = await fetch(`${base}/public/register`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() || null, grade: grade || null, captchaToken }),
+                body: JSON.stringify({ ...core, answers: serializeAnswers(def, values, consent), captchaToken }),
             });
             const data = await res.json();
             if (!data.success) throw new Error(data.error || "Registration failed.");
@@ -52,57 +64,24 @@ export function StepRegister({ onRegistered }: { onRegistered: (r: RegistrationS
     return (
         <Card padding="lg">
             <div className="border-b border-slate-100 pb-5 mb-6">
-                <h2 className="text-2xl font-extrabold text-[#11224E]">Your details</h2>
-                <p className="text-sm text-slate-500 mt-1">Start with the basics - you'll pick a batch in a later step.</p>
+                <h2 className="text-2xl font-extrabold text-[#11224E]">{cfg.detailsTitle}</h2>
+                <p className="text-sm text-slate-500 mt-1">{cfg.detailsSubtitle}</p>
             </div>
             <form className="space-y-4" onSubmit={submit}>
-                <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 mb-1.5">Full name *</label>
-                    <div className="relative">
-                        <User2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Anjali Mehra" className="pl-10" />
-                    </div>
-                </div>
-                <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 mb-1.5">Email address *</label>
-                    <div className="relative">
-                        <Envelope1 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="anjali@example.com" className="pl-10" />
-                    </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-xs font-semibold uppercase text-slate-600 mb-1.5">Mobile number</label>
-                        <div className="relative">
-                            <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" className="pl-10" />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block text-xs font-semibold uppercase text-slate-600 mb-1.5">Grade</label>
-                        <div className="flex gap-2">
-                            {["XI", "XII"].map((g) => (
-                                <button
-                                    type="button"
-                                    key={g}
-                                    onClick={() => setGrade(g)}
-                                    className={`flex-1 px-3.5 py-3 rounded-xl text-sm font-semibold border transition-colors ${
-                                        grade === g ? "bg-[#11224E] text-white border-[#11224E]" : "bg-white text-slate-600 border-slate-200 hover:border-[#11224E]/40"
-                                    }`}
-                                >
-                                    Class {g}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+                <DynamicFields
+                    def={def}
+                    values={values}
+                    onChange={(k, v) => setValues((prev) => ({ ...prev, [k]: v }))}
+                    consent={consent}
+                    onConsentChange={setConsent}
+                />
 
                 <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
 
                 {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
 
                 <Button type="submit" size="lg" icon={<ArrowRight />} iconPosition="right" className="w-full" disabled={submitting}>
-                    {submitting ? "Registering…" : "Continue"}
+                    {submitting ? "Registering..." : cfg.submitLabel}
                 </Button>
             </form>
         </Card>

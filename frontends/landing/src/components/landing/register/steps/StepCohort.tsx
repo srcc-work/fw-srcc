@@ -4,6 +4,8 @@ import { Book4, ArrowRight } from "@tailgrids/icons";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { getApiBaseUrl } from "@/lib/siteContent";
+import { useLandingConfig } from "@/hooks/useSiteContent";
+import { DEFAULT_REGISTER_FORM } from "@/lib/pageConfig";
 
 interface Cohort {
     id: string;
@@ -15,6 +17,7 @@ interface Cohort {
 }
 
 export function StepCohort({ registrationId, onSelected }: { registrationId: string; onSelected: () => void }) {
+    const cfg = useLandingConfig("forms", "register", DEFAULT_REGISTER_FORM);
     const [cohorts, setCohorts] = useState<Cohort[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -59,8 +62,8 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
     return (
         <Card padding="lg">
             <div className="border-b border-slate-100 pb-5 mb-6">
-                <h2 className="text-2xl font-extrabold text-[#11224E]">Choose your batch</h2>
-                <p className="text-sm text-slate-500 mt-1">Admin assigns you to a specific section within your chosen batch after review.</p>
+                <h2 className="text-2xl font-extrabold text-[#11224E]">{cfg.cohortTitle}</h2>
+                <p className="text-sm text-slate-500 mt-1">{cfg.cohortSubtitle}</p>
             </div>
 
             {loading ? (

@@ -1,3 +1,5 @@
+import { DEFAULT_SEO, readConfig } from "@/lib/pageConfig";
+
 export interface TestimonialRow {
     id: string;
     quote: string;
@@ -52,6 +54,51 @@ export interface FaqRow {
     isVisible: boolean;
 }
 
+export interface ResultRow {
+    id: string;
+    studentName: string;
+    exam: string;
+    score: string;
+    rankLabel: string | null;
+    year: string;
+    imageUrl: string | null;
+    quote: string | null;
+    sortOrder: number;
+}
+
+export interface GalleryRow {
+    id: string;
+    imageUrl: string;
+    caption: string | null;
+    category: string | null;
+    sortOrder: number;
+}
+
+export interface BlogPostSummary {
+    id: string;
+    slug: string;
+    title: string;
+    coverUrl: string | null;
+    excerpt: string | null;
+    publishedAt: string;
+}
+
+export interface BlogPost extends BlogPostSummary {
+    body: string;
+}
+
+export interface CatalogueItem {
+    id: string;
+    name: string;
+    grade: string;
+    subjects: string[];
+    fee: number;
+    description: string | null;
+    startDate: string | null;
+    seatsLeft: number | null;
+    featured: boolean;
+}
+
 export interface SiteSettingsRow {
     id: string;
     missionBadge: string | null;
@@ -73,6 +120,8 @@ export interface SiteContentPayload {
     /** page -> sectionKey -> payload, generic content-block rows (landing_sections table), already isVisible-filtered server-side. */
     sections: Record<string, Record<string, unknown>>;
     faqs: FaqRow[];
+    results?: ResultRow[];
+    gallery?: GalleryRow[];
     settings: SiteSettingsRow | null;
 }
 
@@ -111,4 +160,45 @@ export async function siteContentFetcher(): Promise<SiteContentPayload | null> {
     const json = await res.json();
     if (!json?.success) return null;
     return json as SiteContentPayload;
+}
+
+/** Per-page `<title>`/description from the admin-editable `seo` config, for
+ * `generateMetadata`. Falls back to the built-in default on any failure. */
+export async function fetchSeo(page: string) {
+    const content = await fetchSiteContent();
+    return readConfig(content?.sections, "seo", page, DEFAULT_SEO[page] ?? { title: "SRCC", description: "" });
+}
+
+async function getJson<T>(path: string, revalidate = 60): Promise<T | null> {
+    try {
+        const res = await fetch(`${getApiBaseUrl()}${path}`, { next: { revalidate } });
+        if (!res.ok) return null;
+        const json = await res.json();
+        return json?.success ? (json as T) : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function fetchBlogPosts(): Promise<BlogPostSummary[] | null> {
+    const json = await getJson<{ posts: BlogPostSummary[] }>("/site-content/blog");
+    return json ? json.posts : null;
+}
+
+export async function fetchBlogPost(slug: string): Promise<BlogPost | null> {
+    const json = await getJson<{ post: BlogPost }>(`/site-content/blog/${encodeURIComponent(slug)}`);
+    return json ? json.post : null;
+}
+
+export async function fetchCatalogue(): Promise<CatalogueItem[] | null> {
+    const json = await getJson<{ items: CatalogueItem[] }>("/public/catalogue");
+    return json ? json.items : null;
+}
+
+/** Browser-side SWR fetchers for the same endpoints (GET-only). */
+export async function clientJsonFetcher<T>(path: string): Promise<T | null> {
+    const res = await fetch(`${getApiBaseUrl()}${path}`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? (json as T) : null;
 }

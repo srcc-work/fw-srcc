@@ -1,11 +1,10 @@
+"use client";
+
 import { PageMasthead } from "@/components/landing/PageMasthead";
+import { useLandingConfig } from "@/hooks/useSiteContent";
+import { DEFAULT_REGISTER_HERO } from "@/lib/pageConfig";
 
 export function RegisterHero() {
-    return (
-        <PageMasthead
-            path="Admissions / Open"
-            title="Register for SRCC"
-            lede="Register, optionally book a career counselling session, pay the one-time registration fee, then pick your batch. Our admissions team reviews every application before your account goes live."
-        />
-    );
+    const cfg = useLandingConfig("register", "hero", DEFAULT_REGISTER_HERO);
+    return <PageMasthead path={cfg.path} title={cfg.title} lede={cfg.lede} />;
 }
