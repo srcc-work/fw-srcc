@@ -9,6 +9,7 @@ import { Pencil1, Check, Close, Comment1, Hat1, FileText } from "@tailgrids/icon
 const INDIAN_PHONE_REGEX = /^(\+91)?[6-9]\d{9}$/;
 const isValidIndianPhone = (v: string) => INDIAN_PHONE_REGEX.test(v.replace(/[\s-]/g, ""));
 import { apiFetch } from "@/lib/portal";
+import { STATE_OPTIONS } from "@/lib/indianStates";
 import { useRouter } from "next/navigation";
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { colors } from "@/theme/tokens";
@@ -16,7 +17,7 @@ import { shortId } from "@/lib/shortId";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
-import { TextInput, Switch } from "@/components/ui/FormFields";
+import { TextInput, Select, Switch } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -28,6 +29,7 @@ interface StudentDetail {
     avatarUrl: string | null;
     phone: string | null;
     location: string | null;
+    state?: string | null;
     preferredLanguage: string | null;
     flexibleHours: boolean;
     isBanned: boolean;
@@ -49,6 +51,7 @@ interface EditForm {
     fullName: string;
     phone: string;
     location: string;
+    state: string;
     preferredLanguage: string;
     flexibleHours: boolean;
 }
@@ -121,6 +124,7 @@ export function StudentDetailModal({
                 fullName: student.fullName,
                 phone: student.phone || "",
                 location: student.location || "",
+                state: student.state || "",
                 preferredLanguage: student.preferredLanguage || "",
                 flexibleHours: student.flexibleHours,
             });
@@ -141,6 +145,7 @@ export function StudentDetailModal({
                     fullName: form.fullName,
                     phone: form.phone || null,
                     location: form.location || null,
+                    state: form.state || null,
                     preferredLanguage: form.preferredLanguage || null,
                     flexibleHours: form.flexibleHours,
                 }),
@@ -192,6 +197,7 @@ export function StudentDetailModal({
                                     <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
                                         <InfoField label="Phone" value={student.phone || "-"} />
                                         <InfoField label="Location" value={student.location || "-"} />
+<InfoField label="State / UT" value={student.state || "-"} />
                                         <InfoField label="Preferred Language" value={student.preferredLanguage || "-"} />
                                     </div>
                                 </div>
@@ -254,6 +260,7 @@ export function StudentDetailModal({
                                     <div className="grid grid-cols-2 gap-3">
                                         <TextInput label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
                                         <TextInput label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
+<Select label="State / UT" placeholder="Select a state (optional)" clearable value={form.state || null} onChange={(v) => setForm({ ...form, state: v || "" })} data={STATE_OPTIONS} />
                                     </div>
                                     <TextInput label="Preferred language" value={form.preferredLanguage} onChange={(v) => setForm({ ...form, preferredLanguage: v })} />
                                     <Switch

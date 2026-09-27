@@ -5,7 +5,7 @@ import { Track, ConnectionQuality } from "livekit-client";
 import {
     useTracks,
     useParticipants,
-    ParticipantTile as LKParticipantTile,
+    VideoTrack,
     AudioTrack,
     useIsSpeaking,
     useConnectionQualityIndicator,
@@ -157,7 +157,7 @@ const StripTile = React.memo(function StripTile({
             media={
                 track ? (
                     <div data-lk-theme={colorScheme as any} className="dark h-full w-full">
-                        <LKParticipantTile trackRef={track} style={{ display: "block", width: "100%", height: "100%" }} />
+                        <VideoTrack trackRef={track} style={{ display: "block", width: "100%", height: "100%", objectFit: track.source === Track.Source.ScreenShare ? "contain" : "cover" }} />
                     </div>
                 ) : (
                     <TileInitial name={displayName} />

@@ -97,93 +97,83 @@ export default function AdminProfilePage() {
 
     return (
         <div className="w-full">
-            <div className="w-full p-6">
-                <div className="max-w-2xl mx-auto w-full space-y-6">
-                    <div
-                        className="rounded-xl p-5 flex items-center gap-4"
-                        style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
-                    >
-                        <div className="relative shrink-0">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) handleAvatarPick(file);
-                                }}
+            <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 pb-8 border-b" style={{ borderColor: c.border }}>
+                    <div className="relative shrink-0">
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleAvatarPick(file);
+                            }}
+                        />
+                        {avatarUrl ? (
+                            <Image
+                                src={rewriteAssetUrl(avatarUrl)}
+                                alt={fullName || "Admin"}
+                                width={96}
+                                height={96}
+                                className="rounded-2xl object-cover"
+                                style={{ width: 96, height: 96 }}
                             />
-                            {avatarUrl ? (
-                                <Image
-                                    src={rewriteAssetUrl(avatarUrl)}
-                                    alt={fullName || "Admin"}
-                                    width={64}
-                                    height={64}
-                                    className="rounded-full object-cover"
-                                    style={{ width: 64, height: 64 }}
-                                />
-                            ) : (
-                                <div
-                                    className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold text-white"
-                                    style={{ backgroundColor: colors.secondary }}
-                                >
-                                    {(fullName || user?.email || "A").charAt(0).toUpperCase()}
-                                </div>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={avatarUploading}
-                                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-white"
-                                style={{ backgroundColor: colors.primary }}
-                                aria-label="Change photo"
+                        ) : (
+                            <div
+                                className="flex h-24 w-24 items-center justify-center rounded-2xl text-3xl font-bold text-white"
+                                style={{ backgroundColor: colors.secondary }}
                             >
-                                <Camera1 size={13} />
-                            </button>
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-sm font-bold truncate" style={{ color: c.textPrimary }}>{fullName || "Admin"}</p>
-                            <p className="text-xs truncate" style={{ color: c.textMuted }}>{user?.email}</p>
-                            <p className="text-xs mt-0.5" style={{ color: c.textMuted }}>Administrator</p>
-                        </div>
+                                {(fullName || user?.email || "A").charAt(0).toUpperCase()}
+                            </div>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={avatarUploading}
+                            className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-60"
+                            style={{ backgroundColor: colors.primary }}
+                            aria-label="Change photo"
+                        >
+                            <Camera1 size={14} />
+                        </button>
                     </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: c.textMuted }}>Administrator</p>
+                        <h1 className="truncate text-2xl font-bold" style={{ color: c.textPrimary }}>{fullName || "Admin"}</h1>
+                        <p className="truncate text-sm" style={{ color: c.textMuted }}>{user?.email}</p>
+                    </div>
+                </div>
 
-                    <div
-                        className="rounded-xl p-5 space-y-4"
-                        style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
-                    >
+                <section className="grid gap-x-10 gap-y-4 py-8 border-b md:grid-cols-[12rem_1fr]" style={{ borderColor: c.border }}>
+                    <div>
                         <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>Account details</p>
+                        <p className="mt-1 text-xs" style={{ color: c.textMuted }}>Name shown across the admin console.</p>
+                    </div>
+                    <div className="space-y-4">
                         <TextInput label="Full name" value={fullName} onChange={setFullName} />
                         <TextInput label="Email" value={user?.email || ""} onChange={() => {}} disabled />
                         <div className="flex justify-end">
                             <Button onClick={handleSave} loading={saving}>Save changes</Button>
                         </div>
                     </div>
+                </section>
 
-                    <div
-                        className="rounded-xl p-5 flex items-center justify-between gap-4"
-                        style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
-                    >
-                        <div className="flex items-start gap-3 min-w-0">
-                            <div
-                                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-white"
-                                style={{ backgroundColor: colors.primary }}
-                            >
-                                <Locked3 size={16} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>Password</p>
-                                <p className="text-xs mt-0.5" style={{ color: c.textMuted }}>
-                                    Send a password reset link to {user?.email || "your email"}.
-                                </p>
-                            </div>
-                        </div>
+                <section className="grid gap-x-10 gap-y-4 py-8 md:grid-cols-[12rem_1fr]">
+                    <div>
+                        <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: c.textPrimary }}>
+                            <Locked3 size={15} /> Password
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <p className="text-sm" style={{ color: c.textMuted }}>
+                            Send a password reset link to {user?.email || "your email"}.
+                        </p>
                         <Button variant="outline" onClick={handleSendPasswordReset} loading={sendingReset}>
                             Send reset link
                         </Button>
                     </div>
-                </div>
+                </section>
             </div>
         </div>
     );

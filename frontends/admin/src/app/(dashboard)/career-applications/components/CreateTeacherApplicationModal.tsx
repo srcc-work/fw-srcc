@@ -7,6 +7,7 @@ import { TextInput, NumberInput, Select, TagsInput } from "@/components/ui/FormF
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 import { colors } from "@/theme/tokens";
+import { STATE_OPTIONS } from "@/lib/indianStates";
 
 // Same subject list the public apply-to-teach form (landing/apply/ApplyForm.tsx)
 // offers - locked academic structure per CLAUDE.md (Achiever/Pace, Commerce).
@@ -30,6 +31,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
+    const [state, setState] = useState<string | null>(null);
     const [qualification, setQualification] = useState("");
     const [yearsExperience, setYearsExperience] = useState<number | "">("");
     const [subjects, setSubjects] = useState<string[]>([]);
@@ -40,7 +42,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
     const canSubmit = fullName.trim().length > 0 && email.trim().length > 0 && qualification.trim().length > 0;
 
     const reset = () => {
-        setFullName(""); setEmail(""); setPhone(""); setQualification("");
+        setFullName(""); setEmail(""); setPhone(""); setState(null); setQualification("");
         setYearsExperience(""); setSubjects([]); setPreferredMode(null); setAvailability("");
     };
 
@@ -54,6 +56,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
                     fullName: fullName.trim(),
                     email: email.trim(),
                     phone: phone.trim() || null,
+                    state,
                     qualification: qualification.trim(),
                     yearsExperience: yearsExperience === "" ? null : yearsExperience,
                     subjects,
@@ -91,6 +94,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
                     <TextInput label="Email" required type="email" value={email} onChange={setEmail} placeholder="candidate@example.com" />
                     <TextInput label="Phone" type="tel" value={phone} onChange={setPhone} placeholder="98765 43210" />
                 </div>
+                <Select label="State / UT" placeholder="Select a state (optional)" clearable value={state} onChange={setState} data={STATE_OPTIONS} />
                 <div className="grid grid-cols-2 gap-3">
                     <TextInput label="Highest qualification" required value={qualification} onChange={setQualification} placeholder="M.Com, B.Ed" />
                     <NumberInput label="Years of experience" min={0} value={yearsExperience} onChange={setYearsExperience} />

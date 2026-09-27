@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { Select, DateInput } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
-import { Video, Play, UserMultiple1, Filter, Trash1 } from "@tailgrids/icons";
+import { Video, Play, UserMultiple1, Trash1 } from "@tailgrids/icons";
 import { apiFetch, rewriteAssetUrl } from "@/lib/portal";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -120,13 +120,6 @@ export default function AdminRecordingsPage() {
                 onChange={(v) => { setDateTo(v); setVisibleCount(PAGE_SIZE); }}
                 className="w-[130px]"
             />
-            <Button
-                leftSection={<Filter size={14} />}
-                size="sm"
-                onClick={() => setVisibleCount(PAGE_SIZE)}
-            >
-                Apply
-            </Button>
         </div>
     ) : undefined;
 

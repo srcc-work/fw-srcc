@@ -19,6 +19,7 @@ interface StudentRow {
     fullName: string;
     email: string;
     batchCount: number;
+    state?: string | null;
     isBanned: boolean;
     suspendedUntil: string | null;
     avatarUrl: string | null;
@@ -82,8 +83,8 @@ export default function Page() {
                         <DirectoryWorkspace
                             rows={students}
                             getId={(s) => s.id}
-                            getSearchText={(s) => `${s.fullName} ${s.email} ${shortId(s.id)}`}
-                            searchPlaceholder="Search name, email or ID"
+                            getSearchText={(s) => `${s.fullName} ${s.email} ${s.state || ""} ${shortId(s.id)}`}
+                            searchPlaceholder="Search name, email, state or ID"
                             emptyMessage="No students found."
                             selectedId={selectedStudentId}
                             onSelect={(id) => { setSelectedStudentId(id); setDetailEditMode(false); }}

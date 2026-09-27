@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { Pencil1, Check, Close, Comment1, CheckCircle1, Hat1 } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
+import { STATE_OPTIONS } from "@/lib/indianStates";
 import { useRouter } from "next/navigation";
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { colors } from "@/theme/tokens";
@@ -12,7 +13,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { TextInput, Textarea, NumberInput, TagsInput, Switch } from "@/components/ui/FormFields";
+import { TextInput, Select, Textarea, NumberInput, TagsInput, Switch } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 
 // Indian mobile: optional +91 prefix, then 10 digits starting 6-9, checked
@@ -29,6 +30,7 @@ interface TeacherDetail {
     avatarUrl: string | null;
     phone: string | null;
     location: string | null;
+    state?: string | null;
     preferredLanguage: string | null;
     qualification: string | null;
     yearsExperience: number | null;
@@ -55,6 +57,7 @@ interface EditForm {
     fullName: string;
     phone: string;
     location: string;
+    state: string;
     preferredLanguage: string;
     qualification: string;
     yearsExperience: number | "";
@@ -131,6 +134,7 @@ export function TeacherDetailModal({
                 fullName: teacher.fullName,
                 phone: teacher.phone || "",
                 location: teacher.location || "",
+                state: teacher.state || "",
                 preferredLanguage: teacher.preferredLanguage || "",
                 qualification: teacher.qualification || "",
                 yearsExperience: teacher.yearsExperience ?? "",
@@ -155,6 +159,7 @@ export function TeacherDetailModal({
                     fullName: form.fullName,
                     phone: form.phone || null,
                     location: form.location || null,
+                    state: form.state || null,
                     preferredLanguage: form.preferredLanguage || null,
                     qualification: form.qualification || null,
                     yearsExperience: form.yearsExperience === "" ? null : form.yearsExperience,
@@ -221,6 +226,7 @@ export function TeacherDetailModal({
                                         <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
                                             <InfoField label="Phone" value={teacher.phone || "-"} />
                                             <InfoField label="Location" value={teacher.location || "-"} />
+<InfoField label="State / UT" value={teacher.state || "-"} />
                                             <InfoField label="Preferred Language" value={teacher.preferredLanguage || "-"} />
                                             <InfoField label="Qualification" value={teacher.qualification || "-"} />
                                             <InfoField label="Experience" value={teacher.yearsExperience !== null ? `${teacher.yearsExperience} years` : "-"} />
@@ -268,6 +274,7 @@ export function TeacherDetailModal({
                                     <div className="grid grid-cols-2 gap-3">
                                         <TextInput label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
                                         <TextInput label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
+<Select label="State / UT" placeholder="Select a state (optional)" clearable value={form.state || null} onChange={(v) => setForm({ ...form, state: v || "" })} data={STATE_OPTIONS} />
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <TextInput label="Preferred language" value={form.preferredLanguage} onChange={(v) => setForm({ ...form, preferredLanguage: v })} />

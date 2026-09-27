@@ -9,6 +9,11 @@ import { colors } from "@/theme/tokens";
 import { TextInput, Textarea, NumberInput, Tabs } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
 import { SiteContentListEditor, type FieldConfig } from "./components/SiteContentListEditor";
+import { SectionsEditor } from "./components/SectionsEditor";
+import { LayoutEditor } from "./components/LayoutEditor";
+import { ConfigCard } from "./components/ConfigCard";
+import { FormBuilderEditor } from "./components/FormBuilderEditor";
+import { CatalogueOverridesEditor } from "./components/CatalogueOverridesEditor";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -35,6 +40,7 @@ const TESTIMONIAL_FIELDS: FieldConfig[] = [
     { key: "role", label: "Role (e.g. \"Parent, Grade 8\")", kind: "text", required: true },
     { key: "rating", label: "Rating (1-5)", kind: "number" },
     { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
 const TEAM_FIELDS: FieldConfig[] = [
@@ -43,6 +49,7 @@ const TEAM_FIELDS: FieldConfig[] = [
     { key: "bio", label: "Bio", kind: "textarea" },
     { key: "imageUrl", label: "Photo", kind: "image" },
     { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
 const SOCIAL_FIELDS: FieldConfig[] = [
@@ -50,6 +57,7 @@ const SOCIAL_FIELDS: FieldConfig[] = [
     { key: "label", label: "Label", kind: "text", required: true },
     { key: "href", label: "URL", kind: "text", required: true, placeholder: "https://..." },
     { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
 const VALUE_FIELDS: FieldConfig[] = [
@@ -57,11 +65,13 @@ const VALUE_FIELDS: FieldConfig[] = [
     { key: "title", label: "Title", kind: "text", required: true },
     { key: "description", label: "Description", kind: "textarea", required: true },
     { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
 const COMMITMENT_FIELDS: FieldConfig[] = [
     { key: "text", label: "Text", kind: "textarea", required: true },
     { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
 const FAQ_FIELDS: FieldConfig[] = [
@@ -72,19 +82,50 @@ const FAQ_FIELDS: FieldConfig[] = [
     { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
-const SECTION_PAGE_OPTIONS = [
-    { value: "home", label: "Home" },
-    { value: "about", label: "About" },
-    { value: "team", label: "Team" },
-    { value: "contact", label: "Contact" },
+const RESULT_FIELDS: FieldConfig[] = [
+    { key: "studentName", label: "Student name", kind: "text", required: true },
+    { key: "exam", label: "Exam (e.g. CBSE Class XII)", kind: "text", required: true },
+    { key: "score", label: "Score / percentage", kind: "text", required: true, placeholder: "98.4%" },
+    { key: "rankLabel", label: "Rank / distinction (optional)", kind: "text", placeholder: "School topper" },
+    { key: "year", label: "Year", kind: "number" },
+    { key: "imageUrl", label: "Photo", kind: "image" },
+    { key: "quote", label: "Quote (optional)", kind: "textarea" },
+    { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
 
-const SECTION_FIELDS: FieldConfig[] = [
-    { key: "page", label: "Page", kind: "select", options: SECTION_PAGE_OPTIONS, required: true },
-    { key: "sectionKey", label: "Section key", kind: "text", required: true, placeholder: "e.g. hero, stats-strip" },
+const GALLERY_FIELDS: FieldConfig[] = [
+    { key: "imageUrl", label: "Photo", kind: "image", required: true },
+    { key: "caption", label: "Caption", kind: "text" },
+    { key: "category", label: "Category (e.g. Events, Classrooms)", kind: "text" },
     { key: "sortOrder", label: "Sort order", kind: "number" },
-    { key: "payload", label: "Payload (JSON)", kind: "json", required: true },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
 ];
+
+const BLOG_FIELDS: FieldConfig[] = [
+    { key: "title", label: "Title", kind: "text", required: true },
+    { key: "slug", label: "URL slug (blank = from title)", kind: "text", placeholder: "exam-notice-2026" },
+    { key: "coverUrl", label: "Cover image", kind: "image" },
+    { key: "excerpt", label: "Excerpt (shown in lists and search results)", kind: "textarea" },
+    { key: "body", label: "Body (markdown: # headings, - lists, **bold**, [link](https://...))", kind: "textarea", required: true },
+    { key: "publishedAt", label: "Publish date", kind: "date" },
+    { key: "isPublished", label: "Published", kind: "boolean" },
+];
+
+function ExtraAnswers({ answers }: { answers: Record<string, unknown> | null }) {
+    const entries = Object.entries(answers ?? {}).filter(([k]) => !k.startsWith("__"));
+    if (entries.length === 0) return null;
+    return (
+        <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2 text-xs">
+            {entries.map(([k, v]) => (
+                <div key={k}>
+                    <dt style={{ color: "var(--text-muted)" }}>{k}</dt>
+                    <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
 
 function ContactSubmissionsTab({ token }: { token: string }) {
     const notifications = useNotifications();
@@ -124,6 +165,7 @@ function ContactSubmissionsTab({ token }: { token: string }) {
                         <p className="text-xs" style={{ color: "var(--text-muted)" }}>{s.email}{s.phone ? ` · ${s.phone}` : ""}</p>
                         {s.subject && <p className="text-xs font-medium mt-1" style={{ color: "var(--text-primary)" }}>{s.subject}</p>}
                         <p className="text-sm mt-1.5 whitespace-pre-wrap" style={{ color: "var(--text-primary)" }}>{s.message}</p>
+                        <ExtraAnswers answers={s.extraAnswers} />
                         <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>{new Date(s.createdAt).toLocaleString()}</p>
                     </div>
                     {s.status === "NEW" && (
@@ -137,7 +179,7 @@ function ContactSubmissionsTab({ token }: { token: string }) {
 
 function GeneralSettingsTab({ token }: { token: string }) {
     const notifications = useNotifications();
-    const { data, isLoading, mutate } = useSWR(token ? ["/site-content", token] : null, swrFetcher);
+    const { data, isLoading, mutate } = useSWR(token ? ["/admin/site-content/all", token] : null, swrFetcher);
     const settings = data?.settings;
     const [form, setForm] = useState<Record<string, any> | null>(null);
     const [saving, setSaving] = useState(false);
@@ -201,6 +243,38 @@ function GeneralSettingsTab({ token }: { token: string }) {
     );
 }
 
+const SEO_PAGES = [
+    { key: "home", label: "Home" },
+    { key: "about", label: "About" },
+    { key: "team", label: "Team" },
+    { key: "contact", label: "Contact" },
+    { key: "apply-to-teach", label: "Apply to teach" },
+    { key: "register", label: "Register" },
+    { key: "courses", label: "Courses" },
+    { key: "results", label: "Results" },
+    { key: "gallery", label: "Gallery" },
+    { key: "blog", label: "Blog" },
+];
+
+function FormsTab({ token }: { token: string }) {
+    return (
+        <div className="flex flex-col gap-4 max-w-[760px]">
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                Each form has a field builder (add, remove, reorder, required, choices), a notification list and a confirmation email. Page wording sits in the card under each builder.
+            </p>
+            <FormBuilderEditor token={token} formKey="contact" title="Contact enquiry - fields" description="Built-in fields keep working with the admin inbox; extra questions appear on each enquiry." />
+            <ConfigCard token={token} page="forms" sectionKey="contact" title="Contact enquiry - wording" description="Headings, side panel details and the success message." />
+            <FormBuilderEditor token={token} formKey="apply" title="Teacher application - fields" />
+            <ConfigCard token={token} page="forms" sectionKey="apply" title="Teacher application - wording" description="Headings and the process steps shown beside the form." />
+            <ConfigCard token={token} page="apply" sectionKey="hero" title="Apply to teach - page heading" />
+            <FormBuilderEditor token={token} formKey="register" title="Student registration - details step fields" />
+            <ConfigCard token={token} page="forms" sectionKey="register" title="Student registration - wording" description="Heading and subtitle of each step." />
+            <ConfigCard token={token} page="register" sectionKey="hero" title="Register - page heading" />
+            <ConfigCard token={token} page="forms" sectionKey="counselling" title="Faculty page callback form" description="Target-batch choices and confirmation copy." labels={{ batchOptions: "Target batch - choices", value: "Stored value", label: "Shown as" }} />
+        </div>
+    );
+}
+
 const TABS = [
     { value: "reviews", label: "Reviews" },
     { value: "team", label: "Team" },
@@ -208,7 +282,15 @@ const TABS = [
     { value: "values", label: "About Values" },
     { value: "commitments", label: "About Commitments" },
     { value: "faqs", label: "FAQs" },
-    { value: "sections", label: "Page Sections" },
+    { value: "sections", label: "Page Copy" },
+    { value: "layout", label: "Layout" },
+    { value: "forms", label: "Forms" },
+    { value: "nav", label: "Navigation & Footer" },
+    { value: "courses", label: "Courses page" },
+    { value: "results", label: "Results" },
+    { value: "gallery", label: "Gallery" },
+    { value: "blog", label: "Blog" },
+    { value: "seo", label: "SEO" },
     { value: "enquiries", label: "Enquiries" },
     { value: "general", label: "General" },
 ];
@@ -301,16 +383,53 @@ export default function SiteContentPage() {
                     />
                 )}
 
-                {tab === "sections" && (
-                    <SiteContentListEditor
-                        type="landingSections"
-                        fields={SECTION_FIELDS}
-                        token={token}
-                        addLabel="Add section"
-                        emptyLabel="No generic sections yet - add one above."
-                        renderTitle={(i) => `${i.page} / ${i.sectionKey}`}
-                        renderSubtitle={(i) => `sort ${i.sortOrder}${i.isVisible === false ? " · hidden" : ""}`}
-                    />
+                {tab === "courses" && (
+                    <div className="flex flex-col gap-4 max-w-[760px]">
+                        <ConfigCard token={token} page="courses" sectionKey="hero" title="Courses - page heading" />
+                        <CatalogueOverridesEditor token={token} />
+                    </div>
+                )}
+
+                {tab === "results" && (
+                    <div className="flex flex-col gap-4">
+                        <ConfigCard token={token} page="results" sectionKey="hero" title="Results - page heading" />
+                        <SiteContentListEditor type="results" fields={RESULT_FIELDS} token={token} addLabel="Add result" emptyLabel="No results yet - add the first one above." renderTitle={(i) => i.studentName} renderSubtitle={(i) => `${i.exam} - ${i.score}`} />
+                    </div>
+                )}
+
+                {tab === "gallery" && (
+                    <div className="flex flex-col gap-4">
+                        <ConfigCard token={token} page="gallery" sectionKey="hero" title="Gallery - page heading" />
+                        <SiteContentListEditor type="gallery" imageShape="square" fields={GALLERY_FIELDS} token={token} addLabel="Add photo" emptyLabel="No photos yet - add the first one above." renderTitle={(i) => i.caption || "Untitled photo"} renderSubtitle={(i) => i.category || ""} />
+                    </div>
+                )}
+
+                {tab === "blog" && (
+                    <div className="flex flex-col gap-4">
+                        <ConfigCard token={token} page="blog" sectionKey="hero" title="Blog - page heading" />
+                        <SiteContentListEditor type="blogPosts" imageShape="square" fields={BLOG_FIELDS} token={token} addLabel="Add post" emptyLabel="No posts yet - add the first one above." renderTitle={(i) => i.title} renderSubtitle={(i) => `${i.isPublished ? "Published" : "Draft"} - /blog/${i.slug}`} />
+                    </div>
+                )}
+
+                {tab === "sections" && <SectionsEditor token={token} />}
+
+                {tab === "layout" && <LayoutEditor token={token} />}
+
+                {tab === "forms" && <FormsTab token={token} />}
+
+                {tab === "nav" && (
+                    <div className="flex flex-col gap-4 max-w-[760px]">
+                        <ConfigCard token={token} page="global" sectionKey="nav" title="Top navigation" description="Brand name, tagline, links (label + address) and the two buttons on the right." labels={{ href: "Link address", registerHref: "Register button address" }} />
+                        <ConfigCard token={token} page="global" sectionKey="footer" title="Footer" description="Call-to-action band, link columns (add, remove, reorder), contact block and copyright line." labels={{ href: "Link address", ctaEyebrow: "CTA small heading", ctaTitle: "CTA headline" }} />
+                    </div>
+                )}
+
+                {tab === "seo" && (
+                    <div className="flex flex-col gap-4 max-w-[760px]">
+                        {SEO_PAGES.map((p) => (
+                            <ConfigCard key={p.key} token={token} page="seo" sectionKey={p.key} title={`${p.label} page`} description="Browser tab title and search-result description." labels={{ title: "Page title", description: "Meta description" }} />
+                        ))}
+                    </div>
                 )}
 
                 {tab === "enquiries" && <ContactSubmissionsTab token={token} />}

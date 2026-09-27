@@ -3,12 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell1, BellDisabled2, DoubleCheckMark } from "@tailgrids/icons";
-import { SegmentedControl } from "@/components/ui/FormFields";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/hooks/useNotifications";
 import { notifCategoryMeta, timeAgo } from "@/lib/notificationDisplay";
 import { getNotificationRoute } from "@/lib/notificationRouting";
-import { resolveChartColor } from "@/lib/chartColors";
 
 const CATEGORY_COLORS: Record<string, string> = {
     orange: "#F87B1B",
@@ -35,14 +34,14 @@ export default function NotificationsPage() {
 
     return (
         <div className="w-full">
-            <div className="p-6 max-w-5xl mx-auto w-full">
+            <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
-                    <SegmentedControl
+                    <FilterPills
                         value={filter}
                         onChange={(v) => setFilter(v as "all" | "unread")}
-                        data={[
-                            { label: "All", value: "all" },
-                            { label: `Unread${unreadCount > 0 ? ` (${unreadCount})` : ""}`, value: "unread" },
+                        options={[
+                            { label: "All", value: "all", count: notifications.length },
+                            { label: "Unread", value: "unread", count: unreadCount },
                         ]}
                     />
                     <Button
@@ -70,49 +69,33 @@ export default function NotificationsPage() {
                         </p>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-3">
+                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                         {visible.map((n) => {
                             const meta = notifCategoryMeta(n.category);
                             const Icon = meta.icon;
                             const color = CATEGORY_COLORS[meta.color] ?? CATEGORY_COLORS.gray;
                             return (
-                                <button
-                                    key={n.id}
-                                    onClick={() => handleNotificationClick(n)}
-                                    className={`w-full text-left rounded-2xl border p-4 flex items-start gap-4 transition-colors hover:border-[#11224E] dark:hover:border-slate-500 ${
-                                        n.read ? "opacity-80" : ""
-                                    }`}
-                                    style={{
-                                        backgroundColor: n.read ? "var(--surface-card)" : `${resolveChartColor("ocean.6")}1A`,
-                                        borderColor: "var(--border)",
-                                    }}
-                                >
-                                    <div
-                                        className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
-                                        style={{ backgroundColor: color, color: "#FFFFFF" }}
+                                <li key={n.id}>
+                                    <button
+                                        onClick={() => handleNotificationClick(n)}
+                                        className="grid w-full grid-cols-[0.75rem_2rem_1fr_auto] items-start gap-x-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                                     >
-                                        <Icon size={19} />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="font-bold text-sm text-[var(--text-primary)]">
-                                                {n.title}
-                                            </span>
-                                            <span className="text-xs text-slate-500 shrink-0">
-                                                {timeAgo(n.createdAt)}
-                                            </span>
-                                        </div>
-                                        <p className="text-sm text-slate-500 mt-1">
-                                            {n.message}
-                                        </p>
-                                    </div>
-                                    {!n.read && (
-                                        <div className="w-2.5 h-2.5 rounded-full bg-[#F87B1B] shrink-0 mt-1.5" />
-                                    )}
-                                </button>
+                                        <span className="mt-2.5 flex justify-center">
+                                            {!n.read && <span className="h-2 w-2 rounded-full bg-[#F87B1B]" aria-label="Unread" />}
+                                        </span>
+                                        <span className="flex h-8 w-8 items-center justify-center rounded-lg text-white" style={{ backgroundColor: color }}>
+                                            <Icon size={16} />
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className={`block text-sm text-[var(--text-primary)] ${n.read ? "font-medium" : "font-bold"}`}>{n.title}</span>
+                                            <span className="mt-0.5 block text-sm text-slate-500">{n.message}</span>
+                                        </span>
+                                        <span className="pt-0.5 text-xs text-slate-500">{timeAgo(n.createdAt)}</span>
+                                    </button>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ul>
                 )}
             </div>
         </div>

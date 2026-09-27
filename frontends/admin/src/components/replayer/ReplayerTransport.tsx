@@ -47,7 +47,7 @@ export default function ReplayerTransport({
     return (
         <div className="flex flex-col gap-3">
             <div className="relative h-5 flex items-center">
-                {hoverFrac !== null && !isBuffering && (
+                {hoverFrac !== null && (
                     <div
                         className="absolute bottom-full mb-1 -translate-x-1/2 px-2 py-1 rounded-md bg-[#F87B1B] text-white text-[10px] font-bold pointer-events-none whitespace-nowrap z-10"
                         style={{ left: `${hoverFrac * 100}%` }}
@@ -65,7 +65,6 @@ export default function ReplayerTransport({
                     max={totalDuration}
                     step={0.1}
                     value={currentTime}
-                    disabled={isBuffering}
                     onChange={(e) => onSeek(parseFloat(e.target.value))}
                     onMouseMove={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect();
@@ -73,7 +72,7 @@ export default function ReplayerTransport({
                         onHover(frac, frac * totalDuration);
                     }}
                     onMouseLeave={() => onHover(null, null)}
-                    className="relative w-full h-5 appearance-none bg-transparent cursor-pointer disabled:cursor-wait disabled:opacity-60 outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] rounded-full [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#F87B1B] [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#F87B1B]"
+                    className="relative w-full h-5 appearance-none bg-transparent cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#F87B1B] rounded-full [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#F87B1B] [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#F87B1B]"
                 />
             </div>
 
@@ -81,16 +80,11 @@ export default function ReplayerTransport({
                 <button
                     type="button"
                     onClick={onTogglePlay}
-                    disabled={isBuffering}
-                    title={isBuffering ? "Buffering…" : isPlaying ? "Pause" : "Play"}
+                    title={isPlaying ? "Pause" : "Play"}
                     aria-label={isPlaying ? "Pause" : "Play"}
-                    className="flex items-center justify-center h-11 w-11 rounded-full bg-[#F87B1B] hover:bg-[#E06A0F] disabled:opacity-60 disabled:cursor-wait text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0"
+                    className="flex items-center justify-center h-11 w-11 rounded-full bg-[#F87B1B] hover:bg-[#E06A0F] text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0"
                 >
-                    {isBuffering ? (
-                        <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-                            <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
-                        </svg>
-                    ) : isPlaying ? (
+                    {isPlaying ? (
                         <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden>
                             <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                         </svg>
@@ -102,8 +96,9 @@ export default function ReplayerTransport({
                 </button>
 
                 <span className="font-mono text-xs font-bold tabular-nums text-room-fg select-none">
-                    {isBuffering ? "Buffering…" : formatTime(currentTime)}
-                    {!isBuffering && <span className="text-room-muted"> / {formatTime(totalDuration)}</span>}
+                    {formatTime(currentTime)}
+                    <span className="text-room-muted"> / {formatTime(totalDuration)}</span>
+                    {isBuffering && <span className="ml-2 text-room-muted font-medium" role="status">Buffering…</span>}
                 </span>
 
                 <div className="ml-auto flex items-center gap-2">

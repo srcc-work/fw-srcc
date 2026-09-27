@@ -21,6 +21,7 @@ interface TeacherRow {
     email: string;
     phone: string | null;
     location: string | null;
+    state?: string | null;
     qualification: string | null;
     verified: boolean;
     existingBatches: { id: string }[];
@@ -51,8 +52,8 @@ function DirectoryTab({ token, teachers, isLoading, mutate }: {
             <DirectoryWorkspace
                 rows={teachers}
                 getId={(t) => t.id}
-                getSearchText={(t) => `${t.fullName} ${t.email} ${t.location || ""} ${t.qualification || ""} ${shortId(t.id)}`}
-                searchPlaceholder="Search name, email, location or ID"
+                getSearchText={(t) => `${t.fullName} ${t.email} ${t.location || ""} ${t.state || ""} ${t.qualification || ""} ${shortId(t.id)}`}
+                searchPlaceholder="Search name, email, location, state or ID"
                 emptyMessage="No teachers found."
                 selectedId={selectedTeacherId}
                 onSelect={(id) => { setSelectedTeacherId(id); setDetailEditMode(false); }}

@@ -14,7 +14,7 @@ import { TextInput, Textarea, NumberInput, Select } from "@/components/ui/FormFi
 export interface FieldConfig {
     key: string;
     label: string;
-    kind: "text" | "textarea" | "number" | "select" | "image" | "boolean" | "json";
+    kind: "text" | "textarea" | "number" | "select" | "image" | "boolean" | "json" | "date";
     options?: { value: string; label: string }[];
     required?: boolean;
     placeholder?: string;
@@ -28,6 +28,8 @@ interface SiteContentListEditorProps {
     renderTitle: (item: any) => string;
     renderSubtitle?: (item: any) => string;
     addLabel: string;
+    /** Thumbnails: round for people, square for photos/covers. */
+    imageShape?: "round" | "square";
 }
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -40,9 +42,12 @@ export function SiteContentListEditor({
     renderTitle,
     renderSubtitle,
     addLabel,
+    imageShape = "round",
 }: SiteContentListEditorProps) {
+    const thumbRadius = imageShape === "round" ? "rounded-full" : "rounded-md";
+    const uploadKeyRef = useRef("imageUrl");
     const notifications = useNotifications();
-    const { data, isLoading, mutate } = useSWR(token ? ["/site-content", token] : null, swrFetcher);
+    const { data, isLoading, mutate } = useSWR(token ? ["/admin/site-content/all", token] : null, swrFetcher);
     const items: any[] = data?.[type] || [];
 
     const [formOpen, setFormOpen] = useState(false);
@@ -134,7 +139,7 @@ export function SiteContentListEditor({
         }
     };
 
-    const handleImageSelect = async (file: File) => {
+    const handleImageSelect = async (file: File, key: string) => {
         setUploading(true);
         try {
             const urlData = await apiFetch("/admin/site-content/upload-image-url", token, {
@@ -144,7 +149,7 @@ export function SiteContentListEditor({
             if (!urlData.success) throw new Error(urlData.error || "Failed to get upload URL");
             const uploadRes = await fetch(urlData.signedUrl, { method: "PUT", body: file });
             if (!uploadRes.ok) throw new Error("Failed to upload image");
-            setForm((f) => ({ ...f, imageUrl: urlData.publicUrl }));
+            setForm((f) => ({ ...f, [key]: urlData.publicUrl }));
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
         } finally {
@@ -186,11 +191,11 @@ export function SiteContentListEditor({
                             style={{ backgroundColor: "var(--surface)" }}
                         >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                                {item.imageUrl && (
+                                {(item.imageUrl || item.coverUrl) && (
                                     <img
-                                        src={item.imageUrl}
+                                        src={item.imageUrl || item.coverUrl}
                                         alt=""
-                                        className="w-8 h-8 rounded-full object-cover shrink-0"
+                                        className={`w-8 h-8 ${thumbRadius} object-cover shrink-0`}
                                         style={{ border: "2px solid var(--border)" }}
                                     />
                                 )}
@@ -299,7 +304,7 @@ export function SiteContentListEditor({
                                                 <img
                                                     src={form[f.key]}
                                                     alt=""
-                                                    className="w-14 h-14 rounded-full object-cover"
+                                                    className={`w-14 h-14 ${thumbRadius} object-cover`}
                                                     style={{ border: "2px solid var(--border)" }}
                                                 />
                                                 <button
@@ -312,7 +317,7 @@ export function SiteContentListEditor({
                                             </div>
                                         ) : (
                                             <div
-                                                className="w-14 h-14 rounded-full"
+                                                className={`w-14 h-14 ${thumbRadius}`}
                                                 style={{ border: "2px solid var(--border)", backgroundColor: "var(--surface)" }}
                                             />
                                         )}
@@ -320,7 +325,10 @@ export function SiteContentListEditor({
                                             size="sm"
                                             variant="outline"
                                             loading={uploading}
-                                            onClick={() => fileInputRef.current?.click()}
+                                            onClick={() => {
+                                                uploadKeyRef.current = f.key;
+                                                fileInputRef.current?.click();
+                                            }}
                                         >
                                             <Gallery size={14} className="mr-1" />
                                             {form[f.key] ? "Replace photo" : "Upload photo"}
@@ -332,7 +340,7 @@ export function SiteContentListEditor({
                                             className="hidden"
                                             onChange={(e) => {
                                                 const file = e.target.files?.[0];
-                                                if (file) handleImageSelect(file);
+                                                if (file) handleImageSelect(file, uploadKeyRef.current);
                                                 e.target.value = "";
                                             }}
                                         />
@@ -345,7 +353,8 @@ export function SiteContentListEditor({
                                 key={f.key}
                                 label={f.label}
                                 placeholder={f.placeholder}
-                                value={form[f.key] ?? ""}
+                                type={f.kind === "date" ? "date" : "text"}
+                                value={f.kind === "date" ? String(form[f.key] ?? "").slice(0, 10) : form[f.key] ?? ""}
                                 onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
                             />
                         );

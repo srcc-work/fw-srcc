@@ -1,8 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import useSWR from "swr";
-import { Gear1, CheckCircle1, XmarkCircle } from "@tailgrids/icons";
-import { IconServer2, IconCircleDashed } from "@tabler/icons-react";
+import { Gear1, ChevronDown } from "@tailgrids/icons";
+import { Chip, type ChipTone } from "@/components/ui/Chip";
+import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Switch, Textarea, SegmentedControl } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 import { useAdmin } from "@/modules/admin/AdminContext";
@@ -60,22 +61,11 @@ const TYPE_LABELS: Record<TargetType, string> = {
 
 const TYPE_ORDER: TargetType[] = ["backend", "frontend", "infra", "third-party"];
 
-function Badge({ children, color, icon }: { children: React.ReactNode; color: string; icon?: React.ReactNode }) {
-    return (
-        <span
-            className="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 text-white"
-            style={{ backgroundColor: color }}
-        >
-            {icon}
-            {children}
-        </span>
-    );
-}
+const STATUS_TONE: Record<string, ChipTone> = { up: "success", down: "danger", unknown: "neutral" };
+const STATUS_LABEL: Record<string, string> = { up: "Up", down: "Down", unknown: "Unknown" };
 
-function StatusBadge({ status }: { status: string }) {
-    if (status === "up") return <Badge color="#059669" icon={<CheckCircle1 size={12} />}>Up</Badge>;
-    if (status === "down") return <Badge color="#DC2626" icon={<XmarkCircle size={12} />}>Down</Badge>;
-    return <Badge color="#64748B" icon={<IconCircleDashed size={12} />}>Unknown</Badge>;
+function StatusChip({ status }: { status: string }) {
+    return <Chip tone={STATUS_TONE[status] ?? "neutral"}>{STATUS_LABEL[status] ?? "Unknown"}</Chip>;
 }
 
 function buildServiceChartData(rows: TimeSeriesPoint[], includeDate: boolean) {
@@ -104,65 +94,75 @@ function ServiceChartTooltip({ active, payload }: any) {
     if (!active || !payload?.length) return null;
     const point = payload[0]?.payload;
     if (!point) return null;
-    const isUp = point.status === "up";
     return (
-        <div className="rounded-lg border shadow-md p-2 bg-white" style={{ borderColor: "#E2E8F0" }}>
-            <p className="text-xs text-slate-500 mb-1">{point.fullTime}</p>
-            <div className="flex items-center gap-1.5 mb-1">
+        <div className="rounded-lg border border-slate-200 bg-white p-2">
+            <p className="mb-1 text-xs text-slate-500">{point.fullTime}</p>
+            <div className="mb-1 flex items-center gap-1.5">
                 <span className="text-sm font-semibold">{point["Response Time"]}ms</span>
                 <span className="text-xs text-slate-500">latency</span>
             </div>
-            <Badge color={isUp ? "#059669" : "#DC2626"}>{isUp ? "Up" : "Down"}</Badge>
+            <StatusChip status={point.status} />
         </div>
     );
 }
 
-function ServiceCard({ target, series, includeDate }: { target: HealthTarget; series: TimeSeriesPoint[]; includeDate: boolean }) {
-    const chartData = buildServiceChartData(series, includeDate);
-    const upPoints = series.filter((r) => r.status === "up");
-    const uptimePct = series.length > 0 ? Math.round((upPoints.length / series.length) * 100) : null;
-    const avgLatency = upPoints.length > 0
-        ? Math.round(upPoints.reduce((sum, r) => sum + (r.responseTimeMs ?? 0), 0) / upPoints.length)
-        : null;
+function serviceStats(series: TimeSeriesPoint[]) {
+    const up = series.filter((r) => r.status === "up");
+    return {
+        uptimePct: series.length > 0 ? Math.round((up.length / series.length) * 100) : null,
+        avgLatency: up.length > 0 ? Math.round(up.reduce((sum, r) => sum + (r.responseTimeMs ?? 0), 0) / up.length) : null,
+    };
+}
 
+function Metric({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
     return (
-        <div className="rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
-            <div className="flex items-start justify-between mb-1">
-                <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{FRIENDLY_NAMES[target.serviceName] || target.serviceName}</p>
-                    <p className="text-xs text-slate-500 truncate" title={target.description}>{target.description}</p>
+        <span className="hidden text-right md:block">
+            <span className={`block text-sm font-semibold tabular-nums ${danger ? "text-red-600" : ""}`}>{value}</span>
+            <span className="block text-[11px] uppercase tracking-wide text-slate-500">{label}</span>
+        </span>
+    );
+}
+
+/** One ruled row per service; opening it reveals the latency chart inline. */
+function ServiceRow({ target, series, includeDate, open, onToggle }: { target: HealthTarget; series: TimeSeriesPoint[]; includeDate: boolean; open: boolean; onToggle: () => void }) {
+    const { uptimePct, avgLatency } = serviceStats(series);
+    const chartData = buildServiceChartData(series, includeDate);
+    return (
+        <li>
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 px-5 py-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 md:grid-cols-[minmax(0,1.6fr)_repeat(3,5.5rem)_5rem_1.25rem]"
+            >
+                <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{FRIENDLY_NAMES[target.serviceName] || target.serviceName}</span>
+                    <span className="block truncate text-xs text-slate-500" title={target.description}>{target.description}</span>
+                </span>
+                <Metric label="Latest" value={target.responseTimeMs !== null ? `${target.responseTimeMs}ms` : "-"} danger={target.status === "down"} />
+                <Metric label="Average" value={avgLatency !== null ? `${avgLatency}ms` : "-"} />
+                <Metric label="Uptime" value={uptimePct !== null ? `${uptimePct}%` : "-"} />
+                <span className="justify-self-end"><StatusChip status={target.status} /></span>
+                <ChevronDown size={16} className={`hidden shrink-0 text-slate-400 transition-transform md:block ${open ? "rotate-180" : ""}`} />
+            </button>
+            {open && (
+                <div className="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                    {chartData.length > 1 ? (
+                        <TrendChart
+                            data={chartData}
+                            dataKey="time"
+                            series={[{ name: "Response Time", color: target.status === "down" ? "red.6" : "teal.6" }]}
+                            h={200}
+                            withDots
+                            unit="ms"
+                            tooltipContent={ServiceChartTooltip}
+                        />
+                    ) : (
+                        <p className="py-6 text-center text-xs text-slate-500">Not enough data yet</p>
+                    )}
                 </div>
-                <StatusBadge status={target.status} />
-            </div>
-            <div className="flex items-center gap-5 mb-3">
-                {target.responseTimeMs !== null && (
-                    <span className="text-xs text-slate-500">
-                        Latest: <span className="font-semibold" style={{ color: target.status === "down" ? "#DC2626" : undefined }}>{target.responseTimeMs}ms</span>
-                    </span>
-                )}
-                {avgLatency !== null && (
-                    <span className="text-xs text-slate-500">Avg: <span className="font-semibold">{avgLatency}ms</span></span>
-                )}
-                {uptimePct !== null && (
-                    <span className="text-xs text-slate-500">Uptime: <span className="font-semibold">{uptimePct}%</span></span>
-                )}
-            </div>
-            {chartData.length > 1 ? (
-                <TrendChart
-                    data={chartData}
-                    dataKey="time"
-                    series={[{ name: "Response Time", color: target.status === "down" ? "red.6" : "teal.6" }]}
-                    h={220}
-                    withDots
-                    unit="ms"
-                    xAxisLabel="Time"
-                    yAxisLabel="Response Time (ms)"
-                    tooltipContent={ServiceChartTooltip}
-                />
-            ) : (
-                <p className="text-xs text-slate-500 py-8 text-center">Not enough data yet</p>
             )}
-        </div>
+        </li>
     );
 }
 
@@ -178,6 +178,7 @@ export default function PlatformStatusPage() {
     const settings: PlatformSettings | undefined = settingsData?.settings;
 
     const [rangeHours, setRangeHours] = useState("24");
+    const [openService, setOpenService] = useState<string | null>(null);
     // keepPreviousData means switching the range keeps rendering the last
     // good chart data (instead of it dropping to empty/"Not enough data yet"
     // for every card) while the new window loads - that flash-to-empty on
@@ -251,30 +252,48 @@ export default function PlatformStatusPage() {
         }
     };
 
+    const upCount = latest.filter((t) => t.status === "up").length;
+    const downCount = latest.filter((t) => t.status === "down").length;
+    const latencies = latest.map((t) => t.responseTimeMs).filter((v): v is number => v !== null);
+    const avgNow = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
+
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1400px] mx-auto">
+            <div className="mx-auto w-full max-w-[1200px] flex-1 p-4 sm:p-6">
                 {!settings ? (
                     <div className="flex justify-center py-12">
-                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-8">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Gear1 size={18} />
-                                        <span className="font-bold">Maintenance Mode</span>
+                    <div className="flex flex-col gap-6">
+                        <StatStrip minCell={170}>
+                            <StatCard label="Services up" value={`${upCount}/${latest.length}`} hint={downCount > 0 ? `${downCount} down` : upCount === 0 ? "No checks recorded yet" : upCount === latest.length ? "All healthy" : "Some not yet checked"} />
+                            <StatCard label="Services down" value={downCount} hint={downCount > 0 ? "Needs attention" : "None"} />
+                            <StatCard label="Avg latency" value={avgNow !== null ? `${avgNow}ms` : "-"} hint="Latest checks" />
+                            <StatCard
+                                label="Maintenance"
+                                value={settings.maintenanceMode ? "On" : "Off"}
+                                hint={settings.maintenanceMode ? "Users see a maintenance page" : "Platform open to everyone"}
+                            />
+                        </StatStrip>
+
+                        <section className="rounded-2xl border border-slate-200 dark:border-slate-800">
+                            <div className="flex items-center justify-between gap-4 px-5 py-4">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <Gear1 size={18} className="mt-0.5 shrink-0" />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold">Maintenance mode</p>
+                                        <p className="text-xs text-slate-500">
+                                            When on, login, teach and class all show a maintenance page instead of the real app. Admin is never gated by this.
+                                        </p>
                                     </div>
-                                    <Switch
-                                        checked={settings.maintenanceMode}
-                                        onChange={(checked) => setPendingAction({ kind: "maintenance", next: checked })}
-                                    />
                                 </div>
-                                <p className="text-xs text-slate-500 mb-3">
-                                    When on, login, teach and class all show a maintenance page instead of the real app. Admin is never gated by this.
-                                </p>
+                                <Switch
+                                    checked={settings.maintenanceMode}
+                                    onChange={(checked) => setPendingAction({ kind: "maintenance", next: checked })}
+                                />
+                            </div>
+                            <div className="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
                                 <Textarea
                                     placeholder="Optional custom message shown to users"
                                     value={maintenanceMessage}
@@ -283,10 +302,10 @@ export default function PlatformStatusPage() {
                                     minRows={2}
                                 />
                             </div>
-                        </div>
+                        </section>
 
-                        <div className="flex items-center justify-between">
-                            <span className="font-bold">Service Health</span>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 className="text-sm font-bold uppercase tracking-wider">Service health</h2>
                             <SegmentedControl
                                 value={rangeHours}
                                 onChange={setRangeHours}
@@ -299,30 +318,26 @@ export default function PlatformStatusPage() {
                             />
                         </div>
 
-                        <div
-                            className="flex flex-col gap-8"
-                            style={{
-                                opacity: healthValidating ? 0.6 : 1,
-                                transition: "opacity 200ms ease",
-                            }}
-                        >
+                        <div className="flex flex-col gap-6 transition-opacity duration-200" style={{ opacity: healthValidating ? 0.6 : 1 }}>
                             {TYPE_ORDER.map((type) => {
                                 const targets = latest.filter((t) => t.type === type);
                                 if (targets.length === 0) return null;
                                 return (
-                                    <div key={type}>
-                                        <p className="font-bold mb-3">{TYPE_LABELS[type]}</p>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <section key={type}>
+                                        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{TYPE_LABELS[type]}</p>
+                                        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                                             {targets.map((t) => (
-                                                <ServiceCard
+                                                <ServiceRow
                                                     key={t.serviceName}
                                                     target={t}
                                                     series={timeSeriesByTarget[t.serviceName] || []}
                                                     includeDate={Number(rangeHours) > 24}
+                                                    open={openService === t.serviceName}
+                                                    onToggle={() => setOpenService(openService === t.serviceName ? null : t.serviceName)}
                                                 />
                                             ))}
-                                        </div>
-                                    </div>
+                                        </ul>
+                                    </section>
                                 );
                             })}
                         </div>
@@ -336,7 +351,7 @@ export default function PlatformStatusPage() {
                 title={pendingAction ? `Turn ${TOGGLE_LABEL[pendingAction.kind].toLowerCase()} mode ${pendingAction.next ? "ON" : "OFF"}?` : ""}
                 message={
                     pendingAction?.next
-                        ? "Every visitor to auth, host, and learn will immediately see a maintenance page instead of the real app. Admin stays accessible so you can turn this back off."
+                        ? "Every visitor to login, teach, and class will immediately see a maintenance page instead of the real app. Admin stays accessible so you can turn this back off."
                         : "The platform will immediately be accessible to everyone again."
                 }
                 confirmLabel={pendingAction?.next ? "Turn On" : "Turn Off"}

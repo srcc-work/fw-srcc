@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import useSWR from "swr";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { FileTextMultiple, BarChart2 } from "@/lib/navIcons";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useNotifications } from "@/lib/toast";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { colors } from "@/theme/tokens";
@@ -29,21 +32,29 @@ export default function AdminExercisesPage() {
 
     const exams = data?.exams || [];
 
-    const handleDelete = async (exam: AdminExam) => {
-        if (!confirm(`Delete "${exam.title}"? This cannot be undone.`)) return;
-        await apiFetch(`/teacher/exams/${exam.id}`, token, { method: "DELETE" });
-        mutate();
+    const notifications = useNotifications();
+    const [deleteTarget, setDeleteTarget] = useState<AdminExam | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
+        try {
+            await apiFetch(`/teacher/exams/${deleteTarget.id}`, token, { method: "DELETE" });
+            notifications.show({ title: "Deleted", message: `"${deleteTarget.title}" removed.`, color: "teal" });
+            mutate();
+            setDeleteTarget(null);
+        } catch (err: any) {
+            notifications.show({ title: "Error", message: err.message || "Failed to delete test.", color: "red" });
+        } finally {
+            setDeleting(false);
+        }
     };
 
+    // Authoring lives in the teach portal - admin is oversight/delete only.
     const handleEdit = (exam: AdminExam) => {
-        // Authoring UI lives in the teach portal (exam creation is a
-        // teacher-side flow) - admin's role here is oversight/moderation,
-        // not authoring, so this surfaces the exam id rather than a
-        // duplicate edit form that would drift out of sync with teach's own.
-        alert(`Edit "${exam.title}" from the Teach portal - admin has oversight/delete only here.`);
-        void exam;
+        notifications.show({ title: "Edit in Teach", message: `"${exam.title}" is edited from the Teach portal - admin has oversight/delete only.`, color: "gray" });
     };
-
     return (
         <div className="w-full">
             <div className="p-6 max-w-[1200px] w-full mx-auto flex flex-col gap-6">
@@ -79,7 +90,7 @@ export default function AdminExercisesPage() {
                         <TestSeriesKpis exams={exams} />
 
                         <div className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_340px]">
-                            <TestLedgerTable exams={exams} onEdit={handleEdit} onDelete={handleDelete} />
+                            <TestLedgerTable exams={exams} onEdit={handleEdit} onDelete={setDeleteTarget} />
                             <aside className="rounded-2xl border p-5" style={{ borderColor: colors.border }}>
                                 <div className="flex items-center gap-2 mb-1">
                                     <BarChart2 size={16} color={colors.primary} />
@@ -94,6 +105,16 @@ export default function AdminExercisesPage() {
                     </>
                 )}
             </div>
+            <ConfirmModal
+                opened={!!deleteTarget}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={handleConfirmDelete}
+                loading={deleting}
+                danger
+                title="Delete this test?"
+                message={deleteTarget ? `"${deleteTarget.title}" and its submissions will be removed. This cannot be undone.` : ""}
+                confirmLabel="Delete"
+            />
         </div>
     );
 }

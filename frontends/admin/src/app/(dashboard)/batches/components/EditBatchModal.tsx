@@ -223,7 +223,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
             if (scheduleSlots.length > 0) {
                 payload.schedule = buildAvailabilityFromSlots(scheduleSlots, slotTeachers);
             }
-            await apiFetch(`/admin/batches/${batch.id}`, token, {
+            const saved = await apiFetch(`/admin/batches/${batch.id}`, token, {
                 method: "PATCH",
                 body: JSON.stringify(payload),
             });
@@ -234,6 +234,15 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                     method: "PATCH",
                     body: JSON.stringify({ rate: Number(values.teacherPaymentRate) }),
                 });
+            }
+            if (scheduleSlots.length > 0 && saved?.classesGenerated === 0) {
+                notifications.show({
+                    title: "Saved, but no upcoming classes exist",
+                    message: "The schedule produced no future classes. Check the start/end dates and weekly slots.",
+                    color: "orange",
+                });
+                onSaved();
+                return;
             }
             notifications.show({
                 title: "Batch updated",
