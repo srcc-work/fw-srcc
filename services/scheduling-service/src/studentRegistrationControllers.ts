@@ -291,6 +291,84 @@ export async function selectCohortPublic({ params, body, set }: any) {
   return { success: true, registration: updated };
 }
 
+// ── Admin: direct "walk-in" student creation ─────────────────────────────────
+// Admin-direct path (CLAUDE.md "Product scope - Payments"): skips
+// counselling/registration-fee/approval entirely - admin picks a real batch
+// and the account+enrollment+fee-plan happen in one call. Writes to the same
+// student/enrollment model as the self-serve path above (provisionInvitedAccount
+// + batchStudents + allocateFeePlan), just without a studentRegistrations row.
+
+// Lightweight batch picker for the walk-in form - unlike
+// getRegistrationBatchOptionsAdmin above (scoped to one registration's
+// selected cohort), this lists every active batch across all cohorts since
+// admin picks the cohort+batch together here in one step.
+export async function getWalkinBatchOptionsAdmin({ headers, set }: any) {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || !user.roles.includes('ADMIN')) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+  const rows = await db.select({
+    id: batches.id, name: batches.name, sectionName: batches.sectionName,
+    maxStudents: batches.maxStudents, cohortId: batches.cohortId, cohortName: cohorts.name,
+    fee: cohorts.fee,
+    studentCount: sql<number>`count(${batchStudents.studentId})::int`,
+  })
+    .from(batches)
+    .innerJoin(cohorts, eq(batches.cohortId, cohorts.id))
+    .leftJoin(batchStudents, eq(batchStudents.batchId, batches.id))
+    .where(and(eq(batches.isDeleted, false), eq(cohorts.isActive, true)))
+    .groupBy(batches.id, cohorts.name, cohorts.fee)
+    .orderBy(cohorts.name, batches.sectionName);
+  return { success: true, batches: rows };
+}
+
+export async function createStudentAdmin({ headers, body, set }: any) {
+  const user = await verifyToken(headers['authorization']);
+  if (!user || !user.roles.includes('ADMIN')) {
+    set.status = 403;
+    return { success: false, error: 'Unauthorized.' };
+  }
+  const { fullName, email, phone, state, batchId, totalAmount, installmentCount } = body || {};
+  if (!fullName || !email || !batchId) {
+    set.status = 400;
+    return { success: false, error: 'fullName, email and batchId are required.' };
+  }
+  const stateResult = normalizeState(state);
+  if (!stateResult.ok) {
+    set.status = 400;
+    return { success: false, error: stateResult.error };
+  }
+  const batchRows = await db.select().from(batches).where(and(eq(batches.id, batchId), eq(batches.isDeleted, false))).limit(1);
+  if (batchRows.length === 0) {
+    set.status = 404;
+    return { success: false, error: 'Batch not found.' };
+  }
+
+  const provisioned = await provisionInvitedAccount({
+    email,
+    fullName,
+    role: 'STUDENT',
+    triggeredBy: user.id,
+    extra: { phone: phone || null, state: stateResult.state },
+  });
+  if (!provisioned.ok) {
+    set.status = 400;
+    return { success: false, error: provisioned.error };
+  }
+
+  await db.insert(batchStudents).values({ batchId, studentId: provisioned.userId }).onConflictDoNothing();
+  const feePlan = await allocateFeePlan({
+    batchId,
+    studentId: provisioned.userId,
+    totalAmount: totalAmount !== undefined ? Number(totalAmount) : undefined,
+    installmentCount: installmentCount !== undefined ? Number(installmentCount) : undefined,
+    createdBy: user.id,
+  });
+
+  return { success: true, userId: provisioned.userId, feePlan };
+}
+
 // ── Admin: registration review queue ─────────────────────────────────────────
 
 export async function getRegistrationsAdmin({ headers, set }: any) {

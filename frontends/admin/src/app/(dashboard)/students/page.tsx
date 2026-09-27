@@ -1,5 +1,5 @@
 "use client";
-import { UserMultiple4, User2, CheckCircle1 } from "@tailgrids/icons";
+import { UserMultiple4, User2, CheckCircle1, UserMultiple1 } from "@tailgrids/icons";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
@@ -8,8 +8,10 @@ import { DirectoryWorkspace } from "@/components/people/DirectoryWorkspace";
 import { ModerationMenu } from "@/components/ModerationMenu";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { StudentDetailModal } from "./components/StudentDetailModal";
+import { CreateStudentModal } from "./components/CreateStudentModal";
 import { shortId } from "@/lib/shortId";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -38,6 +40,7 @@ export default function Page() {
     const teacherCount: number = teacherData?.teachers?.length ?? 0;
     const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
     const [detailEditMode, setDetailEditMode] = useState(false);
+    const [createOpen, setCreateOpen] = useState(false);
 
     const stats = useMemo(() => {
         const unassigned = students.filter((s) => s.batchCount === 0).length;
@@ -47,11 +50,22 @@ export default function Page() {
     return (
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
-                <PeopleTabs
-                    tabs={[
-                        { href: "/students", label: "Students", count: stats.total },
-                        { href: "/teachers", label: "Teachers", count: teacherCount },
-                    ]}
+                <div className="flex items-center justify-between gap-3">
+                    <PeopleTabs
+                        tabs={[
+                            { href: "/students", label: "Students", count: stats.total },
+                            { href: "/teachers", label: "Teachers", count: teacherCount },
+                        ]}
+                    />
+                    <Button color="primary" leftSection={<UserMultiple1 size={16} />} onClick={() => setCreateOpen(true)}>
+                        Create Student
+                    </Button>
+                </div>
+                <CreateStudentModal
+                    opened={createOpen}
+                    onClose={() => setCreateOpen(false)}
+                    token={token}
+                    onCreated={() => mutate()}
                 />
                 {isLoading ? (
                     <p className="text-sm text-slate-500">Loading students...</p>

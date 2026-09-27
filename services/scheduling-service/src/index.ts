@@ -33,7 +33,7 @@ import {
   getRegistrationBatchOptionsAdmin, reviewRegistrationAdmin, getCounsellingSessionTypesAdmin,
   createCounsellingSessionTypeAdmin, updateCounsellingSessionTypeAdmin, deleteCounsellingSessionTypeAdmin,
   getCounsellingBookingsAdmin, updateCounsellingBookingAdmin, getMyRegistrationFee,
-  getMyRegistrationFeeDetails,
+  getMyRegistrationFeeDetails, createStudentAdmin, getWalkinBatchOptionsAdmin,
 } from './studentRegistrationControllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
@@ -339,6 +339,14 @@ const app = new Elysia()
   .patch('/admin/counselling-bookings/:id', updateCounsellingBookingAdmin)
   .get('/admin/teachers/:id', getTeacherDetailAdmin)
   .patch('/admin/teachers/:id', updateTeacherAdmin)
+  // Admin-direct "walk-in" student creation (CLAUDE.md "Admin-direct path") -
+  // skips counselling/registration-fee/approval, unlike the public chain above.
+  // Static /admin/students/walkin-batch-options must be registered before the
+  // dynamic /admin/students/:id below - Elysia matched :id first otherwise,
+  // swallowing "walkin-batch-options" as the id param (confirmed via a live
+  // 500: "invalid input syntax for type uuid").
+  .get('/admin/students/walkin-batch-options', getWalkinBatchOptionsAdmin)
+  .post('/admin/students', createStudentAdmin)
   .get('/admin/students/:id', getStudentDetailAdmin)
   .patch('/admin/students/:id', updateStudentAdmin)
   .post('/admin/batches/create-manual', createManualBatch)
