@@ -34,7 +34,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - **Emails people may switch off** are listed in `shared/emailPreferences.ts`; fees, salary, admission and account emails are always sent. Code that calls `sendEmail` directly for an optional kind must go through `wantEmail`.
 - `ClassCalendar.tsx` and `AccountSecurity.tsx` are identical in `teach`, `class` and `admin`; `EmailChoices.tsx` in `teach` and `class`.
 - Students of an upcoming class come from `batchStudents`; `classEnrollments` is filled only when someone joins.
-- `browser-extension/` reads the teacher portal's `host-at` cookie; renaming that cookie breaks it.
+- `browser-extension/` reads the `host-at` (teacher) and `admin-at` (admin) cookies; renaming them breaks it.
 
 ### Interface and live sync (2026-12 redesign) - wins over the nav and design notes below
 
@@ -59,7 +59,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - **Paging**: long lists use `usePagedList` + `ListCard` (server pages) or `Paged`/`usePages` in `components/ui/Pager.tsx` (list already loaded). Add and edit forms use `RecordForm`.
 - **Also shared by copy** in `admin`, `teach` and `class`: `components/workspace/*` (`TaskBoard` only admin and teach), `hooks/usePortalApi.ts`, `hooks/useCalendarDates.ts`, `components/ui/{Pager,EmptyState,ListCard,RecordForm}.tsx`, `components/charts/CompareChart.tsx`. `lib/helpArticles.ts` and `hooks/usePortalToken.ts` differ per app.
 - **Mascot**: `components/mascot/Mascot.tsx` ("Penny" the owl) is identical in all five apps, with its styles in each `globals.css`. Still for people who ask for less motion.
-- **Browser plugin download**: `teach/scripts/bundle-extension.mjs` packs `browser-extension/` into `teach/public/browser-extension.json` before dev and build (that file is committed); the browser fills in the addresses and makes the zip.
+- **Browser plugin download**: `scripts/bundle-extension.mjs` in `teach` and `admin` packs `browser-extension/` into `public/browser-extension.json` before dev and build (committed; run it by hand if you call `next build` directly); the browser fills in the addresses and role and makes the zip. That script, `lib/extensionZip.ts` and `components/PluginDownload.tsx` are identical in both apps.
 - The header's menu row shows from the `xl` width; below that it is the full menu button. Admin has 9 groups, which is the most that fits.
 
 ### Screens and workflows (2026-12)
@@ -78,7 +78,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - Helpers used inside a transaction must take `tx`; a second connection there can exhaust the pool.
 - **Student Care** limits are the constants in `studentCareControllers.ts`. Teachers never see fees there.
 - **Shared by copy**: `components/almira/*` and `workspace/StudentCare.tsx` in `admin` and `teach`; `workspace/ReportCard.tsx` and `PrintSheet.tsx` in all three.
-- **Browser plugin** hides while a `/classroom/` tab is open (`browser-extension/src/live.js`). If that route changes, change it there too.
+- **Browser plugin** hides while a `/classroom/` tab is open (`browser-extension/src/live.js`). If that route changes, change it there too. The board (`board.html`) and writing on a page (`write.js`) stay available on purpose: students are meant to see them. `draw.js` serves both and must stay a plain script.
 - `@tailgrids/icons`: `StarFat` is the outline, `StarIcon` the filled star.
 
 ## Product scope - classes, batches, dashboards (locked 2026-09-06)

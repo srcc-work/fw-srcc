@@ -1,7 +1,9 @@
-import { call, SignInError } from "./api.js";
-import { PORTAL } from "./config.js";
+import { call, PORTAL_NAME, SignInError } from "./api.js";
+import { PORTAL, ROLE } from "./config.js";
+import { keepText, sendFile } from "./files.js";
 import { MEETINGS, settings, teachingNow } from "./live.js";
 
+const ADMIN = ROLE === "ADMIN", NAME = ADMIN ? "SRCC Admin" : "SRCC Teacher";
 const $ = (s) => document.querySelector(s), view = $("#view");
 /** Builds an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -10,7 +12,7 @@ function el(tag, props = {}, ...kids) {
   n.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
   return n;
 }
-const ICONS = { today: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4", ask: "M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5L4.5 10.5 10 8.5zM19 16v5M16.5 18.5h5", almira: "M5 3h14v17H5zM12 3v17M9.5 11v2M14.5 11v2M7 20v2M17 20v2", doubts: "M4 4h16v12h-9l-5 4v-4H4zM9.5 8.5a2.5 2.5 0 1 1 2.5 2.5v.5M12 13.5v.01", more: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", quiz: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3", plan: "M4 6h16M4 12h16M4 18h10M18 16v5M15.5 18.5h5", tasks: "M4 6l2 2 3-4M12 6h8M4 13l2 2 3-4M12 13h8M4 20h16", settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6M4 4l16 16", folder: "M3 6h7l2 2h9v11H3z", file: "M6 3h8l4 4v14H6zM14 3v4h4", link: "M10 14l4-4M8 12l-2 2a3.5 3.5 0 0 0 5 5l2-2M16 12l2-2a3.5 3.5 0 0 0-5-5l-2 2", portal: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" };
+const ICONS = { browser: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18", board: "M3 4h18v12H3zM12 16v2M8 21l4-3 4 3M7 12l3-4 3 3 4-4", back: "M15 5l-7 7 7 7", forward: "M9 5l7 7-7 7", reload: "M20 5v5h-5M20 10a8 8 0 1 0 1 5", add: "M12 5v14M5 12h14", close: "M6 6l12 12M18 6L6 18", today: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4", ask: "M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5L4.5 10.5 10 8.5zM19 16v5M16.5 18.5h5", almira: "M5 3h14v17H5zM12 3v17M9.5 11v2M14.5 11v2M7 20v2M17 20v2", doubts: "M4 4h16v12h-9l-5 4v-4H4zM9.5 8.5a2.5 2.5 0 1 1 2.5 2.5v.5M12 13.5v.01", more: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", quiz: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3", plan: "M4 6h16M4 12h16M4 18h10M18 16v5M15.5 18.5h5", tasks: "M4 6l2 2 3-4M12 6h8M4 13l2 2 3-4M12 13h8M4 20h16", settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", hide: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6M4 4l16 16", folder: "M3 6h7l2 2h9v11H3z", file: "M6 3h8l4 4v14H6zM14 3v4h4", link: "M10 14l4-4M8 12l-2 2a3.5 3.5 0 0 0 5 5l2-2M16 12l2-2a3.5 3.5 0 0 0-5-5l-2 2", portal: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" };
 function icon(name) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", ICONS[name]); svg.append(path); return svg;
@@ -23,8 +25,13 @@ const openPortal = (path = "/") => chrome.tabs.create({ url: PORTAL + path });
 let timer; const toast = (t) => { $("#toast").textContent = t; clearTimeout(timer); timer = setTimeout(() => ($("#toast").textContent = ""), 4000); };
 const today = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10); // India date
 
+/** Chrome lets us use a page only after a click on our icon there, unless the person allowed all pages. */
+class PageError extends Error { constructor() { super("Click the SRCC icon in the toolbar while on this page, then try again. Some browser pages cannot be used."); } }
+const allPages = () => chrome.permissions.contains({ origins: ["<all_urls>"] }), allowPages = () => chrome.permissions.request({ origins: ["<all_urls>"] });
+
 function problem(err) {
-  if (err instanceof SignInError) return el("div", {}, el("p", {}, err.message), el("p", { className: "muted" }, "Then come back and open this again."), button("Open teacher portal", () => openPortal()));
+  if (err instanceof PageError) { const box = el("div", { className: "stack" }, el("p", { className: "error", role: "alert" }, err.message)); allPages().then((yes) => { if (!yes) box.append(button("Allow on every page", async () => { if (await allowPages()) box.replaceChildren(el("p", { className: "good" }, "Allowed. Please try again.")); }, true)); }); return box; }
+  if (err instanceof SignInError) return el("div", {}, el("p", {}, err.message), el("p", { className: "muted" }, "Then come back and open this again."), button(`Open ${PORTAL_NAME}`, () => openPortal()));
   return el("p", { className: "error", role: "alert" }, err.message);
 }
 /** Runs work while a button is disabled, and shows any error in `out`. */
@@ -39,7 +46,7 @@ async function pageText(selectionOnly) {
     const text = (r.result || "").trim().slice(0, 20000);
     if (!text) throw new Error(selectionOnly ? "Select some text on the page first." : "There is no text on this page.");
     return text;
-  } catch (err) { throw new Error(/access|permission|gallery|chrome:/i.test(err.message) ? "Click the SRCC icon in the toolbar while on this page, then try again. Some browser pages cannot be read." : err.message); }
+  } catch (err) { throw /access|permission|gallery|chrome:/i.test(err.message) ? new PageError() : err; }
 }
 let batchCache; const batches = async () => (batchCache ??= (await call("GET", "/teacher/batches")).batches);
 const batchSelect = async () => select((await batches()).map((b) => [b.id, b.name]));
@@ -53,7 +60,16 @@ function classRow(c, next) {
     el("div", { className: "row" }, !offline && !done && button("Open class", () => openPortal(`/classroom/${id}`)), button("Attendance", (e) => busy(e.target, out, () => showAttendance(id, out)), true)), out];
   return next ? el("section", { className: "card next" }, el("h2", {}, inWords(minutesTo(c))), ...kids) : el("li", {}, ...kids);
 }
+/** The office: what is waiting, and money and classes today. */
+async function showOffice() {
+  const [{ stats, attention: a }, tasks] = await Promise.all([call("GET", "/admin/dashboard-stats"), call("GET", "/tasks?mine=1&size=1").catch(() => null)]);
+  const waiting = [["New registrations", a.registrations, "/enrollment"], ["New enquiries", a.enquiries, "/enquiries?stage=NEW"], ["Enquiries to call back", a.followUps, "/enquiries?due=1"], ["Overdue fee installments", a.overdueFees, "/fees"], ["Leave requests", a.leaves, "/leaves"], ["Unanswered doubts", a.doubts, "/doubts"], ["Batch change requests", a.batchChanges, "/batches"], ["Teacher applications", a.applications, "/career-applications"], ["Study seat requests", a.seatRequests, "/study-room?tab=requests"], ["Book requests", a.bookRequests, "/library"], ["Books not returned", a.overdueBooks, "/library"]].filter(([, n]) => n > 0);
+  const tile = (n, label, go) => el("button", { type: "button", className: "tile", onclick: go }, el("strong", {}, n ?? "-"), label);
+  return [el("div", { className: "grid" }, tile(stats.classesToday, "Classes today", () => openPortal("/schedule")), tile(`₹${new Intl.NumberFormat("en-IN", { notation: stats.revenueToday >= 1e5 ? "compact" : "standard" }).format(stats.revenueToday)}`, "Collected today", () => openPortal("/receipts")), tile(tasks && (tasks.statusCounts.TODO || 0) + (tasks.statusCounts.DOING || 0), "Tasks to do", () => open("tasks"))),
+    card(el("h2", {}, waiting.length ? "Needs your attention" : "Nothing is waiting"), waiting.length ? el("ul", { className: "list" }, waiting.map(([label, n, path]) => el("li", {}, el("button", { type: "button", className: "go spread", onclick: () => openPortal(path) }, el("h3", {}, label), el("strong", {}, n))))) : el("p", { className: "muted" }, "New enquiries, requests and fees show up here."))];
+}
 async function showToday() {
+  if (ADMIN) return showOffice();
   const [{ classes }, doubts, tasks] = await Promise.all([call("GET", "/teacher/dashboard-data"), call("GET", "/teacher/doubts").catch(() => null), call("GET", "/tasks?mine=1&size=1").catch(() => null)]);
   const mine = (classes || []).filter((c) => c.scheduledDate === today()).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const next = mine.find((c) => c.status !== "COMPLETED" && Date.parse(`${c.scheduledDate}T${c.endTime.slice(0, 5)}:00+05:30`) > Date.now()), rest = mine.filter((c) => c !== next);
@@ -77,18 +93,65 @@ async function showAttendance(id, out) {
   out.replaceChildren(el("div", { className: "stack" }, picks.map(([s, p]) => field(s.fullName, p)), el("div", { className: "row" }, button("Mark the rest present", () => picks.forEach(([, p]) => { p.value ||= "PRESENT"; }), true), save), msg));
 }
 
-// ── Search ─────────────────────────────────────────────────────────────────
-async function showSearch() {
-  const q = el("input", { type: "search", placeholder: "For example: GST input credit rules" }), where = select([["", "All websites"], ["site:ncert.nic.in", "NCERT"], ["site:cbse.gov.in", "CBSE"], ["site:icai.org", "ICAI"], ["site:youtube.com", "YouTube"], ["filetype:pdf", "PDF files"]]), out = el("div");
-  const go = (text) => chrome.search.query({ text: `${text} ${where.value}`.trim(), disposition: "NEW_TAB" });
-  const form = el("form", { className: "stack", onsubmit: (e) => { e.preventDefault(); if (q.value.trim()) go(q.value.trim()); } }, field("Search the web", q), field("Look in", where),
-    el("div", { className: "row" }, el("button", { type: "submit" }, "Search"), button("Search selected text", (e) => busy(e.target, out, async () => { go((await pageText(true)).slice(0, 300)); out.replaceChildren(); }), true)));
-  return [card(form, out), el("p", { className: "muted" }, "Results open in a new tab with your browser's own search engine. To ask AI about a result, open it and use Ask AI.")];
+// ── Browser: an address bar and favourites for the tab beside the panel ────
+const SITES = [["NCERT books", "https://ncert.nic.in/textbook.php"], ["CBSE Academic", "https://cbseacademic.nic.in/"], ["ICAI", "https://www.icai.org/"], ["GST portal", "https://www.gst.gov.in/"], ["Income Tax", "https://www.incometax.gov.in/"], ["RBI", "https://www.rbi.org.in/"], ["NSE India", "https://www.nseindia.com/"], ["YouTube", "https://www.youtube.com/"]];
+const favourites = async () => (await chrome.storage.local.get("favourites")).favourites ?? SITES;
+const activeTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+const isWeb = (url) => /^https?:\/\//i.test(url || "");
+/** An address, or null when it is something to search for. Only web addresses are ever opened. */
+function addressOf(text) {
+  if (/\s/.test(text)) return null;
+  try { const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); return isWeb(u.href) && (/^https?:\/\//i.test(text) || /^[^/?#:@]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i.test(text)) ? u.href : null; } catch { return null; }
+}
+/** Work for background.js, which can also do it during a class. */
+async function run(type) {
+  const tab = await activeTab(), res = await chrome.runtime.sendMessage({ type, tabId: tab?.id, windowId: tab?.windowId });
+  if (!res?.ok) throw /toolbar/.test(res?.error ?? "") ? new PageError() : new Error(res?.error || "This did not work. Please try again.");
+}
+/** Chrome's own back and forward skip pages nobody has clicked on, such as one opened from this panel. Stepping inside the page does not. */
+async function step(by) {
+  const tab = await activeTab();
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: (n) => history.go(n), args: [by] }); }
+  catch { await (by < 0 ? chrome.tabs.goBack() : chrome.tabs.goForward()); } // a page we may not use
+}
+let watchTab = null; // set while the Browser is open
+chrome.tabs.onActivated.addListener(() => watchTab?.()); chrome.tabs.onUpdated.addListener((_id, c) => { if (c.title || c.status === "complete") watchTab?.(); });
+
+async function showBrowser() {
+  const bar = el("input", { type: "text", placeholder: "Search or type an address", ariaLabel: "Search or type an address", autocomplete: "off", spellcheck: false, maxLength: 2000 }), out = el("div");
+  const where = select([["", "All websites"], ["site:ncert.nic.in", "NCERT"], ["site:cbseacademic.nic.in", "CBSE"], ["site:icai.org", "ICAI"], ["site:youtube.com", "YouTube"], ["filetype:pdf", "PDF files"]]), title = el("h3"), address = el("p", { className: "muted" }), sites = el("div");
+  const small = (name, label, work) => el("button", { type: "button", className: "plain small", title: label, ariaLabel: label, onclick: () => work().catch(() => toast("Nothing to go to.")) }, icon(name));
+  const visit = (url) => chrome.tabs.update({ url });
+  const watch = async () => { const t = await activeTab(); title.textContent = t?.title || "This page"; address.textContent = isWeb(t?.url) ? new URL(t.url).hostname : t?.url ? "A browser page" : "Click the SRCC icon on this page to use it here."; if (document.activeElement !== bar) bar.value = isWeb(t?.url) ? t.url : ""; };
+  const drawSites = async () => {
+    const list = await favourites(), save = async (next) => { await chrome.storage.local.set({ favourites: next }); await drawSites(); };
+    sites.replaceChildren(el("div", { className: "row between" }, el("h2", {}, "Favourites"), button("Add this page", (e) => busy(e.target, out, async () => {
+      const t = await activeTab(); if (!t?.url) throw new PageError(); if (!isWeb(t.url)) throw new Error("Only web pages can be added."); if (list.some(([, u]) => u === t.url)) throw new Error("This page is already here.");
+      if (list.length >= 40) throw new Error("Remove a favourite first: 40 is the most."); await save([...list, [(t.title || new URL(t.url).hostname).slice(0, 60), t.url]]); out.replaceChildren(); toast("Added to favourites.");
+    }), true)), list.length ? el("ul", { className: "list sites" }, list.map(([name, url]) => el("li", {}, el("button", { type: "button", className: "go", title: url, onclick: () => visit(url) }, icon("browser"), el("span", {}, el("h3", {}, name), el("span", { className: "muted" }, new URL(url).hostname.replace(/^www\./, "")))), el("button", { type: "button", className: "plain small", ariaLabel: `Remove ${name}`, title: "Remove", onclick: () => save(list.filter(([, u]) => u !== url)) }, icon("close"))))) : el("div", { className: "stack" }, el("p", { className: "muted" }, "No favourites yet."), button("Bring back the usual ones", () => save(SITES), true)));
+  };
+  const act = (label, work, plain = true) => button(label, (e) => busy(e.target, out, async () => { await work(); out.replaceChildren(); }), plain);
+  const form = el("form", { className: "stack", onsubmit: (e) => { e.preventDefault(); const text = bar.value.trim(); if (!text) return; const url = addressOf(text); bar.blur(); url ? visit(url) : chrome.search.query({ text: `${text} ${where.value}`.trim(), disposition: "CURRENT_TAB" }); } },
+    el("div", { className: "row nowrap" }, small("back", "Back", () => step(-1)), small("forward", "Forward", () => step(1)), small("reload", "Reload", () => chrome.tabs.reload()), small("add", "New tab", () => chrome.tabs.create({})), el("label", { className: "grow" }, el("span", { className: "sr" }, "Search in"), where)),
+    el("div", { className: "row nowrap" }, bar, el("button", { type: "submit" }, "Go")));
+  bar.addEventListener("focus", () => bar.select());
+  await Promise.all([watch(), drawSites()]); watchTab = watch;
+  return [card(form), card(title, address, el("div", { className: "row" }, act("Write on it", () => run("write"), false), act("Put on the board", () => run("page-to-board")), act("Save to Almira", async () => { const t = await activeTab(); if (!isWeb(t?.url)) throw new PageError(); await call("POST", "/almira/links", { url: t.url, name: t.title?.slice(0, 150), parentId: null }); toast("Saved to your Almira."); }),
+    act("Ask AI", async () => { const text = await pageText(false); open("ask", { text, title: (await activeTab())?.title }); }), !ADMIN && act("Make questions", async () => { const text = await pageText(false); open("quiz", { text, title: (await activeTab())?.title }); })), out), card(sites)];
+}
+
+// ── Board ──────────────────────────────────────────────────────────────────
+async function showBoard() {
+  const out = el("div"), keys = await chrome.commands.getAll(), key = (n) => keys.find((k) => k.name === n)?.shortcut, { board } = await chrome.storage.local.get("board"), used = board?.pages?.filter((p) => p.items.length).length ?? 0;
+  const act = (label, type, plain) => button(label, (e) => busy(e.target, out, async () => { await run(type); out.replaceChildren(); }), plain);
+  return [card(el("h2", {}, "Board"), el("p", {}, "A full page to draw and write on: pens, shapes, text, and paper for journals, ledgers, balance sheets and graphs."), el("p", { className: "muted" }, used ? `Your last board is still there, with ${used === 1 ? "1 page" : `${used} pages`} used.` : "It is kept on this computer until you start a new one."), act("Open the board", "board")),
+    card(el("h2", {}, "On a web page"), el("p", {}, "Mark and write on the page beside this panel, or take a picture of it to the board."), el("div", { className: "row" }, act("Write on this page", "write"), act("Put it on the board", "page-to-board", true)), out),
+    card(el("h2", {}, "During a class"), el("p", {}, "This panel hides, but the board does not, because students are meant to see it. Click the SRCC icon in the toolbar, or use:"), el("p", {}, `Board: ${key("board") || "no shortcut set"}`), el("p", {}, `Write on the open page: ${key("write") || "no shortcut set"}`))];
 }
 
 // ── Ask AI ─────────────────────────────────────────────────────────────────
 async function showAsk(handoff) {
-  const task = select([["ASK", "Answer my question"], ["EXPLAIN", "Explain simply"], ["SUMMARISE", "Make short notes"], ["LESSON_PLAN", "Write a lesson plan"], ["ANSWER_DOUBT", "Answer a student's doubt"]], handoff ? "EXPLAIN" : "ASK");
+  const task = select([["ASK", "Answer my question"], ["EXPLAIN", "Explain simply"], ["SUMMARISE", "Make short notes"], ["LESSON_PLAN", "Write a lesson plan"], ["ANSWER_DOUBT", "Answer a student's doubt"]].filter(([t]) => !ADMIN || !["LESSON_PLAN", "ANSWER_DOUBT"].includes(t)), handoff ? "EXPLAIN" : "ASK");
   const prompt = el("textarea", { maxLength: 4000, placeholder: "Type your question" }), source = el("textarea", { value: handoff?.text ?? "", maxLength: 20000, placeholder: "Optional" }), note = el("div"), out = el("div"), talk = el("div", { className: "stack", "aria-live": "polite" });
   const said = [], fill = (only) => (e) => busy(e.target, note, async () => { source.value = await pageText(only); note.replaceChildren(); });
   const ask = button("Ask", (e) => busy(e.target, out, async () => {
@@ -96,10 +159,10 @@ async function showAsk(handoff) {
     // Earlier answers go along, newest first to be kept, so "make it shorter" is understood.
     const context = [source.value, said.length && `Earlier in this conversation:\n${said.join("\n\n").slice(-6000)}`].filter(Boolean).join("\n\n").slice(-20000);
     const { answer } = await call("POST", "/teacher/ai/ask", { task: task.value, prompt: asked, context }, 180000);
-    said.push(`Teacher: ${asked || task.selectedOptions[0].text}\nAssistant: ${answer}`);
+    said.push(`Question: ${asked || task.selectedOptions[0].text}\nAssistant: ${answer}`);
     const title = (asked || handoff?.title || "AI answer").slice(0, 80);
     talk.append(el("div", { className: "stack" }, el("p", { className: "mine" }, asked || task.selectedOptions[0].text), el("p", { className: "answer" }, answer), el("div", { className: "row" },
-      button("Copy", async () => { await navigator.clipboard.writeText(answer); toast("Copied."); }, true), button("Save to plan", () => open("plan", { text: answer, title }), true), button("Keep in Almira", (ev) => busy(ev.target, out, async () => { await keepText(title, answer); out.replaceChildren(); toast("Kept in your Almira."); }), true), button("Make questions", () => open("quiz", { text: answer, title }), true))));
+      button("Copy", async () => { await navigator.clipboard.writeText(answer); toast("Copied."); }, true), !ADMIN && button("Save to plan", () => open("plan", { text: answer, title }), true), button("Keep in Almira", (ev) => busy(ev.target, out, async () => { await keepText(title, answer); out.replaceChildren(); toast("Kept in your Almira."); }), true), !ADMIN && button("Make questions", () => open("quiz", { text: answer, title }), true))));
     out.replaceChildren(el("p", { className: "muted" }, "Check the answer before you use it: AI makes mistakes.")); prompt.value = ""; prompt.placeholder = "Ask something more"; task.value = "ASK"; ask.textContent = "Ask again";
   }, "Thinking..."));
   return [talk, card(field("What do you need?", task), field("Your question", prompt), field("Text to use", source),
@@ -158,14 +221,7 @@ async function showPlan(handoff) {
     })), button("Open my plan", () => openPortal("/planner"), true)), out)];
 }
 
-// ── Almira: the teacher's own files ─────────────────────────────────────────
-async function sendFile(file, name, parentId = null) {
-  const to = await call("POST", "/almira/upload-url", { name, size: file.size, parentId });
-  const res = await fetch(to.uploadUrl, { method: "PUT", headers: { "Content-Type": to.contentType }, body: file }).catch(() => null);
-  if (!res?.ok) throw new Error("The file could not be sent. Please try again.");
-  return call("POST", "/almira/files", { name, path: to.path, parentId });
-}
-const keepText = (title, text) => sendFile(new Blob([text], { type: "text/plain" }), `${(title || "Note").replace(/[\\/]/g, "-").slice(0, 120)}.txt`);
+// ── Almira: the person's own files ─────────────────────────────────────────
 const sizeOf = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 async function showAlmira(handoff) {
@@ -199,7 +255,7 @@ async function showAlmira(handoff) {
   const saveLink = (url, title) => async () => { await call("POST", "/almira/links", { url, name: title?.slice(0, 150), parentId: folder }); await load(); out.replaceChildren(); toast("Saved to your Almira."); };
   const thisPage = button("Save this page", (e) => busy(e.target, out, async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!/^https?:/.test(tab?.url || "")) throw new Error("Click the SRCC icon in the toolbar while on this page, then try again.");
+    if (!/^https?:/.test(tab?.url || "")) throw new PageError();
     await saveLink(tab.url, tab.title)();
   }), true);
   await load();
@@ -218,26 +274,28 @@ async function showTasks() {
 // ── More, settings ─────────────────────────────────────────────────────────
 async function showMore() {
   const tile = (name, label, go) => el("button", { type: "button", className: "tile", onclick: go }, icon(name), label);
-  const links = [["Timetable", "/schedule"], ["Syllabus", "/course-plans"], ["Tests", "/exercises"], ["Student Care", "/student-care"], ["Subjects", "/courses"], ["Class tools", "/tools"], ["Leave", "/leave"], ["Salary", "/earnings"], ["Inbox", "/chat"]];
-  return [el("h2", {}, "In this panel"), el("div", { className: "grid" }, tile("search", "Web search", () => open("search")), tile("quiz", "Questions", () => open("quiz")), tile("plan", "Plan", () => open("plan")), tile("tasks", "Tasks", () => open("tasks")), tile("settings", "Settings", () => open("settings"))),
+  const links = ADMIN ? [["New enquiry", "/enquiries?screen=enquiry.new"], ["Admit student", "/students?screen=new-student"], ["Collect a fee", "/fees"], ["New visitor", "/visitors?screen=visitor.new"], ["New notice", "/notices?screen=notice.new"], ["Timetable", "/schedule"], ["Student Care", "/student-care"], ["File requests", "/almira?view=REQUESTS"], ["Inbox", "/chat"]] : [["Timetable", "/schedule"], ["Syllabus", "/course-plans"], ["Tests", "/exercises"], ["Student Care", "/student-care"], ["Subjects", "/courses"], ["Class tools", "/tools"], ["Leave", "/leave"], ["Salary", "/earnings"], ["Inbox", "/chat"]];
+  return [el("h2", {}, "In this panel"), el("div", { className: "grid" }, !ADMIN && tile("doubts", "Doubts", () => open("doubts")), !ADMIN && tile("quiz", "Questions", () => open("quiz")), !ADMIN && tile("plan", "Plan", () => open("plan")), tile("tasks", "Tasks", () => open("tasks")), tile("settings", "Settings", () => open("settings"))),
     el("h2", {}, "In the portal"), el("div", { className: "grid" }, links.map(([t, p]) => tile("portal", t, () => openPortal(p))))];
 }
 async function showSettings() {
-  const now = await settings(), allowed = await chrome.permissions.contains({ origins: MEETINGS }), keys = await chrome.commands.getAll();
+  const now = await settings(), everywhere = await allPages(), allowed = await chrome.permissions.contains({ origins: MEETINGS }), keys = await chrome.commands.getAll();
   const tick = (label, help, checked, onchange) => el("label", { className: "check" }, el("input", { type: "checkbox", checked, onchange }), el("span", {}, el("h3", {}, label), el("span", { className: "muted" }, help)));
   const save = (name) => async (e) => { await chrome.storage.local.set({ [name]: e.target.checked }); toast("Saved."); };
   const key = (name) => keys.find((k) => k.name === name)?.shortcut || "not set";
-  return [card(el("h2", {}, "While you teach"), el("p", {}, "When a live class is open in any window, this panel closes, the right-click menu goes away and nothing pops up. It comes back when you leave the class."),
-      tick("Also during Google Meet and Zoom in the browser", "Chrome asks for your permission first.", allowed, async (e) => { const box = e.target; box.checked = box.checked ? await chrome.permissions.request({ origins: MEETINGS }) : !(await chrome.permissions.remove({ origins: MEETINGS })); toast("Saved."); }),
+  return [card(el("h2", {}, "While you teach"), el("p", {}, "When a live class is open in any window, this panel closes, the right-click menu goes away and nothing pops up. It comes back when you leave the class. The board stays, because students are meant to see it."),
+      tick("Also during Google Meet and Zoom in the browser", everywhere ? "On, because every page is allowed below." : "Chrome asks for your permission first.", allowed, async (e) => { const box = e.target; box.checked = box.checked ? await chrome.permissions.request({ origins: MEETINGS }) : !(await chrome.permissions.remove({ origins: MEETINGS })); toast("Saved."); }),
       el("p", { className: "muted" }, `Recording with another program? No extension can see that. Press Hide first, or ${key("hide-now")}.`)),
-    card(el("h2", {}, "Reminders"), tick("Tell me 10 minutes before a class", "A notification from Chrome.", now.reminders, save("reminders")), tick("Show how many doubts are waiting", "A number on the toolbar icon.", now.badge, save("badge"))),
-    card(el("h2", {}, "Shortcuts"), el("p", {}, `Open the panel: ${key("_execute_action")}`), el("p", {}, `Hide it now: ${key("hide-now")}`), button("Change shortcuts", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }), true))];
+    card(el("h2", {}, "Web pages"), tick("Work on every page without clicking the icon", "For writing on pages, Ask AI and favourites. Chrome will say the plugin can read all websites. It still reads a page only when you press a button.", everywhere, async (e) => { const box = e.target; box.checked = box.checked ? await allowPages() : !(await chrome.permissions.remove({ origins: ["<all_urls>"] })); open("settings"); toast("Saved."); })),
+    card(el("h2", {}, "Reminders"), !ADMIN && tick("Tell me 10 minutes before a class", "A notification from Chrome.", now.reminders, save("reminders")), tick(ADMIN ? "Show how much is waiting" : "Show how many doubts are waiting", ADMIN ? "New registrations, enquiries and leave requests, as a number on the toolbar icon." : "A number on the toolbar icon.", now.badge, save("badge"))),
+    card(el("h2", {}, "Shortcuts"), el("p", {}, `Open the panel: ${key("_execute_action")}`), el("p", {}, `Hide it now: ${key("hide-now")}`), el("p", {}, `Board: ${key("board")}`), el("p", {}, `Write on a page: ${key("write")}`), button("Change shortcuts", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }), true))];
 }
 
-const TABS = { today: ["Today", showToday], ask: ["Ask AI", showAsk], almira: ["Almira", showAlmira], doubts: ["Doubts", showDoubts], more: ["More", showMore] };
-const INSIDE = { search: showSearch, quiz: showQuiz, plan: showPlan, tasks: showTasks, settings: showSettings }; // opened from More
+const TABS = { today: ["Today", showToday], browser: ["Browser", showBrowser], board: ["Board", showBoard], ask: ["Ask AI", showAsk], almira: ["Almira", showAlmira], more: ["More", showMore] };
+const INSIDE = { ...(ADMIN ? {} : { doubts: showDoubts, quiz: showQuiz, plan: showPlan }), tasks: showTasks, settings: showSettings }; // opened from More
 let turn = 0;
 async function open(id, handoff) {
+  watchTab = null;
   const mine = ++turn, tab = TABS[id] ? id : "more";
   for (const b of $("nav").children) b.setAttribute("aria-selected", String(b.dataset.id === tab));
   view.replaceChildren(el("p", { className: "muted", role: "status" }, "Loading...")); view.scrollTop = 0;
@@ -264,6 +322,7 @@ if (await teachingNow()) vanish();
 else {
   $("nav").append(...Object.entries(TABS).map(([id, [label]]) => { const b = el("button", { type: "button", role: "tab", onclick: () => open(id) }, icon(id), label); b.dataset.id = id; return b; }));
   $("#tools").append(el("button", { type: "button", title: "Hide the panel until you click the toolbar icon", onclick: hideNow }, icon("hide"), "Hide"));
+  document.title = $("h1").textContent = NAME;
   $("#who").textContent = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   document.body.hidden = false;
   if (!(await takeHandoff())) open("today");

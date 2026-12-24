@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/copy-face-models.mjs",
+    "predev": "node scripts/copy-face-models.mjs && node scripts/bundle-extension.mjs",
     "dev": "next dev -p 3109",
-    "prebuild": "node scripts/copy-face-models.mjs",
+    "prebuild": "node scripts/copy-face-models.mjs && node scripts/bundle-extension.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

@@ -11,7 +11,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #tools { display: flex; gap: 2px; }
 #tools button { background: none; border: 0; padding: 8px; color: #fff; display: flex; gap: 6px; align-items: center; font-size: 13px; } #tools button:hover { background: #ffffff1f; }
 nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--card); border-top: 1px solid var(--line); }
-nav button { background: none; border: 0; border-radius: 0; color: var(--muted); padding: 7px 2px 8px; font-size: 11px; display: grid; justify-items: center; gap: 2px; border-top: 3px solid transparent; margin-top: -1px; }
+nav button { min-width: 0; background: none; border: 0; border-radius: 0; color: var(--muted); padding: 7px 2px 8px; font-size: 11px; display: grid; justify-items: center; gap: 2px; border-top: 3px solid transparent; margin-top: -1px; }
 nav button[aria-selected="true"] { color: var(--ink); border-color: var(--orange); }
 main { padding: 14px; overflow-y: auto; outline: none; } main > * + * { margin-top: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
@@ -34,5 +34,8 @@ button.plain { background: var(--card); color: var(--ink); border-color: var(--f
 .muted { color: var(--muted); font-size: 13px; font-weight: 400; } .error { color: var(--bad); font-weight: 600; } .good { color: var(--good); font-weight: 600; }
 .answer { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 8px; padding: 12px; } .mine { font-weight: 600; color: var(--ink); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--body); } .check input { margin-top: 3px; }
+.between { justify-content: space-between; } .nowrap { flex-wrap: nowrap; } .nowrap > input { min-width: 0; } .row > label.grow { flex: 1; } button.small { padding: 7px; display: flex; flex: none; } button.small svg { width: 17px; height: 17px; }
+.sites > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .sites .go h3 { font-size: 13px; } .spread { justify-content: space-between; } .spread strong { background: var(--orange); color: #fff; border-radius: 99px; min-width: 26px; padding: 2px 8px; text-align: center; font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .stack { display: grid; gap: 10px; }
 #toast { position: fixed; left: 14px; right: 14px; bottom: 70px; background: var(--navy); color: #fff; border: 1px solid #ffffff33; border-radius: 8px; padding: 10px 14px; } #toast:empty { display: none; }

@@ -1,0 +1,10 @@
+* { box-sizing: border-box; } html, body { height: 100%; } [hidden] { display: none !important; }
+body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #dfe4ee; font: 14px/1.4 Roboto, system-ui, sans-serif; color: #11224e; }
+header, footer { background: #11224e; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; } header { border-bottom: 2px solid #f87b1b; } footer { justify-content: space-between; }
+h1 { font-size: 16px; margin: 0; } #tools { margin-left: auto; margin-right: auto; } footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+main { position: relative; overflow: hidden; } canvas { position: absolute; cursor: crosshair; }
+select { font: inherit; color: #11224e; background: #fff; border: 0; border-radius: 8px; height: 34px; padding: 0 8px; } .bar label { display: flex; align-items: center; gap: 8px; } #count { min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+#keep button:last-child { background: #f87b1b; padding: 0 14px; } #keep button { padding: 0 12px; }
+#note { position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%); margin: 0; background: #11224e; color: #fff; border: 1px solid #ffffff55; border-radius: 10px; padding: 10px 16px; max-width: 90vw; } #note:empty { display: none; }
+dialog { border: 0; border-radius: 16px; padding: 22px; max-width: 420px; color: #11224e; } dialog::backdrop { background: #0b1220aa; } dialog h2 { margin: 0 0 6px; font-size: 18px; } dialog p { margin: 0 0 16px; } dialog div { display: flex; justify-content: flex-end; gap: 8px; }
+dialog button { font: 600 14px Roboto, system-ui, sans-serif; border: 1px solid #11224e; background: #11224e; color: #fff; border-radius: 8px; padding: 9px 14px; cursor: pointer; } dialog button.plain { background: #fff; color: #11224e; border-color: #aab3c5; }

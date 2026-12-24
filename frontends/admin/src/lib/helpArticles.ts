@@ -18,6 +18,7 @@ export const HELP: HelpArticle[] = [
     { topic: "Classes", question: "Find students who are falling behind", steps: ["Open Student Care. Each student is listed with the reason.", "Open the report card, or choose Write to send a message."], href: "/student-care" },
     { topic: "Office", question: "Keep a visitor book", steps: ["Open Visitor Book and choose New visitor.", "Press Has left when they go."], href: "/visitors" },
     { topic: "Office", question: "Tell everyone something", steps: ["Open Notice Board and choose New notice.", "Choose who sees it and until when.", "Leave Send a notification on to reach phones too."], href: "/notices?screen=notice.new" },
+    { topic: "Office", question: "Use the browser plugin and board", steps: ["Open Apps and Plugins, choose Download the plugin and follow the four steps.", "Browser in the panel searches and keeps favourites. Board opens a page to draw and write on.", "Save to Almira keeps the board as a PDF."], href: "/apps" },
     { topic: "Office", question: "Connect WhatsApp, payments or AI", steps: ["Open Apps and Plugins.", "Each service shows whether it is connected and how to connect it.", "Your developer puts the keys on the server."], href: "/apps" },
     { topic: "Office", question: "Decide what to improve next", steps: ["Open Ideas and Roadmap. Students and teachers send ideas and vote.", "Edit an idea to plan it, reply, or mark it as ready.", "Ideas marked ready appear under What's new for everyone."], href: "/ideas" },
 ];

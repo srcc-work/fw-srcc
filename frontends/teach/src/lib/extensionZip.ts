@@ -40,12 +40,18 @@ export function zip(files: { name: string; data: Uint8Array }[]): Blob {
     return new Blob([...parts, ...index, new Uint8Array(end.buffer)] as BlobPart[], { type: "application/zip" });
 }
 
-/** `bundle` is public/browser-extension.json, packed by scripts/bundle-extension.mjs. */
-export function extensionZip(bundle: Record<string, string>, portal: string, api: string): Blob {
+/** The folder in the zip, and what the person looks for in the browser. */
+export const pluginName = (role: "ADMIN" | "TEACHER") => (role === "ADMIN" ? "SRCC Admin" : "SRCC Teacher");
+export const pluginFolder = (role: "ADMIN" | "TEACHER") => (role === "ADMIN" ? "srcc-admin-plugin" : "srcc-teacher-plugin");
+
+/** `bundle` is packed for a teacher; for the office only the role and the name differ.
+ * It is public/browser-extension.json, packed by scripts/bundle-extension.mjs. */
+export function extensionZip(bundle: Record<string, string>, portal: string, api: string, role: "ADMIN" | "TEACHER"): Blob {
     const pattern = (origin: string) => { const u = new URL(origin); return `${u.protocol}//${u.hostname}/*`; }; // Chrome patterns have no port
-    const fill = (s: string) => s.replaceAll("https://portal.invalid/*", pattern(portal)).replaceAll("https://api.invalid/*", pattern(api)).replaceAll("https://portal.invalid", new URL(portal).origin).replaceAll("https://api.invalid", new URL(api).origin);
+    const fill = (s: string) => s.replaceAll("https://portal.invalid/*", pattern(portal)).replaceAll("https://api.invalid/*", pattern(api)).replaceAll("https://portal.invalid", new URL(portal).origin).replaceAll("https://api.invalid", new URL(api).origin)
+        .replaceAll('ROLE = "TEACHER"', `ROLE = "${role}"`).replaceAll("SRCC Teacher", pluginName(role));
     return zip(Object.entries(bundle).map(([name, base64]) => {
         const raw = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        return { name: `srcc-teacher-plugin/${name}`, data: /^(manifest\.json|config\.js)$/.test(name) ? new TextEncoder().encode(fill(new TextDecoder().decode(raw))) : raw };
+        return { name: `${pluginFolder(role)}/${name}`, data: /^(manifest\.json|config\.js)$/.test(name) ? new TextEncoder().encode(fill(new TextDecoder().decode(raw))) : raw };
     }));
 }

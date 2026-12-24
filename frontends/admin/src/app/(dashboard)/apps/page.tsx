@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BulbTubeSpark, Comment1, CreditCard, Envelope1, Globe2, UserCircle1, Video } from "@tailgrids/icons";
+import { ArrowRight, BulbTubeSpark, Comment1, CreditCard, Envelope1, UserCircle1, Video } from "@tailgrids/icons";
 import { Mascot } from "@/components/mascot/Mascot";
+import { PluginDownload } from "@/components/PluginDownload";
 import { Chip } from "@/components/ui/Chip";
 import { DashboardSkeleton } from "@/components/ui/Panel";
 import { Page } from "@/components/workspace/Page";
@@ -81,18 +82,10 @@ export default function AppsPage() {
                             </li>
                         );
                     })}
-                    <li className="raise rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex items-start gap-4">
-                            <span className="depth-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#11224E] text-white dark:bg-[#F87B1B] [&>svg]:size-5"><Globe2 /></span>
-                            <div className="min-w-0">
-                                <h3 className="font-bold text-[#11224E] dark:text-white">Browser plugin for teachers</h3>
-                                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Classes, attendance, doubts, Ask AI and the Almira in a side panel of Chrome or Edge. It hides itself while a live class is open. Teachers download it from their own portal, under Workspace, Apps and Plugins.</p>
-                                {TEACHER_PORTAL && <a href={`${TEACHER_PORTAL}/apps`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#11224E] underline-offset-4 hover:underline dark:text-white">Open in the teacher portal <ArrowRight size={14} /></a>}
-                            </div>
-                        </div>
-                    </li>
                 </ul>
             )}
+            <PluginDownload />
+            <p className="text-sm text-slate-600 dark:text-slate-300">This one is for the office. Teachers download their own, with attendance, doubts and lesson plans, from {TEACHER_PORTAL ? <a href={`${TEACHER_PORTAL}/apps`} target="_blank" rel="noreferrer" className="font-semibold text-[#11224E] underline underline-offset-4 dark:text-white">Apps and Plugins in the teacher portal</a> : "Apps and Plugins in the teacher portal"}.</p>
         </Page>
     );
 }

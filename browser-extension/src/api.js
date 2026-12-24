@@ -1,8 +1,9 @@
-import { API, PORTAL } from "./config.js";
+import { API, PORTAL, ROLE } from "./config.js";
 
-const COOKIE = "host-at"; // set by the teacher portal when a teacher signs in
+export const PORTAL_NAME = ROLE === "ADMIN" ? "admin portal" : "teacher portal";
+const COOKIE = ROLE === "ADMIN" ? "admin-at" : "host-at"; // set by the portal at sign-in
 
-/** Uses the sign-in from the teacher portal, so this extension never sees a password. */
+/** Uses the sign-in from the portal, so this extension never sees a password. */
 async function token() {
   const jar = new Map((await chrome.cookies.getAll({ url: PORTAL })).map((c) => [c.name, c.value]));
   let raw = jar.get(COOKIE) ?? "";
@@ -13,7 +14,7 @@ async function token() {
   } catch { /* not signed in */ }
   throw new SignInError();
 }
-export class SignInError extends Error { constructor() { super("Sign in to the teacher portal first."); } }
+export class SignInError extends Error { constructor() { super(`Sign in to the ${PORTAL_NAME} first.`); } }
 
 export async function call(method, path, body, timeout = 30000) {
   const headers = { Authorization: `Bearer ${await token()}` };

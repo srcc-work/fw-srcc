@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Board - SRCC</title><link rel="icon" href="icons/48.png"><link rel="stylesheet" href="board.css"></head>
+<body>
+<header><img src="icons/48.png" alt="" height="28"><h1>Board</h1><div id="tools"></div></header>
+<main id="stage"><canvas id="canvas" aria-label="Drawing board"></canvas></main>
+<footer class="bar"><div id="pages"></div><div id="paper"></div><div id="keep"></div></footer>
+<p id="note" role="status"></p>
+<dialog id="ask"><form method="dialog"><h2></h2><p></p><div><button value="no" class="plain">Cancel</button><button value="yes"></button></div></form></dialog>
+<script src="draw.js"></script><script type="module" src="board.js"></script>
+</body>
+</html>
