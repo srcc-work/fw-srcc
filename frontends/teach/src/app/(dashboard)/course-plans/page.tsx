@@ -60,7 +60,7 @@ export default function CoursePlansPage() {
 
     return (
         <PageTransition>
-            <PageShell title="Course Plans" icon={<FileTextMultiple size={20} />}>
+            <PageShell title="Syllabus" icon={<FileTextMultiple size={20} />}>
                 {sortedClasses.length === 0 ? (
                     <p className="py-24 text-center text-sm text-slate-500">No classes yet - schedule one to track topics covered.</p>
                 ) : (
@@ -106,7 +106,7 @@ export default function CoursePlansPage() {
                                 </div>
                             ) : topics.length === 0 ? (
                                 <p className="py-20 text-center text-sm text-slate-500">
-                                    No topics defined for this batch yet - admin sets up the syllabus in Course Plans.
+                                    No topics defined for this batch yet - the office adds the syllabus.
                                 </p>
                             ) : (
                                 <ol className="divide-y divide-slate-100 dark:divide-slate-800">

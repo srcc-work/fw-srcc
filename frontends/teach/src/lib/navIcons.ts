@@ -24,4 +24,6 @@ export {
     User2,
     Exit,
     ArrowRight,
+    LabelPercent1,
+    HandShake,
 } from "@tailgrids/icons";

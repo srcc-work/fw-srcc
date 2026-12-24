@@ -172,7 +172,8 @@ async function doApiFetch(path: string, token: string, init?: RequestInit) {
       ...init,
       signal: init?.signal ?? controller.signal,
       headers: {
-        "Content-Type": "application/json",
+        // The browser sets the type itself for file uploads.
+        ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         Authorization: `Bearer ${token}`,
         ...(init?.headers || {})
       }

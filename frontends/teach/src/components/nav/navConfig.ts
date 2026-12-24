@@ -13,6 +13,8 @@ import {
     Comment1,
     Bell1,
     Gear1,
+    LabelPercent1,
+    HandShake,
     type IconComponent,
 } from "@/lib/navIcons";
 
@@ -45,7 +47,8 @@ export const TEACH_NAV: NavGroup[] = [
             {
                 label: "Run",
                 items: [
-                    { href: "/schedule", label: "Schedule", icon: CalendarTime, description: "Upcoming & live sessions" },
+                    { href: "/schedule", label: "Timetable", icon: CalendarTime, description: "Upcoming and live classes" },
+                    { href: "/planner", label: "Teaching Plan", icon: FileTextMultiple, description: "Plan by day, week, month or year" },
                     { href: "/batches", label: "My Batches", icon: UserMultiple1, description: "Rosters you teach" },
                     { href: "/students", label: "My Students", icon: Hat1, description: "Cross-batch student list" },
                 ],
@@ -53,9 +56,10 @@ export const TEACH_NAV: NavGroup[] = [
             {
                 label: "Track",
                 items: [
-                    { href: "/course-plans", label: "Course Plans", icon: FileTextMultiple, description: "Topics covered per class" },
-                    { href: "/attendance", label: "Roll-Call", icon: DoubleCheckMark, description: "Present/Absent/Late/Excused" },
-                    { href: "/courses", label: "Courses", icon: OpenBook, description: "Pre-recorded modules & episodes" },
+                    { href: "/course-plans", label: "Syllabus", icon: FileTextMultiple, description: "Topics covered per class" },
+                    { href: "/attendance", label: "Attendance", icon: DoubleCheckMark, description: "Present/Absent/Late/Excused" },
+                    { href: "/courses", label: "Subjects", icon: OpenBook, description: "Recorded lessons" },
+                    { href: "/tools", label: "Class Tools", icon: LabelPercent1, description: "Calculator, journal, GST, interest" },
                 ],
             },
         ],
@@ -79,9 +83,14 @@ export const TEACH_NAV: NavGroup[] = [
     },
     {
         key: "finance",
-        label: "Finance",
+        label: "Pay & Leave",
         icon: Wallet2,
-        items: [{ href: "/earnings", label: "Earnings & Payroll", icon: Wallet2, description: "Per-class rate, salary, bonuses" }],
+        items: [
+            { href: "/earnings", label: "Salary & Bank Details", icon: Wallet2, description: "Payslips and payout account" },
+            { href: "/leave", label: "Leave", icon: CalendarTime, description: "Ask for leave" },
+            { href: "/certificates", label: "Certificates", icon: FileTextMultiple, description: "Certificates you have received" },
+            { href: "/referral", label: "Refer a Student", icon: HandShake, description: "Your code and bonus" },
+        ],
     },
     {
         key: "communication",

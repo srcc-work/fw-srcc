@@ -10,6 +10,7 @@ import { apiFetch, supabase } from "@/lib/portal";
 
 import { PageShell } from "@/components/PageShell";
 import { ProfileTab, ProfileFormValues } from "./components/ProfileTab";
+import { WhatsAppSection } from "./components/WhatsAppSection";
 import { SecurityTab } from "./components/SecurityTab";
 import { PreferencesTab } from "./components/PreferencesTab";
 
@@ -172,8 +173,9 @@ export default function SettingsView() {
                             avatarUploading={avatarUploading}
                             onAvatarChange={handleAvatarChange}
                         />
-                        <SecurityTab />
-                        <PreferencesTab />
+                        <WhatsAppSection />
+                        <SecurityTab session={session} />
+                        <PreferencesTab token={session?.access_token} />
                     </div>
                 </div>            </PageShell>
         </PageTransition>

@@ -31,12 +31,12 @@ export default function PayslipsList({
         <section aria-labelledby="payslips-heading">
             <div className="border-b border-slate-200 dark:border-slate-800 pb-3 mb-2">
                 <h2 id="payslips-heading" className="text-lg font-bold text-[#11224E] dark:text-white">Payslips</h2>
-                <p className="mt-0.5 text-xs text-slate-500">Issued monthly by the admin. Open one for the full breakdown.</p>
+                <p className="mt-0.5 text-xs text-slate-500">Issued by the admin. Open one for the full breakdown.</p>
             </div>
             {isLoading ? (
                 <p className="py-8 text-sm text-slate-500">Loading payslips...</p>
             ) : payslips.length === 0 ? (
-                <p className="py-10 text-sm text-slate-500">No payslips yet. Your first one appears after the admin finalizes a month&apos;s payroll.</p>
+                <p className="py-10 text-sm text-slate-500">No payslips yet. Your first one appears after the admin finalizes payroll.</p>
             ) : (
                 years.map((y) => (
                     <div key={y} className="mt-5">

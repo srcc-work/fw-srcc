@@ -1,4 +1,5 @@
 "use client";
+import { classPlace } from "@/lib/format";
 import Link from "next/link";
 import { Download1 } from "@tailgrids/icons";
 import type { ClassItem } from "@/modules/teacher/TeacherContext";
@@ -87,7 +88,7 @@ export function NextClassHero({ firstName, dateLabel, focus, isLive, now, onJoin
                     <div className="flex items-end gap-6 md:flex-col md:items-end md:gap-4">
                         <div className="md:text-right">
                             <p className="text-3xl font-bold tabular-nums leading-none">{timeLabel}</p>
-                            <p className="mt-1.5 text-xs text-white/60">{duration} min session</p>
+                            <p className="mt-1.5 text-xs text-white/60">{duration} min session{classPlace(focus) ? `, ${classPlace(focus)}` : ""}</p>
                         </div>
                         {isLive ? (
                             <button
@@ -95,7 +96,7 @@ export function NextClassHero({ firstName, dateLabel, focus, isLive, now, onJoin
                                 onClick={() => onJoin(focus.classId || focus.id, focus.title)}
                                 className="ml-auto md:ml-0 rounded-lg bg-[#F87B1B] px-6 py-3 text-sm font-semibold text-white hover:bg-[#E06A0F] active:scale-95 transition-all"
                             >
-                                Join room
+                                {classPlace(focus) ? "Take attendance" : "Join room"}
                             </button>
                         ) : (
                             <Link

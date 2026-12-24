@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState, useCallback, Fragment } from "react";
+import { useEffect, useState, useCallback } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
 import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
 import Link from "next/link";
 import { useNotifications } from "@/lib/toast";
-import { Book4, CalendarTime, Hat1, DashboardSquare1, Search1, ClockThree, UserMultiple1, CertificateBadge1, User2, ChevronLeft, ChevronRight, Check, ErrorCircle1, Video, ChevronDown, Bell1, UserMultiple4, FileTextMultiple, Wallet2, Gear1, Phone, MapMarker5, Envelope1, TrendUp2, StarFat, Shield1Check, Globe2, Exit } from "@tailgrids/icons";
+import { CalendarTime } from "@tailgrids/icons";
 import { motion, AnimatePresence } from "motion/react";
 import { TextInput } from "@/components/ui/FormFields";
 import { Select } from "@/components/ui/FormFields";
@@ -30,25 +30,6 @@ import {
 } from "@/modules/teacher/components";
 import { PageShell } from "@/components/PageShell";
 
-const BookOpen = (p: any) => <Book4 {...p} />;
-const CalendarDays = (p: any) => <CalendarTime {...p} />;
-const GraduationCap = (p: any) => <Hat1 {...p} />;
-const LayoutDashboard = (p: any) => <DashboardSquare1 {...p} />;
-const LogOut = (p: any) => <Exit {...p} />;
-const Search = (p: any) => <Search1 {...p} />;
-const Settings = (p: any) => <Gear1 {...p} />;
-const Users = (p: any) => <UserMultiple4 {...p} />;
-const FileText = (p: any) => <FileTextMultiple {...p} />;
-const Trophy = (p: any) => <CertificateBadge1 {...p} />;
-const User = (p: any) => <User2 {...p} />;
-const MapPin = (p: any) => <MapMarker5 {...p} />;
-const Mail = (p: any) => <Envelope1 {...p} />;
-const TrendingUp = (p: any) => <TrendUp2 {...p} />;
-const Star = (p: any) => <StarFat {...p} />;
-const AlertCircle = (p: any) => <ErrorCircle1 {...p} />;
-const CreditCard = (p: any) => <Wallet2 {...p} />;
-const Clock = (p: any) => <ClockThree {...p} />;
-
 import { useSearchParams } from "next/navigation";
 
 export default function SchedulePage() {
@@ -58,9 +39,13 @@ export default function SchedulePage() {
 }
 
 import { ListView } from "./components/ListView";
-import { CalendarView } from "./components/CalendarView";
-import { TodayView } from "./components/TodayView";
+import { ClassDetailsModal } from "./components/ClassDetailsModal";
+import { ClassCalendar, type CalendarEvent, type CalendarTone } from "@/components/ClassCalendar";
+import { SegmentedControl } from "@/components/ui/FormFields";
+import { classPlace } from "@/lib/format";
 import { ScheduleFilterRail } from "./components/ScheduleFilterRail";
+
+const CALENDAR_TONE: Record<string, CalendarTone> = { SCHEDULED: "upcoming", CURRENT: "live", COMPLETED: "done", EXPIRED: "missed" };
 
 function Schedule({ batchId }: { batchId?: string }) {
     const notifications = useNotifications();
@@ -128,11 +113,9 @@ function Schedule({ batchId }: { batchId?: string }) {
 
     const loading = false;
 
-    const [currentDate, setCurrentDate] = useState(new Date());
+    const [openId, setOpenId] = useState<string | null>(null);
     const [now, setNow] = useState(new Date());
-    const [viewMode, setViewMode] = useState<"calendar" | "today" | "list">(
-        "list",
-    );
+    const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
     const [statusFilter, setStatusFilter] = useState<
         "ALL" | "SCHEDULED" | "COMPLETED" | "EXPIRED"
     >("ALL");
@@ -154,165 +137,26 @@ function Schedule({ batchId }: { batchId?: string }) {
         return () => clearInterval(timer);
     }, []);
 
-    const getStartOfWeek = (d: Date) => {
-        const date = new Date(d);
-        const diff = date.getDate() - date.getDay();
-        return new Date(date.setDate(diff));
-    };
-
-    const [startOfWeek, setStartOfWeek] = useState(getStartOfWeek(currentDate));
-    const nextWeek = () => {
-        const next = new Date(startOfWeek);
-        next.setDate(next.getDate() + 7);
-        setStartOfWeek(next);
-    };
-    const prevWeek = () => {
-        const prev = new Date(startOfWeek);
-        prev.setDate(prev.getDate() - 7);
-        setStartOfWeek(prev);
-    };
-    const goToToday = () => setStartOfWeek(getStartOfWeek(new Date()));
-
-    const monthName = startOfWeek.toLocaleString("default", { month: "long" });
-    const year = startOfWeek.getFullYear();
-    const days = Array.from({ length: 7 }).map((_, i) => {
-        const d = new Date(startOfWeek);
-        d.setDate(d.getDate() + i);
-        return d;
-    });
-    const timeSlots = Array.from({ length: 24 }).map((_, i) => i);
-
     const getStatus = (cls: ClassItem) => {
         return getClassStatus(cls, now.getTime());
     };
 
-    const getSlotClasses = (date: Date, hour: number) => {
-        return classes.filter((c) => {
-            const d = new Date(c.scheduledFor);
-            return (
-                d.getFullYear() === date.getFullYear() &&
-                d.getMonth() === date.getMonth() &&
-                d.getDate() === date.getDate() &&
-                d.getHours() === hour
-            );
-        });
-    };
-
-    const todayClasses = classes.filter((c) => {
-        const d = new Date(c.scheduledFor);
-        return (
-            d.getFullYear() === now.getFullYear() &&
-            d.getMonth() === now.getMonth() &&
-            d.getDate() === now.getDate()
-        );
+    const shownInCalendar = classes.filter((c) => {
+        const s = getStatus(c);
+        return statusFilter === "ALL" || s === statusFilter || (statusFilter === "SCHEDULED" && s === "CURRENT");
     });
-
-    const renderCard = (cls: ClassItem) => {
-        const status = getStatus(cls);
-        if (
-            statusFilter !== "ALL" &&
-            status !== statusFilter &&
-            !(statusFilter === "SCHEDULED" && status === "CURRENT")
-        )
-            return null;
-
-        const isCurrent = status === "CURRENT";
-        const isCompleted = status === "COMPLETED";
-        const isExpired = status === "EXPIRED";
-
-        const startTime = new Date(cls.scheduledFor);
-        let statusClasses = "";
-        let onClickFn = undefined;
-
-        if (isCurrent) {
-            statusClasses =
-                "bg-[#F87B1B] border-[#F87B1B] text-white shadow-md cursor-pointer hover:bg-[#E06A0F]";
-            onClickFn = () => onJoin(cls.id, cls.title);
-        } else if (isCompleted) {
-            statusClasses =
-                "bg-emerald-600 border-emerald-600 text-white shadow-md cursor-pointer hover:bg-emerald-700";
-            onClickFn = () => router.push(`/recordings/${cls.id}`);
-        } else if (isExpired) {
-            statusClasses =
-                "bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-500 cursor-default opacity-60";
-        } else {
-            statusClasses =
-                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-slate-200 dark:hover:border-slate-700";
-        }
-
-        return (
-            <button
-                key={`${cls.id}-${Math.random()}`}
-                onClick={onClickFn}
-                className={`w-full p-3 rounded-lg border text-left transition-all ${statusClasses}`}
-            >
-                <p className="text-xs font-semibold line-clamp-2 mb-1">
-                    {cls.title}
-                </p>
-                <p
-                    className={`text-[10px] ${isCurrent || isCompleted ? "text-white/90" : "text-slate-500 dark:text-slate-400"}`}
-                >
-                    {cls.startTime ||
-                        startTime.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                        })}{" "}
-                    {isCompleted && "(Done)"} {isExpired && "(Expired)"}
-                </p>
-            </button>
-        );
-    };
+    const events: CalendarEvent[] = shownInCalendar.map((c) => ({
+        id: c.id, title: c.title, detail: classPlace(c) ?? "Online", start: new Date(c.scheduledFor), minutes: Number(c.duration) || 60, tone: CALENDAR_TONE[getStatus(c)] ?? "upcoming",
+    }));
+    const opened = openId ? classes.find((c) => c.id === openId) : undefined;
 
     return (
         <PageTransition>
             <PageShell
-                title="Schedule"
-                icon={<CalendarDays size={20} />}
+                title="Timetable"
+                icon={<CalendarTime size={20} />}
                 actions={
-                    <>
-                        <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
-                            <button
-                                onClick={() => setViewMode("list")}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "list" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
-                            >
-                                Agenda
-                            </button>
-                            <button
-                                onClick={() => setViewMode("calendar")}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "calendar" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
-                            >
-                                Week
-                            </button>
-                            <button
-                                onClick={() => setViewMode("today")}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "today" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
-                            >
-                                Today
-                            </button>
-                        </div>
-                        {viewMode === "calendar" && (
-                            <div className="flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden hidden sm:flex">
-                                <button
-                                    onClick={prevWeek}
-                                    className="p-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors border-r border-slate-200 dark:border-slate-800"
-                                >
-                                    <ChevronLeft size={16} />
-                                </button>
-                                <button
-                                    onClick={goToToday}
-                                    className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors border-r border-slate-200 dark:border-slate-800"
-                                >
-                                    Today
-                                </button>
-                                <button
-                                    onClick={nextWeek}
-                                    className="p-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
-                                >
-                                    <ChevronRight size={16} />
-                                </button>
-                            </div>
-                        )}
-                    </>
+                    <SegmentedControl value={viewMode} onChange={(v) => setViewMode(v as "calendar" | "list")} data={[{ value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} />
                 }
             >
                 <div className="flex flex-col lg:flex-row w-full lg:min-h-[calc(100vh-8rem)]">
@@ -340,27 +184,28 @@ function Schedule({ batchId }: { batchId?: string }) {
                                 setReportModalOpen(true);
                             }}
                         />
-                    ) : viewMode === "calendar" ? (
-                        <CalendarView
-                            days={days}
-                            timeSlots={timeSlots}
-                            now={now}
-                            getSlotClasses={getSlotClasses}
-                            renderCard={renderCard}
-                        />
                     ) : (
-                        <TodayView
-                            todayClasses={todayClasses}
-                            allClasses={classes}
-                            now={now}
-                            statusFilter={statusFilter}
-                            getStatus={getStatus}
-                            onJoin={onJoin}
-                        />
+                        <div className="p-4 sm:p-6"><ClassCalendar events={events} now={now} onSelect={setOpenId} /></div>
                     )}
                     </div>
                 </div>
             </PageShell>
+
+            {opened && (
+                <ClassDetailsModal
+                    cls={opened}
+                    status={getStatus(opened)}
+                    onClose={() => setOpenId(null)}
+                    onJoin={() => { setOpenId(null); onJoin(opened.classId || opened.id, opened.title); }}
+                    onAgenda={opened.courseId && opened.timetableId ? () => {
+                        setOpenId(null);
+                        setAgendaTarget({ classId: opened.id, courseId: opened.courseId!, timetableId: opened.timetableId!, agenda: opened.agenda || "" });
+                        setAgendaModalOpen(true);
+                    } : undefined}
+                    onHomework={() => { setOpenId(null); setHomeworkTarget(opened.classId || opened.id); }}
+                    onReport={() => { setOpenId(null); setReportTarget({ classId: opened.classId || opened.id, title: opened.title }); setReportModalOpen(true); }}
+                />
+            )}
 
             <AgendaModal
                 opened={agendaModalOpen}

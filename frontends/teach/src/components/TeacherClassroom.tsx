@@ -151,8 +151,8 @@ function chunkElementsByByteBudget(
     elements: readonly any[],
     encoder: TextEncoder,
     makeChunkPayload: (chunk: any[], isFirstChunk: boolean) => any,
-): { chunk: any[]; encoded: Uint8Array }[] {
-    const chunks: { chunk: any[]; encoded: Uint8Array }[] = [];
+): { chunk: any[]; encoded: Uint8Array<ArrayBuffer> }[] {
+    const chunks: { chunk: any[]; encoded: Uint8Array<ArrayBuffer> }[] = [];
     let current: any[] = [];
     for (const el of elements) {
         const candidate = [...current, el];

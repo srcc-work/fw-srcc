@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { DoubleCheckMark, UserCircle1 } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
@@ -8,6 +8,9 @@ import { PageTransition } from "@/modules/teacher/components";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
 import { apiFetch } from "@/lib/portal";
 import { useNotifications } from "@/lib/toast";
+import { useTeacherData } from "@/hooks/useTeacherApi";
+import { ScanCardsModal } from "./components/ScanCardsModal";
+import { FaceScanModal } from "./components/FaceScanModal";
 import { ClassRail } from "./components/ClassRail";
 import { RollMatrix, ROLL_COLUMNS, type RollStatus } from "./components/RollMatrix";
 
@@ -25,6 +28,9 @@ export default function AttendancePage() {
     const [classId, setClassId] = useState<string | null>(null);
     useEffect(() => {
         if (!classId && sortedClasses.length > 0) {
+            const asked = new URLSearchParams(window.location.search).get("class");
+            const match = asked && sortedClasses.find((c) => c.id === asked || c.classId === asked);
+            if (match) return setClassId(match.id);
             const nowMs = Date.now();
             setClassId((sortedClasses.find((c) => new Date(c.scheduledFor).getTime() <= nowMs) ?? sortedClasses[0]).id);
         }
@@ -45,8 +51,11 @@ export default function AttendancePage() {
     }, [data]);
 
     const [saving, setSaving] = useState(false);
+    const [scan, setScan] = useState<"card" | "face" | null>(null);
+    const { data: face } = useTeacherData<{ enabled: boolean; enrolled: string[] }>(classId ? `/classes/${classId}/face-status` : null);
+    const mark = useCallback((id: string, status: RollStatus) => setDraft((prev) => ({ ...prev, [id]: status })), []);
 
-    const students: { id: string; fullName: string; status: RollStatus | null }[] = data?.students || [];
+    const students: { id: string; fullName: string; status: RollStatus | null; admissionNumber: string | null }[] = data?.students || [];
     const markedCount = Object.keys(draft).length;
     const presentCount = Object.values(draft).filter((s) => s === "PRESENT" || s === "LATE").length;
     const rate = markedCount > 0 ? Math.round((presentCount / markedCount) * 100) : 0;
@@ -130,10 +139,15 @@ export default function AttendancePage() {
                                             </ul>
                                         </div>
 
+                                        <div className="flex flex-wrap gap-3">
+                                            <Button variant="outline" onClick={() => setScan("card")}>Scan ID cards</Button>
+                                            {face?.enabled && <Button variant="outline" onClick={() => setScan("face")}>Face scan</Button>}
+                                        </div>
+
                                         <RollMatrix
                                             students={students}
                                             draft={draft}
-                                            onMark={(id, status) => setDraft((prev) => ({ ...prev, [id]: status }))}
+                                            onMark={mark}
                                         />
 
                                         <div className="flex flex-wrap justify-end gap-3">
@@ -151,6 +165,8 @@ export default function AttendancePage() {
                     )}
                 </div>
             </PageShell>
+            {scan === "card" && <ScanCardsModal students={students} onMark={mark} onClose={() => setScan(null)} />}
+            {scan === "face" && classId && <FaceScanModal classId={classId} students={students} enrolled={face?.enrolled ?? []} onMark={mark} onClose={() => setScan(null)} />}
         </PageTransition>
     );
 }

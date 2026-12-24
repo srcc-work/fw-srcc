@@ -1,4 +1,5 @@
 "use client";
+import { classPlace } from "@/lib/format";
 import Link from "next/link";
 import type { ClassItem } from "@/modules/teacher/TeacherContext";
 
@@ -91,7 +92,7 @@ export function AgendaSpine({ entries, onJoin, now }: AgendaSpineProps) {
                                                 onClick={() => onJoin(item.classId || item.id, item.title)}
                                                 className="shrink-0 rounded-lg bg-[#F87B1B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#E06A0F] active:scale-95 transition-all"
                                             >
-                                                Join room
+                                                {classPlace(item) ? "Take attendance" : "Join room"}
                                             </button>
                                         ) : done ? (
                                             <Link

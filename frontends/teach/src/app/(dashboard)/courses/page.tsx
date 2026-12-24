@@ -33,11 +33,11 @@ export default function TeacherCoursesPage() {
     return (
         <PageTransition>
             <PageShell
-                title="Courses"
+                title="Subjects"
                 icon={<OpenBook size={20} />}
                 actions={
                     <Button size="sm" leftSection={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
-                        Create course
+                        Create subject
                     </Button>
                 }
             >
@@ -48,14 +48,14 @@ export default function TeacherCoursesPage() {
                         </div>
                     ) : error || !data?.success ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center">
-                            <p className="text-sm text-slate-500">Couldn't load your courses. Try refreshing.</p>
+                            <p className="text-sm text-slate-500">Couldn't load your subjects. Try refreshing.</p>
                         </div>
                     ) : courses.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center">
                             <OpenBook size={32} className="text-slate-300 mb-3" />
-                            <p className="text-sm text-slate-500 mb-4">You haven't created any pre-recorded courses yet.</p>
+                            <p className="text-sm text-slate-500 mb-4">You haven't created any pre-recorded subjects yet.</p>
                             <Button size="sm" leftSection={<Plus size={15} />} onClick={() => setCreateOpen(true)}>
-                                Create your first course
+                                Create your first subject
                             </Button>
                         </div>
                     ) : (

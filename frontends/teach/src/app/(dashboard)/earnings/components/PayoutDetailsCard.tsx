@@ -34,7 +34,7 @@ function vpaError(vpa: string): string | null {
 }
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
-type PayoutDetails = { configured: boolean; accountHolderName?: string; payoutMethod?: "bank" | "vpa"; maskedDetail?: string };
+type PayoutDetails = { configured: boolean; accountHolderName?: string; payoutMethod?: "bank" | "vpa"; maskedDetail?: string; bankName?: string | null; branchName?: string | null; accountType?: string | null; hasPan?: boolean };
 
 function PayoutDetailsForm({
     token,
@@ -64,6 +64,7 @@ function PayoutDetailsForm({
     const [vpa, setVpa] = useState("");
     const [email, setEmail] = useState(defaultEmail || "");
     const [contact, setContact] = useState(defaultPhone || "");
+    const [bank, setBank] = useState({ bankName: details.bankName ?? "", branchName: details.branchName ?? "", accountType: details.accountType ?? "savings", panNumber: "" });
     const [saving, setSaving] = useState(false);
 
     // Profile defaults arrive from a separate SWR fetch (/auth/me) that can
@@ -113,7 +114,7 @@ function PayoutDetailsForm({
         try {
             await apiFetch("/teacher/payout-details", token, {
                 method: "POST",
-                body: JSON.stringify({ method, accountHolderName, accountNumber, ifsc, vpa, email, contact }),
+                body: JSON.stringify({ method, accountHolderName, accountNumber, ifsc, vpa, email, contact, ...bank }),
             });
             notifications.show({ color: "teal", message: "Payout details saved." });
             setEditing(false);
@@ -131,7 +132,7 @@ function PayoutDetailsForm({
                 <div className="flex items-center justify-between gap-3 max-w-xl">
                     <div className="min-w-0">
                         <p className="text-sm font-semibold">{details.accountHolderName}</p>
-                        <p className="text-xs text-slate-500">{details.maskedDetail}</p>
+                        <p className="text-xs text-slate-500">{[details.bankName, details.maskedDetail, details.accountType && `${details.accountType} account`].filter(Boolean).join(", ")}</p>
                     </div>
                     <Button variant="outline" size="xs" onClick={() => setEditing(true)} className="shrink-0">Update</Button>
                 </div>
@@ -156,10 +157,14 @@ function PayoutDetailsForm({
                     <div className="grid grid-cols-2 gap-4">
                         <TextInput label="Account number" value={accountNumber} onChange={setAccountNumber} />
                         <TextInput label="IFSC" value={ifsc} onChange={(v) => setIfsc(v.toUpperCase())} />
+                        <TextInput label="Bank name" value={bank.bankName} onChange={(bankName) => setBank({ ...bank, bankName })} />
+                        <TextInput label="Branch" value={bank.branchName} onChange={(branchName) => setBank({ ...bank, branchName })} />
+                        <Select label="Account type" value={bank.accountType} onChange={(v) => setBank({ ...bank, accountType: v ?? "savings" })} data={[{ value: "savings", label: "Savings" }, { value: "current", label: "Current" }]} />
                     </div>
                 ) : (
                     <TextInput label="UPI ID" placeholder="name@bank" value={vpa} onChange={setVpa} />
                 )}
+                <TextInput label="PAN" placeholder="ABCDE1234F" description={details.hasPan ? "Saved. Leave blank to keep it." : undefined} value={bank.panNumber} onChange={(v) => setBank({ ...bank, panNumber: v.toUpperCase() })} />
                 <div className="flex justify-end gap-2 pt-1">
                     {details.configured ? <Button variant="subtle" onClick={() => setEditing(false)}>Cancel</Button> : null}
                     <Button onClick={submit} loading={saving}>Save payout details</Button>

@@ -1,4 +1,4 @@
-export type PayType = "SALARIED" | "PER_CLASS";
+export type PayType = "SALARIED" | "PER_CLASS" | "PERCENTAGE" | "SESSION";
 export type PayslipStatus = "FINALIZED" | "PAID";
 export type LineType = "BONUS" | "INCENTIVE" | "DEDUCTION";
 
@@ -45,4 +45,4 @@ export interface CurrentPayroll {
 }
 
 export const LINE_TYPE_LABEL: Record<LineType, string> = { BONUS: "Bonus", INCENTIVE: "Incentive", DEDUCTION: "Deduction" };
-export const PAY_TYPE_LABEL: Record<PayType, string> = { SALARIED: "Fixed salary", PER_CLASS: "Per class" };
+export const PAY_TYPE_LABEL: Record<PayType, string> = { SALARIED: "Monthly salary", PER_CLASS: "Per class", PERCENTAGE: "Share of fees", SESSION: "Per session" };

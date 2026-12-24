@@ -39,7 +39,7 @@ export default function Earnings() {
                 <div className="w-full p-4 sm:p-6 max-w-[1240px] mx-auto flex flex-col gap-6 pb-10">
                     <MetricRibbon
                         metrics={[
-                            { key: "paid", label: "Paid to date", value: formatCurrency(stats.paid), hint: "From monthly payslips" },
+                            { key: "paid", label: "Paid to date", value: formatCurrency(stats.paid), hint: "From issued payslips" },
                             { key: "awaiting", label: "Awaiting payment", value: formatCurrency(stats.awaiting), hint: "Issued payslips not yet paid" },
                             {
                                 key: "month",

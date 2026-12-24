@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { ImportQuestionsModal } from "./ImportQuestionsModal";
 import { Button } from "@/components/ui/Button";
 import { TextInput, Select, SegmentedControl } from "@/components/ui/FormFields";
 import { Plus, Trash1, FileText, Gallery, Close, ChevronDown } from "@tailgrids/icons";
@@ -56,6 +57,7 @@ export function CreateExerciseModal({
     const notifications = useNotifications();
     const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
     const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
     const batchOptions = useMemo(
@@ -302,6 +304,8 @@ export function CreateExerciseModal({
                                     Total Points: {totalPoints}
                                 </span>
                             </div>
+                            <div className="flex gap-2">
+                            <Button size="sm" variant="outline" leftSection={<FileText size={16} />} onClick={() => setImporting(true)}>From a PDF</Button>
                             <Button
                                 size="sm"
                                 variant="light"
@@ -310,7 +314,7 @@ export function CreateExerciseModal({
                                     setQuestions([
                                         ...questions,
                                         {
-                                            qId: questions.length + 1,
+                                            qId: Math.max(0, ...questions.map((x) => x.qId)) + 1,
                                             text: "",
                                             type: "mcq",
                                             points: 5,
@@ -322,6 +326,7 @@ export function CreateExerciseModal({
                             >
                                 Add Question
                             </Button>
+                            </div>
                         </div>
 
                         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -360,6 +365,9 @@ export function CreateExerciseModal({
                                             />
                                         </div>
                                         <div className="flex items-center gap-1.5">
+                                            <select aria-label={`Level of question ${idx + 1}`} value={q.difficulty ?? ""} onChange={(e) => updateQuestion(idx, { difficulty: e.target.value || undefined })} className="rounded-lg px-2 py-1 text-xs outline-none" style={{ ...rawInputStyle, width: 90 }}>
+                                                <option value="">Level</option><option value="EASY">Easy</option><option value="MEDIUM">Medium</option><option value="HARD">Hard</option>
+                                            </select>
                                             <div className="relative">
                                                 <span
                                                     className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold pointer-events-none"
@@ -573,9 +581,15 @@ export function CreateExerciseModal({
                     loading={saving}
                     size="lg"
                 >
-                    Publish Exercise
+                    Save Draft
                 </Button>
             </div>
+            {importing && (
+                <ImportQuestionsModal onClose={() => setImporting(false)} onAdd={(added) => {
+                    const kept = questions.filter((q) => q.text?.trim() || q.imageUrl);
+                    setQuestions([...kept, ...added].map((q, i) => ({ ...q, qId: i + 1 })));
+                }} />
+            )}
         </Modal>
     );
 }

@@ -18,7 +18,7 @@ const STATUS_OPTIONS: { value: ScheduleStatusFilter; label: string }[] = [
     { value: "ALL", label: "Everything" },
     { value: "SCHEDULED", label: "Upcoming and live" },
     { value: "COMPLETED", label: "Completed" },
-    { value: "EXPIRED", label: "Expired" },
+    { value: "EXPIRED", label: "Missed" },
 ];
 
 function OptionRow({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {

@@ -1,3 +1,4 @@
+import { classPlace } from "@/lib/format";
 import React from "react";
 import { ClassItem } from "@/modules/teacher/TeacherContext";
 import { Calendar as CalendarDays } from "@tailgrids/icons";
@@ -156,6 +157,7 @@ function SessionRow({
                         {cls.startTime || start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </p>
                     <p className="text-xs text-slate-500">{cls.duration} min</p>
+                    {classPlace(cls) && <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{classPlace(cls)}</p>}
                 </div>
                 <div className="min-w-0 flex-1 basis-56">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{cls.subject ? `${cls.subject} - ${cls.title}` : cls.title}</p>
@@ -166,7 +168,7 @@ function SessionRow({
                     <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${pill}`}>{label}</span>
                     {live && (
                         <button type="button" onClick={() => onJoin(id, cls.title)} className="rounded-lg bg-[#F87B1B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#E06A0F] transition-colors">
-                            Join room
+                            {classPlace(cls) ? "Take attendance" : "Join room"}
                         </button>
                     )}
                 </div>
@@ -188,7 +190,7 @@ function SessionRow({
                 {done && onViewReport && (
                     <button type="button" className={linkBtn} onClick={() => onViewReport(id, cls.title)}>Report</button>
                 )}
-                {done && (
+                {done && !classPlace(cls) && (
                     <Link href={`/recordings/${id}`} className="text-xs font-semibold text-[#11224E] dark:text-white hover:text-[#F87B1B]">
                         Recording
                     </Link>

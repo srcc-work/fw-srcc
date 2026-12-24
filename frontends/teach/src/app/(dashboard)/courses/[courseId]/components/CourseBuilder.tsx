@@ -59,7 +59,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
 
     if (isLoading) {
         return (
-            <PageShell title="Course" icon={<OpenBook size={20} />}>
+            <PageShell title="Subject" icon={<OpenBook size={20} />}>
                 <div className="flex justify-center py-24">
                     <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
                 </div>
@@ -69,11 +69,11 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
 
     if (error || !data?.success) {
         return (
-            <PageShell title="Course" icon={<OpenBook size={20} />}>
+            <PageShell title="Subject" icon={<OpenBook size={20} />}>
                 <div className="flex flex-col items-center justify-center py-24 text-center px-6">
-                    <p className="text-sm text-slate-500 mb-4">{data?.error || "Couldn't load this course."}</p>
+                    <p className="text-sm text-slate-500 mb-4">{data?.error || "Couldn't load this subject."}</p>
                     <Button size="sm" variant="light" leftSection={<ChevronLeft size={15} />} onClick={() => router.push("/courses")}>
-                        Back to courses
+                        Back to subjects
                     </Button>
                 </div>
             </PageShell>
@@ -128,7 +128,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
             await apiFetch(`/courses/${courseId}`, token, { method: "DELETE" });
             router.push("/courses");
         } catch (err: any) {
-            notifications.show({ title: "Failed", message: "Could not delete course.", color: "red" });
+            notifications.show({ title: "Failed", message: "Could not delete subject.", color: "red" });
         }
     };
 
@@ -152,7 +152,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
         <PageShell
             title={
                 <div className="flex items-center gap-2.5">
-                    <button onClick={() => router.push("/courses")} aria-label="Back to courses" className="text-slate-400 hover:text-slate-600">
+                    <button onClick={() => router.push("/courses")} aria-label="Back to subjects" className="text-slate-400 hover:text-slate-600">
                         <ChevronLeft size={18} />
                     </button>
                     <span>{course.title}</span>
@@ -252,7 +252,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
                         <section>
                             <h2 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Review</h2>
                             {course.status === "PENDING_REVIEW" ? (
-                                <p className="pt-3 text-xs text-amber-600">Waiting on admin review - you can still add content, it will re-trigger review if the course was already published.</p>
+                                <p className="pt-3 text-xs text-amber-600">Waiting on admin review - you can still add content, it will re-trigger review if the subject was already published.</p>
                             ) : (
                                 <p className="pt-3 text-xs text-slate-500">Add at least one episode to a module before submitting for review.</p>
                             )}
@@ -285,8 +285,8 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
             <ConfirmModal
                 opened={confirmDeleteCourse}
                 onClose={() => setConfirmDeleteCourse(false)}
-                title="Delete course?"
-                message="This deletes the entire course, all modules, and all episodes. This can't be undone."
+                title="Delete subject?"
+                message="This deletes the entire subject, all modules, and all episodes. This can't be undone."
                 onConfirm={handleDeleteCourse}
             />
         </PageShell>

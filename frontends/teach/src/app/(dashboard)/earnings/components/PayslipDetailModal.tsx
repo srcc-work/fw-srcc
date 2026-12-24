@@ -37,15 +37,15 @@ export default function PayslipDetailModal({ token, payslipId, onClose }: { toke
                     <section className="flex flex-col gap-2">
                         <p className="text-sm font-semibold">Earnings</p>
                         <div className="rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]">
-                            {p.payType === "SALARIED" ? (
-                                <div className="px-4 py-3 flex justify-between text-sm"><span>Fixed monthly salary</span><span className="font-medium">{formatCurrency(p.baseSalary)}</span></div>
+                            {p.payType === "SALARIED" || p.payType === "SESSION" ? (
+                                <div className="px-4 py-3 flex justify-between text-sm"><span>{p.payType === "SESSION" ? "Fixed amount for the session" : "Fixed monthly salary"}</span><span className="font-medium">{formatCurrency(p.baseSalary)}</span></div>
                             ) : p.classBreakdown.length === 0 ? (
                                 <p className="px-4 py-3 text-sm text-[var(--text-muted)]">No completed classes.</p>
                             ) : (
                                 p.classBreakdown.map((b) => (
                                     <div key={b.batchId ?? b.batchName} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                                         <span className="min-w-0 truncate">{b.batchName}</span>
-                                        <span className="text-[var(--text-muted)] shrink-0">{b.classes} × {formatCurrency(b.rate)}</span>
+                                        <span className="text-[var(--text-muted)] shrink-0">{p.payType === "PERCENTAGE" ? `${b.rate}% of fees received` : `${b.classes} × ${formatCurrency(b.rate)}`}</span>
                                         <span className="font-medium shrink-0 w-24 text-right">{formatCurrency(b.amount)}</span>
                                     </div>
                                 ))
