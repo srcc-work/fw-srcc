@@ -58,11 +58,11 @@ export default function PerformancePage() {
 
     return (
         <PageShell>
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
-                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
+                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" /></div>
                 ) : attempts.length === 0 ? (
                     <EmptyState icon={<IconPerformance size={26} />} title="No test data yet" description="Attempt a test or exercise to start tracking your performance here." />
                 ) : (

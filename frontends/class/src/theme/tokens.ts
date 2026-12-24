@@ -12,7 +12,7 @@ export const colors = {
   accent:    '#FA9B4D', // Orange tint - hover states, badges (derived, adjust if given)
 
   // Surfaces
-  surface:     '#F4F6FB', // pale navy tint - page background
+  surface:     '#F8FAFC', // pale navy tint - page background
   surfaceCard: '#FFFFFF', // White          - card background
 
   // Text
@@ -35,11 +35,11 @@ export const colors = {
 
   // Dark mode parallels
   dark: {
-    surface:     '#0A1836', // darker navy
-    surfaceCard: '#11224E', // navy as card surface
-    border:      '#1D3163',
-    textPrimary: '#F4F6FB',
-    textMuted:   '#9AA8C7',
+    surface:     '#0B1121', // darker navy
+    surfaceCard: '#0F172A', // navy as card surface
+    border:      '#263349',
+    textPrimary: '#F1F5F9',
+    textMuted:   '#94A3B8',
     primary:     '#F87B1B', // orange pops on dark navy
     secondary:   '#FA9B4D',
   },

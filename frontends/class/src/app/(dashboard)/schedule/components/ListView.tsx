@@ -36,7 +36,7 @@ function WeekStrip({ classes, now }: { classes: ClassItem[]; now: Date }) {
                     return (
                         <li key={d.toDateString()} className="flex flex-col items-center gap-1">
                             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                                {d.toLocaleDateString("en-US", { weekday: "short" })}
+                                {d.toLocaleDateString("en-IN", { weekday: "short" })}
                             </span>
                             <span
                                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
@@ -68,7 +68,7 @@ function dayHeading(d: Date, now: Date) {
     tomorrow.setDate(tomorrow.getDate() + 1);
     if (sameDay(d, now)) return "Today";
     if (sameDay(d, tomorrow)) return "Tomorrow";
-    return d.toLocaleDateString("en-US", { weekday: "long" });
+    return d.toLocaleDateString("en-IN", { weekday: "long" });
 }
 
 function LinkButton({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
@@ -112,7 +112,7 @@ function AgendaDay({
                     {dayHeading(date, now)}
                 </span>
                 <span className="text-xs text-slate-400 sm:hidden">
-                    {date.toLocaleDateString("en-US", { month: "short" })}
+                    {date.toLocaleDateString("en-IN", { month: "short" })}
                 </span>
             </div>
 
@@ -235,7 +235,7 @@ export function ListView({ classes, getStatus, statusFilter, onJoin, onViewAtten
                                     className="grid gap-2 px-4 py-3 md:grid-cols-[5rem_1fr_auto] md:items-center"
                                 >
                                     <span className="text-xs tabular-nums text-slate-400">
-                                        {d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                        {d.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}
                                     </span>
                                     <div className="min-w-0">
                                         <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">

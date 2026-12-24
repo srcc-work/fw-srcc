@@ -1,6 +1,6 @@
 "use client";
 import { classPlace } from "@/lib/format";
-import Link from "next/link";
+import { Panel } from "@/components/ui/Panel";
 import type { ClassItem } from "@/modules/student/StudentContext";
 
 interface DayAgendaProps {
@@ -13,16 +13,7 @@ interface DayAgendaProps {
  * hairline running through node dots, class detail hanging off the right. */
 export function DayAgenda({ items, onJoin, isLive }: DayAgendaProps) {
     return (
-        <section>
-            <div className="mb-3 flex items-baseline justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">
-                    Later today
-                </h2>
-                <Link href="/schedule" className="text-xs font-semibold text-[#F87B1B] hover:text-[#E06A0F]">
-                    Full schedule
-                </Link>
-            </div>
-
+        <Panel title="Later today" href="/schedule" linkLabel="Full schedule">
             {items.length === 0 ? (
                 <p className="text-sm text-slate-500">No further classes today.</p>
             ) : (
@@ -35,7 +26,6 @@ export function DayAgenda({ items, onJoin, isLive }: DayAgendaProps) {
                             new Date(item.scheduledFor).toLocaleTimeString([], {
                                 hour: "2-digit",
                                 minute: "2-digit",
-                                hour12: false,
                             });
                         return (
                             <li key={item.id} className="relative flex items-start gap-4 py-3">
@@ -44,8 +34,8 @@ export function DayAgenda({ items, onJoin, isLive }: DayAgendaProps) {
                                 </span>
                                 <span
                                     aria-hidden
-                                    className={`relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border-2 bg-white dark:bg-slate-950 ${
-                                        live ? "border-[#F87B1B] bg-[#F87B1B]" : "border-[#11224E] dark:border-slate-500"
+                                    className={`relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border-2 bg-white dark:bg-slate-900 ${
+                                        live ? "border-[#F87B1B]" : "border-[#11224E] dark:border-slate-500"
                                     }`}
                                 />
                                 <div className="min-w-0 flex-1 flex items-start justify-between gap-3">
@@ -72,6 +62,6 @@ export function DayAgenda({ items, onJoin, isLive }: DayAgendaProps) {
                     })}
                 </ol>
             )}
-        </section>
+        </Panel>
     );
 }

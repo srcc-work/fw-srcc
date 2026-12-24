@@ -433,7 +433,7 @@ export default function ExamTaker({
     if (loading) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-slate-50 dark:bg-[#0B1121]">
-                <span className="w-8 h-8 rounded-full border-4 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                <span className="w-8 h-8 rounded-full border-4 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                 <p className="mt-4 text-slate-500 font-medium">
                     {isReview ? "Loading result..." : "Loading exam environment..."}
                 </p>

@@ -51,7 +51,7 @@ export default function ResourcesPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
                 <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <p className="text-sm text-slate-500">Notes and study material from your teachers, indexed by topic.</p>
                     {batches.length > 1 && (
@@ -69,7 +69,7 @@ export default function ResourcesPage() {
                 </div>
 
                 {batchesLoading || !token ? (
-                    <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" /></div>
+                    <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" /></div>
                 ) : batchesError ? (
                     <ApiErrorState onRetry={() => mutateBatches()} />
                 ) : batches.length === 0 ? (
@@ -77,7 +77,7 @@ export default function ResourcesPage() {
                 ) : error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
-                    <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" /></div>
+                    <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" /></div>
                 ) : totalFiles === 0 ? (
                     <EmptyState icon={<FolderOpen size={26} />} title="No resources yet" description="Your teacher has not uploaded any notes for this batch yet." />
                 ) : (

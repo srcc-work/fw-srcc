@@ -1,40 +1,44 @@
 "use client";
-import { ReactNode } from "react";
-import { AnimatePresence } from "motion/react";
-import { useStudent, StudentProvider } from "@/modules/student/StudentContext";
-import { supabase, getLoginUrl } from "@/lib/portal";
-import GlobalNavbar from "@/components/GlobalNavbar";
-import { ChatProvider } from "@/hooks/useChat";
+import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { LiveSync } from "@/components/LiveSync";
+import { FlowBar } from "@/components/workflow/FlowBar";
+import { ScreenSlot } from "@/components/ui/Modal";
+import { PageHeading } from "@/components/nav/PageHeading";
+import { PortalNav } from "@/components/nav/PortalNav";
+import { HOME } from "@/components/nav/navConfig";
+import { ChatProvider, useChat } from "@/hooks/useChat";
 import { NotificationProvider } from "@/hooks/useNotifications";
+import { getLoginUrl, supabase } from "@/lib/portal";
+import { StudentProvider, useStudent } from "@/modules/student/StudentContext";
 
-function DashboardLayout({ children }: { children: ReactNode }) {
-    const { session, avatarUrl } = useStudent();
+function Shell({ children }: { children: ReactNode }) {
+    const { session, avatarUrl, fullName } = useStudent();
+    const { conversations } = useChat();
+    const pathname = usePathname();
 
-    const onLogout = async () => {
+    const signOut = async () => {
         await supabase.signOut();
         window.location.href = getLoginUrl();
     };
 
     return (
-        <div className="h-[100dvh] bg-slate-50 dark:bg-[#0B1121] text-slate-900 dark:text-slate-100 flex flex-col overflow-hidden font-sans">
-            <GlobalNavbar session={session} avatarUrl={avatarUrl} onLogout={onLogout} />
-
-            <main className="flex flex-col w-full overflow-y-auto relative mt-[104px] h-[calc(100dvh-104px)] [scrollbar-gutter:stable]">
-                <div className="flex-1 w-full mx-auto flex flex-col min-h-0">
-                    <AnimatePresence mode="wait">{children}</AnimatePresence>
-                </div>
-            </main>
+        <div className="h-[100dvh] overflow-hidden bg-[var(--surface)] font-sans text-slate-900 dark:text-slate-100">
+            <LiveSync />
+            <PortalNav session={session} avatarUrl={avatarUrl} fullName={fullName} onLogout={signOut} unreadChatCount={conversations.reduce((n, c) => n + c.unreadCount, 0)} />
+            <main className="portal-page mt-[104px] flex h-[calc(100dvh-104px)] w-full flex-col overflow-y-auto [scrollbar-gutter:stable]"><FlowBar /><div className="page-body">
+                {pathname !== HOME && <PageHeading key={pathname} />}
+                {children}
+            </div><ScreenSlot /></main>
         </div>
     );
 }
 
-export default function StudentLayoutWrapper({ children }: { children: ReactNode }) {
+export default function StudentLayout({ children }: { children: ReactNode }) {
     return (
         <StudentProvider>
             <NotificationProvider>
-                <ChatProvider>
-                    <DashboardLayout>{children}</DashboardLayout>
-                </ChatProvider>
+                <ChatProvider><Shell>{children}</Shell></ChatProvider>
             </NotificationProvider>
         </StudentProvider>
     );

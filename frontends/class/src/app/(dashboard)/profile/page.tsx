@@ -181,7 +181,7 @@ export default function SettingsView() {
     return (
         <PageTransition>
             <PageShell>
-                <div className="mx-auto w-full max-w-5xl p-6 pb-16">
+                <div className="mx-auto w-full max-w-[1280px] p-6 pb-16">
                     <input
                         ref={avatarInputRef}
                         type="file"
@@ -224,7 +224,7 @@ export default function SettingsView() {
                     </header>
 
                     <SettingsSection id="profile" title="Personal details" description="Shown to your teachers and classmates.">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <Field label="Full name">
                                 <input className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:border-[#11224E] focus:ring-2 focus:ring-[#11224E]/15 text-sm outline-none transition-colors" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
                             </Field>
@@ -277,7 +277,7 @@ export default function SettingsView() {
 
 function SettingsSection({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
     return (
-        <section id={`settings-${id}`} className="grid gap-4 border-b border-slate-200 dark:border-slate-800 py-8 md:grid-cols-[14rem_1fr] md:gap-10 scroll-mt-24">
+        <section id={`settings-${id}`} className="grid grid-cols-1 gap-4 border-b border-slate-200 dark:border-slate-800 py-8 md:grid-cols-[14rem_1fr] md:gap-10 scroll-mt-24">
             <div>
                 <h2 className="text-sm font-semibold text-[#11224E] dark:text-white">{title}</h2>
                 <p className="mt-1 text-xs text-slate-500">{description}</p>

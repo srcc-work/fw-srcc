@@ -24,7 +24,7 @@ export function ExerciseRow({ exam, onTakeExam, onViewResult }: ExerciseRowProps
     const facts = [
         `${exam.questionCount || 0} questions`,
         exam.durationMinutes ? `${exam.durationMinutes} min` : "untimed",
-        exam.endTime ? `due ${new Date(exam.endTime).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null,
+        exam.endTime ? `due ${new Date(exam.endTime).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}` : null,
     ]
         .filter(Boolean)
         .join(" · ");

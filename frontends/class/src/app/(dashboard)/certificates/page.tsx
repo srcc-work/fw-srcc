@@ -1,5 +1,6 @@
 "use client";
 
+import { Paged } from "@/components/ui/Pager";
 import useSWR from "swr";
 import { CertificateBadge1 as IconCertificate, Download1 as ArrowDownToBracket, Share1 } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
@@ -87,17 +88,19 @@ export default function CertificatesPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto w-full max-w-4xl p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
-                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
+                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" /></div>
                 ) : certificates.length === 0 ? (
                     <EmptyState icon={<IconCertificate size={26} />} title="No certificates yet" description="Certificates appear here once earned - complete a batch or hit an attendance/score milestone." />
                 ) : (
+                    <Paged rows={certificates} size={10}>{(certificates) => (
                     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                         {certificates.map((c) => <CertificateRow key={c.id} c={c} />)}
                     </ul>
+                    )}</Paged>
                 )}
             </div>
         </PageShell>

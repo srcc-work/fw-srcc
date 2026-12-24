@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { supabase, getApiBaseUrl } from "@/lib/portal";
 import { useNotifications as useToastNotifications } from "@/lib/toast";
-import { mutate as globalMutate } from "swr";
+import { announceChange, setLiveState } from "@/lib/live";
 
 export interface Notification {
     id: string;
@@ -117,11 +117,16 @@ export function NotificationProvider({
             }, 20000);
 
             ws.onopen = () => {
-                if (isMounted) attempt = 0;
+                if (!isMounted) return;
+                // Anything missed while disconnected is picked up now.
+                if (attempt > 0) { announceChange(); fetchNotifications(); }
+                attempt = 0;
+                setLiveState({ connected: true });
             };
 
             ws.onclose = async () => {
                 if (!isMounted) return;
+                setLiveState({ connected: false });
 
                 attempt++;
 
@@ -152,6 +157,7 @@ export function NotificationProvider({
             ws.onmessage = (event: any) => {
                 try {
                     const payload = JSON.parse(event.data);
+                    if (payload.type === "changed") announceChange();
                     if (payload.type === "notification") {
                         // If it's a chat message for the currently active conversation, ignore it
                         if (
@@ -195,17 +201,8 @@ export function NotificationProvider({
 
                         setNotifications((prev) => [payload.notification, ...prev]);
 
-                        // A notification arriving doesn't mean the data it refers
-                        // to is in the page's SWR cache yet - root layout sets
-                        // revalidateIfStale/revalidateOnFocus: false globally, so
-                        // e.g. a just-published exam would never appear in the
-                        // relevant list (and a ?highlight= deep-link would
-                        // silently find nothing to scroll to) until a hard
-                        // reload. Force-revalidate every SWR key so whatever
-                        // page the user lands on next has fresh data. This file
-                        // is drift-synced across host/learn/admin, so this stays
-                        // app-agnostic rather than naming per-app cache keys.
-                        globalMutate(() => true);
+                        // The page may already be showing what this is about.
+                        announceChange();
                     }
                 } catch (e) {
                     console.error("WS parse error:", e);
@@ -221,7 +218,7 @@ export function NotificationProvider({
             clearInterval(pingIntervalTimer);
             if (ws) ws.close();
         };
-    }, [token, session]);
+    }, [token, session, fetchNotifications]);
 
     const markRead = async (id: string) => {
         if (!token) return;

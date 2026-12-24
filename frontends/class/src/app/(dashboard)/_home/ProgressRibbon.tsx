@@ -1,4 +1,6 @@
 "use client";
+import { OpenBook as Book, DoubleCheckMark, Fire, Pencil1 } from "@tailgrids/icons";
+import { StatGrid, StatTile } from "@/components/ui/StatTile";
 
 export interface WeekDot {
     label: string;
@@ -16,92 +18,18 @@ interface ProgressRibbonProps {
     activeSubjects: string[];
 }
 
-function Segment({ label, children }: { label: string; children: React.ReactNode }) {
+/** The student's four figures. */
+export function ProgressRibbon({ streak, weekDots, attendancePct, attendanceSessions, pendingExercises, nextExerciseTitle, activeSubjects }: ProgressRibbonProps) {
     return (
-        <div className="flex flex-col gap-1.5 px-5 py-4 min-w-0 bg-white dark:bg-slate-900">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {label}
-            </span>
-            {children}
-        </div>
-    );
-}
-
-/** One continuous strip of four readouts divided by hairlines - replaces a row
- * of separate stat cards. Values sit inline with their context, no icon tiles. */
-export function ProgressRibbon({
-    streak,
-    weekDots,
-    attendancePct,
-    attendanceSessions,
-    pendingExercises,
-    nextExerciseTitle,
-    activeSubjects,
-}: ProgressRibbonProps) {
-    return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800">
-            <Segment label="Streak">
-                <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-[#11224E] dark:text-white leading-none">{streak}</span>
-                    <span className="text-xs text-slate-500">day{streak === 1 ? "" : "s"}</span>
-                </div>
-                <div className="flex gap-1" aria-label="This week">
-                    {weekDots.map((d, i) => (
-                        <span
-                            key={i}
-                            title={d.label}
-                            className={`h-1.5 flex-1 rounded-full ${
-                                d.done
-                                    ? "bg-[#F87B1B]"
-                                    : d.isFuture
-                                      ? "bg-slate-100 dark:bg-slate-800"
-                                      : "bg-slate-300 dark:bg-slate-700"
-                            }`}
-                        />
-                    ))}
-                </div>
-            </Segment>
-
-            <Segment label="Attendance">
-                <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-[#11224E] dark:text-white leading-none">
-                        {attendancePct === null ? "-" : `${attendancePct}%`}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                        {attendancePct === null ? "no data yet" : `over ${attendanceSessions} sessions`}
-                    </span>
-                </div>
-                <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                        className={`h-full rounded-full ${
-                            attendancePct !== null && attendancePct >= 85 ? "bg-emerald-600" : "bg-amber-500"
-                        }`}
-                        style={{ width: `${attendancePct ?? 0}%` }}
-                    />
-                </div>
-            </Segment>
-
-            <Segment label="To practice">
-                <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-[#11224E] dark:text-white leading-none">
-                        {pendingExercises}
-                    </span>
-                    <span className="text-xs text-slate-500">pending</span>
-                </div>
-                <p className="text-xs text-slate-500 truncate" title={nextExerciseTitle}>
-                    {pendingExercises > 0 ? `Next: ${nextExerciseTitle || "Untitled"}` : "All caught up"}
-                </p>
-            </Segment>
-
-            <Segment label="Subjects">
-                <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-[#11224E] dark:text-white leading-none">
-                        {activeSubjects.length}
-                    </span>
-                    <span className="text-xs text-slate-500">active</span>
-                </div>
-                <p className="text-xs text-slate-500 truncate">{activeSubjects.slice(0, 3).join(" / ") || "None yet"}</p>
-            </Segment>
-        </div>
+        <StatGrid>
+            <StatTile label="Class streak" value={`${streak} day${streak === 1 ? "" : "s"}`} icon={<Fire />}>
+                <span className="flex gap-1" role="img" aria-label={`Classes attended on ${weekDots.filter((d) => d.done).length} days this week`}>
+                    {weekDots.map((d, i) => <span key={i} title={d.label} className={`h-1.5 flex-1 rounded-full ${d.done ? "bg-[#F87B1B]" : d.isFuture ? "bg-slate-100 dark:bg-slate-800" : "bg-slate-300 dark:bg-slate-600"}`} />)}
+                </span>
+            </StatTile>
+            <StatTile label="Attendance" value={attendancePct === null ? "No data yet" : `${attendancePct}%`} hint={attendancePct === null ? "Counted after your first class" : `Over ${attendanceSessions} classes`} icon={<DoubleCheckMark />} href="/performance" />
+            <StatTile label="Tests to take" value={pendingExercises} hint={pendingExercises > 0 ? `Next: ${nextExerciseTitle || "Untitled"}` : "All caught up"} icon={<Pencil1 />} href="/exercises" />
+            <StatTile label="Subjects" value={activeSubjects.length} hint={activeSubjects.slice(0, 3).join(", ") || "None yet"} icon={<Book />} href="/batches" />
+        </StatGrid>
     );
 }

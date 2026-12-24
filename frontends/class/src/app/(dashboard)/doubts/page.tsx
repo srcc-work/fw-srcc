@@ -1,5 +1,8 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import useSWR from "swr";
 import { Paperclip2 as IconPaperclip, Send1 as IconSend } from "@tailgrids/icons";
@@ -7,6 +10,8 @@ import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Modal } from "@/components/ui/Modal";
 import { Select, TextInput, Textarea, SegmentedControl } from "@/components/ui/FormFields";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { useStudentAction } from "@/hooks/useStudentAction";
 import { Button } from "@/components/ui/Button";
 import { Chip, DOUBT_STATUS_TONE } from "@/components/ui/Chip";
 import { useNotifications } from "@/lib/toast";
@@ -52,7 +57,7 @@ const fmtWhen = (iso: string) =>
 
 /** One doubt as a ledger entry: question line, meta, then the teacher's reply
  * set off underneath - a thread, not a card. */
-function DoubtEntry({ d }: { d: Doubt }) {
+function DoubtEntry({ d, onEdit, onWithdraw }: { d: Doubt; onEdit: (d: Doubt) => void; onWithdraw: (d: Doubt) => void }) {
     return (
         <li id={`doubt-${d.id}`} className="px-5 py-5">
             <div className="flex items-start justify-between gap-3">
@@ -82,7 +87,13 @@ function DoubtEntry({ d }: { d: Doubt }) {
                     )}
                 </div>
             ) : (
-                <p className="mt-4 text-xs text-slate-400">Waiting for a teacher to pick this up.</p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{d.status === "NEW" ? "Waiting for a teacher to pick this up." : "A teacher is working on this."}</p>
+                    {d.status === "NEW" && <>
+                        <Button size="xs" variant="outline" color="gray" onClick={() => onEdit(d)}>Edit</Button>
+                        <Button size="xs" variant="outline" color="red" onClick={() => onWithdraw(d)}>Withdraw</Button>
+                    </>}
+                </div>
             )}
         </li>
     );
@@ -106,6 +117,24 @@ export default function DoubtsPage() {
     const [description, setDescription] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
+
+    const confirm = useConfirm();
+    const { run, busy } = useStudentAction();
+    const [editing, setEditing] = useState<Doubt | null>(null);
+    const openForm = (d: Doubt | null) => {
+        setEditing(d);
+        setBatchId(d?.batchId ?? null);
+        setQuestion(d?.question ?? "");
+        setDescription(d?.description ?? "");
+        setFile(null);
+        setAskOpen(true);
+    };
+    const withdraw = async (d: Doubt) => {
+        if (await confirm({ title: "Withdraw doubt", message: `Withdraw "${d.question}"?`, confirmLabel: "Withdraw" }) && await run("DELETE", `/student/doubts/${d.id}`, undefined, "Doubt withdrawn.")) mutate();
+    };
+    const saveEdit = async () => {
+        if (editing && await run("PATCH", `/student/doubts/${editing.id}`, { question: question.trim(), description: description.trim() }, "Doubt updated.")) { setAskOpen(false); mutate(); }
+    };
 
     const handleSubmit = async () => {
         if (!batchId || !question.trim()) {
@@ -144,7 +173,7 @@ export default function DoubtsPage() {
         }
     };
 
-    const [askOpen, setAskOpen] = useState(false);
+    const [askOpen, setAskOpen] = useScreen("ask", false);
     const [filter, setFilter] = useState("ALL");
     const visible = doubts.filter((d) =>
         filter === "ALL" ? true : filter === "OPEN" ? d.status === "NEW" || d.status === "IN_PROGRESS" : d.status === filter,
@@ -152,10 +181,10 @@ export default function DoubtsPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto w-full max-w-4xl p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <SegmentedControl value={filter} onChange={setFilter} data={FILTERS} />
-                    <Button onClick={() => setAskOpen(true)} leftSection={<IconSend size={15} />}>
+                    <Button onClick={() => openForm(null)} leftSection={<IconSend size={15} />}>
                         Ask a doubt
                     </Button>
                 </div>
@@ -164,22 +193,22 @@ export default function DoubtsPage() {
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
                     <div className="flex justify-center py-12">
-                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                     </div>
                 ) : visible.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-300 py-14 text-center text-sm text-slate-500 dark:border-slate-700">
-                        {doubts.length === 0 ? "No doubts asked yet." : "No doubts in this view."}
-                    </p>
+                    <EmptyState title={doubts.length === 0 ? "No doubts asked yet." : "No doubts in this view."} />
                 ) : (
+                    <Paged rows={visible} size={10} resetKey={filter}>{(visible) => (
                     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                         {visible.map((d) => (
-                            <DoubtEntry key={d.id} d={d} />
+                            <DoubtEntry key={d.id} d={d} onEdit={openForm} onWithdraw={withdraw} />
                         ))}
                     </ul>
+                    )}</Paged>
                 )}
             </div>
 
-            <Modal opened={askOpen} onClose={() => setAskOpen(false)} title="Ask a doubt" size="md">
+            <Modal opened={askOpen} onClose={() => setAskOpen(false)} title={editing ? "Edit doubt" : "Ask a doubt"} size="md">
                 <div className="flex flex-col gap-4">
                     <Select
                         label="Subject / Batch"
@@ -188,6 +217,7 @@ export default function DoubtsPage() {
                         value={batchId}
                         onChange={setBatchId}
                         required
+                        disabled={!!editing}
                     />
                     <TextInput label="Your question" placeholder="What's the doubt?" value={question} onChange={setQuestion} required />
                     <Textarea
@@ -197,17 +227,17 @@ export default function DoubtsPage() {
                         value={description}
                         onChange={setDescription}
                     />
-                    <div>
+                    {!editing && <div>
                         <label className="mb-1 inline-block text-sm font-medium text-slate-700 dark:text-slate-300">Attachment (optional)</label>
                         <input
                             type="file"
                             onChange={(e) => setFile(e.target.files?.[0] || null)}
                             className="block text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-300"
                         />
-                    </div>
-                    <div className="flex justify-end">
-                        <Button loading={submitting} onClick={handleSubmit} leftSection={<IconSend size={15} />}>
-                            Submit doubt
+                    </div>}
+                    <div className="screen-actions">
+                        <Button loading={submitting || busy} disabled={!batchId || !question.trim()} onClick={editing ? saveEdit : handleSubmit} leftSection={<IconSend size={15} />}>
+                            {editing ? "Save changes" : "Submit doubt"}
                         </Button>
                     </div>
                 </div>

@@ -64,6 +64,7 @@ export function TrendChart({
                         tickLine={false}
                         axisLine={false}
                         width={48}
+                        allowDecimals={false}
                         tickFormatter={(v) => (valueFormatter ? valueFormatter(v) : `${v}${unit ?? ""}`)}
                         label={yAxisLabel ? { value: yAxisLabel, angle: -90, position: "insideLeft", fontSize: 11 } : undefined}
                     />
@@ -72,7 +73,7 @@ export function TrendChart({
                     ) : (
                         <Tooltip
                             formatter={(v) => (valueFormatter ? valueFormatter(Number(v)) : `${v}${unit ?? ""}`)}
-                            contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 12 }}
+                            contentStyle={{ borderRadius: 10, border: "1px solid var(--border)", backgroundColor: "var(--surface-card)", color: "var(--foreground)", fontSize: 12 }}
                         />
                     )}
                     {withLegend && <Legend wrapperStyle={{ fontSize: 12 }} />}

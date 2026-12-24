@@ -71,7 +71,7 @@ export function ClassReportModal({
         <Modal opened={opened} onClose={onClose} title={`My attendance${classTitle ? ` - ${classTitle}` : ""}`} size="sm">
             {loading ? (
                 <div className="flex justify-center py-8">
-                    <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                    <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                 </div>
             ) : !row ? (
                 <p className="py-8 text-center text-sm text-slate-500">No attendance recorded for this class yet.</p>

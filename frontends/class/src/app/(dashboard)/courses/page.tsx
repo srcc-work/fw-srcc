@@ -41,7 +41,7 @@ export default function CoursesPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 p-4 sm:p-6">
                 <section>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">
@@ -56,7 +56,7 @@ export default function CoursesPage() {
                     {error ? (
                         <ApiErrorState onRetry={() => mutate()} />
                     ) : isLoading ? (
-                        <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" /></div>
+                        <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" /></div>
                     ) : filtered.length === 0 ? (
                         <EmptyState icon={<IconCourses size={26} />} title={courses.length === 0 ? "No subjects yet" : "No matches"} description={courses.length === 0 ? "Recorded modules and lecture content will appear here once your teachers publish subjects for your batch." : "Try a different search term."} />
                     ) : (

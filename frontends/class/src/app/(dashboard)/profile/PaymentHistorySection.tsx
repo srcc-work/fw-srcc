@@ -56,7 +56,7 @@ export function PaymentHistorySection({ token }: { token?: string }) {
 
             {isLoading && (
                 <div className="flex justify-center items-center py-10">
-                    <span className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                    <span className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                 </div>
             )}
 

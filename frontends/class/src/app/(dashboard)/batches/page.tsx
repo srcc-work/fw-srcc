@@ -16,7 +16,7 @@ function BatchesPageInner() {
     return (
         <PageTransition>
             <PageShell>
-                <div className="w-full p-6">
+                <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
                     <Tabs
                         value={tab}
                         onChange={setTab}

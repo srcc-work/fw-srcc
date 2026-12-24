@@ -49,9 +49,9 @@ export default function CourseDetailPage() {
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
-                    <div className="flex justify-center py-16"><span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
+                    <div className="flex justify-center py-16"><span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" /></div>
                 ) : (
-                    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+                    <div className="mx-auto flex max-w-[1280px] flex-col gap-8">
                         <div>
                             <EpisodePlayer episode={activeEpisode} />
                             {course?.description && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import useSWR from "swr";
 import { StarIcon as StarSolid, StarFat as StarOutline, Message1 as IconFeedback } from "@tailgrids/icons";
@@ -111,7 +113,7 @@ function RatingForm({ cls, token, onSubmitted }: { cls: PendingClass; token: str
             </ul>
             <Textarea label="Comments (optional)" minRows={3} value={comment} onChange={setComment} placeholder="Anything else you would like to share?" />
             <Switch label="Submit anonymously" checked={anonymous} onChange={setAnonymous} />
-            <div className="flex justify-end">
+            <div className="screen-actions">
                 <Button loading={submitting} onClick={submit}>Submit feedback</Button>
             </div>
         </div>
@@ -133,7 +135,7 @@ export default function FeedbackPage() {
     const { data, isLoading, mutate, error } = useSWR(token ? ["/student/feedback/queue", token] : null, swrFetcher);
     const pending: PendingClass[] = data?.pending || [];
     const history: FeedbackHistoryItem[] = data?.history || [];
-    const [rating, setRating] = useState<PendingClass | null>(null);
+    const [rating, setRating] = useScreen<PendingClass | null>("rate", null);
 
     const byTeacher = (() => {
         const map = new Map<string, { total: number; count: number }>();
@@ -151,12 +153,12 @@ export default function FeedbackPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
                     <div className="flex justify-center py-8">
-                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                     </div>
                 ) : (
                     <>
@@ -165,6 +167,7 @@ export default function FeedbackPage() {
                             {pending.length === 0 ? (
                                 <EmptyState icon={<IconFeedback size={26} />} title="All caught up" description="No completed classes are waiting for your feedback." />
                             ) : (
+                                <Paged rows={pending} size={8}>{(pending) => (
                                 <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                                     {pending.map((c) => (
                                         <li key={c.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
@@ -178,6 +181,7 @@ export default function FeedbackPage() {
                                         </li>
                                     ))}
                                 </ul>
+                                )}</Paged>
                             )}
                         </section>
 
@@ -204,6 +208,7 @@ export default function FeedbackPage() {
                         {history.length > 0 && (
                             <section>
                                 <SectionHeading count={history.length}>Submitted</SectionHeading>
+                                <Paged rows={history} size={8}>{(history) => (
                                 <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                                     {history.map((h) => (
                                         <li key={h.id} className="grid grid-cols-[4rem_1fr_3rem] items-center gap-4 px-5 py-3">
@@ -216,6 +221,7 @@ export default function FeedbackPage() {
                                         </li>
                                     ))}
                                 </ul>
+                                )}</Paged>
                             </section>
                         )}
                     </>

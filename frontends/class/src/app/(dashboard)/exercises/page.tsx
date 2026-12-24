@@ -1,5 +1,6 @@
 "use client";
 
+import { Paged } from "@/components/ui/Pager";
 import React, { useMemo, useState } from "react";
 import { useStudent, ExamItem } from "@/modules/student/StudentContext";
 import { useRouter } from "next/navigation";
@@ -82,7 +83,7 @@ function Exercises({
                         />
                     }
                 />
-                <div className="p-6 space-y-6">
+                <div className="mx-auto w-full max-w-[1280px] space-y-6 p-4 sm:p-6">
                     {exams.length > 0 && (
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-4 sm:min-w-[22rem]">
@@ -132,11 +133,13 @@ function Exercises({
                                 <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">
                                     {g.title} <span className="ml-1 font-normal text-slate-400">{g.items.length}</span>
                                 </h2>
+                                <Paged rows={g.items} size={10}>{(shown) => (
                                 <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                                    {g.items.map((exam) => (
+                                    {shown.map((exam) => (
                                         <ExerciseRow key={exam.id} exam={exam} onTakeExam={onTakeExam} onViewResult={onViewResult} />
                                     ))}
                                 </ul>
+                                )}</Paged>
                             </section>
                         ))
                     )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Play } from "@tailgrids/icons";
 
 interface Episode {
@@ -34,7 +35,7 @@ export function ModuleList({ modules, activeEpisodeId, onSelect }: { modules: Mo
                         {m.title}
                     </h3>
                     {m.episodes.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-slate-300 px-4 py-4 text-xs text-slate-400 dark:border-slate-700">No episodes yet.</p>
+                        <EmptyState title="No episodes yet" />
                     ) : (
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             {m.episodes.map((e, ei) => {

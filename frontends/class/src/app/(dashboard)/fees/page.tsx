@@ -165,12 +165,12 @@ export default function FeesPage() {
 
     return (
         <PageShell>
-            <div className="p-6 w-full flex flex-col gap-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6">
                 {error ? (
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
                     <div className="flex justify-center py-8">
-                        <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                        <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                     </div>
                 ) : feePlans.length === 0 && !registrationFee ? (
                     <EmptyState icon={<IconFees size={26} />} title="No fees on record" description="Fee records appear here once you're enrolled in a batch." />

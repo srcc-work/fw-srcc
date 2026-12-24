@@ -163,7 +163,7 @@ export default function StudentRecordings() {
         <PageTransition>
             <PageShell>
                 <SubNavbar actions={filterActions} />
-                <div className="w-full flex-1 p-6">
+                <div className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
                     {filtered.length === 0 ? (
                         <div className="flex flex-col bg-[var(--surface-card)] border border-[var(--border)] p-12 rounded-xl text-center items-center justify-center min-h-[400px]">
                             <IconVideo

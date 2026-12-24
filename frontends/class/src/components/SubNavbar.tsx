@@ -14,10 +14,10 @@ interface SubNavbarProps {
 export function SubNavbar({ tabs, actions }: SubNavbarProps) {
     if (!tabs && !actions) return null;
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 md:px-6 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
+        <div className="sticky top-0 z-10 mx-auto flex w-full max-w-[1280px] flex-col justify-between gap-3 bg-[var(--surface)] px-4 pt-4 pb-3 sm:flex-row sm:items-center sm:px-6">
             {tabs && <div className="min-w-0 overflow-x-auto">{tabs}</div>}
             {actions && (
-                <div className="flex items-center justify-start sm:justify-end gap-2 flex-wrap w-full sm:w-auto">
+                <div className="flex items-center justify-start sm:justify-end gap-2 flex-wrap w-full sm:ml-auto sm:w-auto">
                     {actions}
                 </div>
             )}

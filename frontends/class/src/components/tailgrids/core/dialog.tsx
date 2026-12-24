@@ -34,12 +34,12 @@ export function Dialog({
       isOpen={isOpen}
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0A1836]/60 flex items-center justify-center p-4"
     >
       <AriaModal className="outline-none">
         <AriaDialog
           className={cn(
-            "w-full max-w-140 max-sm:max-w-[calc(100%-2rem)] p-6 border border-base-100 bg-background-100 rounded-xl shadow-lg outline-none",
+            "dialog-in w-full max-w-140 max-sm:max-w-[calc(100%-2rem)] p-6 border border-base-100 bg-background-100 rounded-xl shadow-lg outline-none",
             className
           )}
           {...props}

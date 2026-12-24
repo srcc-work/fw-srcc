@@ -47,11 +47,11 @@ export function NotesModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Class Notes & Documents">
+        <Modal opened={opened} onClose={onClose} title="Class notes and documents">
             <div className="min-h-[150px]">
                 {loadingNotes ? (
                     <div className="flex justify-center items-center h-full py-8">
-                        <span className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                        <span className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                     </div>
                 ) : error ? (
                     <p className="text-red-600 text-sm text-center py-8">{error}</p>

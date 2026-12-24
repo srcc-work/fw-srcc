@@ -116,7 +116,7 @@ export default function ExamResultViewer({
                             {
                                 label: "Submitted",
                                 value: submittedResult.submittedAt
-                                    ? new Date(submittedResult.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                                    ? new Date(submittedResult.submittedAt).toLocaleDateString("en-IN", { month: "short", day: "numeric" })
                                     : "-",
                             },
                             { label: "Strikes", value: submittedResult.strikes || 0, danger: (submittedResult.strikes || 0) > 0 },

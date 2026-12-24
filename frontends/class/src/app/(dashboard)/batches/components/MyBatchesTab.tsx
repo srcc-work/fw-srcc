@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import React, { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Book4, OpenBook } from "@tailgrids/icons";
@@ -67,7 +68,7 @@ export function MyBatchesTab() {
 
     const { startDirectMessage } = useChat();
     const [startingDm, setStartingDm] = useState<string | null>(null);
-    const [selectedTeacher, setSelectedTeacher] = useState<any | null>(null);
+    const [selectedTeacher, setSelectedTeacher] = useScreen<any | null>("teacher", null);
     const [payingId, setPayingId] = useState<string | null>(null);
     const [successModalOpened, setSuccessModalOpened] = useState(false);
 
@@ -163,7 +164,7 @@ export function MyBatchesTab() {
                 <ApiErrorState onRetry={() => mutatePayments()} />
             ) : isLoading ? (
                 <div className="flex justify-center items-center py-20">
-                    <span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                    <span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                 </div>
             ) : batches?.length === 0 ? (
                 <EmptyState

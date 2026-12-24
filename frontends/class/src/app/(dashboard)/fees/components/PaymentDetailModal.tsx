@@ -104,7 +104,7 @@ export function PaymentDetailModal({ opened, onClose, token, detailsUrl, local }
 
                     {isLoading ? (
                         <div className="flex justify-center py-6">
-                            <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                            <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                         </div>
                     ) : error || !data?.success ? (
                         <p className="py-2 text-xs text-red-600">Couldn&apos;t load Razorpay details. {data?.error || "Try again shortly."}</p>

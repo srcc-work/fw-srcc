@@ -1,5 +1,7 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import useSWR from "swr";
 import { UserMultiple1 as IconReferral, Copy1 as Copy, Send1, Whatsapp } from "@tailgrids/icons";
@@ -11,6 +13,8 @@ import { StatLine } from "@/components/ui/StatLine";
 import { Chip, REFERRAL_STATUS_TONE } from "@/components/ui/Chip";
 import { TextInput } from "@/components/ui/FormFields";
 import { Modal as UiModal } from "@/components/ui/Modal";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { useStudentAction } from "@/hooks/useStudentAction";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
@@ -41,11 +45,17 @@ export default function ReferralPage() {
     const stats = data?.stats || { total: 0, pending: 0, enrolled: 0 };
     const expiredCount = referrals.filter((r) => r.status === "EXPIRED").length;
 
-    const [modalOpen, setModalOpen] = useState(false);
+    const [modalOpen, setModalOpen] = useScreen("invite", false);
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    const confirm = useConfirm();
+    const { run, busy } = useStudentAction();
+    const withdraw = async (r: Referral) => {
+        if (await confirm({ title: "Withdraw referral", message: `Remove ${r.referredName} from your referrals?`, confirmLabel: "Withdraw" }) && await run("DELETE", `/student/referrals/${r.id}`, undefined, "Referral withdrawn.")) mutate();
+    };
 
     const copyCode = () => {
         navigator.clipboard.writeText(referralCode);
@@ -80,7 +90,7 @@ export default function ReferralPage() {
     return (
         <PageShell>
             <SubNavbar />
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6">
                 <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Your referral code</p>
@@ -113,26 +123,31 @@ export default function ReferralPage() {
                         <ApiErrorState onRetry={() => mutate()} />
                     ) : isLoading ? (
                         <div className="flex justify-center py-8">
-                            <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                            <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                         </div>
                     ) : referrals.length === 0 ? (
                         <EmptyState icon={<IconReferral size={26} />} title="No referrals yet" description="Share your code with friends to start tracking referrals." />
                     ) : (
+                        <Paged rows={referrals} size={10}>{(referrals) => (
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             {referrals.map((r) => (
-                                <li key={r.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[1fr_auto_5rem] sm:items-center sm:gap-4">
+                                <li key={r.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[1fr_auto_5rem_6.5rem] sm:items-center sm:gap-4">
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.referredName}</p>
                                         <p className="truncate text-xs text-slate-500">{r.referredEmail}</p>
                                         {r.rewardStatus !== "NONE" && <p className="text-xs text-slate-600 dark:text-slate-300">{r.rewardStatus === "PENDING" ? `${inr(r.rewardAmount)} off after their first fee` : `${inr(r.rewardAmount)} taken off your fees`}</p>}
                                     </div>
-                                    <Chip tone={REFERRAL_STATUS_TONE[r.status]}>{r.status}</Chip>
+                                    <div><Chip tone={REFERRAL_STATUS_TONE[r.status]}>{r.status}</Chip></div>
                                     <p className="text-xs tabular-nums text-slate-500 sm:text-right">
                                         {new Date(r.createdAt).toLocaleDateString([], { day: "2-digit", month: "short" })}
                                     </p>
+                                    <div className="sm:text-right">
+                                        {r.status === "PENDING" && r.rewardStatus === "NONE" && <Button size="xs" variant="outline" color="gray" disabled={busy} onClick={() => withdraw(r)}>Withdraw</Button>}
+                                    </div>
                                 </li>
                             ))}
                         </ul>
+                        )}</Paged>
                     )}
                 </section>
             </div>
@@ -141,8 +156,8 @@ export default function ReferralPage() {
                 <div className="flex flex-col gap-4">
                     <TextInput label="Their name" value={name} onChange={setName} required />
                     <TextInput label="Their email" type="email" value={email} onChange={setEmail} required />
-                    <TextInput label="Their phone (optional)" value={phone} onChange={setPhone} />
-                    <div className="flex justify-end">
+                    <TextInput label="Their phone (optional)" type="tel" value={phone} onChange={setPhone} />
+                    <div className="screen-actions">
                         <Button loading={submitting} onClick={submitReferral} leftSection={<Send1 size={14} />}>Add referral</Button>
                     </div>
                 </div>

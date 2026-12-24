@@ -6,6 +6,8 @@ import { SegmentedControl } from "@/components/ui/FormFields";
 
 export type CalendarTone = "upcoming" | "live" | "done" | "missed";
 export interface CalendarEvent { id: string; title: string; detail?: string; start: Date; minutes: number; tone: CalendarTone }
+/** A holiday or event that covers whole days. Dates are YYYY-MM-DD. */
+export interface CalendarDay { id: string; title: string; kind: string; startDate: string; endDate: string }
 type View = "day" | "week" | "month";
 
 const HOUR = 56; // px
@@ -50,9 +52,13 @@ function layoutDay(events: CalendarEvent[], cap: number): Block[] {
     return out;
 }
 
-interface GridProps { byDay: Map<string, CalendarEvent[]>; now: Date; onSelect: (id: string) => void; onOpenDay: (d: Date) => void }
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const daysOn = (dates: CalendarDay[], d: Date) => { const iso = isoOf(d); return dates.filter((x) => x.startDate <= iso && x.endDate >= iso); };
+const DayTag = ({ day, className = "" }: { day: CalendarDay; className?: string }) => <span title={day.title} className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-white ${day.kind === "HOLIDAY" ? "bg-emerald-700" : "bg-violet-700"} ${className}`}>{day.title}</span>;
 
-function TimeGrid({ days, byDay, now, onSelect, onOpenDay }: GridProps & { days: Date[] }) {
+interface GridProps { dates: CalendarDay[]; byDay: Map<string, CalendarEvent[]>; now: Date; onSelect: (id: string) => void; onOpenDay: (d: Date) => void }
+
+function TimeGrid({ days, dates, byDay, now, onSelect, onOpenDay }: GridProps & { days: Date[] }) {
     const shown = days.flatMap((d) => byDay.get(dayKey(d)) ?? []);
     const from = Math.min(8, ...shown.map((e) => e.start.getHours())), to = Math.max(19, ...shown.map((e) => Math.ceil(endMinute(e) / 60)));
     const y = (minute: number) => ((minute - from * 60) / 60) * HOUR;
@@ -65,9 +71,10 @@ function TimeGrid({ days, byDay, now, onSelect, onOpenDay }: GridProps & { days:
                     const today = dayKey(d) === dayKey(now);
                     return (
                         <button key={dayKey(d)} type="button" disabled={single} onClick={() => onOpenDay(d)} aria-label={`Open ${show(d, { weekday: "long", day: "numeric", month: "long" })}`}
-                            className="flex items-center justify-center gap-2 border-b border-l border-[var(--border)] py-2.5 text-xs font-semibold text-[var(--text-muted)] enabled:hover:bg-slate-50 dark:enabled:hover:bg-slate-800">
-                            {show(d, { weekday: "short" })}
-                            <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${today ? "bg-[#11224E] text-white dark:bg-[#33508F]" : "text-[#11224E] dark:text-white"}`}>{d.getDate()}</span>
+                            className="flex min-w-0 flex-col items-center gap-1 border-b border-l border-[var(--border)] px-1 py-2.5 text-xs font-semibold text-[var(--text-muted)] enabled:hover:bg-slate-50 dark:enabled:hover:bg-slate-800">
+                            <span className="flex items-center gap-2">{show(d, { weekday: "short" })}
+                            <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${today ? "bg-[#11224E] text-white dark:bg-[#33508F]" : "text-[#11224E] dark:text-white"}`}>{d.getDate()}</span></span>
+                            {daysOn(dates, d).map((x) => <DayTag key={x.id} day={x} className="text-center" />)}
                         </button>
                     );
                 })}
@@ -103,7 +110,7 @@ function TimeGrid({ days, byDay, now, onSelect, onOpenDay }: GridProps & { days:
     );
 }
 
-function MonthGrid({ anchor, byDay, now, onSelect, onOpenDay, onPickDay }: GridProps & { anchor: Date; onPickDay: (d: Date) => void }) {
+function MonthGrid({ anchor, dates, byDay, now, onSelect, onOpenDay, onPickDay }: GridProps & { anchor: Date; onPickDay: (d: Date) => void }) {
     const first = monday(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
     const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
     const weeks = Math.ceil((Math.round((last.getTime() - first.getTime()) / 86_400_000) + 1) / 7);
@@ -116,19 +123,20 @@ function MonthGrid({ anchor, byDay, now, onSelect, onOpenDay, onPickDay }: GridP
                 </div>
                 <div className="grid grid-cols-7">
                     {Array.from({ length: weeks * 7 }, (_, i) => {
-                        const d = addDays(first, i), events = byDay.get(dayKey(d)) ?? [], today = dayKey(d) === dayKey(now), inMonth = d.getMonth() === anchor.getMonth();
+                        const d = addDays(first, i), special = daysOn(dates, d), events = byDay.get(dayKey(d)) ?? [], today = dayKey(d) === dayKey(now), inMonth = d.getMonth() === anchor.getMonth();
                         const number = <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${today ? "bg-[#11224E] text-white dark:bg-[#33508F]" : inMonth ? "text-[#11224E] dark:text-white" : "text-slate-400"}`}>{d.getDate()}</span>;
-                        const label = `${show(d, { weekday: "long", day: "numeric", month: "long" })}, ${events.length} ${events.length === 1 ? "class" : "classes"}`;
+                        const label = `${show(d, { weekday: "long", day: "numeric", month: "long" })}, ${events.length} ${events.length === 1 ? "class" : "classes"}${special.map((x) => `, ${x.title}`).join("")}`;
                         return (
                             <div key={i} className={`border-[var(--border)] ${i % 7 ? "border-l" : ""} ${i > 6 ? "border-t" : ""} ${inMonth ? "" : "bg-slate-50 dark:bg-slate-900/60"}`}>
                                 {/* Phone: dots, with the picked day's classes listed below. */}
                                 <button type="button" onClick={() => onPickDay(d)} aria-label={label} aria-pressed={dayKey(d) === dayKey(anchor)}
                                     className={`flex h-14 w-full flex-col items-center gap-1 pt-1 sm:hidden ${dayKey(d) === dayKey(anchor) ? "outline-2 -outline-offset-2 outline-[#F87B1B]" : ""}`}>
                                     {number}
-                                    <span className="flex gap-0.5">{events.slice(0, 3).map((e) => <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${TONE[e.tone].dot}`} />)}</span>
+                                    <span className="flex gap-0.5">{special.length > 0 && <span className={`h-1.5 w-3 rounded-full ${special[0].kind === "HOLIDAY" ? "bg-emerald-700" : "bg-violet-700"}`} />}{events.slice(0, 3).map((e) => <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${TONE[e.tone].dot}`} />)}</span>
                                 </button>
                                 <div className="hidden min-h-[7.25rem] flex-col gap-1 p-1.5 sm:flex">
                                     <button type="button" onClick={() => onOpenDay(d)} aria-label={`Open ${label}`} className="self-start rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">{number}</button>
+                                    {special.map((x) => <DayTag key={x.id} day={x} />)}
                                     {events.slice(0, events.length > 3 ? 2 : 3).map((e) => (
                                         <button key={e.id} type="button" onClick={() => onSelect(e.id)} aria-label={spoken(e)} title={spoken(e)} className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium hover:opacity-90 ${TONE[e.tone].block}`}>
                                             <span className="tabular-nums">{clock(e.start)}</span> {e.title}
@@ -143,6 +151,7 @@ function MonthGrid({ anchor, byDay, now, onSelect, onOpenDay, onPickDay }: GridP
             </div>
             <section className="sm:hidden" aria-label="Classes on the chosen day">
                 <h3 className="mb-2 mt-1 text-sm font-semibold text-[#11224E] dark:text-white">{show(anchor, { weekday: "long", day: "numeric", month: "long" })}</h3>
+                {daysOn(dates, anchor).map((x) => <DayTag key={x.id} day={x} className="mb-2 !py-1.5 !text-sm" />)}
                 {picked.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No classes on this day.</p> : (
                     <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-card)]">
                         {picked.map((e) => (
@@ -161,7 +170,7 @@ function MonthGrid({ anchor, byDay, now, onSelect, onOpenDay, onPickDay }: GridP
 }
 
 /** Day, week and month calendar of classes. The page decides what opens when one is chosen. */
-export function ClassCalendar({ events, now, onSelect }: { events: CalendarEvent[]; now: Date; onSelect: (id: string) => void }) {
+export function ClassCalendar({ events, dates = [], now, onSelect }: { events: CalendarEvent[]; dates?: CalendarDay[]; now: Date; onSelect: (id: string) => void }) {
     const [view, setView] = useState<View>("month");
     const [anchor, setAnchor] = useState(() => new Date());
     const byDay = useMemo(() => {
@@ -181,7 +190,7 @@ export function ClassCalendar({ events, now, onSelect }: { events: CalendarEvent
     const title = view === "month" ? show(anchor, { month: "long", year: "numeric" }) : view === "day" ? show(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
         : `${show(days[0], { day: "numeric", month: "short" })} to ${show(days[6], { day: "numeric", month: "short", year: "numeric" })}`;
     const openDay = (d: Date) => { setAnchor(d); setView("day"); };
-    const grid = { byDay, now, onSelect, onOpenDay: openDay };
+    const grid = { dates, byDay, now, onSelect, onOpenDay: openDay };
     const step = "flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[#11224E] hover:bg-slate-50 dark:text-white dark:hover:bg-slate-800";
     return (
         <div className="w-full min-w-0 space-y-4">
@@ -196,6 +205,8 @@ export function ClassCalendar({ events, now, onSelect }: { events: CalendarEvent
             </div>
             {view === "month" ? <MonthGrid {...grid} anchor={anchor} onPickDay={setAnchor} /> : <TimeGrid {...grid} days={days} />}
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
+                {dates.some((d) => d.kind === "HOLIDAY") && <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-700" />Holiday</li>}
+                {dates.some((d) => d.kind !== "HOLIDAY") && <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-violet-700" />Event</li>}
                 {Object.values(TONE).map((t) => <li key={t.label} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${t.dot}`} />{t.label}</li>)}
             </ul>
         </div>

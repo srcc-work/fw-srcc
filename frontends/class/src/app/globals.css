@@ -239,19 +239,6 @@
   --danger: #DC2626;
 }
 
-.dark {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --surface: #0F172A;
-  --surface-card: #1E293B;
-  --text-primary: #F1F5F9;
-  --text-muted: #94A3B8;
-  --border: #334155;
-  --primary: #F87B1B;
-  --success: #059669;
-  --warning: #F59E0B;
-  --danger: #DC2626;
-}
 
 html,
 body {
@@ -265,6 +252,7 @@ body {
 }
 
 @layer utilities {
+  .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -421,3 +409,122 @@ body {
     .print-sheet { display: block; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @page { margin: 12mm; }
 }
+
+/* Side-sheet panels (components/ui/Modal.tsx). */
+@keyframes sheet-in-right {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes sheet-in-bottom {
+  from { transform: translateY(32px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-panel { animation: sheet-in-bottom 0.2s ease-out; }
+@media (min-width: 640px) {
+  .sheet-panel { animation: sheet-in-right 0.2s ease-out; }
+}
+
+/* ===== Depth and motion (same block in teach, class and admin) ===== */
+:root {
+  --chart-navy: #11224e;
+  --edge: #0a1530; /* lower face of a raised navy control */
+  --raise: 0 1px 2px rgb(17 34 78 / 0.06), 0 10px 24px -14px rgb(17 34 78 / 0.28);
+}
+.dark {
+  --background: #0b1121; --foreground: #f1f5f9;
+  --surface: #0b1121; --surface-card: #0f172a; --text-primary: #f1f5f9; --text-muted: #94a3b8; --border: #263349;
+  --chart-navy: #7f9be0;
+  --edge: #04070f;
+  --raise: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 26px -14px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+
+  --border-color-base-50: #1e293b; --border-color-base-100: #263349; --border-color-base-200: #263349; --border-color-base-300: #3b4a63;
+  --color-background-50: #0f172a; --color-background-100: #0f172a; --color-background-soft-50: #1b2639;
+  --color-text-50: #cbd5e1; --color-text-100: #94a3b8; --color-text-200: #64748b; --color-text-300: #334155; --color-title-50: #f1f5f9;
+
+  --color-button-primary-background: #f87b1b; --color-button-primary-hover-background: #e06a0f; --color-button-primary-focus-ring: rgb(248 123 27 / 0.35);
+  --color-button-outline-background: #0f172a; --color-button-outline-hover-background: #1b2639; --color-button-outline-border: #3b4a63;
+  --color-button-outline-text: #f1f5f9; --color-button-outline-hover-text: #ffffff; --color-button-outline-focus-ring: rgb(248 123 27 / 0.35);
+  --color-button-outline-disabled-background: #0f172a; --color-button-outline-disabled-text: #64748b; --color-button-outline-disabled-border: #263349;
+  --color-button-disabled-background: #1b2639; --color-button-disabled-border: #1b2639; --color-button-disabled-text: #64748b;
+  --color-button-error-outline-background: #0f172a; --color-button-error-outline-hover-background: #1b2639; --color-button-error-outline-text: #f87171; --color-button-error-outline-hover-text: #f87171;
+  --color-button-success-outline-background: #0f172a; --color-button-success-outline-hover-background: #1b2639; --color-button-success-outline-text: #34d399; --color-button-success-outline-hover-text: #34d399;
+  --color-button-ghost-text: #cbd5e1; --color-button-ghost-hover-text: #ffffff; --color-button-ghost-hover-background: #1b2639;
+
+  --color-input-background: #0b1121; --color-input-label-text: #cbd5e1; --color-input-disabled-text: #64748b; --color-input-placeholder-text: #64748b;
+  --color-input-primary-focus-border: #f87b1b;
+  --color-checkbox-background: #0b1121; --color-checkbox-checked-border: #f87b1b; --color-checkbox-checked-background: #f87b1b;
+  --color-toggle-default-background: #3b4a63; --color-toggle-disabled-background: #1b2639; --color-toggle-active-background: #f87b1b;
+  --color-tooltip-text: #cbd5e1; --color-tooltip-border: #263349;
+  --color-dropdown-background: #0f172a; --color-dropdown-hover-background: #1b2639; --color-dropdown-secondary-background: #0f172a; --color-dropdown-divider: #263349;
+  --color-skeleton-gradient-50: #1b2639; --color-skeleton-gradient-100: #263349; --color-skeleton-gradient-200: #1b2639;
+}
+
+.raise { box-shadow: var(--raise); }
+.depth-tile { box-shadow: 0 3px 0 var(--edge); }
+.dark .depth-tile { box-shadow: 0 3px 0 #9a4607; }
+
+/* A raised control: it has a lower face, and pressing pushes it in. */
+.press { --press: 3px; --face: var(--edge); box-shadow: 0 var(--press) 0 var(--face); transition: transform 0.09s ease-out, box-shadow 0.09s ease-out, background-color 0.15s, border-color 0.15s, color 0.15s; }
+.press:active, .press[data-pressed] { transform: translateY(var(--press)); box-shadow: 0 0 0 var(--face); }
+.press:disabled, .press[data-disabled] { box-shadow: none; transform: none; }
+.press-line { --press: 2px; --face: #cbd5e1; }
+.dark .press-line { --face: #263349; }
+.press-danger { --face: #8f1414; }
+.press-success { --face: #045c42; }
+.press-orange, .dark .press-primary { --face: #ad4c06; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .stat-grid { grid-template-columns: repeat(auto-fit, minmax(min(var(--stat-min, 200px), 100%), 1fr)); } }
+
+.tilt { transform-style: preserve-3d; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.18s ease-out; }
+.tilt > * { transform-style: preserve-3d; }
+.tilt-lift { transition: transform 0.18s ease-out; }
+.tilt:hover .tilt-lift { transform: translateZ(26px); }
+
+/* No fill mode: a transform left behind would trap fixed-position children. */
+@keyframes page-in { from { opacity: 0; transform: perspective(1400px) translateY(14px) rotateX(3deg); } }
+@keyframes pop-in { from { opacity: 0; transform: perspective(900px) translateY(-8px) rotateX(-7deg); } }
+.pop-in { animation: pop-in 0.16s ease-out; transform-origin: 50% 0; }
+@keyframes dialog-in { from { opacity: 0; transform: perspective(1200px) translateY(18px) rotateX(6deg) scale(0.98); } }
+.dialog-in { animation: dialog-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+
+.portal-page :focus-visible { outline: 2px solid #f87b1b; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in, .dialog-in, .sheet-panel { animation: none; }
+  .tilt, .tilt:hover .tilt-lift, .press:active { transform: none; transition: none; }
+}
+
+/* Penny, the owl (components/mascot/Mascot.tsx). Slow and small on purpose. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-body { animation: mascot-breathe 5s ease-in-out infinite; transform-origin: 80px 158px; }
+  .mascot-eye { animation: mascot-blink 6s linear infinite; }
+  .mascot-wing { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.6, 1); }
+  .mascot-hello { animation: mascot-hello 0.9s ease-in-out 0.4s 3; }
+}
+@keyframes mascot-breathe { 50% { transform: scaleY(1.012); } }
+@keyframes mascot-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.08); } }
+@keyframes mascot-hello { 50% { transform: rotate(-120deg); } }
+
+/* ===== Screens (components/ui/Modal.tsx, same block in teach, class and admin) ===== */
+.page-body, .screen-slot { display: contents; }
+.page-body:has(~ .screen-slot > .screen), .screen-slot > .screen:not(:last-child) { display: none; }
+.page-body > *, .screen-slot > .screen { animation: page-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 0; }
+.screen { width: 100%; min-height: 100%; padding-bottom: 5rem; }
+.screen-band { background: #11224e; padding: 1.25rem 1.5rem 2.75rem; overflow: hidden; }
+.dark .screen-band { background: #16285c; }
+.screen-sheet { padding: 0 1rem; margin-top: -2.75rem; position: relative; }
+@media (max-width: 639px) { .screen-band { padding-inline: 1.25rem; } }
+@media (min-width: 640px) { .screen-band { padding-inline: 2rem; } .screen-sheet { padding-inline: 2rem; } }
+.screen-band > div { padding-inline: 0; }
+.screen-card { border-radius: 1rem; border: 1px solid #e2e8f0; background: #fff; overflow: clip; }
+.dark .screen-card { border-color: #1e293b; background: #0f172a; }
+/* The buttons that finish a form stay in reach however long the form is. */
+.screen-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.625rem; background: inherit; }
+.screen-card .screen-actions { background: #fff; border-top: 1px solid #e2e8f0; margin: 0.5rem -1.25rem -1.25rem; padding: 0.875rem 1.25rem; }
+@media (min-width: 640px) { .screen-card .screen-actions { margin: 0.5rem -2rem -2rem; padding-inline: 2rem; } }
+.screen-card.flush .screen-actions { margin: 0; }
+.screen-band h1:focus-visible { outline: none; }
+.dark .screen-card .screen-actions { background: #0f172a; border-color: #1e293b; }
+@media (prefers-reduced-motion: reduce) { .page-body > *, .screen-slot > .screen { animation: none; } }

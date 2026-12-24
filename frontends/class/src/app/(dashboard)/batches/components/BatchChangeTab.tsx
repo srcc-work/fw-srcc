@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Chip, BATCH_CHANGE_STATUS_TONE } from "@/components/ui/Chip";
 import { Select, Textarea } from "@/components/ui/FormFields";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { useStudentAction } from "@/hooks/useStudentAction";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
@@ -39,6 +41,12 @@ export function BatchChangeTab() {
 
     const { data: optionsData, isLoading: optionsLoading, error: optionsError } = useSWR(token ? ["/student/batch-change/options", token] : null, swrFetcher);
     const { data: reqData, isLoading: reqLoading, mutate: mutateReqs, error: reqError } = useSWR(token ? ["/student/batch-change", token] : null, swrFetcher);
+
+    const confirm = useConfirm();
+    const { run, busy } = useStudentAction();
+    const withdraw = async (id: string) => {
+        if (await confirm({ title: "Withdraw request", message: "Withdraw this batch change request? You can send a new one afterwards.", confirmLabel: "Withdraw" }) && await run("DELETE", `/student/batch-change/${id}`, undefined, "Request withdrawn.")) mutateReqs();
+    };
 
     const myBatches: BatchOption[] = optionsData?.myBatches || [];
     const allBatches: BatchOption[] = optionsData?.allBatches || [];
@@ -97,12 +105,12 @@ export function BatchChangeTab() {
             {optionsError ? (
                 <ApiErrorState />
             ) : optionsLoading ? (
-                <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
+                <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" /></div>
             ) : myBatches.length === 0 ? (
                 <EmptyState icon={<ArrowRight size={26} />} title="No batch to change" description="You need to be enrolled in a batch before requesting a change." />
             ) : hasPending ? (
                 <p className="border-y border-slate-200 py-4 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                    <span className="font-semibold text-[#11224E] dark:text-white">A request is already pending.</span> Wait for admin to decide before submitting a new one.
+                    <span className="font-semibold text-[#11224E] dark:text-white">A request is already pending.</span> Wait for the office to decide, or withdraw it below to send a different one.
                 </p>            ) : (
                 <section className="flex flex-col gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Request a batch change</h2>
@@ -128,7 +136,7 @@ export function BatchChangeTab() {
                 {reqError ? (
                     <ApiErrorState onRetry={() => mutateReqs()} />
                 ) : reqLoading ? (
-                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" /></div>
+                    <div className="flex justify-center py-8"><span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" /></div>
                 ) : requests.length === 0 ? (
                     <EmptyState icon={<ArrowRight size={26} />} title="No requests yet" description="Batch change requests you submit will appear here." />
                 ) : (
@@ -149,8 +157,9 @@ export function BatchChangeTab() {
                                             <IconPaperclip size={13} /> Attachment
                                         </a>
                                     )}
-                                    {r.reviewNote && <span>Admin note: {r.reviewNote}</span>}
+                                    {r.reviewNote && <span>Office note: {r.reviewNote}</span>}
                                 </p>
+                                {r.status === "PENDING" && <Button className="mt-3" size="xs" variant="outline" color="gray" disabled={busy} onClick={() => withdraw(r.id)}>Withdraw request</Button>}
                             </li>
                         ))}
                     </ul>

@@ -87,7 +87,7 @@ export function TeacherProfileModal({
         <Modal opened={opened} onClose={onClose} title="Teacher profile" size="md" noPadding>
             {(isLoading || !data) && (
                 <div className="flex flex-1 items-center justify-center py-16">
-                    <span className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                    <span className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                 </div>
             )}
 

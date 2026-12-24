@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { classPlace } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { Select, Tabs } from "@/components/ui/FormFields";
@@ -22,10 +23,12 @@ import { HomeworkModal } from "@/components/HomeworkModal";
 import { ListView } from "./components/ListView";
 import { ClassDetailsModal } from "./components/ClassDetailsModal";
 import { ClassCalendar, type CalendarEvent, type CalendarTone } from "@/components/ClassCalendar";
+import { useCalendarDates } from "@/hooks/useCalendarDates";
 
 const CALENDAR_TONE: Record<string, CalendarTone> = { SCHEDULED: "upcoming", CURRENT: "live", COMPLETED: "done", EXPIRED: "missed" };
 
 function Schedule({ batchId }: { batchId?: string }) {
+    const dates = useCalendarDates();
     const { classes: defaultClasses, onJoin, session } = useStudent();
 
     // A batchId in the URL filters the schedule down to just that batch's classes
@@ -39,12 +42,12 @@ function Schedule({ batchId }: { batchId?: string }) {
     const [attendanceTarget, setAttendanceTarget] = useState<ClassItem | null>(
         null,
     );
-    const [notesTarget, setNotesTarget] = useState<string | null>(null);
-    const [homeworkTarget, setHomeworkTarget] = useState<string | null>(null);
+    const [notesTarget, setNotesTarget] = useScreen<string | null>("notes", null, (id) => id);
+    const [homeworkTarget, setHomeworkTarget] = useScreen<string | null>("homework", null, (id) => id);
 
     const loading = false;
 
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useScreen<string | null>("class", null, (id) => id);
     const [now, setNow] = useState(new Date());
     const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
     const [statusFilter, setStatusFilter] = useState<
@@ -125,7 +128,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                         </div>
                     }
                 />
-                <div className="flex flex-col w-full">
+                <div className="mx-auto flex w-full max-w-[1280px] flex-col">
                     {viewMode === "list" ? (
                         <ListView
                             classes={classes}
@@ -141,7 +144,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                             onViewHomework={(id) => setHomeworkTarget(id)}
                         />
                     ) : (
-                        <div className="p-4 sm:p-6"><ClassCalendar events={events} now={now} onSelect={setOpenId} /></div>
+                        <div className="p-4 sm:p-6"><ClassCalendar dates={dates} events={events} now={now} onSelect={setOpenId} /></div>
                     )}
                     {opened && (
                         <ClassDetailsModal

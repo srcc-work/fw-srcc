@@ -15,6 +15,10 @@ import {
     TrendUp2,
     Folder1,
     LabelPercent1,
+    User2,
+    Megaphone1,
+    Bell1,
+    Rocket1,
 } from "@tailgrids/icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
@@ -29,12 +33,12 @@ export type NavGroup = { key: string; label: string; icon: IconComponent; items?
 // into 6 hover-opening domain clusters, two of them subgrouped, matching
 // the mega-panel pattern admin/teach now use for a consistent feel across
 // all 3 dashboard apps.
-export const CLASS_NAV: NavGroup[] = [
+export const NAV: NavGroup[] = [
     {
         key: "dashboard",
         label: "Dashboard",
         icon: DashboardSquare1,
-        items: [{ href: "/", label: "Dashboard", icon: DashboardSquare1, description: "Today at a glance" }],
+        items: [{ href: "/", label: "Dashboard", icon: DashboardSquare1, description: "Today at a glance" }, { href: "/workflows", label: "Workflows", icon: Rocket1, description: "Quick actions, and jobs step by step" }],
     },
     {
         // Was: Dashboard/My Batches/Schedule/Exercises/Doubt Desk/Recordings
@@ -106,25 +110,27 @@ export const CLASS_NAV: NavGroup[] = [
         label: "Community",
         icon: UserMultiple1,
         items: [
+            { href: "/notices", label: "Notices & Dates", icon: Megaphone1, description: "Notice board, holidays and events" },
+            { href: "/notifications", label: "Notifications", icon: Bell1, description: "Everything you were told" },
+            { href: "/ideas", label: "Ideas & What's New", icon: Rocket1, description: "Suggest, vote and follow" },
+            { href: "/help", label: "Help Centre", icon: QuestionMarkCircle, description: "How to do things, step by step" },
             { href: "/referral", label: "Referral", icon: UserMultiple1, description: "Refer a friend, save on fees" },
             { href: "/feedback", label: "Feedback", icon: StarFat, description: "Rate your classes" },
         ],
     },
 ];
 
-export function groupItems(group: NavGroup): NavItem[] {
-    return group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
-}
+export const HOME = "/";
+export const PORTAL_NAME = "Student portal";
+export const PROFILE_ITEM: NavItem = { href: "/profile", label: "Profile and settings", icon: User2, description: "Your details, password and sign-in" };
 
-export function groupForPath(pathname: string): NavGroup {
-    for (const group of CLASS_NAV) {
-        if (groupItems(group).some((i) => pathname === i.href || pathname.startsWith(i.href + "/"))) {
-            return group;
-        }
-    }
-    return CLASS_NAV[0];
-}
+export const groupItems = (group: NavGroup): NavItem[] => group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
 
-export function firstHref(group: NavGroup): string {
-    return groupItems(group)[0]?.href ?? "/";
-}
+export const isActivePath = (pathname: string, href: string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+
+export const groupForPath = (pathname: string): NavGroup => NAV.find((g) => groupItems(g).some((i) => isActivePath(pathname, i.href))) ?? NAV[0];
+
+/** The menu entry for exactly this page. Pages inside it (one record, one editor) bring their own title. */
+export const findNavItem = (pathname: string): NavItem | undefined => [...NAV.flatMap(groupItems), PROFILE_ITEM].find((i) => i.href === pathname);
+
+export const firstHref = (group: NavGroup): string => groupItems(group)[0]?.href ?? HOME;

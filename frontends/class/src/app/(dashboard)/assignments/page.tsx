@@ -1,5 +1,6 @@
 "use client";
 
+import { Paged } from "@/components/ui/Pager";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Pencil1 as IconAssignment, Paperclip2 as IconPaperclip, Send1 as IconSend, CheckCircle1 as CheckCircle } from "@tailgrids/icons";
@@ -163,7 +164,7 @@ export default function AssignmentsPage() {
 
     return (
         <PageShell>
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6">
                 {homework.length > 0 && (
                     <StatLine items={[{ label: "Pending", value: pending.length }, { label: "Submitted", value: submitted.length }, { label: "Overdue", value: overdue.length }, { label: "Total", value: homework.length }]} />
                 )}
@@ -182,21 +183,24 @@ export default function AssignmentsPage() {
                     <ApiErrorState onRetry={() => mutate()} />
                 ) : isLoading ? (
                     <div className="flex justify-center py-8">
-                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                     </div>
                 ) : ordered.length === 0 ? (
                     <EmptyState icon={<IconAssignment size={26} />} title="Nothing here" description="No assignments in this view." />
                 ) : (
+                    <Paged rows={ordered} size={10}>{(ordered) => (
                     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                         {ordered.map((hw) => (
                             <AssignmentRow key={hw.id} hw={hw} token={token} onSubmitted={() => mutate()} />
                         ))}
                     </ul>
+                    )}</Paged>
                 )}
 
                 {byClass.length > 0 && (
                     <section>
                         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">Progress by class</h2>
+                        <Paged rows={byClass} size={10}>{(byClass) => (
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             {byClass.map((c) => (
                                 <li key={c.classTitle} className="grid grid-cols-[1fr_8rem_3rem] items-center gap-4 px-5 py-3">
@@ -208,6 +212,7 @@ export default function AssignmentsPage() {
                                 </li>
                             ))}
                         </ul>
+                        )}</Paged>
                     </section>
                 )}
             </div>
