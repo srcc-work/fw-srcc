@@ -55,7 +55,6 @@ export function AboutTimeline() {
     return (
         <SectionFrame
             id="timeline"
-            index="02"
             label="History"
             title="From one Delhi classroom to a full live-teaching platform"
             intro="Deliberate, slow growth - no mass expansion, no dilution of the faculty-to-student ratio."

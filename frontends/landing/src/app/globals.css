@@ -147,3 +147,39 @@ body {
   }
 }
 
+
+/* ===== Depth and motion ===== */
+:root { --edge: #060d1f; --raise: 0 1px 2px rgb(17 34 78 / 0.06), 0 18px 36px -22px rgb(17 34 78 / 0.4); }
+.raise { box-shadow: var(--raise); }
+.depth-tile { box-shadow: 0 4px 0 var(--edge); }
+.press { --press: 4px; --face: var(--edge); box-shadow: 0 var(--press) 0 var(--face); transition: transform 0.09s ease-out, box-shadow 0.09s ease-out, background-color 0.15s, color 0.15s; }
+.press:active, .press[data-pressed] { transform: translateY(var(--press)); box-shadow: 0 0 0 var(--face); }
+.press:disabled, .press[data-disabled] { box-shadow: none; transform: none; }
+.press-line { --press: 3px; --face: #cbd5e1; }
+.press-orange { --face: #ad4c06; }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; transition: none; } }
+
+.tilt { transform-style: preserve-3d; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.18s ease-out; }
+.tilt-lift { transition: transform 0.18s ease-out; }
+.tilt:hover .tilt-lift { transform: translateZ(34px); }
+
+/* Sections rise into place as they are scrolled to. Browsers without scroll-driven
+   animation, and people who ask for less motion, simply see the page. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(48px); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise { animation: rise-in linear backwards; animation-timeline: view(); animation-range: entry 0px entry 240px; transform-origin: 50% 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .tilt, .tilt:hover .tilt-lift { transform: none; transition: none; } }
+
+/* Penny, the owl (components/mascot/Mascot.tsx). Slow and small on purpose. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-body { animation: mascot-breathe 5s ease-in-out infinite; transform-origin: 80px 158px; }
+  .mascot-eye { animation: mascot-blink 6s linear infinite; }
+  .mascot-wing { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.6, 1); }
+  .mascot-hello { animation: mascot-hello 0.9s ease-in-out 0.4s 3; }
+}
+@keyframes mascot-breathe { 50% { transform: scaleY(1.012); } }
+@keyframes mascot-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.08); } }
+@keyframes mascot-hello { 50% { transform: rotate(-120deg); } }

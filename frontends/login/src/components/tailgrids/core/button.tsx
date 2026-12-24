@@ -50,13 +50,13 @@ export const buttonStyles = cva(
         variant: "primary",
         appearance: "fill",
         className:
-          "focus:ring-button-primary-focus-ring bg-button-primary-background hover:bg-button-primary-hover-background text-button-primary-text"
+          "press press-orange focus:ring-button-primary-focus-ring bg-button-primary-background hover:bg-button-primary-hover-background text-button-primary-text"
       },
       {
         variant: "primary",
         appearance: "outline",
         className:
-          "border-button-outline-border bg-button-outline-background text-button-outline-text hover:bg-button-outline-hover-background hover:text-button-outline-hover-text focus:ring-button-outline-focus-ring"
+          "press press-line border-button-outline-border bg-button-outline-background text-button-outline-text hover:bg-button-outline-hover-background hover:text-button-outline-hover-text focus:ring-button-outline-focus-ring"
       },
       {
         variant: "danger",

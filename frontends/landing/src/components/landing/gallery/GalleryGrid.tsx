@@ -24,7 +24,7 @@ export function GalleryGrid() {
     }, [open]);
 
     return (
-        <SectionFrame id="gallery" index="01" label="Gallery" title="Moments from campus" layout="stacked">
+        <SectionFrame id="gallery" label="Gallery" title="Moments from campus" layout="stacked">
             {items.length === 0 ? (
                 <p className="border-t border-[#11224E] py-6 text-sm text-slate-600">Photos will appear here soon.</p>
             ) : (

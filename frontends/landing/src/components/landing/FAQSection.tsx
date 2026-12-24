@@ -1,5 +1,6 @@
 "use client";
 
+import { Mascot } from "@/components/mascot/Mascot";
 import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Accordion } from "@/components/ui/Accordion";
 import { useFaqs } from "@/hooks/useSiteContent";
@@ -59,14 +60,16 @@ export default function FAQSection() {
     return (
         <SectionFrame
             id="faq"
-            index="06"
             label="Questions"
             title="Asked often, answered plainly"
             intro="Can't find yours? The admissions desk replies within two hours."
             aside={
-                <a href="/contact" className="text-sm font-bold text-[#F87B1B] hover:underline">
-                    Ask admissions &rarr;
-                </a>
+                <div>
+                    <a href="/contact" className="text-sm font-bold text-[#F87B1B] hover:underline">
+                        Ask admissions &rarr;
+                    </a>
+                    <Mascot pose="read" size={168} className="mt-10 hidden lg:block" />
+                </div>
             }
         >
             <Accordion items={faqs} />

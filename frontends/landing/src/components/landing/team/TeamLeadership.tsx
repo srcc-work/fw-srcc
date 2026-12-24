@@ -75,7 +75,6 @@ export function TeamLeadership() {
     return (
         <SectionFrame
             id="leadership"
-            index="01"
             label="Leadership"
             title="Academic leadership & directorate"
             intro="Both deans still teach live daily lectures - leadership at SRCC is not a desk job."

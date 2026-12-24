@@ -173,7 +173,7 @@ export function TeamFacultyGrid() {
     const content = useLandingSection("team", "faculty-grid", DEFAULT_FACULTY_GRID);
     if (!content) return null;
     return (
-        <SectionFrame id="faculty" index="02" label="Councils" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
+        <SectionFrame id="faculty" label="Councils" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
             {content.wings.map((wing) => {
                 const WingIcon = ICON_MAP[wing.iconKey] ?? Table2;
                 return (

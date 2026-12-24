@@ -11,6 +11,7 @@ import {
     ArrowRight,
 } from "@tailgrids/icons";
 import { SectionFrame } from "@/components/ui/SectionFrame";
+import { Tilt } from "@/components/three/Tilt";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 type Tone = "orange" | "navy" | "emerald" | "amber" | "rose" | "violet";
@@ -77,37 +78,37 @@ const DEFAULT_FEATURES: Feature[] = [
     },
 ];
 
+/** Where each feature's link goes. An admin can add features with other icons: those lead to admissions. */
+const HREF: Record<string, string> = { WaveformLines: "/courses", Hat1: "/team", BarChartSquare: "/results", Message1: "/contact", Video: "/courses", Shield1Check: "/about" };
+
 export default function FeaturesSection() {
     const features = useLandingSection("home", "features", DEFAULT_FEATURES);
     if (!features) return null;
     return (
         <SectionFrame
             id="features"
-            index="02"
             label="Platform"
             title="Six parts of one connected system"
             intro="Live teaching, content, attendance, tests and fees run on one platform - no stitched-together tools, no rote-memorisation gimmicks."
             tone="surface"
         >
-            <ol className="grid gap-x-12 sm:grid-cols-2">
-                {features.map(({ iconKey, title, description, link }, i) => {
+            <ul className="grid gap-5 sm:grid-cols-2">
+                {features.map(({ iconKey, title, description, link }) => {
                     const Icon = ICON_MAP[iconKey] ?? Shield1Check;
                     return (
-                        <li key={title} className="border-t border-[#11224E] py-7">
-                            <div className="flex items-start justify-between">
-                                <span className="text-3xl font-black tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
-                                <Icon className="w-6 h-6 text-[#11224E]" />
-                            </div>
-                            <h3 className="mt-5 text-lg font-black leading-snug text-[#11224E]">{title}</h3>
-                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
-                            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#11224E]">
-                                {link}
-                                <ArrowRight className="w-3.5 h-3.5" />
-                            </p>
+                        <li key={title}>
+                            <Tilt className="raise h-full rounded-2xl" max={6}>
+                                <a href={HREF[iconKey] ?? "/register"} className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-[#11224E]">
+                                    <span className="depth-tile tilt-lift flex h-12 w-12 items-center justify-center rounded-xl bg-[#11224E] text-white"><Icon className="h-6 w-6" /></span>
+                                    <h3 className="mt-5 text-lg font-black leading-snug text-[#11224E]">{title}</h3>
+                                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{description}</p>
+                                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#11224E] group-hover:underline">{link} <ArrowRight className="h-4 w-4" /></span>
+                                </a>
+                            </Tilt>
                         </li>
                     );
                 })}
-            </ol>
+            </ul>
         </SectionFrame>
     );
 }

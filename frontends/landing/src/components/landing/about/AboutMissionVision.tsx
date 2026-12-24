@@ -51,7 +51,6 @@ export function AboutMissionVision() {
     return (
         <SectionFrame
             id="mission-vision"
-            index="01"
             label="Purpose"
             title="Why the institute exists"
             intro="While the coaching landscape pivoted to mass batching, SRCC doubled down on named faculty and individual accountability."

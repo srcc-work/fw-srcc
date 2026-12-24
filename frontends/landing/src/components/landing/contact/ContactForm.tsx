@@ -90,7 +90,6 @@ export function ContactForm() {
     return (
         <SectionFrame
             id="form"
-            index="01"
             label={cfg.eyebrow}
             title={cfg.title}
             intro={cfg.intro}

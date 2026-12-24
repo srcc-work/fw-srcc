@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Hat1, CalendarTime } from "@tailgrids/icons";
-import { Container } from "@/components/ui/Container";
+import { Hat1, CalendarTime, CheckCircle1 } from "@tailgrids/icons";
+import { PageMasthead } from "@/components/landing/PageMasthead";
 import { Button } from "@/components/ui/Button";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
@@ -49,20 +49,8 @@ export function AboutHero() {
     if (!content) return null;
     const { badgeText, headline, description, pills, primaryCta, secondaryCta, mentoredBadge, leaderEyebrow, leaderName, leaderRole, quote } = content;
     return (
-        <section id="overview" className="scroll-mt-20 bg-white">
-            <Container className="pt-12 pb-14 md:pt-16 md:pb-20">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                    <span className="text-[#F87B1B]">SRCC</span>
-                    <span className="mx-2 opacity-60">/</span>
-                    About
-                    <span className="mx-2 opacity-60">/</span>
-                    {badgeText}
-                </p>
-                <h1 className="mt-5 max-w-5xl text-4xl sm:text-5xl md:text-6xl font-black leading-[1.04] tracking-tight text-[#11224E]">
-                    {headline}
-                </h1>
-
-                <div className="mt-12 grid gap-10 border-t border-[#11224E] pt-10 lg:grid-cols-12 lg:gap-12">
+        <PageMasthead path={`About / ${badgeText}`} title={headline}>
+                <div className="grid gap-10 pt-2 lg:grid-cols-12 lg:gap-12">
                     <figure className="lg:col-span-3 max-w-xs">
                         <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-slate-100">
                             <Image
@@ -93,16 +81,15 @@ export function AboutHero() {
                         </div>
                     </div>
 
-                    <ol className="lg:col-span-4 border-t border-slate-300">
-                        {[...pills.map((p) => p.label), mentoredBadge].map((fact, i) => (
-                            <li key={fact} className="flex items-baseline gap-4 border-b border-slate-300 py-4">
-                                <span className="text-xs font-bold tabular-nums text-[#F87B1B]">{String(i + 1).padStart(2, "0")}</span>
+                    <ul className="lg:col-span-4 border-t border-slate-300">
+                        {[...pills.map((p) => p.label), mentoredBadge].map((fact) => (
+                            <li key={fact} className="flex items-center gap-4 border-b border-slate-300 py-4">
+                                <CheckCircle1 className="size-4 shrink-0 text-[#F87B1B]" />
                                 <span className="text-sm font-bold text-[#11224E]">{fact}</span>
                             </li>
                         ))}
-                    </ol>
+                    </ul>
                 </div>
-            </Container>
-        </section>
+        </PageMasthead>
     );
 }

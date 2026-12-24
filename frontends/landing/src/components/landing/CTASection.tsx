@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowRight, Phone, Envelope1 } from "@tailgrids/icons";
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowRight, CheckCircle1, Phone, Envelope1 } from "@tailgrids/icons";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { CaptchaField, type CaptchaFieldHandle } from "@/components/ui/CaptchaField";
+import { getApiBaseUrl } from "@/lib/siteContent";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface CtaContent {
@@ -33,20 +36,66 @@ export default function CTASection() {
                     <h2 className="text-3xl sm:text-4xl md:text-5xl font-black leading-[1.05] tracking-tight text-[#11224E]">{title}</h2>
                     <p className="mt-5 max-w-lg text-base md:text-lg leading-relaxed text-[#11224E]/80">{subtitle}</p>
                     <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-sm font-bold text-[#11224E]">
-                        <li className="inline-flex items-center gap-2"><Phone className="w-4 h-4" /> {phone}</li>
-                        <li className="inline-flex items-center gap-2"><Envelope1 className="w-4 h-4" /> {email}</li>
+                        <li className="inline-flex items-center gap-2"><Phone className="w-4 h-4" /> <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hover:underline">{phone}</a></li>
+                        <li className="inline-flex items-center gap-2"><Envelope1 className="w-4 h-4" /> <a href={`mailto:${email}`} className="hover:underline">{email}</a></li>
                     </ul>
                 </div>
-                <form className="lg:col-span-5 rounded-lg bg-white p-5 md:p-6 flex flex-col gap-3">
-                    <label htmlFor="cta-phone" className="text-xs font-bold uppercase tracking-[0.14em] text-[#11224E]">
-                        Your phone number
-                    </label>
-                    <Input id="cta-phone" type="tel" name="phone" placeholder="+91 98765 43210" />
-                    <Button type="submit" size="md" variant="secondary" icon={<ArrowRight />} className="w-full">
-                        {ctaLabel}
-                    </Button>
-                </form>
+                <CallbackForm label={ctaLabel} />
             </Container>
         </section>
+    );
+}
+
+/** Name and number go to the admin's enquiry list. */
+function CallbackForm({ label }: { label: string }) {
+    const [name, setName] = useState("");
+    const [phone, setPhone] = useState("");
+    const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+    const [error, setError] = useState<string | null>(null);
+    const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+    const captcha = useRef<CaptchaFieldHandle>(null);
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        setError(null);
+        if (!name.trim()) return setError("Enter your name.");
+        if (!/^(\+?91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ""))) return setError("Enter a 10-digit mobile number.");
+        if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken) return setError("Please complete the captcha.");
+        setState("sending");
+        try {
+            const res = await fetch(`${getApiBaseUrl()}/site-content/callback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, phone, captchaToken }) });
+            const json = await res.json().catch(() => null);
+            if (!json?.success) throw new Error(json?.error || "Could not send your request. Please try again.");
+            setState("sent");
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not send your request. Please try again.");
+            setState("idle");
+            captcha.current?.reset();
+            setCaptchaToken(null);
+        }
+    };
+
+    if (state === "sent") {
+        return (
+            <div role="status" className="raise flex items-start gap-3 rounded-2xl bg-white p-6 text-[#11224E] lg:col-span-5">
+                <CheckCircle1 className="h-6 w-6 shrink-0 text-emerald-600" />
+                <p><strong className="block">Request received</strong>Our admissions team will call you on {phone}.</p>
+            </div>
+        );
+    }
+    return (
+        <form onSubmit={submit} noValidate className="raise flex flex-col gap-4 rounded-2xl bg-white p-6 lg:col-span-5">
+            <div>
+                <label htmlFor="cta-name" className="mb-1.5 block text-sm font-bold text-[#11224E]">Your name</label>
+                <Input id="cta-name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div>
+                <label htmlFor="cta-phone" className="mb-1.5 block text-sm font-bold text-[#11224E]">Mobile number</label>
+                <Input id="cta-phone" type="tel" name="phone" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+            <CaptchaField ref={captcha} onToken={setCaptchaToken} />
+            {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
+            <Button type="submit" variant="secondary" disabled={state === "sending"} icon={<ArrowRight />} className="w-full">{state === "sending" ? "Sending..." : label}</Button>
+        </form>
     );
 }

@@ -23,7 +23,6 @@ export default function StatsStrip() {
     return (
         <SectionFrame
             id="numbers"
-            index="03"
             label="In numbers"
             title="The record so far"
             intro="Figures from the current academic year, across every Achiever and Pace class."

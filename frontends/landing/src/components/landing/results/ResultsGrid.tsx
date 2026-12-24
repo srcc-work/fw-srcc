@@ -9,7 +9,6 @@ export function ResultsGrid() {
     return (
         <SectionFrame
             id="results"
-            index="01"
             label="Results"
             title="Our recent toppers"
             intro="Scores are as reported by the students and verified against their marksheets before they are listed here."

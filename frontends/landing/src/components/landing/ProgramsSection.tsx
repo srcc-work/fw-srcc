@@ -4,6 +4,7 @@ import { ArrowRight } from "@tailgrids/icons";
 import { SectionFrame } from "@/components/ui/SectionFrame";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Tilt } from "@/components/three/Tilt";
 import { useLandingSection } from "@/hooks/useSiteContent";
 
 interface Program {
@@ -51,40 +52,32 @@ export default function ProgramsSection() {
     return (
         <SectionFrame
             id="programs"
-            index="01"
             label="Classes"
             title="Four tracks, one fixed roster each"
             intro="Every student is enrolled into one class by admin - one roster, one fee covering every subject in that track. No pick-and-choose subject billing."
             aside={
-                <Button href="/contact" variant="outline" icon={<ArrowRight />}>
+                <Button href="/courses" variant="outline" icon={<ArrowRight />}>
                     Compare all batches
                 </Button>
             }
         >
-            <ul className="border-t border-[#11224E]">
+            <ul className="grid gap-5 sm:grid-cols-2">
                 {programs.map((program) => (
-                    <li key={program.name} className="grid gap-x-8 gap-y-4 border-b border-slate-300 py-7 md:grid-cols-12 md:items-start">
-                        <div className="md:col-span-4">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{program.tag}</p>
-                            <h3 className="mt-1.5 flex flex-wrap items-center gap-3 text-2xl font-black tracking-tight text-[#11224E]">
-                                {program.name}
-                                {program.featured && <Badge variant="orange">Flagship</Badge>}
-                            </h3>
-                        </div>
-                        <div className="md:col-span-5">
-                            <p className="text-sm leading-relaxed text-slate-600">{program.description}</p>
-                            <p className="mt-3 text-xs font-semibold text-[#11224E]">{program.subjects.join("  /  ")}</p>
-                        </div>
-                        <div className="md:col-span-3 md:text-right">
-                            <Button
-                                href="/register"
-                                size="sm"
-                                variant={program.featured ? "primary" : "outline"}
-                                icon={<ArrowRight />}
-                            >
-                                Enroll
-                            </Button>
-                        </div>
+                    <li key={program.name}>
+                        <Tilt className="raise h-full rounded-2xl" max={5}>
+                            <article className={`flex h-full flex-col rounded-2xl border p-6 ${program.featured ? "border-[#11224E] bg-[#11224E] text-white" : "border-slate-200 bg-white text-[#11224E]"}`}>
+                                <p className={`text-sm font-semibold ${program.featured ? "text-white/75" : "text-slate-500"}`}>{program.tag}</p>
+                                <h3 className="tilt-lift mt-1.5 flex flex-wrap items-center gap-3 text-2xl font-black tracking-tight">
+                                    {program.name}
+                                    {program.featured && <Badge variant="orange">Flagship</Badge>}
+                                </h3>
+                                <p className={`mt-3 text-sm leading-relaxed ${program.featured ? "text-white/80" : "text-slate-600"}`}>{program.description}</p>
+                                <ul className="mt-4 mb-6 flex flex-1 flex-wrap content-start gap-2">
+                                    {program.subjects.map((s) => <li key={s} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${program.featured ? "border-white/30" : "border-slate-300"}`}>{s}</li>)}
+                                </ul>
+                                <Button href="/register" size="md" variant={program.featured ? "primary" : "secondary"} icon={<ArrowRight />} className="self-start">Enroll</Button>
+                            </article>
+                        </Tilt>
                     </li>
                 ))}
             </ul>

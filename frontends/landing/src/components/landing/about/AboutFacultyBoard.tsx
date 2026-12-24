@@ -57,7 +57,6 @@ export function AboutFacultyBoard() {
     return (
         <SectionFrame
             id="faculty-board"
-            index="06"
             label="Faculty"
             title="The academic board of subject chairs"
             intro="Every subject has one named chair accountable for it - not a rotating pool of assistants."

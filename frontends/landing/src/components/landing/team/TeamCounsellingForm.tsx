@@ -92,7 +92,7 @@ export function TeamCounsellingForm() {
     }
 
     return (
-        <SectionFrame id="counselling" index="04" label="Diagnostic" title={content.title} intro={content.description}>
+        <SectionFrame id="counselling" label="Diagnostic" title={content.title} intro={content.description}>
             <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
                 <ol className="border-t border-[#11224E] self-start">
                     {content.checklist.map((c, i) => (

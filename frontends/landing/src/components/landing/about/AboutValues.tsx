@@ -92,7 +92,6 @@ export function AboutValues() {
     return (
         <SectionFrame
             id="values"
-            index="04"
             label="Code"
             title="Six principles we do not bend"
             intro="Non-negotiable rules built into faculty schedules, class delivery and the diagnostics platform itself."

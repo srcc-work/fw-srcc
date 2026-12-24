@@ -61,7 +61,6 @@ export function AboutFacilities() {
     return (
         <SectionFrame
             id="facilities"
-            index="05"
             label="Campus"
             title="Designed for unbroken focus: our Delhi campus"
             intro="A campus engineered for deep work and zero-distraction preparation."

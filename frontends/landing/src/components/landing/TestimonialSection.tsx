@@ -47,7 +47,6 @@ export default function TestimonialSection() {
     return (
         <SectionFrame
             id="testimonials"
-            index="04"
             label="Results"
             title="In their words"
             intro="Feedback from the students and administrators who use SRCC's platform every week."
@@ -78,7 +77,7 @@ export default function TestimonialSection() {
                     })}
                 </div>
 
-                <figure role="tabpanel" className="md:col-span-8 rounded-lg bg-[#11224E] p-7 md:p-10 text-white">
+                <figure role="tabpanel" className="md:col-span-8 raise rounded-2xl bg-[#11224E] p-7 md:p-10 text-white">
                     <div className="flex items-center gap-1 text-amber-500" aria-label={`${current.rating} out of 5`}>
                         {Array.from({ length: current.rating }).map((_, i) => (
                             <StarIcon key={i} className="w-4 h-4" />

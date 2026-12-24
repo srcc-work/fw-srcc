@@ -53,6 +53,7 @@ const getApiBaseUrl = () => {
 };
 
 import { useRouter } from "next/navigation";
+import { Mascot, type MascotPose } from "@/components/mascot/Mascot";
 import { TwoStepForm, needsTwoStep } from "@/components/TwoStepForm";
 
 export default function AuthForm() {
@@ -99,6 +100,10 @@ export default function AuthForm() {
         email: "",
         password: "",
     });
+
+    // Penny looks away while a password is typed, and is puzzled when something went wrong.
+    const [typing, setTyping] = useState<string | null>(null);
+    const pose: MascotPose = typing === "password" && !showPassword ? "hide" : error ? "lost" : mode === "forgot-password" ? (resetSent ? "cheer" : "search") : mode === "two-step" ? "point" : typing === "email" ? "read" : "wave";
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setForm({ ...form, [e.target.name]: e.target.value });
@@ -224,6 +229,7 @@ export default function AuthForm() {
             transition={{ duration: 0.4, ease: "easeOut" }}
             className="relative z-10"
         >
+            <Mascot pose={pose} size={92} className="mb-3" />
             <div className="mb-5">
                 <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-neutral-900 dark:text-white h-10">
                     <AnimatePresence mode="wait">
@@ -248,16 +254,16 @@ export default function AuthForm() {
                         : isAdmin
                         ? "Restricted to accounts added by an existing administrator."
                         : mode === "login"
-                          ? "Access your courses, faculty records, and evaluations."
+                          ? "See your classes, tests and records."
                           : "Enter your email and we'll send you a link to reset your password."}
                 </p>
             </div>
 
             {mode === "login" && (
-                <div className="flex gap-1 mb-6 text-xs border-b border-neutral-200 dark:border-white/10 pb-5">
+                <div role="group" aria-label="Sign in as" className="mb-6 grid grid-cols-3 gap-2.5">
                     {[
                         { id: "STUDENT", label: "Student" },
-                        { id: "TEACHER", label: "Faculty" },
+                        { id: "TEACHER", label: "Teacher" },
                         { id: "ADMIN", label: "Admin" },
                     ].map((r) => {
                         const isSelected = role === r.id;
@@ -266,10 +272,11 @@ export default function AuthForm() {
                                 key={r.id}
                                 type="button"
                                 onClick={() => selectRole(r.id as any)}
-                                className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                                aria-pressed={isSelected}
+                                className={`min-h-11 rounded-lg text-sm font-semibold ${
                                     isSelected
-                                        ? "bg-[#11224E] text-white"
-                                        : "text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-white/5"
+                                        ? "press bg-[#11224E] text-white dark:bg-[#F87B1B] dark:[--face:#ad4c06]"
+                                        : "press press-line border border-slate-300 bg-white text-slate-600 hover:text-[#11224E] dark:border-white/15 dark:bg-slate-900 dark:text-slate-300 dark:[--face:#263349]"
                                 }`}
                             >
                                 {r.label}
@@ -337,13 +344,17 @@ export default function AuthForm() {
                             className="flex flex-col gap-4"
                         >
                             <div>
-                                <label className="block text-xs font-medium uppercase tracking-wider text-neutral-700 dark:text-slate-300 mb-2">
-                                    Institutional Email
+                                <label htmlFor="login-email" className="block text-sm font-medium text-neutral-700 dark:text-slate-300 mb-2">
+                                    Email
                                 </label>
                                 <div className="relative">
                                     <TgInput
                                         type="email"
+                                        id="login-email"
+                                        autoComplete="email"
                                         name="email"
+                                        onFocus={() => setTyping("email")}
+                                        onBlur={() => setTyping(null)}
                                         value={form.email}
                                         onChange={handleChange}
                                         placeholder="you@srcc.example"
@@ -359,7 +370,7 @@ export default function AuthForm() {
                             {mode === "login" && (
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
-                                        <label className="block text-xs font-medium uppercase tracking-wider text-neutral-700 dark:text-slate-300">
+                                        <label htmlFor="login-password" className="block text-sm font-medium text-neutral-700 dark:text-slate-300">
                                             Password
                                         </label>
                                         <button
@@ -373,7 +384,11 @@ export default function AuthForm() {
                                     <div className="relative">
                                         <TgInput
                                             type={showPassword ? "text" : "password"}
+                                            id="login-password"
+                                            autoComplete="current-password"
                                             name="password"
+                                            onFocus={() => setTyping("password")}
+                                            onBlur={() => setTyping(null)}
                                             value={form.password}
                                             onChange={handleChange}
                                             placeholder="••••••••••••"
@@ -383,6 +398,7 @@ export default function AuthForm() {
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
+                                            aria-label={showPassword ? "Hide password" : "Show password"}
                                             className="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-600 dark:hover:text-slate-300"
                                         >
                                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -463,7 +479,7 @@ export default function AuthForm() {
                     )}
 
                     {error && (
-                        <div className="py-2.5 text-sm text-red-600 border-y border-red-200">
+                        <div role="alert" className="py-2.5 text-sm font-medium text-red-600 dark:text-red-400">
                             {error}
                         </div>
                     )}

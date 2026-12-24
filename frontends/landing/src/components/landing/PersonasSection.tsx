@@ -75,7 +75,6 @@ export default function PersonasSection() {
     return (
         <SectionFrame
             id="personas"
-            index="05"
             label="Portals"
             title="One login, three working environments"
             intro="Students, faculty and admins each get a dashboard shaped around what they actually need to do - not one generic screen for everyone."
@@ -104,11 +103,11 @@ export default function PersonasSection() {
 
             <div role="tabpanel" className="grid gap-8 py-8 md:grid-cols-12 md:gap-10">
                 <div className="md:col-span-6">
-                    <Icon className="w-8 h-8 text-[#11224E]" />
+                    <span className="depth-tile flex h-14 w-14 items-center justify-center rounded-2xl bg-[#11224E] text-white"><Icon className="h-7 w-7" /></span>
                     <p className="mt-5 text-lg font-bold leading-snug text-[#11224E]">{current.description}</p>
                     <a
                         href={LOGIN_URL}
-                        className="mt-7 inline-flex items-center gap-2 rounded-md bg-[#11224E] px-5 py-3 text-sm font-bold text-white hover:bg-[#0c1a3d] transition-colors"
+                        className="mt-7 inline-flex items-center gap-2 press rounded-lg bg-[#11224E] px-5 py-3 text-sm font-bold text-white hover:bg-[#0c1a3d] transition-colors"
                     >
                         {current.link}
                         <ArrowRight className="w-4 h-4" />

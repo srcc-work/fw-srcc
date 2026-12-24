@@ -15,7 +15,7 @@ export function BlogList({ initial }: { initial: BlogPostSummary[] | null }) {
     const posts = data?.posts ?? null;
 
     return (
-        <SectionFrame id="posts" index="01" label="Latest" title="Recent posts" layout="stacked">
+        <SectionFrame id="posts" label="Latest" title="Recent posts" layout="stacked">
             {posts === null ? (
                 <p className="border-t border-[#11224E] py-6 text-sm text-slate-600">Posts are unavailable right now. Please try again shortly.</p>
             ) : posts.length === 0 ? (

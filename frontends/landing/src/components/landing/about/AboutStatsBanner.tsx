@@ -21,7 +21,7 @@ export function AboutStatsBanner() {
     const stats = useLandingSection("about", "stats", DEFAULT_STATS);
     if (!stats) return null;
     return (
-        <SectionFrame id="record" index="03" label="Record" title="What the institute stands on" tone="navy">
+        <SectionFrame id="record" label="Record" title="What the institute stands on" tone="navy">
             <StatRows stats={stats} tone="dark" />
         </SectionFrame>
     );

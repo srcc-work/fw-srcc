@@ -21,7 +21,7 @@ const VARIANT_TO_TG: Record<ButtonVariant, { variant: "primary" | "ghost"; appea
 // Tg's own "primary" fill is orange - "secondary" here means solid navy, which Tg's
 // button.tsx doesn't define as its own color, so it's layered on via className.
 const SECONDARY_OVERRIDE =
-    "!bg-[#11224E] !text-white hover:!bg-[#0c1a3d] !shadow-sm !shadow-slate-900/10 focus:!ring-[#11224E]/30";
+    "!bg-[#11224E] !text-white hover:!bg-[#0c1a3d] [--face:var(--edge)]! focus:!ring-[#11224E]/30";
 
 const SIZE_TO_TG: Record<ButtonSize, "sm" | "md" | "lg"> = { sm: "sm", md: "md", lg: "lg" };
 
@@ -54,7 +54,7 @@ export function Button({
         | ({ href?: undefined } & Omit<ComponentPropsWithoutRef<"button">, keyof ButtonOwnProps>)
     )) {
     const { variant: tgVariant, appearance } = VARIANT_TO_TG[variant];
-    const classes = `${buttonStyles({ variant: tgVariant, appearance, size: SIZE_TO_TG[size] })} rounded-md ${
+    const classes = `${buttonStyles({ variant: tgVariant, appearance, size: SIZE_TO_TG[size] })} !rounded-lg ${
         variant === "secondary" ? SECONDARY_OVERRIDE : ""
     } ${className}`;
     const content = (

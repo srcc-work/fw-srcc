@@ -35,7 +35,6 @@ export function CoursesCatalogue({ initial }: { initial: CatalogueItem[] | null 
     return (
         <SectionFrame
             id="batches"
-            index="01"
             label="Open batches"
             title="Choose your batch"
             intro="Fees are billed once per batch, covering every subject in it. Admin assigns your section after your registration is reviewed."

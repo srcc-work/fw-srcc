@@ -27,7 +27,7 @@ export function ContactFAQ() {
     const faqs = useLandingSection("contact", "faq", DEFAULT_FAQS);
     if (!faqs) return null;
     return (
-        <SectionFrame id="faq" index="02" label="Questions" title="Frequently asked questions">
+        <SectionFrame id="faq" label="Questions" title="Frequently asked questions">
             <Accordion items={faqs} />
         </SectionFrame>
     );

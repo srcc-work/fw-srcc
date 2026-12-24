@@ -68,7 +68,7 @@ export function ContactCampusLife() {
     if (!content) return null;
     const image = PHOTO_MAP[content.imageKey] ?? Campus;
     return (
-        <SectionFrame id="campus-life" index="03" label="Campus" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
+        <SectionFrame id="campus-life" label="Campus" title={content.title} intro={content.subtitle} tone="surface" layout="stacked">
             <div className="grid gap-10 lg:grid-cols-12">
                 <figure className="lg:col-span-7">
                     <div className="relative h-64 sm:h-80 overflow-hidden rounded-md bg-slate-200">

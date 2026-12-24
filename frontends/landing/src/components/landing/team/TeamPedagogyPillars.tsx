@@ -57,7 +57,6 @@ export function TeamPedagogyPillars() {
     return (
         <SectionFrame
             id="pedagogy"
-            index="03"
             label="Standard"
             title="The SRCC faculty standard"
             intro="We dismantled the rotating-assistant playbook so no student is lost in a 200-seat auditorium."
