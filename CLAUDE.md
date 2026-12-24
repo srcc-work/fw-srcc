@@ -50,7 +50,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 ### Workspace: enquiries, office, ideas (2026-12)
 
 - **Deploy order**: run `services/sql/2026-12-24-add-workspace.sql` as the database user the services use, *before* the new code. The admin dashboard reads `leads` and fails without it.
-- **Live database, 2026-12-24**: `protect-tables.sql` and `add-workspace.sql` have been run. `add-commerce-features.sql` has **not**; the code on this branch needs it before it is deployed.
+- **Live database, 2026-12-24**: all three scripts in `services/sql/` have been run; do not run the two `add-*` scripts again. Run `protect-tables.sql` after any new script that creates tables.
 - **Leads**: `pullWebsiteEnquiries` (`leadControllers.ts`) moves NEW `contact_submissions` into `leads` whenever admin opens the list or the dashboard, once each. Admitting from a lead goes through `/students?screen=new-student&lead=<id>`.
 - **Income statement** counts money on the day it was paid: installments, registration, study room, payslips, expenses. Office staff (`staffMembers`) are records only, with no login.
 - **Ideas**: only admin sees who sent an idea. Never return the author to students or teachers.
