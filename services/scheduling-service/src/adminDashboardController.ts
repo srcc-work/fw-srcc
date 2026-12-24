@@ -1,153 +1,109 @@
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '../../shared/db';
-import { users, students, teachers, batches, classes, payments } from '../../shared/schema';
-import { gte, desc, eq } from 'drizzle-orm';
-import { verifyToken } from '../../shared/authMiddleware';
-import { filterRealPayments } from './paymentControllers';
+import {
+  attendanceRecords, batchChangeRequests, batches, bookIssues, bookRequests, classes, doubts, feeInstallments, feePlans,
+  homeworkAssignments, homeworkSubmissions, receipts, studentRegistrations, students, teacherApplications, teacherLeaves, teachers, teachingPlans, users,
+} from '../../shared/schema';
+import { istDate, istInstant, route, todayIST } from './http';
+import { leadCounts } from './leadControllers';
 
-function startOfDay(d: Date) {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
+const DAY = 86_400_000;
+const n = (rows: { n: number }[]) => Number(rows[0]?.n ?? 0);
+const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-function dateKey(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
+/** Everything the admin dashboard shows, in one request. Money comes from paid fee
+ * installments and study room receipts, the same records the Finance pages use. */
+export const getAdminDashboardStats = route(['ADMIN'], async () => {
+  const now = new Date();
+  const today = todayIST();
+  const todayStart = istInstant(today);
+  const from14 = new Date(todayStart.getTime() - 13 * DAY);
+  const [y, m] = today.split('-').map(Number);
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(y, m - 6 + i, 1)).toISOString().slice(0, 7));
+  const from6m = istInstant(`${months[0]}-01`);
+  const unpaid = and(eq(feePlans.status, 'ACTIVE'), inArray(feeInstallments.status, ['PENDING', 'DUE', 'OVERDUE', 'BLOCKED']));
 
-function monthKey(d: Date) {
-  return d.toLocaleString('en-US', { month: 'short', year: '2-digit' });
-}
+  const [
+    studentCount, teacherCount, batchRows, classRows, paidInstallments, roomReceipts, dueRows, latestFees, latestRoom,
+    newDoubts, pendingLeaves, registrations, applications, bookReqs, lateBooks, moves, newEnquiries,
+  ] = await Promise.all([
+    db.select({ n: count() }).from(students).innerJoin(users, eq(users.id, students.id)).where(isNull(users.deletedAt)),
+    db.select({ n: count() }).from(teachers).innerJoin(users, eq(users.id, teachers.id)).where(isNull(users.deletedAt)),
+    db.select({ subject: batches.subject, isDeleted: batches.isDeleted }).from(batches),
+    db.select({ scheduledFor: classes.scheduledFor, status: classes.status }).from(classes).where(gte(classes.scheduledFor, from14)),
+    db.select({ amount: feeInstallments.amount, paidAt: feeInstallments.paidAt }).from(feeInstallments)
+      .where(and(eq(feeInstallments.status, 'PAID'), gte(feeInstallments.paidAt, from6m))),
+    db.select({ amount: receipts.amount, paidAt: receipts.issuedAt }).from(receipts).where(and(eq(receipts.kind, 'STUDY_ROOM'), gte(receipts.issuedAt, from6m))),
+    db.select({ amount: feeInstallments.amount, dueDate: feeInstallments.dueDate }).from(feeInstallments).innerJoin(feePlans, eq(feePlans.id, feeInstallments.feePlanId)).where(unpaid),
+    db.select({ id: feeInstallments.id, amount: feeInstallments.amount, date: feeInstallments.paidAt, studentName: users.fullName, detail: batches.name })
+      .from(feeInstallments).innerJoin(feePlans, eq(feePlans.id, feeInstallments.feePlanId)).innerJoin(users, eq(users.id, feePlans.studentId))
+      .leftJoin(batches, eq(batches.id, feePlans.batchId)).where(and(eq(feeInstallments.status, 'PAID'), sql`${feeInstallments.paidAt} is not null`)).orderBy(desc(feeInstallments.paidAt)).limit(6),
+    db.select({ id: receipts.id, amount: receipts.amount, date: receipts.issuedAt, studentName: receipts.payerName }).from(receipts)
+      .where(eq(receipts.kind, 'STUDY_ROOM')).orderBy(desc(receipts.issuedAt)).limit(6),
+    db.select({ n: count() }).from(doubts).where(eq(doubts.status, 'NEW')),
+    db.select({ n: count() }).from(teacherLeaves).where(eq(teacherLeaves.status, 'PENDING')),
+    db.select({ n: count() }).from(studentRegistrations).where(eq(studentRegistrations.status, 'PENDING_APPROVAL')),
+    db.select({ n: count() }).from(teacherApplications).where(eq(teacherApplications.status, 'PENDING')),
+    db.select({ n: count() }).from(bookRequests).where(eq(bookRequests.status, 'PENDING')),
+    db.select({ n: count() }).from(bookIssues).where(and(isNull(bookIssues.returnedAt), lt(bookIssues.dueAt, now))),
+    db.select({ n: count() }).from(batchChangeRequests).where(eq(batchChangeRequests.status, 'PENDING')),
+    leadCounts(),
+  ]);
 
-/**
- * Single aggregation endpoint for the admin dashboard - computed on read
- * from existing tables (no separate stats/snapshot table), same approach
- * as getClassAttendance. Kept as one round trip rather than N small
- * endpoints since every number here is cheap (counts/sums over indexed
- * columns) and the dashboard renders them all together.
- */
-export async function getAdminDashboardStats({ headers, set }: any) {
-  try {
-    const admin = await verifyToken(headers['authorization']);
-    if (!admin.roles.includes('ADMIN')) {
-      set.status = 403; return { success: false, error: 'Forbidden: Admin only.' };
-    }
+  const money = [...paidInstallments, ...roomReceipts].map((p) => ({ amount: p.amount, day: istDate(p.paidAt!) }));
+  const total = (rows: { amount: number }[]) => rows.reduce((sum, r) => sum + r.amount, 0);
+  const revenueTrend = months.map((month) => ({
+    month: new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }),
+    Revenue: total(money.filter((p) => p.day.startsWith(month))),
+  }));
 
-    const now = new Date();
-    const fourteenDaysAgo = startOfDay(new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000));
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-    const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const days = Array.from({ length: 14 }, (_, i) => istDate(new Date(from14.getTime() + i * DAY)));
+  const past = classRows.map((c) => ({ day: istDate(c.scheduledFor), done: c.status === 'COMPLETED' }));
+  const classesTrend = days.map((day) => ({
+    date: dayLabel(day), Classes: past.filter((c) => c.day === day).length, Completed: past.filter((c) => c.day === day && c.done).length,
+  }));
 
-    const [
-      studentRows,
-      teacherRows,
-      batchRows,
-      recentClasses,
-      recentPayments,
-    ] = await Promise.all([
-      db.select({ id: students.id }).from(students),
-      db.select({ id: teachers.id }).from(teachers),
-      db.select({ id: batches.id, subject: batches.subject, isDeleted: batches.isDeleted }).from(batches),
-      db.select({ id: classes.id, scheduledFor: classes.scheduledFor, status: classes.status })
-        .from(classes)
-        .where(gte(classes.scheduledFor, fourteenDaysAgo)),
-      db.select({ id: payments.id, amount: payments.amount, status: payments.status, createdAt: payments.createdAt, razorpayPaymentId: payments.razorpayPaymentId })
-        .from(payments)
-        .where(gte(payments.createdAt, sixMonthsAgo)),
-    ]);
+  const live = batchRows.filter((b) => !b.isDeleted);
+  const bySubject = new Map<string, number>();
+  for (const b of live) for (const subject of new Set(b.subject.split(',').map((s) => s.trim()).filter(Boolean))) bySubject.set(subject, (bySubject.get(subject) ?? 0) + 1);
 
-    const activeBatches = batchRows.filter((b) => !b.isDeleted).length;
+  const overdue = dueRows.filter((d) => d.dueDate < now);
+  const weekEnd = new Date(now.getTime() + 7 * DAY);
+  return {
+    stats: {
+      totalStudents: n(studentCount), totalTeachers: n(teacherCount), activeBatches: live.length,
+      classesToday: past.filter((c) => c.day === today).length,
+      upcomingClasses: classRows.filter((c) => c.scheduledFor >= now && c.scheduledFor <= weekEnd).length,
+      completedRecently: past.filter((c) => c.done && c.day <= today).length,
+      totalRevenue: total(money), revenueThisMonth: total(money.filter((p) => p.day.startsWith(today.slice(0, 7)))), revenueToday: total(money.filter((p) => p.day === today)),
+      pendingRevenue: total(dueRows), overdueAmount: total(overdue),
+    },
+    attention: {
+      registrations: n(registrations), overdueFees: overdue.length, doubts: n(newDoubts), leaves: n(pendingLeaves),
+      applications: n(applications), bookRequests: n(bookReqs), overdueBooks: n(lateBooks), batchChanges: n(moves), enquiries: newEnquiries.newLeads, followUps: newEnquiries.followUpsDue,
+    },
+    classesTrend, revenueTrend,
+    batchesBySubject: [...bySubject].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, value]) => ({ name, value })),
+    recentFeeCollections: [...latestFees, ...latestRoom.map((r) => ({ ...r, detail: 'Study room' }))]
+      .sort((a, b) => b.date!.getTime() - a.date!.getTime()).slice(0, 6),
+  };
+});
 
-    const upcomingClasses = recentClasses.filter(
-      (c) => c.scheduledFor >= now && c.scheduledFor <= weekFromNow && (c.status as string) !== 'CANCELLED',
-    ).length;
-    const completedRecently = recentClasses.filter((c) => c.status === 'COMPLETED').length;
-
-    // Only Razorpay-verified rows count toward revenue - see
-    // paymentControllers.ts's isRealPayment for why the local `status`
-    // column alone isn't trustworthy here.
-    const realRecentPayments = await filterRealPayments(recentPayments);
-    const totalRevenue = realRecentPayments
-      .filter((p) => p.status === 'paid')
-      .reduce((sum, p) => sum + p.amount, 0);
-    const pendingRevenue = realRecentPayments
-      .filter((p) => p.status === 'pending')
-      .reduce((sum, p) => sum + p.amount, 0);
-
-    // Trend: classes scheduled per day, last 14 days (for TrendChart).
-    const trendMap = new Map<string, number>();
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(fourteenDaysAgo.getTime() + i * 24 * 60 * 60 * 1000);
-      trendMap.set(dateKey(d), 0);
-    }
-    for (const c of recentClasses) {
-      const key = dateKey(c.scheduledFor);
-      if (trendMap.has(key)) trendMap.set(key, (trendMap.get(key) || 0) + 1);
-    }
-    const classesTrend = Array.from(trendMap.entries()).map(([date, count]) => ({
-      date: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      Classes: count,
-    }));
-
-    // Distribution: active batches by subject (for DistributionChart).
-    const subjectCounts = new Map<string, number>();
-    for (const b of batchRows) {
-      if (b.isDeleted) continue;
-      subjectCounts.set(b.subject, (subjectCounts.get(b.subject) || 0) + 1);
-    }
-    const batchesBySubject = Array.from(subjectCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([name, value]) => ({ name, value }));
-
-    // Compare: revenue collected per month, last 6 months (for CompareChart).
-    const revenueByMonth = new Map<string, number>();
-    for (let i = 0; i < 6; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
-      revenueByMonth.set(monthKey(d), 0);
-    }
-    for (const p of realRecentPayments) {
-      if (p.status !== 'paid') continue;
-      const key = monthKey(p.createdAt);
-      if (revenueByMonth.has(key)) revenueByMonth.set(key, (revenueByMonth.get(key) || 0) + p.amount);
-    }
-    const revenueTrend = Array.from(revenueByMonth.entries()).map(([month, Revenue]) => ({ month, Revenue }));
-
-    // Recent fee collections table - real joined rows, most recent first,
-    // capped at 8 since this is a dashboard glance, not a full ledger page.
-    const recentPaymentRows = await db
-      .select({ id: payments.id, studentId: payments.studentId, amount: payments.amount, status: payments.status, createdAt: payments.createdAt, studentName: users.fullName })
-      .from(payments)
-      .innerJoin(users, eq(payments.studentId, users.id))
-      .orderBy(desc(payments.createdAt))
-      .limit(8);
-    const recentFeeCollections = recentPaymentRows.map((p) => ({
-      id: p.id,
-      studentName: p.studentName,
-      amount: p.amount,
-      status: p.status,
-      date: p.createdAt,
-    }));
-
-    return {
-      success: true,
-      stats: {
-        totalStudents: studentRows.length,
-        totalTeachers: teacherRows.length,
-        activeBatches,
-        upcomingClasses,
-        completedRecently,
-        totalRevenue,
-        pendingRevenue,
-      },
-      classesTrend,
-      batchesBySubject,
-      revenueTrend,
-      recentFeeCollections,
-    };
-  } catch (err: any) {
-    console.error('getAdminDashboardStats Error:', err);
-    if (err.message?.startsWith('Unauthorized:')) { set.status = 401; return { success: false, error: err.message }; }
-    set.status = 500;
-    return { success: false, error: err.message };
-  }
-}
+/** What is waiting for this teacher. The dashboard's class lists come from its own endpoint. */
+export const getTeacherAttention = route(['TEACHER'], async ({ user }) => {
+  const now = new Date();
+  const today = todayIST();
+  const [newDoubts, homework, unmarked, plans] = await Promise.all([
+    db.select({ n: count() }).from(doubts).where(and(eq(doubts.teacherId, user.id), inArray(doubts.status, ['NEW', 'IN_PROGRESS']))),
+    db.select({ n: count() }).from(homeworkSubmissions).innerJoin(homeworkAssignments, eq(homeworkAssignments.id, homeworkSubmissions.homeworkId))
+      .where(and(eq(homeworkAssignments.teacherId, user.id), isNull(homeworkSubmissions.gradedAt))),
+    db.select({ n: count() }).from(classes).where(and(
+      eq(classes.teacherId, user.id), gte(classes.scheduledFor, new Date(now.getTime() - 14 * DAY)), lt(classes.scheduledFor, now),
+      sql`not exists (select 1 from ${attendanceRecords} where ${attendanceRecords.classId} = ${classes.id})`,
+    )),
+    db.select({ id: teachingPlans.id, title: teachingPlans.title, scope: teachingPlans.scope, status: teachingPlans.status, endDate: teachingPlans.endDate, batchName: batches.name })
+      .from(teachingPlans).innerJoin(batches, eq(batches.id, teachingPlans.batchId))
+      .where(and(eq(teachingPlans.teacherId, user.id), sql`${teachingPlans.startDate} <= ${today}`, sql`${teachingPlans.status} <> 'DONE'`)).orderBy(asc(teachingPlans.endDate)).limit(5),
+  ]);
+  return { attention: { doubts: n(newDoubts), toGrade: n(homework), attendance: n(unmarked) }, plans };
+});

@@ -1,21 +1,25 @@
 import { db } from '../../shared/db';
 import { notifications, pushTokens } from '../../shared/schema';
-import { eq, desc, and } from 'drizzle-orm';
+import { eq, desc, and, asc, count, ne } from 'drizzle-orm';
+import { paging } from '../../shared/http';
 import { verifyToken } from '../../shared/authMiddleware';
 import { deriveGroupKey, clearPushGroup, clearAllPushGroups } from '../../shared/pushService';
 
 export async function getNotifications({ query, headers, set }: any) {
   try {
     const user = await verifyToken(headers['authorization']);
-    const limit = query?.limit ? parseInt(query.limit) : 20;
+    const { limit, offset } = paging({ page: query?.page, size: query?.size ?? query?.limit });
+    // The history screens leave out what has its own place (chat), and page through the rest.
+    const where = and(eq(notifications.userId, user.id),
+      query?.history === '1' ? ne(notifications.category, 'CHAT') : undefined,
+      query?.unread === '1' ? eq(notifications.read, false) : undefined);
 
-    const results = await db.select()
-      .from(notifications)
-      .where(eq(notifications.userId, user.id))
-      .orderBy(desc(notifications.createdAt))
-      .limit(limit);
+    const [results, [{ n }]] = await Promise.all([
+      db.select().from(notifications).where(where).orderBy(desc(notifications.createdAt), asc(notifications.id)).limit(limit).offset(offset),
+      db.select({ n: count() }).from(notifications).where(where),
+    ]);
 
-    return { success: true, notifications: results };
+    return { success: true, notifications: results, total: Number(n) };
   } catch (err: any) {
     set.status = 401; return { success: false, error: err.message };
   }

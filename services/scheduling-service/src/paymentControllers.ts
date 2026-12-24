@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { payments, batches, users } from '../../shared/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { payments, batches, users, feeInstallments, feePlans } from '../../shared/schema';
+import { eq, and, desc, or } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { createNotification } from '../../shared/notificationHelper';
 import { paymentReceivedByTeacher, paymentConfirmedForStudent, paymentReminder } from '../../shared/email/templates/paymentNotifications';
@@ -302,7 +302,22 @@ export async function getAdminPayments({ headers, set }: any) {
     const paidRows = allRows.filter((p) => p.status === 'paid');
     const otherRows = allRows.filter((p) => p.status !== 'paid');
     const verifiedPaidRows = await filterRealPayments(paidRows);
-    const rows = [...verifiedPaidRows, ...otherRows].sort(
+    // Fees are billed as installments; the payments table only holds older one-off payments.
+    const installments = await db.select({
+      id: feeInstallments.id, number: feeInstallments.installmentNumber, amount: feeInstallments.amount, status: feeInstallments.status,
+      createdAt: feeInstallments.createdAt, dueDate: feeInstallments.dueDate, paidAt: feeInstallments.paidAt,
+      razorpayOrderId: feeInstallments.razorpayOrderId, razorpayPaymentId: feeInstallments.razorpayPaymentId,
+      batchId: feePlans.batchId, studentId: feePlans.studentId,
+      batchName: batches.name, batchSubject: batches.subject, batchGrade: batches.grade, studentName: users.fullName, studentEmail: users.email,
+    }).from(feeInstallments)
+      .innerJoin(feePlans, eq(feePlans.id, feeInstallments.feePlanId))
+      .innerJoin(batches, eq(batches.id, feePlans.batchId))
+      .innerJoin(users, eq(users.id, feePlans.studentId))
+      .where(or(eq(feeInstallments.status, 'PAID'), eq(feePlans.status, 'ACTIVE')));
+    const rows = [
+      ...[...verifiedPaidRows, ...otherRows].map((p) => ({ ...p, installment: null as number | null, dueDate: null as Date | null })),
+      ...installments.map((i) => ({ ...i, installment: i.number, status: i.status === 'PAID' ? 'paid' as const : 'pending' as const })),
+    ].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
@@ -317,6 +332,8 @@ export async function getAdminPayments({ headers, set }: any) {
         paidAt: p.paidAt,
         razorpayOrderId: p.razorpayOrderId,
         razorpayPaymentId: p.razorpayPaymentId,
+        installment: p.installment,
+        dueDate: p.dueDate,
         batch: { name: p.batchName, subject: p.batchSubject, grade: p.batchGrade },
         student: { id: p.studentId, name: p.studentName, email: p.studentEmail },
       })),

@@ -4,6 +4,7 @@ import { db } from '../../shared/db';
 import { messages, users } from '../../shared/schema';
 import { eq, asc } from 'drizzle-orm';
 import { handleChatMessage, validateChatConnection, flushWhiteboardBatch, clearSyncCoalesce } from './ws-handler';
+import { LIVE_CHANNEL, hears, type LiveChange } from '../../shared/liveSync';
 import { signRecordingUrl } from '../../shared/storageUrl';
 
 // Attachment content is stored as raw object `path` (private bucket) - sign
@@ -48,10 +49,13 @@ export const notificationsStream = {
       const channel = `notifications:${user.id}`;
       const subClient = redis.duplicate({ enableOfflineQueue: true });
       ws.data.subClient = subClient;
-      await subClient.subscribe(channel);
+      await subClient.subscribe(channel, LIVE_CHANNEL);
       subClient.on('message', (chan: string, message: string) => {
         if (chan === channel) {
           ws.send(message);
+        } else if (chan === LIVE_CHANNEL) {
+          const change = JSON.parse(message) as LiveChange;
+          if (hears(change, user)) ws.send(JSON.stringify({ type: 'changed', area: change.area }));
         }
       });
     } catch (err) {

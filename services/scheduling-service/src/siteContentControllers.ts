@@ -385,6 +385,25 @@ export async function submitContactForm({ headers, body, set }: any) {
   }
 }
 
+/** Public "call me back" form on the home page: a name and a number, shown in the same enquiry list. */
+export async function requestCallback({ headers, body, set }: any) {
+  const name = String(body?.name ?? '').trim().slice(0, 120);
+  const phone = String(body?.phone ?? '').replace(/[\s-]/g, '');
+  const bad = (error: string) => { set.status = 400; return { success: false, error }; };
+  if (!name) return bad('Enter your name.');
+  if (!/^(\+?91)?[6-9]\d{9}$/.test(phone)) return bad('Enter a 10-digit mobile number.');
+  try {
+    const captcha = await verifyTurnstileToken(body?.captchaToken, clientIp(headers));
+    if (!captcha.success) return bad(captcha.error || 'Captcha verification failed.');
+    await db.insert(contactSubmissions).values({ name, email: '', phone, subject: 'Callback request', message: 'Asked for a call back from the home page.' });
+    return { success: true };
+  } catch (err) {
+    console.error('requestCallback Error:', err);
+    set.status = 500;
+    return { success: false, error: 'Could not send your request. Please try again.' };
+  }
+}
+
 // Admin-only - list submissions, newest first.
 export async function listContactSubmissionsAdmin({ headers, set }: any) {
   try {

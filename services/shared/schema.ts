@@ -2036,3 +2036,115 @@ export const rooms = pgTable('rooms', {
   capacity: integer('capacity').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+// --- Office workspace (2026-12): enquiries, staff, expenses, calendar, notices, tasks, ideas ---
+// One row per person who asked about joining. Website forms land here by themselves.
+export const leads = pgTable('leads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fullName: text('full_name').notNull(),
+  phone: text('phone'),
+  email: text('email'),
+  grade: text('grade'),
+  interest: text('interest'),
+  source: text('source').notNull(), // LEAD_SOURCES in leadControllers.ts
+  stage: text('stage').default('NEW').notNull(), // LEAD_STAGES in leadControllers.ts
+  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+  followUpOn: date('follow_up_on'),
+  lostReason: text('lost_reason'),
+  contactSubmissionId: uuid('contact_submission_id').references(() => contactSubmissions.id, { onDelete: 'set null' }).unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({ stageIdx: index('leads_stage_idx').on(table.stage, table.createdAt), followIdx: index('leads_follow_up_idx').on(table.followUpOn) }));
+
+export const leadNotes = pgTable('lead_notes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  leadId: uuid('lead_id').references(() => leads.id, { onDelete: 'cascade' }).notNull(),
+  body: text('body').notNull(),
+  authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ leadIdx: index('lead_notes_lead_idx').on(table.leadId) }));
+
+// Office staff are records only: they have no login.
+export const staffMembers = pgTable('staff_members', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fullName: text('full_name').notNull(),
+  jobTitle: text('job_title').notNull(),
+  department: text('department'),
+  phone: text('phone'),
+  email: text('email'),
+  joinedOn: date('joined_on'),
+  leftOn: date('left_on'),
+  monthlySalary: integer('monthly_salary'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const expenses = pgTable('expenses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  spentOn: date('spent_on').notNull(),
+  category: text('category').notNull(), // EXPENSE_CATEGORIES in financeControllers.ts
+  description: text('description').notNull(),
+  amount: integer('amount').notNull(),
+  paymentMode: text('payment_mode').notNull(),
+  paidTo: text('paid_to'),
+  reference: text('reference'),
+  recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ dateIdx: index('expenses_spent_on_idx').on(table.spentOn) }));
+
+export const calendarEvents = pgTable('calendar_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  kind: text('kind').notNull(), // 'HOLIDAY' | 'EVENT' | 'EXAM' | 'MEETING'
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  audience: text('audience').default('ALL').notNull(), // 'ALL' | 'TEACHERS' | 'STUDENTS'
+  details: text('details'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ startIdx: index('calendar_events_start_idx').on(table.startDate) }));
+
+export const notices = pgTable('notices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  audience: text('audience').default('ALL').notNull(),
+  pinned: boolean('pinned').default(false).notNull(),
+  expiresOn: date('expires_on'), // last day it is shown; null = until deleted
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const officeTasks = pgTable('office_tasks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  details: text('details'),
+  status: text('status').default('TODO').notNull(), // 'TODO' | 'DOING' | 'DONE'
+  priority: text('priority').default('NORMAL').notNull(), // 'HIGH' | 'NORMAL' | 'LOW'
+  dueOn: date('due_on'),
+  assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ assigneeIdx: index('office_tasks_assignee_idx').on(table.assigneeId, table.status) }));
+
+// Ideas from everyone who uses the product. A released idea with a note is a "What's new" entry.
+export const ideas = pgTable('ideas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  details: text('details'),
+  area: text('area').notNull(), // IDEA_AREAS in productControllers.ts
+  status: text('status').default('NEW').notNull(), // 'NEW' | 'PLANNED' | 'BUILDING' | 'RELEASED' | 'DECLINED'
+  reply: text('reply'),
+  targetMonth: text('target_month'), // 'YYYY-MM', shown on the roadmap
+  releaseNote: text('release_note'),
+  releasedAt: timestamp('released_at'),
+  authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ statusIdx: index('ideas_status_idx').on(table.status) }));
+
+export const ideaVotes = pgTable('idea_votes', {
+  ideaId: uuid('idea_id').references(() => ideas.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ pk: primaryKey({ columns: [table.ideaId, table.userId] }) }));

@@ -1,12 +1,13 @@
 import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
+import { announceWrites } from '../../shared/liveSync';
 import { approveSchedule, teacherJoinRoom, studentJoinRoom, createClass, getClasses, getStudentClasses, endClass, getTeacherStudents, getTeacherEarnings, getTeacherDashboardData, getTeachers, getTeacherRecordings, updateTimetableAgenda, getClassParticipants, deleteClass, deleteClassRecording, getClassAttendance, getStudentAttendanceSummary, getStudentAttendanceList, getTeacherAttendanceList, getStudentDetailForTeacher, muteClassParticipant, kickClassParticipant, restrictStudentFromCourse, overrideCourseRestriction, getCourseRestrictions, adminObserveRoom, terminateClass } from './controllers';
 import { getTeacherBatches, getStudentBatches, getStudentsDirectory, getTeachersDirectory, getBatchFormData, getTeacherDetailAdmin, updateTeacherAdmin, getStudentDetailAdmin, updateStudentAdmin, getTeacherDetailForStudent, createManualBatch, getAllBatches, deleteBatchesAdmin, restoreBatchesAdmin, permanentlyDeleteBatchesAdmin, getBatchesStats, getStudentPaymentHistory, editBatch, getAdminSchedule, getBatchTimetableAdmin, updateClassAdmin, getPromoCodesAdmin, createPromoCodeAdmin, updatePromoCodeAdmin, deletePromoCodeAdmin } from './preferenceControllers';
 import { getStudentPayments, payForBatch, getAdminPayments, remindPayment, getAdminPaymentRazorpayDetails, getStudentPaymentRazorpayDetails } from './paymentControllers';
 import { listFeePlansAdmin, createAdHocFeeAdmin, updateFeePlanAdmin, cancelFeePlanAdmin, grantOverrideAdmin, getMyFeePlansStudent, chooseFeePlanTypeStudent } from './feePlanControllers';
 import { createInstallmentOrderStudent, verifyInstallmentPaymentStudent, createPayoffOrderStudent, verifyPayoffStudent } from './feePaymentControllers';
 import { getOptions, getAllOptions, createOption, updateOption, deleteOption } from './optionsControllers';
-import { getSiteContent, getSiteContentAdmin, getBlogPostsPublic, getBlogPostPublic, getCataloguePublic, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
+import { getSiteContent, getSiteContentAdmin, getBlogPostsPublic, getBlogPostPublic, getCataloguePublic, createSiteContentItem, updateSiteContentItem, deleteSiteContentItem, updateSiteSettingsAdmin, generateSiteContentImageUploadUrl, submitContactForm, requestCallback, listContactSubmissionsAdmin, markContactSubmissionReadAdmin } from './siteContentControllers';
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote, getBatchResources } from './notesControllers';
 import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getStudentAllHomework, getTeacherAllHomework, getHomeworkSubmissions, gradeHomeworkSubmission } from './homeworkControllers';
 import { getStudentFeedbackQueue, submitClassFeedback, getAdminTeacherRatings } from './feedbackControllers';
@@ -14,6 +15,10 @@ import { getAdminReferrals, updateReferralStatusAdmin } from './referralControll
 import { getMyReferrals, createMyReferral, getReferralSettings, updateReferralSettings, releaseReferralReward } from './referralRewards';
 import { getStudentAdmission, updateStudentAdmission, getMyAdmission, getIdCards } from './admission';
 import { listFeeCreditsAdmin, createFeeDeductionAdmin, deleteFeeDeductionAdmin, collectInstallmentAdmin, listReceiptsAdmin, getMyFeeRecords } from './feeCredits';
+import { listLeads, createLead, updateLead, moveLead, deleteLead, listLeadNotes, addLeadNote } from './leadControllers';
+import { listExpenses, createExpense, updateExpense, deleteExpense, getIncomeStatement, listStaff, createStaff, updateStaff, deleteStaff } from './financeControllers';
+import { listNotices, createNotice, updateNotice, deleteNotice, listCalendarEvents, createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, listTasks, createTask, updateTask, setTaskStatus, deleteTask } from './workspaceControllers';
+import { listIdeas, createIdea, updateIdea, deleteIdea, voteIdea, getIntegrations, getGettingStarted } from './productControllers';
 import { getMyLeaves, requestLeave, cancelMyLeave, listLeavesAdmin, reviewLeaveAdmin, getSubstituteOptions, adjustClassAdmin, listClassAdjustments } from './leaveControllers';
 import { getMyPlans, createPlan, updatePlan, deletePlan, listPlansAdmin, getSessionsPublic, listSessionsAdmin, saveSessionAdmin, deleteSessionAdmin, assignBatchesToSession, copySessionAdmin } from './plannerControllers';
 import { getStudyRoomAdmin, createSeats, updateSeat, deleteSeat, saveSlot, deleteSlot, createBooking, payBooking, cancelBooking, getMyStudyBookings } from './studyRoomControllers';
@@ -22,7 +27,8 @@ import { getDocumentTemplatesAdmin, generateTemplateBackgroundUploadUrl, createD
 import { getLibraryCatalog, getStudentBookIssues, generateLibraryCoverUploadUrl, createLibraryBookAdmin, updateLibraryBookAdmin, deleteLibraryBookAdmin, getAdminCirculation, issueBookAdmin, returnBookAdmin, requestBookIssue, getStudentBookRequests, getAdminBookRequests, approveBookRequestAdmin, rejectBookRequestAdmin } from './libraryControllers';
 import { getStudentBatchChangeOptions, generateBatchChangeUploadUrl, createBatchChangeRequest, getStudentBatchChangeRequests, getAdminBatchChangeRequests, decideBatchChangeRequestAdmin } from './batchChangeControllers';
 import { createCourse, updateCourse, deleteCourse, submitCourseForReview, createModule, deleteModule, generateEpisodeUploadUrl, createEpisode, deleteEpisode, getCourseDetail, getTeacherCourses, getTeacherBatchOptionsForCourses, getStudentCourses, getAdminCourseReviewQueue, reviewCourseAdmin } from './courseControllers';
-import { getAdminDashboardStats } from './adminDashboardController';
+import { getAdminDashboardStats, getTeacherAttention } from './adminDashboardController';
+import { editMyDoubt, withdrawMyDoubt, withdrawMyReferral, withdrawMyBookRequest, withdrawMyBatchChange, updateHomework, updateCertificateRule, revokeCertificate } from './selfServiceControllers';
 import { getTeacherPayoutDetails, setTeacherPayoutDetails, getMyTeacherPayments, getTeacherPaymentDetail, getTeacherPaymentInvoice, getAdminTeacherPayments, getAdminTeacherPaymentReport, getAdminPaymentPayoutDetails, generateTeacherPaymentProofUploadUrl, updateAdminTeacherPayment, rejectAdminTeacherPayment, payAdminTeacherPayment, setBatchTeacherPaymentRate } from './teacherPaymentControllers';
 import { getPayProfilesAdmin, setPayProfileAdmin, listPayrollRunsAdmin, createPayrollRunAdmin, getPayrollRunAdmin, deletePayrollRunAdmin, recomputePayrollRunAdmin, addPayslipToRunAdmin, finalizePayrollRunAdmin, addPayslipLineAdmin, updatePayslipLineAdmin, deletePayslipLineAdmin, removePayslipAdmin, getPayslipPayoutDetailsAdmin, payPayslipAdmin, getMyPayslips, getMyPayslipDetail, getMyCurrentPayroll } from './payrollControllers';
 import { getCohortsAdmin, upsertCohortAdmin, deleteCohortAdmin, seedDefaultCohortsAdmin } from './cohortControllers';
@@ -81,6 +87,7 @@ if (!process.env.LIVEKIT_URL) throw new Error('Startup error: LIVEKIT_URL is mis
 
 const app = new Elysia()
   .use(cors())
+  .onAfterHandle(announceWrites)
   .onStart(() => {
     // startNotificationJobs(); // still disabled - see notificationJobs.ts comment
     startAttendanceFinalizer();
@@ -133,6 +140,7 @@ const app = new Elysia()
   .patch('/admin/site-content/:type/:id', updateSiteContentItem)
   .delete('/admin/site-content/:type/:id', deleteSiteContentItem)
   .post('/site-content/contact', submitContactForm)
+  .post('/site-content/callback', requestCallback)
   .get('/admin/contact-submissions', listContactSubmissionsAdmin)
   .patch('/admin/contact-submissions/:id/read', markContactSubmissionReadAdmin)
   .get('/platform/status', getPlatformStatus)
@@ -230,6 +238,42 @@ const app = new Elysia()
   .get('/teacher/leaves', getMyLeaves)
   .post('/teacher/leaves', requestLeave)
   .post('/teacher/leaves/:id/cancel', cancelMyLeave)
+  .get('/admin/leads', listLeads)
+  .post('/admin/leads', createLead)
+  .put('/admin/leads/:id', updateLead)
+  .patch('/admin/leads/:id/stage', moveLead)
+  .delete('/admin/leads/:id', deleteLead)
+  .get('/admin/leads/:id/notes', listLeadNotes)
+  .post('/admin/leads/:id/notes', addLeadNote)
+  .get('/admin/expenses', listExpenses)
+  .post('/admin/expenses', createExpense)
+  .put('/admin/expenses/:id', updateExpense)
+  .delete('/admin/expenses/:id', deleteExpense)
+  .get('/admin/income-statement', getIncomeStatement)
+  .get('/admin/staff', listStaff)
+  .post('/admin/staff', createStaff)
+  .put('/admin/staff/:id', updateStaff)
+  .delete('/admin/staff/:id', deleteStaff)
+  .get('/admin/integrations', getIntegrations)
+  .get('/notices', listNotices)
+  .post('/notices', createNotice)
+  .put('/notices/:id', updateNotice)
+  .delete('/notices/:id', deleteNotice)
+  .get('/calendar-events', listCalendarEvents)
+  .post('/calendar-events', createCalendarEvent)
+  .put('/calendar-events/:id', updateCalendarEvent)
+  .delete('/calendar-events/:id', deleteCalendarEvent)
+  .get('/tasks', listTasks)
+  .post('/tasks', createTask)
+  .put('/tasks/:id', updateTask)
+  .patch('/tasks/:id/status', setTaskStatus)
+  .delete('/tasks/:id', deleteTask)
+  .get('/ideas', listIdeas)
+  .post('/ideas', createIdea)
+  .put('/ideas/:id', updateIdea)
+  .put('/ideas/:id/vote', voteIdea)
+  .delete('/ideas/:id', deleteIdea)
+  .get('/getting-started', getGettingStarted)
   .get('/admin/leaves', listLeavesAdmin)
   .post('/admin/leaves/:id/review', reviewLeaveAdmin)
   .get('/admin/class-adjustments', listClassAdjustments)
@@ -451,6 +495,16 @@ const app = new Elysia()
   .patch('/admin/classes/:classId', updateClassAdmin)
   .get('/admin/schedule', getAdminSchedule)
   .get('/admin/dashboard-stats', getAdminDashboardStats)
+  .get('/teacher/attention', getTeacherAttention)
+  .patch('/student/doubts/:doubtId', editMyDoubt)
+  .delete('/student/doubts/:doubtId', withdrawMyDoubt)
+  .delete('/student/referrals/:referralId', withdrawMyReferral)
+  .delete('/teacher/referrals/:referralId', withdrawMyReferral)
+  .delete('/student/library/requests/:requestId', withdrawMyBookRequest)
+  .delete('/student/batch-change/:requestId', withdrawMyBatchChange)
+  .patch('/teacher/homework/:homeworkId', updateHomework)
+  .patch('/admin/certificate-rules/:ruleId', updateCertificateRule)
+  .delete('/admin/certificates/:certificateId', revokeCertificate)
   .get('/', () => ({ status: 'ok', service: 'scheduling-service' }))
   .get('/health', () => ({ status: 'ok', service: 'scheduling-service' }));
 

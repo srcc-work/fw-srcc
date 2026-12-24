@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
+import { announceWrites } from '../../shared/liveSync';
 import {
   generateExamImageUploadUrl,
   createExam,
@@ -47,6 +48,7 @@ const questionSchema = t.Object({
 
 const app = new Elysia()
   .use(cors())
+  .onAfterHandle(announceWrites)
   .onBeforeHandle(createMaintenanceGuard(['/health']))
   .onError(({ code, error, set }: any) => {
     if (code === 'NOT_FOUND') {

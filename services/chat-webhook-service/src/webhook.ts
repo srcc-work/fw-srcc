@@ -2,7 +2,7 @@ import { WebhookReceiver } from 'livekit-server-sdk';
 import { db } from '../../shared/db';
 import { classes, messages, users, classEnrollments, classRecordings, timetables } from '../../shared/schema';
 import { eq, and, sql, isNull } from 'drizzle-orm';
-import { invalidateCachePattern } from '../../shared/redis';
+import { announceChange } from '../../shared/liveSync';
 import { verifyToken } from '../../shared/authMiddleware';
 import { fetchRecordingService } from '../../shared/liveKitServiceClient';
 import { handleSystemEvent } from './ws-handler';
@@ -276,9 +276,7 @@ export async function handleLiveKitWebhook({ request, headers, set }: any) {
         }).catch(err => console.warn('[Webhook] Failed to sweep unfinished client recordings on room_finished:', err.message));
         // Student/teacher schedule payloads are cached for 5 minutes - drop them so
         // the completed demo (and the trial lock derived from it) shows up promptly.
-        try { await invalidateCachePattern('schedule:*'); } catch (err) {
-          console.warn('[Webhook] Failed to invalidate schedule cache:', err);
-        }
+        await announceChange({ area: 'classes', roles: ['ADMIN', 'TEACHER', 'STUDENT'], actorId: null });
       }
     } else if (event.event === 'egress_ended' || event.event === 'egress_updated') {
       const egress = getField(event, 'egressInfo', 'egress_info');

@@ -1,7 +1,8 @@
 import { GoTrueClient } from '@supabase/gotrue-js';
 import { db } from '../../shared/db';
-import { users, students, teachers, admins, auditLogs } from '../../shared/schema';
-import { eq, and, desc, inArray } from 'drizzle-orm';
+import { users, students, teachers, admins, auditLogs, auditLogActionEnum } from '../../shared/schema';
+import { eq, and, asc, count, desc, ilike, inArray, or } from 'drizzle-orm';
+import { oneOf, paging, route, searchPattern } from '../../shared/http';
 import { verifyToken, verifyTokenRaw } from '../../shared/authMiddleware';
 import { delCache } from '../../shared/redis';
 import { createAuditLog, createBulkNotifications, createNotification } from '../../shared/notificationHelper';
@@ -384,37 +385,22 @@ export async function getUserById({ params, headers, cookie, set }: any) {
   }
 }
 
-export async function getAuditLogs({ headers, cookie, set }: any) {
-  try {
-    const user = await verifyToken((headers['authorization'] || cookie?.auth_token?.value));
-    if (!user.roles.includes('ADMIN')) {
-      set.status = 403;
-      return { success: false, error: 'Forbidden: Only administrators can view audit logs.' };
-    }
-
-    const { desc } = await import('drizzle-orm');
-    
-    const logs = await db.select({
-      id: auditLogs.id,
-      action: auditLogs.action,
-      message: auditLogs.message,
-      metadata: auditLogs.metadata,
-      createdAt: auditLogs.createdAt,
-      userId: auditLogs.userId,
-      userEmail: users.email,
-      userFullName: users.fullName
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(auditLogs.userId, users.id))
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(100);
-
-    return { success: true, logs };
-  } catch (err: any) {
-    set.status = 401;
-    return { success: false, error: err.message };
-  }
-}
+export const getAuditLogs = route(['ADMIN'], async ({ query }) => {
+  const { limit, offset } = paging(query, 50);
+  const like = searchPattern(query.q);
+  const base = like ? or(ilike(auditLogs.message, like), ilike(users.fullName, like), ilike(users.email, like)) : undefined;
+  const actions = auditLogActionEnum.enumValues;
+  const where = and(base, query.action ? eq(auditLogs.action, oneOf(query.action, actions, 'Event')) : undefined);
+  const [logs, [{ n }], byAction] = await Promise.all([
+    db.select({
+      id: auditLogs.id, action: auditLogs.action, message: auditLogs.message, metadata: auditLogs.metadata, createdAt: auditLogs.createdAt,
+      userId: auditLogs.userId, userEmail: users.email, userFullName: users.fullName,
+    }).from(auditLogs).leftJoin(users, eq(auditLogs.userId, users.id)).where(where).orderBy(desc(auditLogs.createdAt), asc(auditLogs.id)).limit(limit).offset(offset),
+    db.select({ n: count() }).from(auditLogs).leftJoin(users, eq(auditLogs.userId, users.id)).where(where),
+    db.select({ action: auditLogs.action, n: count() }).from(auditLogs).leftJoin(users, eq(auditLogs.userId, users.id)).where(base).groupBy(auditLogs.action),
+  ]);
+  return { logs, total: Number(n), actionCounts: Object.fromEntries(byAction.map((a) => [a.action, Number(a.n)])) };
+});
 
 export async function verifyAdmin({ headers, cookie, set }: any) {
   try {

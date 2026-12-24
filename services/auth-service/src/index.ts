@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
+import { announceWrites } from '../../shared/liveSync';
 import { getMe, completeProfile, updateProfile, getUserById, getAuditLogs, verifyAdmin, activatePortalSession, suspendUser, banUser, reinstateUser, generateAvatarUploadUrl, setAvatar, forgotPassword } from './controllers';
 import { listAuthUsers, deleteAuthUser, confirmAuthUserEmail, deleteUser } from './adminUsersControllers';
 import { resetTwoStep } from './adminUsersControllers';
@@ -28,6 +29,7 @@ const allowedOrigins: (string | RegExp)[] = [devOriginPattern, ...prodOrigins];
 
 const app = new Elysia()
   .use(cors({ origin: allowedOrigins, credentials: true }))
+  .onAfterHandle(announceWrites)
   .onError(({ code, error, set }: any) => {
     if (code === 'NOT_FOUND') {
       set.status = 404;
