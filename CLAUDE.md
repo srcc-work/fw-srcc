@@ -50,9 +50,11 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 ### Workspace: enquiries, office, ideas (2026-12)
 
 - **Deploy order**: run `services/sql/2026-12-24-add-workspace.sql` as the database user the services use, *before* the new code. The admin dashboard reads `leads` and fails without it.
-- **Live database, 2026-12-24**: all three scripts in `services/sql/` have been run; do not run the two `add-*` scripts again. Run `protect-tables.sql` after any new script that creates tables.
+- **Live database, 2026-12-24**: all four scripts in `services/sql/` have been run; do not run the three `add-*` scripts again. Run new ones as the services' database user (as another user the app gets "permission denied"). Run `protect-tables.sql` after any new script that creates tables.
 - **Leads**: `pullWebsiteEnquiries` (`leadControllers.ts`) moves NEW `contact_submissions` into `leads` whenever admin opens the list or the dashboard, once each. Admitting from a lead goes through `/students?screen=new-student&lead=<id>`.
 - **Income statement** counts money on the day it was paid: installments, registration, study room, payslips, expenses. Office staff (`staffMembers`) are records only, with no login.
+- **Study seat requests** are `studyBookings` rows with status `REQUESTED`; they hold no seat until approved. Anything counting or charging bookings must filter `status = 'ACTIVE'`.
+- **Cancelling a class** (`cancelClassAdmin`) deletes the row, as rescheduling a batch does, and writes an audit entry. It refuses when homework, notes or attendance would be lost. There is no CANCELLED class status.
 - **Ideas**: only admin sees who sent an idea. Never return the author to students or teachers.
 - **Paging**: long lists use `usePagedList` + `ListCard` (server pages) or `Paged`/`usePages` in `components/ui/Pager.tsx` (list already loaded). Add and edit forms use `RecordForm`.
 - **Also shared by copy** in `admin`, `teach` and `class`: `components/workspace/*` (`TaskBoard` only admin and teach), `hooks/usePortalApi.ts`, `hooks/useCalendarDates.ts`, `components/ui/{Pager,EmptyState,ListCard,RecordForm}.tsx`, `components/charts/CompareChart.tsx`. `lib/helpArticles.ts` and `hooks/usePortalToken.ts` differ per app.
@@ -67,6 +69,17 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - Long forms use `StepForm`. Button rows use the class `screen-actions`.
 - `lib/workflows.ts` (differs per app) holds the quick actions and step-by-step workflows; its links must match `useScreen` names.
 - Shared by copy in `admin`, `teach`, `class`: `components/ui/{Modal,StepForm}.tsx`, `hooks/useScreen.ts`, `components/workflow/*`.
+
+### Almira, student care, study plan (2026-12)
+
+- **Almira** (`almiraControllers.ts`) is private to its owner until shared. Its objects live under `almira/` and are signed only by `signAlmiraFile`; the general helpers in `storageUrl.ts` refuse that prefix, because older endpoints sign paths sent by the browser. Do not loosen that.
+- Homework and class notes get a **copy** of an Almira file (`POST /almira/:id/copy`), so deleting the original changes nothing for students.
+- A teacher answering a file request shares that one file with the office, nothing else.
+- Helpers used inside a transaction must take `tx`; a second connection there can exhaust the pool.
+- **Student Care** limits are the constants in `studentCareControllers.ts`. Teachers never see fees there.
+- **Shared by copy**: `components/almira/*` and `workspace/StudentCare.tsx` in `admin` and `teach`; `workspace/ReportCard.tsx` and `PrintSheet.tsx` in all three.
+- **Browser plugin** hides while a `/classroom/` tab is open (`browser-extension/src/live.js`). If that route changes, change it there too.
+- `@tailgrids/icons`: `StarFat` is the outline, `StarIcon` the filled star.
 
 ## Product scope - classes, batches, dashboards (locked 2026-09-06)
 
