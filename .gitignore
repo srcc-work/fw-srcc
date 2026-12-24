@@ -38,3 +38,5 @@ ec2*
 /*.docx
 
 !/frontends/login
+frontends/*/public/face-models/
+browser-extension/dist/

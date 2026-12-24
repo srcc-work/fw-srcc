@@ -241,7 +241,9 @@ export async function getClasses({ headers, set }: any) {
         status: timetables.status,
         agenda: timetables.agenda,
         timetableId: timetables.id,
-        recordingUrl: classes.recordingUrl
+        recordingUrl: classes.recordingUrl,
+        mode: classes.mode,
+        roomName: classes.roomName,
       })
       .from(timetables)
       .innerJoin(batches, eq(timetables.batchId, batches.id))
@@ -271,6 +273,8 @@ export async function getClasses({ headers, set }: any) {
           scheduledDate: toDateStr(r.scheduledFor),
           startTime: r.startTime,
           endTime: r.endTime,
+          mode: r.mode ?? 'ONLINE',
+          roomName: r.roomName ?? null,
           scheduledFor: r.scheduledFor && r.startTime ? `${toDateStr(r.scheduledFor)}T${String(r.startTime).substring(0, 5)}:00` : toDateStr(r.scheduledFor),
           scheduledEndTime: computeScheduledEndTime(r.scheduledFor, r.startTime, r.endTime),
           // Only use a computed "actual" duration once the class has genuinely been
@@ -980,7 +984,9 @@ export async function getStudentClasses({ headers, query, set }: any) {
         status: timetables.status,
         agenda: timetables.agenda,
         timetableId: timetables.id,
-        recordingUrl: classes.recordingUrl
+        recordingUrl: classes.recordingUrl,
+        mode: classes.mode,
+        roomName: classes.roomName,
       })
       .from(timetables)
       .innerJoin(batches, eq(timetables.batchId, batches.id))
@@ -1019,6 +1025,8 @@ export async function getStudentClasses({ headers, query, set }: any) {
           scheduledDate: toDateStr(r.scheduledFor),
           startTime: r.startTime,
           endTime: r.endTime,
+          mode: r.mode ?? 'ONLINE',
+          roomName: r.roomName ?? null,
           scheduledFor: r.scheduledFor && r.startTime ? `${toDateStr(r.scheduledFor)}T${String(r.startTime).substring(0, 5)}:00` : toDateStr(r.scheduledFor),
           scheduledEndTime: computeScheduledEndTime(r.scheduledFor, r.startTime, r.endTime),
           // Only use a computed "actual" duration once the class has genuinely been

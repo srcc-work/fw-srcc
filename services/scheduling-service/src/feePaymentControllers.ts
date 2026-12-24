@@ -2,7 +2,8 @@ import { db } from '../../shared/db';
 import { feePlans, feeInstallments, batches } from '../../shared/schema';
 import { eq, and, inArray, ne } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
-import { createOrder, verifyOrderPaymentSignature } from './razorpay';
+import { createOrderFor, isOrderFor, verifyOrderPaymentSignature } from './razorpay';
+import { afterFeePaid } from './feeCredits';
 import { createNotification } from '../../shared/notificationHelper';
 import { paymentConfirmedForStudent } from '../../shared/email/templates/paymentNotifications';
 
@@ -13,7 +14,7 @@ async function loadOwnedPlan(feePlanId: string, studentId: string) {
   return { plan: rows[0] };
 }
 
-async function maybeCompleteFeePlan(feePlanId: string) {
+export async function maybeCompleteFeePlan(feePlanId: string) {
   const rows = await db.select({ status: feeInstallments.status }).from(feeInstallments).where(eq(feeInstallments.feePlanId, feePlanId));
   if (rows.length > 0 && rows.every((r) => r.status === 'PAID')) {
     await db.update(feePlans).set({ status: 'COMPLETED' }).where(eq(feePlans.id, feePlanId));
@@ -53,7 +54,7 @@ export async function createInstallmentOrderStudent({ params, headers, set }: an
     if (owned.error === 'forbidden') { set.status = 403; return { success: false, error: 'Forbidden: not your installment.' }; }
     if (installment.status === 'PAID') { set.status = 400; return { success: false, error: 'Already paid.' }; }
 
-    const order = await createOrder({ amountRupees: installment.amount, receipt: `inst-${installment.id}` });
+    const order = await createOrderFor('inst', installment.id, installment.amount);
     await db.update(feeInstallments).set({ razorpayOrderId: order.id }).where(eq(feeInstallments.id, installment.id));
     return { success: true, order };
   } catch (err: any) {
@@ -86,11 +87,17 @@ export async function verifyInstallmentPaymentStudent({ params, body, headers, s
     }
     if (!valid) { set.status = 400; return { success: false, error: 'Payment verification failed.' }; }
 
+    if (installment.status === 'PAID') return { success: true, installment };
+    if (!(await isOrderFor({ orderId: razorpay_order_id, storedOrderId: installment.razorpayOrderId, purpose: 'inst', refId: installment.id, amountRupees: installment.amount }))) {
+      set.status = 400; return { success: false, error: 'This payment does not belong to this installment.' };
+    }
+
     const [updated] = await db.update(feeInstallments).set({
-      status: 'PAID', razorpayPaymentId: razorpay_payment_id, paidAt: new Date(),
+      status: 'PAID', razorpayOrderId: razorpay_order_id, razorpayPaymentId: razorpay_payment_id, paidAt: new Date(),
     }).where(eq(feeInstallments.id, installment.id)).returning();
 
     await maybeCompleteFeePlan(installment.feePlanId);
+    await afterFeePaid(user.id, [updated], { mode: 'ONLINE', reference: razorpay_payment_id });
     await notifyPaymentConfirmed(user.id, owned.plan!.batchId, installment.feePlanId);
 
     return { success: true, installment: updated };
@@ -122,7 +129,7 @@ export async function createPayoffOrderStudent({ params, headers, set }: any) {
     }
 
     const combinedAmount = unpaid.reduce((sum, i) => sum + i.amount, 0);
-    const order = await createOrder({ amountRupees: combinedAmount, receipt: `payoff-${params.id}` });
+    const order = await createOrderFor('payoff', params.id, combinedAmount);
     await db.update(feeInstallments).set({ razorpayOrderId: order.id })
       .where(inArray(feeInstallments.id, unpaid.map((i) => i.id)));
 
@@ -160,8 +167,12 @@ export async function verifyPayoffStudent({ params, body, headers, set }: any) {
       eq(feeInstallments.razorpayOrderId, razorpay_order_id),
       ne(feeInstallments.status, 'PAID'),
     )).returning();
+    if (updated.length === 0) {
+      set.status = 400; return { success: false, error: 'This payment does not match any unpaid installment on this plan. If money was debited, contact the office with the payment ID.' };
+    }
 
     await maybeCompleteFeePlan(params.id);
+    await afterFeePaid(user.id, updated, { mode: 'ONLINE', reference: razorpay_payment_id });
     await notifyPaymentConfirmed(user.id, owned.plan!.batchId, params.id);
 
     return { success: true, installments: updated };

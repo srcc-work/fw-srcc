@@ -1,5 +1,5 @@
 import { db } from '../../shared/db';
-import { users, students, teachers, batches, batchStudents, admins, timetables, classes, cohorts, payments, promoCodes, classRecordings } from '../../shared/schema';
+import { academicSessions, users, students, teachers, batches, batchStudents, admins, timetables, classes, cohorts, payments, promoCodes, classRecordings } from '../../shared/schema';
 import { eq, and, count, inArray, desc, isNotNull, isNull, gte, gt } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { createNotification, createBulkNotifications } from '../../shared/notificationHelper';
@@ -981,7 +981,7 @@ export async function updateStudentAdmin({ params, body, headers, set }: any) {
  * plain batch name when absent, so legacy single-teacher availability shapes
  * keep working unchanged.
  */
-async function generateBatchSchedule(
+export async function generateBatchSchedule(
   availObj: Record<string, any>,
   batchId: string,
   teacherId: string,
@@ -1094,6 +1094,8 @@ async function generateBatchSchedule(
           studentCamEnabled,
           studentMicEnabled,
           studentScreenshareEnabled,
+          mode: slot.mode === 'OFFLINE' ? 'OFFLINE' : 'ONLINE',
+          roomName: slot.mode === 'OFFLINE' ? slot.room || null : null,
         }).returning();
 
         await db.insert(timetables).values({
@@ -1227,7 +1229,9 @@ export async function createManualBatch({ body, headers, set }: any) {
     if (requestedRecordingMode !== undefined) recordingMode = requestedRecordingMode;
     if (requestedWhiteboardMode !== undefined) whiteboardMode = requestedWhiteboardMode;
 
+    const [currentSession] = await db.select({ id: academicSessions.id }).from(academicSessions).where(eq(academicSessions.isCurrent, true)).limit(1);
     const [batch] = await db.insert(batches).values({
+      academicSessionId: currentSession?.id ?? null,
       teacherId: primaryTeacherId,
       cohortId,
       sectionName: sectionName || '',
@@ -1303,6 +1307,38 @@ export async function createManualBatch({ body, headers, set }: any) {
   }
 }
 
+/** Replaces a batch's classes from `from` (or 30 minutes from now, whichever is
+ * later) with the given weekly schedule. Classes that ran, are about to start,
+ * or have recordings are left alone. */
+export async function regenerateBatchSchedule(batch: typeof batches.$inferSelect, schedule: Record<string, any>, from: Date | null = null, replaceFrom: Date | null = null) {
+  // Removing a class minutes before it starts would delete it under the people joining it.
+  const cutoff = new Date(Date.now() + 30 * 60 * 1000);
+  const start = replaceFrom && replaceFrom > cutoff ? replaceFrom : cutoff;
+  const future = await db.select({ id: classes.id, status: classes.status, recordingUrl: classes.recordingUrl })
+    .from(classes).where(and(eq(classes.batchId, batch.id), gte(classes.scheduledFor, start)));
+  const ids = future.map((c) => c.id);
+  const recorded = new Set(ids.length > 0
+    ? (await db.select({ classId: classRecordings.classId }).from(classRecordings).where(inArray(classRecordings.classId, ids))).map((r) => r.classId) : []);
+  const removable = future.filter((c) => (c.status === 'PENDING' || c.status === 'APPROVED') && !c.recordingUrl && !recorded.has(c.id)).map((c) => c.id);
+  if (removable.length > 0) {
+    await db.delete(timetables).where(inArray(timetables.classId, removable));
+    await db.delete(classes).where(inArray(classes.id, removable));
+  }
+  await db.delete(timetables).where(and(eq(timetables.batchId, batch.id), gte(timetables.scheduledDate, start), isNull(timetables.classId)));
+  await generateBatchSchedule(schedule, batch.id, batch.teacherId, batch.name, from && from > start ? from : start, batch.endDate, batch.recordingEnabled, batch.recordingExpiryDays, batch.studentCamEnabled, batch.studentMicEnabled, batch.studentScreenshareEnabled, batch.recordingMode, batch.whiteboardMode);
+}
+
+// The batch form does not know about room and online/offline, so keep what the
+// timetable generator set for a slot that is still at the same time.
+function keepSlotPlace(next: Record<string, any>, previousJson: string | null) {
+  const before = safeJsonParse<Record<string, any>>(previousJson, {});
+  for (const [day, val] of Object.entries(next)) for (const slot of val?.slots ?? []) {
+    const old = (before[day]?.slots ?? []).find((o: any) => o.from === slot.from && o.to === slot.to);
+    if (old?.mode && !slot.mode) { slot.mode = old.mode; if (old.room) slot.room = old.room; }
+  }
+  return next;
+}
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Admin: Edit an existing batch (name/capacity/teachers/students/schedule).
 // Editing the schedule or teachers wipes this batch's FUTURE classes and
@@ -1340,7 +1376,7 @@ export async function editBatch({ params, body, headers, set }: any) {
       set.status = 400; return { success: false, error: 'At least one student must remain in the batch.' };
     }
 
-    const scheduleObj = schedule && typeof schedule === 'object' ? schedule : null;
+    const scheduleObj = schedule && typeof schedule === 'object' ? keepSlotPlace(schedule, existing.availability) : null;
     const allTeacherIds = Array.from(new Set([...teacherIds, ...collectSlotTeacherIds(scheduleObj || {})]));
     const teacherRows = await db.select({ id: teachers.id }).from(teachers).where(inArray(teachers.id, allTeacherIds));
     if (teacherRows.length !== allTeacherIds.length) {
@@ -1412,46 +1448,8 @@ export async function editBatch({ params, body, headers, set }: any) {
     // attached is never deleted - deleting it would cascade-delete its
     // class_recordings rows and orphan the recording URLs, wiping class history.
     if (scheduleObj) {
-      const now = new Date();
-      // A class due to start imminently is treated the same as one already
-      // running: regenerating it out from under whoever's about to join (or
-      // already has) silently deletes the class they're looking at/in - the
-      // student/teacher just see it vanish, or the classroom 404s if they'd
-      // already opened it. Confirmed in prod: an admin batch-edit at
-      // 08:06:20 deleted+recreated a class scheduled for 08:08:00 (2 minutes
-      // away, still PENDING/APPROVED with no recording yet since nobody had
-      // joined), replacing its ID out from under both participants.
-      const IMMINENT_BUFFER_MS = 30 * 60 * 1000;
-      const cutoff = new Date(now.getTime() + IMMINENT_BUFFER_MS);
       try {
-        const futureClasses = await db.select({ id: classes.id, status: classes.status, recordingUrl: classes.recordingUrl })
-          .from(classes)
-          .where(and(eq(classes.batchId, batch.id), gte(classes.scheduledFor, cutoff)));
-        const futureIds = futureClasses.map((c) => c.id);
-        const recordedRows = futureIds.length > 0
-          ? await db.select({ classId: classRecordings.classId }).from(classRecordings).where(inArray(classRecordings.classId, futureIds))
-          : [];
-        const recordedSet = new Set(recordedRows.map((r) => r.classId));
-        const deletableIds = futureClasses
-          .filter((c) => (c.status === 'PENDING' || c.status === 'APPROVED') && !c.recordingUrl && !recordedSet.has(c.id))
-          .map((c) => c.id);
-
-        if (deletableIds.length > 0) {
-          await db.delete(timetables).where(inArray(timetables.classId, deletableIds));
-          await db.delete(classes).where(inArray(classes.id, deletableIds));
-        }
-        // Future timetable rows that never got a class linked have nothing to protect.
-        await db.delete(timetables).where(and(
-          eq(timetables.batchId, batch.id),
-          gte(timetables.scheduledDate, cutoff),
-          isNull(timetables.classId),
-        ));
-
-        const anchor = parsedStartDate && parsedStartDate > cutoff ? parsedStartDate : cutoff;
-        // Null endDate means the section runs indefinitely -
-        // generateBatchSchedule's own far-horizon fallback (bounded by its
-        // MAX_OCCURRENCES cap) handles that case, no special-casing needed here.
-        await generateBatchSchedule(scheduleObj, batch.id, primaryTeacherId, name, anchor, batch.endDate, batch.recordingEnabled, batch.recordingExpiryDays, batch.studentCamEnabled, batch.studentMicEnabled, batch.studentScreenshareEnabled, batch.recordingMode, batch.whiteboardMode);
+        await regenerateBatchSchedule(batch, scheduleObj, parsedStartDate);
       } catch (e) {
         console.warn('[Schedule Gen] Failed to regenerate schedule for edited batch:', e);
       }
@@ -1532,6 +1530,8 @@ export async function getAdminSchedule({ headers, query, set }: any) {
       title: classes.title,
       scheduledFor: classes.scheduledFor,
       duration: classes.duration,
+      mode: classes.mode,
+      roomName: classes.roomName,
       status: classes.status,
       teacherId: classes.teacherId,
       teacherName: classes.teacherName,

@@ -1,6 +1,6 @@
 import { db } from '../../shared/db';
-import { certificates, certificateRules, batches, users } from '../../shared/schema';
-import { eq, desc } from 'drizzle-orm';
+import { certificates, certificateRules, batches, users, teachers } from '../../shared/schema';
+import { eq, desc, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { signRecordingUrl } from '../../shared/storageUrl';
 import { createNotification } from '../../shared/notificationHelper';
@@ -16,9 +16,10 @@ const LANDING_FRONTEND_URL = process.env.LANDING_FRONTEND_URL || 'http://localho
 
 // ── Student: own certificate wall ────────────────────────────────────────────
 
-export const getStudentCertificates = async ({ headers, set }: any) => {
+// studentId holds any certificate holder's user id, so teachers use the same table.
+export const getMyCertificates = async ({ headers, set }: any) => {
   const user = await verifyToken(headers['authorization']);
-  if (!user || !user.roles.includes('STUDENT')) {
+  if (!user || !user.roles.some((r: string) => r === 'STUDENT' || r === 'TEACHER')) {
     set.status = 403;
     return { success: false, error: 'Unauthorized.' };
   }
@@ -73,6 +74,7 @@ export const getAdminCertificates = async ({ headers, set }: any) => {
     id: certificates.id,
     studentId: certificates.studentId,
     studentName: users.fullName,
+    isTeacher: sql<boolean>`exists (select 1 from ${teachers} where ${teachers.id} = ${certificates.studentId})`,
     batchId: certificates.batchId,
     batchName: certificates.batchName,
     title: certificates.title,
@@ -125,7 +127,7 @@ export const issueCertificateAdmin = async ({ headers, body, set }: any) => {
   const [student] = await db.select().from(users).where(eq(users.id, studentId)).limit(1);
   if (!student) {
     set.status = 404;
-    return { success: false, error: 'Student not found.' };
+    return { success: false, error: 'Person not found.' };
   }
 
   const verificationCode = nanoid(12);

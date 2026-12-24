@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { getMe, completeProfile, updateProfile, getUserById, getAuditLogs, verifyAdmin, activatePortalSession, suspendUser, banUser, reinstateUser, generateAvatarUploadUrl, setAvatar, forgotPassword } from './controllers';
 import { listAuthUsers, deleteAuthUser, confirmAuthUserEmail, deleteUser } from './adminUsersControllers';
+import { resetTwoStep } from './adminUsersControllers';
 import { getEmailSettings, updateEmailSettings, getEmailLogs, resendConfirmation, sendPasswordReset, sendInvite, bulkResendTeacherConfirmation } from './emailSettingsControllers';
 import { generateTeacherApplicationUploadUrl, submitTeacherApplication, getTeacherApplications, updateTeacherApplication, adminCreateTeacherApplication } from './teacherApplicationControllers';
 import { workerData } from 'worker_threads';
@@ -84,6 +85,7 @@ const app = new Elysia()
   .post('/admin/users/:id/suspend', suspendUser)
   .post('/admin/users/:id/ban', banUser)
   .post('/admin/users/:id/reinstate', reinstateUser)
+  .post('/admin/users/:id/reset-two-step', resetTwoStep)
   .get('/admin/auth-users', listAuthUsers)
   .delete('/admin/auth-users/:id', deleteAuthUser)
   .delete('/admin/users/:id', deleteUser)

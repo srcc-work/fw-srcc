@@ -1,7 +1,7 @@
 import { db } from '../../shared/db';
 import {
   testimonials, teamMembers, socialLinks, aboutValues, aboutCommitments, siteSettings, landingSections,
-  contactSubmissions, faqs, resultEntries, galleryItems, blogPosts, cohorts, batches, batchStudents,
+  contactSubmissions, faqs, resultEntries, galleryItems, blogPosts, siteAds, siteVideos, siteLinks, cohorts, batches, batchStudents,
 } from '../../shared/schema';
 import { eq, asc, desc, and, lte, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
@@ -21,6 +21,9 @@ const LIST_TABLES = {
   results: resultEntries,
   gallery: galleryItems,
   blogPosts,
+  ads: siteAds,
+  videos: siteVideos,
+  links: siteLinks,
 } as const;
 
 type ListType = keyof typeof LIST_TABLES;
@@ -98,6 +101,7 @@ export async function getSiteContent() {
       teamMembers: await signTeamMemberImages(cached.teamMembers),
       results: await signImageField(cached.results),
       gallery: await signImageField(cached.gallery),
+      ads: await signImageField(cached.ads),
     };
   }
   // Sequential, not Promise.all - matches optionsControllers.getAllOptions's
@@ -112,8 +116,14 @@ export async function getSiteContent() {
   const faqRows = await db.select().from(faqs).where(eq(faqs.isVisible, true)).orderBy(asc(faqs.sortOrder));
   const resultRows = await db.select().from(resultEntries).where(eq(resultEntries.isVisible, true)).orderBy(asc(resultEntries.sortOrder));
   const galleryRows = await db.select().from(galleryItems).where(eq(galleryItems.isVisible, true)).orderBy(asc(galleryItems.sortOrder));
+  const adRows = await db.select().from(siteAds).where(eq(siteAds.isVisible, true)).orderBy(asc(siteAds.sortOrder));
+  const videoRows = await db.select().from(siteVideos).where(eq(siteVideos.isVisible, true)).orderBy(asc(siteVideos.sortOrder));
+  const linkRows = await db.select().from(siteLinks).where(eq(siteLinks.isVisible, true)).orderBy(asc(siteLinks.sortOrder));
   const settings = await loadSiteSettings();
   const data = {
+    ads: adRows,
+    videos: videoRows,
+    links: linkRows,
     results: resultRows,
     gallery: galleryRows,
     testimonials: testimonialRows,
@@ -132,6 +142,7 @@ export async function getSiteContent() {
     teamMembers: await signTeamMemberImages(teamRows),
     results: await signImageField(resultRows),
     gallery: await signImageField(galleryRows),
+    ads: await signImageField(adRows),
   };
 }
 
@@ -172,7 +183,22 @@ function normalizeBlogBody(body: any) {
   return out;
 }
 
+// These become href/src on a public page, so only real web addresses are allowed
+// (no javascript: links), and videos must be something the site can embed.
+function assertPublicUrls(type: string, body: any) {
+  const bad = (message: string) => Object.assign(new Error(message), { status: 400 });
+  for (const key of ['url', 'linkUrl', 'videoUrl']) {
+    const v = body?.[key];
+    if (!v) continue;
+    if (key === 'linkUrl' && /^\/(?!\/)/.test(v)) continue; // internal page
+    let host: string;
+    try { const u = new URL(v); if (!/^https?:$/.test(u.protocol)) throw 0; host = u.hostname; } catch { throw bad('Enter a full web address starting with https://'); }
+    if (key === 'videoUrl' && !/(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/.test(host)) throw bad('Videos must be YouTube or Vimeo links.');
+  }
+}
+
 function prepareBody(type: string, body: any) {
+  if (type === 'ads' || type === 'videos' || type === 'links') assertPublicUrls(type, body);
   const withImages = normalizeBodyImageUrl(body);
   return type === 'blogPosts' ? normalizeBlogBody(withImages) : withImages;
 }
@@ -206,6 +232,9 @@ export async function getSiteContentAdmin({ headers, set }: any) {
     const settings = await loadSiteSettings();
     return {
       success: true,
+      ads: await signImageField(await db.select().from(siteAds).orderBy(asc(siteAds.sortOrder))),
+      videos: await db.select().from(siteVideos).orderBy(asc(siteVideos.sortOrder)),
+      links: await db.select().from(siteLinks).orderBy(asc(siteLinks.sortOrder)),
       results: await signImageField(resultRows),
       gallery: await signImageField(galleryRows),
       blogPosts: await signCoverImages(blogRows),

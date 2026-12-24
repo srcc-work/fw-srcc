@@ -1,7 +1,22 @@
 import { db } from '../../shared/db';
-import { classes, classEnrollments, attendanceRecords, users, batches, batchStudents } from '../../shared/schema';
+import { classes, classEnrollments, attendanceRecords, users, batches, batchStudents, studentProfiles, timetables } from '../../shared/schema';
 import { eq, and, inArray, desc, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
+import { invalidateCachePattern } from '../../shared/redis';
+import { admissionNumber } from './admission';
+
+/** Batch roster plus anyone enrolled in just this class. Most students are only
+ * in batchStudents, so reading classEnrollments alone gives an empty list. */
+export async function classRoster(c: { id: string; batchId: string | null }) {
+  const fields = { id: users.id, fullName: users.fullName, seq: studentProfiles.admissionSeq };
+  const [batchRows, extraRows] = await Promise.all([
+    c.batchId ? db.select(fields).from(batchStudents).innerJoin(users, eq(batchStudents.studentId, users.id))
+      .leftJoin(studentProfiles, eq(studentProfiles.studentId, users.id)).where(eq(batchStudents.batchId, c.batchId)) : [],
+    db.select(fields).from(classEnrollments).innerJoin(users, eq(classEnrollments.studentId, users.id))
+      .leftJoin(studentProfiles, eq(studentProfiles.studentId, users.id)).where(eq(classEnrollments.classId, c.id)),
+  ]);
+  return [...new Map([...batchRows, ...extraRows].map((s) => [s.id, s])).values()];
+}
 
 /**
  * Roster for a single class - every enrolled student plus their current
@@ -21,34 +36,15 @@ export async function getClassRollCall({ params, headers, set }: any) {
       set.status = 403; return { success: false, error: 'Forbidden: not your class.' };
     }
 
-    // Most students are enrolled via their batch (batchStudents), not a
-    // classEnrollments row - that table is only populated for standalone
-    // (non-batch) classes or the join-time auto-enroll fallback. Querying
-    // classEnrollments alone left roll-call empty for virtually every
-    // batch-enrolled class - same bug already fixed for the classroom
-    // join-room/participants endpoints in controllers.ts, ported here.
-    const [batchRoster, standaloneRoster, existing] = await Promise.all([
-      classInfo.batchId
-        ? db.select({ id: users.id, fullName: users.fullName })
-            .from(batchStudents)
-            .innerJoin(users, eq(batchStudents.studentId, users.id))
-            .where(eq(batchStudents.batchId, classInfo.batchId))
-        : Promise.resolve([]),
-      db.select({ id: users.id, fullName: users.fullName })
-        .from(classEnrollments)
-        .innerJoin(users, eq(classEnrollments.studentId, users.id))
-        .where(eq(classEnrollments.classId, params.classId)),
+    const [roster, existing] = await Promise.all([
+      classRoster(classInfo),
       db.select().from(attendanceRecords).where(eq(attendanceRecords.classId, params.classId)),
     ]);
-
-    const rosterById = new Map<string, { id: string; fullName: string }>();
-    for (const s of batchRoster) rosterById.set(s.id, s);
-    for (const s of standaloneRoster) rosterById.set(s.id, s);
-
     const statusByStudent = new Map(existing.map((r) => [r.studentId, r]));
-    const students = [...rosterById.values()].map((s) => ({
+    const students = roster.map((s) => ({
       id: s.id,
       fullName: s.fullName,
+      admissionNumber: s.seq ? admissionNumber(s.seq) : null, // what the ID card QR holds
       status: statusByStudent.get(s.id)?.status ?? null,
       markedAt: statusByStudent.get(s.id)?.markedAt ?? null,
     }));
@@ -92,6 +88,11 @@ export async function markRollCall({ params, body, headers, set }: any) {
       }
     }
 
+    const enrolled = new Set((await classRoster(classRows[0])).map((s) => s.id));
+    if (records.some((r) => !enrolled.has(r.studentId))) {
+      set.status = 400; return { success: false, error: 'One of these students is not in this class. Refresh and try again.' };
+    }
+
     for (const r of records) {
       await db.insert(attendanceRecords)
         .values({ classId: params.classId, studentId: r.studentId, status: r.status as any, markedBy: user.id })
@@ -99,6 +100,15 @@ export async function markRollCall({ params, body, headers, set }: any) {
           target: [attendanceRecords.classId, attendanceRecords.studentId],
           set: { status: r.status as any, markedBy: user.id, markedAt: new Date() },
         });
+    }
+
+    // Nobody "ends" a class held in a room, so taking attendance is what marks it
+    // as held. Payroll and feedback only count COMPLETED classes.
+    const held = classRows[0];
+    if (held.mode === 'OFFLINE' && held.status === 'APPROVED' && held.scheduledFor.getTime() <= Date.now()) {
+      await db.update(classes).set({ status: 'COMPLETED', endedAt: new Date(held.scheduledFor.getTime() + held.duration * 60_000) }).where(eq(classes.id, held.id));
+      await db.update(timetables).set({ status: 'COMPLETED' }).where(eq(timetables.classId, held.id));
+      await invalidateCachePattern('schedule:*');
     }
 
     return { success: true };

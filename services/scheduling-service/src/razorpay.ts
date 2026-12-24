@@ -1,4 +1,4 @@
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 
 const RAZORPAY_API_BASE = 'https://api.razorpay.com/v1';
 
@@ -78,6 +78,36 @@ export interface RazorpayOrder {
   amount: number;
   currency: string;
   status: string;
+  notes?: Record<string, string>;
+}
+
+export type OrderPurpose = 'inst' | 'payoff' | 'regfee' | 'counsel';
+
+/** Razorpay rejects receipts over 40 characters, so a prefix plus a full uuid
+ * does not fit. The receipt is only a short unique label; the full reference
+ * travels in `notes.ref`, which is what isOrderFor() checks. */
+export async function createOrderFor(purpose: OrderPurpose, refId: string, amountRupees: number): Promise<RazorpayOrder> {
+  const receipt = `${purpose}-${refId.replace(/-/g, '').slice(0, 12)}-${Date.now().toString(36)}`;
+  return createOrder({ amountRupees, receipt, notes: { ref: `${purpose}:${refId}` } });
+}
+
+async function fetchOrder(orderId: string): Promise<RazorpayOrder | null> {
+  const res = await fetch(`${RAZORPAY_API_BASE}/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: authHeader() } });
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`Could not confirm this payment with Razorpay (${res.status}). Please try again.`);
+  return res.json();
+}
+
+/** A valid checkout signature only proves that SOME order was paid. Without
+ * this check, one genuine payment could be replayed to settle any other due.
+ * The stored order id is the fast path; the student may also have completed an
+ * order from an earlier click, which is looked up and matched on its own ref. */
+export async function isOrderFor(params: {
+  orderId: string; storedOrderId: string | null; purpose: OrderPurpose; refId: string; amountRupees: number;
+}): Promise<boolean> {
+  if (params.storedOrderId && params.orderId === params.storedOrderId) return true;
+  const order = await fetchOrder(params.orderId);
+  return !!order && order.notes?.ref === `${params.purpose}:${params.refId}` && order.amount >= Math.round(params.amountRupees * 100);
 }
 
 // Orders API - backs Checkout.js's embedded in-page modal (as opposed to Payment
@@ -107,8 +137,9 @@ export function verifyOrderPaymentSignature(params: { orderId: string; paymentId
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keySecret) throw new Error('Razorpay is not configured (RAZORPAY_KEY_SECRET missing).');
   const payload = `${params.orderId}|${params.paymentId}`;
-  const expected = createHmac('sha256', keySecret).update(payload).digest('hex');
-  return expected === params.signature;
+  const expected = Buffer.from(createHmac('sha256', keySecret).update(payload).digest('hex'));
+  const given = Buffer.from(String(params.signature));
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 // We only ever persist razorpayOrderId/razorpayPaymentId locally (see

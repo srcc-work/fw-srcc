@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, integer, pgEnum, primaryKey, bigint, boolean, unique, doublePrecision, index, uniqueIndex, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, pgEnum, primaryKey, bigint, boolean, unique, doublePrecision, index, uniqueIndex, jsonb, date, serial, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
 export const classStatusEnum = pgEnum('class_status', ['PENDING', 'APPROVED', 'ACTIVE', 'COMPLETED']);
@@ -73,6 +73,33 @@ export const users = pgTable('users', {
   // coexist.
   emailUniqueWhenActive: uniqueIndex('users_email_unique_active').on(table.email).where(sql`${table.deletedAt} is null`),
 }));
+
+// --- Admission record ---------------------------------------------------------------
+
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+
+/** Shape shared by the public admission step, the admin form and student_profiles. */
+export type AdmissionDetails = {
+  dateOfBirth?: string | null; // YYYY-MM-DD
+  bloodGroup?: string | null;
+  schoolName?: string | null;
+  courseName?: string | null;
+  academicSessionId?: string | null;
+  address?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  fatherName?: string | null;
+  fatherPhone?: string | null;
+  fatherEmail?: string | null;
+  fatherOccupation?: string | null;
+  motherName?: string | null;
+  motherPhone?: string | null;
+  motherEmail?: string | null;
+  motherOccupation?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  referredByName?: string | null;
+};
 
 export const students = pgTable('students', {
   id: uuid('id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
@@ -165,6 +192,11 @@ export const studentRegistrations = pgTable('student_registrations', {
   state: text('state'),
   grade: text('grade'), // "XI" | "XII", free text - matches cohorts.grade convention
   extraAnswers: jsonb('extra_answers'), // admin-defined extra fields, see teacherApplications.extraAnswers
+  // Full admission form (parents, DOB, address...) captured before the account
+  // exists; copied into student_profiles on approval. Never returned by the
+  // public registration read - it is personal data behind an unauthenticated id.
+  admissionDetails: jsonb('admission_details').$type<AdmissionDetails>(),
+  referralCode: text('referral_code'),
   status: registrationStatusEnum('status').default('REGISTERED').notNull(),
   // Snapshot of platformSettings.registrationFeeAmount at registration time,
   // so a later admin rate change doesn't retroactively change what an
@@ -241,6 +273,8 @@ export const classes = pgTable('classes', {
   studentMicEnabled: boolean('student_mic_enabled').default(true).notNull(),
   studentScreenshareEnabled: boolean('student_screenshare_enabled').default(true).notNull(),
   isEvaluation: boolean('is_evaluation').default(false).notNull(),
+  mode: text('mode').default('ONLINE').notNull(), // 'ONLINE' | 'OFFLINE'
+  roomName: text('room_name'), // set for OFFLINE classes
 });
 
 export const classRecordings = pgTable('class_recordings', {
@@ -966,6 +1000,15 @@ export const platformSettings = pgTable('platform_settings', {
   // overrides this per batch when set. See the "Teacher payments" section
   // near the bottom of this file.
   teacherPaymentDefaultRate: integer('teacher_payment_default_rate').default(3000).notNull(),
+  // Referral rewards (₹). Student reward = fee deduction, teacher reward =
+  // payroll bonus. 0 disables. With requires_payment the reward is only earned
+  // once the referred student's first fee payment lands, not on enrolment.
+  referralStudentReward: integer('referral_student_reward').default(0).notNull(),
+  referralTeacherBonus: integer('referral_teacher_bonus').default(0).notNull(),
+  referralRequiresPayment: boolean('referral_requires_payment').default(true).notNull(),
+  whatsappEnabled: boolean('whatsapp_enabled').default(false).notNull(),
+  whatsappCategories: jsonb('whatsapp_categories').$type<string[]>(), // null = every category except chat
+  faceAttendanceEnabled: boolean('face_attendance_enabled').default(false).notNull(),
   // One-time public self-serve registration fee (₹), distinct from the
   // per-cohort fee ledger - see studentRegistrations below. Paid before
   // batch selection, via its own Razorpay order.
@@ -1058,6 +1101,7 @@ export const batches = pgTable('batches', {
   subject: text('subject').notNull(), // denormalized display value, set from the cohort's subjects at creation
   grade: text('grade').notNull(), // denormalized, set from the cohort's grade at creation
   name: text('name').notNull(), // e.g. "Maths - 10th Grade - Batch 1"
+  academicSessionId: uuid('academic_session_id').references(() => academicSessions.id, { onDelete: 'set null' }),
   description: text('description'),
   availability: text('availability').notNull().default('{}'), // Weekly schedule JSON Record<day, {enabled, slots}>
   maxStudents: integer('max_students').notNull().default(15),
@@ -1338,6 +1382,10 @@ export const teacherPayoutDetails = pgTable('teacher_payout_details', {
   accountNumber: text('account_number'), // bank method only
   ifsc: text('ifsc'), // bank method only
   vpa: text('vpa'), // vpa method only
+  bankName: text('bank_name'),
+  branchName: text('branch_name'),
+  accountType: text('account_type'), // 'savings' | 'current'
+  panNumber: text('pan_number'),
   // Nullable despite setTeacherPayoutDetails always requiring/writing them -
   // real rows already exist from the old Razorpay-backed version of this
   // table (which never stored these at all, only sent them to Razorpay), so
@@ -1399,7 +1447,7 @@ export const teacherPayments = pgTable('teacher_payments', {
 // is kept read-only as legacy history (plus settling any in-flight rows) -
 // never dropped, it's financial records.
 
-export const teacherPayTypeEnum = pgEnum('teacher_pay_type', ['SALARIED', 'PER_CLASS']);
+export const teacherPayTypeEnum = pgEnum('teacher_pay_type', ['SALARIED', 'PER_CLASS', 'PERCENTAGE', 'SESSION']);
 export const payrollRunStatusEnum = pgEnum('payroll_run_status', ['DRAFT', 'FINALIZED']);
 export const payslipStatusEnum = pgEnum('payslip_status', ['DRAFT', 'FINALIZED', 'PAID']);
 export const payslipLineTypeEnum = pgEnum('payslip_line_type', ['BONUS', 'INCENTIVE', 'DEDUCTION']);
@@ -1408,14 +1456,18 @@ export const payslipLineTypeEnum = pgEnum('payslip_line_type', ['BONUS', 'INCENT
 export const teacherPayProfiles = pgTable('teacher_pay_profiles', {
   teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
   payType: teacherPayTypeEnum('pay_type').default('PER_CLASS').notNull(),
-  baseSalary: integer('base_salary').default(0).notNull(), // ₹/month, only used when payType = SALARIED
+  baseSalary: integer('base_salary').default(0).notNull(), // ₹/month for SALARIED, ₹ for the whole academic session for SESSION
+  sharePercent: integer('share_percent').default(0).notNull(), // 1-100, only used when payType = PERCENTAGE
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
 });
 
 export const payrollRuns = pgTable('payroll_runs', {
   id: uuid('id').primaryKey().defaultRandom(),
-  period: text('period').notNull().unique(), // "YYYY-MM" (IST calendar month)
+  period: text('period').notNull().unique(), // "YYYY-MM" (IST calendar month), or "session:<id>"
+  // Set on a session run, which pays only teachers on the SESSION pay type. Month runs skip them.
+  sessionId: uuid('session_id').references((): AnyPgColumn => academicSessions.id, { onDelete: 'restrict' }),
+  label: text('label'), // session name, kept as it was when the run was made
   periodStart: timestamp('period_start').notNull(),
   periodEnd: timestamp('period_end').notNull(),
   status: payrollRunStatusEnum('status').default('DRAFT').notNull(),
@@ -1435,6 +1487,7 @@ export const payslips = pgTable('payslips', {
   // never silently rewrite a payslip that's already been issued.
   payType: teacherPayTypeEnum('pay_type').notNull(),
   baseSalary: integer('base_salary').default(0).notNull(),
+  sharePercent: integer('share_percent').default(0).notNull(),
   classesCompleted: integer('classes_completed').default(0).notNull(),
   classBreakdown: jsonb('class_breakdown').$type<PayslipClassBreakdownEntry[]>().default([]).notNull(),
   earningsAmount: integer('earnings_amount').default(0).notNull(), // baseSalary (SALARIED) or sum of class amounts (PER_CLASS)
@@ -1462,9 +1515,14 @@ export const payslipLineItems = pgTable('payslip_line_items', {
   label: text('label').notNull(),
   amount: integer('amount').notNull(), // always positive ₹; the type decides whether it adds or subtracts
   reason: text('reason'),
+  // Set on system-generated lines ("referral:<id>", "leave:<id>", "substitute")
+  // - these are rebuilt on every recompute, admin-entered lines (null) never are.
+  sourceKey: text('source_key'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (table) => ({
+  uniqueSource: unique().on(table.payslipId, table.sourceKey),
+}));
 
 // --- Student Feedback (per-class/teacher rating) -----------------------------------
 // Locked scope (CLAUDE.md "Student dashboard"): student rates a specific
@@ -1488,11 +1546,14 @@ export const classFeedback = pgTable('class_feedback', {
   uniqueClassStudent: unique().on(table.classId, table.studentId),
 }));
 
-// --- Referral tracking (structured tracking only, no reward/payout mechanic) -------
-// Locked scope: "who-referred-whom, a referral dashboard/report" - revisit
-// incentive design later, don't build a discount/payout system now.
+// --- Referrals ----------------------------------------------------------------------
+// Rewards added 2026-12-24 (user request, supersedes the earlier "tracking
+// only" scope): PENDING -> ENROLLED (account created) -> reward EARNED (first
+// fee paid) -> APPLIED (fee credit used, or payslip finalized).
 
 export const referralStatusEnum = pgEnum('referral_status', ['PENDING', 'ENROLLED', 'EXPIRED']);
+
+export const referralRewardStatusEnum = pgEnum('referral_reward_status', ['NONE', 'PENDING', 'EARNED', 'APPLIED']);
 
 export const referrals = pgTable('referrals', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -1506,7 +1567,15 @@ export const referrals = pgTable('referrals', {
   status: referralStatusEnum('status').default('PENDING').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   enrolledAt: timestamp('enrolled_at'),
-});
+  referrerRole: text('referrer_role').default('STUDENT').notNull(), // 'STUDENT' | 'TEACHER'
+  rewardAmount: integer('reward_amount').default(0).notNull(), // snapshot at enrolment
+  rewardStatus: referralRewardStatusEnum('reward_status').default('NONE').notNull(),
+  rewardAppliedAt: timestamp('reward_applied_at'),
+}, (table) => ({
+  // One referral can convert a given account once - the backstop against two
+  // referrers both being paid for the same student.
+  oneReferralPerUser: uniqueIndex('referrals_one_per_referred_user').on(table.referredUserId).where(sql`${table.referredUserId} is not null`),
+}));
 
 // --- Certificates -------------------------------------------------------------------
 // Both manual admin-issued and auto-triggered by criteria (batch completion,
@@ -1674,5 +1743,296 @@ export const courseEpisodes = pgTable('course_episodes', {
   videoPath: text('video_path').notNull(),
   durationSeconds: integer('duration_seconds'),
   sortOrder: integer('sort_order').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// --- Academic sessions ----------------------------------------------------------------
+// A teaching year ("2026-27"). Batches belong to one; the copy endpoint clones a
+// year's batches/syllabus/plans into the next.
+
+export const academicSessions = pgTable('academic_sessions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  isCurrent: boolean('is_current').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  oneCurrent: uniqueIndex('academic_sessions_one_current').on(table.isCurrent).where(sql`${table.isCurrent} = true`),
+}));
+
+export const studentProfiles = pgTable('student_profiles', {
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
+  admissionSeq: serial('admission_seq').notNull().unique(), // shown as ADM-00042
+  dateOfBirth: date('date_of_birth'),
+  bloodGroup: text('blood_group'),
+  schoolName: text('school_name'),
+  courseName: text('course_name'),
+  academicSessionId: uuid('academic_session_id').references(() => academicSessions.id, { onDelete: 'set null' }),
+  address: text('address'),
+  city: text('city'),
+  pincode: text('pincode'),
+  fatherName: text('father_name'),
+  fatherPhone: text('father_phone'),
+  fatherEmail: text('father_email'),
+  fatherOccupation: text('father_occupation'),
+  motherName: text('mother_name'),
+  motherPhone: text('mother_phone'),
+  motherEmail: text('mother_email'),
+  motherOccupation: text('mother_occupation'),
+  emergencyContactName: text('emergency_contact_name'),
+  emergencyContactPhone: text('emergency_contact_phone'),
+  referredByName: text('referred_by_name'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// --- Fee deductions -------------------------------------------------------------------
+// A credit reduces what a student owes. `remaining` is what has not yet been set
+// off against a fee plan; every set-off is recorded in fee_credit_applications.
+
+export const feeCredits = pgTable('fee_credits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  amount: integer('amount').notNull(),
+  remaining: integer('remaining').notNull(),
+  source: text('source').notNull(), // 'REFERRAL' | 'CONCESSION'
+  reason: text('reason').notNull(),
+  referralId: uuid('referral_id').references(() => referrals.id, { onDelete: 'set null' }).unique(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const feeCreditApplications = pgTable('fee_credit_applications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  creditId: uuid('credit_id').references(() => feeCredits.id, { onDelete: 'cascade' }).notNull(),
+  feePlanId: uuid('fee_plan_id').references(() => feePlans.id, { onDelete: 'cascade' }).notNull(),
+  installmentId: uuid('installment_id').references(() => feeInstallments.id, { onDelete: 'set null' }),
+  amount: integer('amount').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// --- Receipts -------------------------------------------------------------------------
+
+export const receipts = pgTable('receipts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  seq: serial('seq').notNull().unique(), // shown as RCPT-000123
+  kind: text('kind').notNull(), // 'FEE' | 'STUDY_ROOM'
+  refId: uuid('ref_id').notNull(), // fee_installments.id / study_bookings.id
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'set null' }),
+  payerName: text('payer_name').notNull(),
+  description: text('description').notNull(),
+  amount: integer('amount').notNull(),
+  paymentMode: text('payment_mode').notNull(), // 'ONLINE' | 'CASH' | 'UPI' | 'CARD' | 'CHEQUE' | 'BANK_TRANSFER'
+  reference: text('reference'),
+  issuedBy: uuid('issued_by').references(() => users.id, { onDelete: 'set null' }),
+  issuedAt: timestamp('issued_at').defaultNow().notNull(),
+}, (table) => ({
+  oneReceiptPerPayment: unique().on(table.kind, table.refId),
+}));
+
+// --- Front-desk documents ---------------------------------------------------------------
+// The text is composed on the server from the records and frozen here, so a reprint
+// always matches what was handed over. Issued documents are cancelled, never deleted.
+
+export type OfficeDocumentContent = { title: string; paragraphs: string[]; rows: [string, string][] };
+
+export const officeDocuments = pgTable('office_documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  seq: serial('seq').notNull().unique(), // shown as DOC-00012
+  kind: text('kind').notNull(), // see DOCUMENT_KINDS in officeDocumentControllers.ts
+  personId: uuid('person_id').references(() => users.id, { onDelete: 'set null' }), // null = visitor
+  personName: text('person_name').notNull(),
+  content: jsonb('content').$type<OfficeDocumentContent>().notNull(),
+  issuedBy: uuid('issued_by').references(() => users.id, { onDelete: 'set null' }),
+  issuedAt: timestamp('issued_at').defaultNow().notNull(),
+  cancelledAt: timestamp('cancelled_at'),
+  cancelReason: text('cancel_reason'),
+});
+
+// Which optional emails a person wants. A missing row or key means the default in
+// shared/emailPreferences.ts.
+export const emailPreferences = pgTable('email_preferences', {
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
+  choices: jsonb('choices').$type<Record<string, boolean>>().default({}).notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// --- Teacher leave, substitution and make-up classes -----------------------------------
+
+export const teacherLeaveStatusEnum = pgEnum('teacher_leave_status', ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']);
+
+export const teacherLeaves = pgTable('teacher_leaves', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  reason: text('reason').notNull(),
+  status: teacherLeaveStatusEnum('status').default('PENDING').notNull(),
+  // Decided by admin on approval. Unpaid days become a payslip deduction for salaried teachers.
+  isPaid: boolean('is_paid').default(true).notNull(),
+  reviewNote: text('review_note'),
+  reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+  reviewedAt: timestamp('reviewed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Audit trail of who actually takes / took a class. classes.teacherId is updated
+// at the same time, so per-class pay follows the teacher who really taught it.
+export const classAdjustments = pgTable('class_adjustments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  classId: uuid('class_id').references(() => classes.id, { onDelete: 'cascade' }).notNull(),
+  leaveId: uuid('leave_id').references(() => teacherLeaves.id, { onDelete: 'set null' }),
+  kind: text('kind').notNull(), // 'SUBSTITUTE' | 'MAKEUP'
+  originalTeacherId: uuid('original_teacher_id').references(() => users.id, { onDelete: 'set null' }),
+  substituteTeacherId: uuid('substitute_teacher_id').references(() => users.id, { onDelete: 'set null' }),
+  previousStart: timestamp('previous_start').notNull(),
+  newStart: timestamp('new_start').notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// --- Teaching planner and work log ------------------------------------------------------
+
+export const teachingPlanScopeEnum = pgEnum('teaching_plan_scope', ['YEARLY', 'MONTHLY', 'WEEKLY', 'DAILY']);
+export const teachingPlanStatusEnum = pgEnum('teaching_plan_status', ['PLANNED', 'IN_PROGRESS', 'DONE']);
+
+export const teachingPlans = pgTable('teaching_plans', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  batchId: uuid('batch_id').references(() => batches.id, { onDelete: 'cascade' }).notNull(),
+  scope: teachingPlanScopeEnum('scope').notNull(),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  title: text('title').notNull(),
+  details: text('details'),
+  status: teachingPlanStatusEnum('status').default('PLANNED').notNull(),
+  completionNote: text('completion_note'),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  teacherDateIdx: index('teaching_plans_teacher_date_idx').on(table.teacherId, table.startDate),
+}));
+
+// --- Study room (reading room seats, separate from the book library) ---------------------
+
+export const studySeats = pgTable('study_seats', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  seatNumber: text('seat_number').notNull().unique(),
+  zone: text('zone'),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const studySlots = pgTable('study_slots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(), // "Morning"
+  startTime: text('start_time').notNull(), // "HH:MM"
+  endTime: text('end_time').notNull(),
+  monthlyFee: integer('monthly_fee').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const studyBookings = pgTable('study_bookings', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  seatId: uuid('seat_id').references(() => studySeats.id, { onDelete: 'restrict' }).notNull(),
+  slotId: uuid('slot_id').references(() => studySlots.id, { onDelete: 'restrict' }).notNull(),
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'set null' }), // null = outside member
+  memberName: text('member_name').notNull(),
+  memberPhone: text('member_phone'),
+  startDate: date('start_date').notNull(),
+  endDate: date('end_date').notNull(),
+  feeAmount: integer('fee_amount').notNull(), // snapshot
+  status: text('status').default('ACTIVE').notNull(), // 'ACTIVE' | 'CANCELLED'
+  paidAt: timestamp('paid_at'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  seatDatesIdx: index('study_bookings_seat_dates_idx').on(table.seatId, table.startDate, table.endDate),
+}));
+
+// --- Public site: promotions, videos, partner links ---------------------------------------
+// Same generic CRUD as the other site-content lists.
+
+export const siteAds = pgTable('site_ads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  description: text('description'),
+  imageUrl: text('image_url'),
+  linkUrl: text('link_url'),
+  linkLabel: text('link_label'),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  isVisible: boolean('is_visible').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const siteVideos = pgTable('site_videos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  description: text('description'),
+  videoUrl: text('video_url').notNull(),
+  category: text('category'), // "Podcast", "Lecture"...
+  sortOrder: integer('sort_order').default(0).notNull(),
+  isVisible: boolean('is_visible').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const siteLinks = pgTable('site_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  label: text('label').notNull(),
+  url: text('url').notNull(),
+  description: text('description'),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  isVisible: boolean('is_visible').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// --- WhatsApp (Meta Cloud API) ---------------------------------------------------------
+// Meta requires opt-in before a business messages someone, so nobody is sent
+// anything without a row here with optedIn = true.
+export const whatsappContacts = pgTable('whatsapp_contacts', {
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
+  phone: text('phone').notNull(), // 10-digit Indian mobile
+  optedIn: boolean('opted_in').default(false).notNull(),
+  source: text('source').notNull(), // 'SELF' | 'OFFICE' | 'WHATSAPP' (replied STOP/START)
+  recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({ phoneIdx: index('whatsapp_contacts_phone_idx').on(table.phone) }));
+
+export const whatsappMessages = pgTable('whatsapp_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  direction: text('direction').default('OUT').notNull(), // 'OUT' | 'IN'
+  phone: text('phone').notNull(),
+  type: text('type').notNull(), // notification type, e.g. 'DOUBT_UPDATED'
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  status: text('status').default('QUEUED').notNull(), // QUEUED | SENDING | SENT | DELIVERED | READ | FAILED | RECEIVED
+  waMessageId: text('wa_message_id').unique(), // also makes Meta's repeated webhooks harmless
+  attempts: integer('attempts').default(0).notNull(),
+  error: text('error'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({ statusIdx: index('whatsapp_messages_status_idx').on(table.status, table.updatedAt) }));
+
+// --- Face attendance -------------------------------------------------------------------
+// Encrypted number lists, never photos. A row can only exist with recorded
+// guardian consent; deleting the row is how consent is withdrawn.
+export const faceProfiles = pgTable('face_profiles', {
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).primaryKey(),
+  encryptedTemplates: text('encrypted_templates').notNull(),
+  consentName: text('consent_name').notNull(),
+  consentRelation: text('consent_relation').notNull(),
+  consentAt: timestamp('consent_at').defaultNow().notNull(),
+  recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+});
+
+// --- Timetable generator ---------------------------------------------------------------
+export const rooms = pgTable('rooms', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(),
+  capacity: integer('capacity').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });

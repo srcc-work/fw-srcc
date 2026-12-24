@@ -32,7 +32,7 @@ function parseAnswers(answersJsonb: string) {
 }
 
 function withoutAnswers(questions: any[]) {
-  return questions.map(({ correctAnswer, ...question }) => question);
+  return questions.map(({ correctAnswer, explanation, ...question }) => question);
 }
 
 // Question images live in the same private bucket as recordings/avatars -

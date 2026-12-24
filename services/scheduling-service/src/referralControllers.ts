@@ -4,56 +4,7 @@ import { eq, desc, sql } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { createNotification } from '../../shared/notificationHelper';
 
-// ── Student: own referral pipeline + shareable code ──────────────────────────
-// No dedicated "code" table - the referral code is just the referrer's own
-// user id, short-formed. Simpler than minting/storing a separate code row,
-// and still unique/stable per student.
-
-function referralCodeFor(userId: string): string {
-  return userId.replace(/-/g, '').slice(0, 8).toUpperCase();
-}
-
-export const getStudentReferrals = async ({ headers, set }: any) => {
-  const user = await verifyToken(headers['authorization']);
-  if (!user || !user.roles.includes('STUDENT')) {
-    set.status = 403;
-    return { success: false, error: 'Unauthorized.' };
-  }
-  const rows = await db.select().from(referrals)
-    .where(eq(referrals.referrerId, user.id))
-    .orderBy(desc(referrals.createdAt));
-
-  return {
-    success: true,
-    referralCode: referralCodeFor(user.id),
-    referrals: rows,
-    stats: {
-      total: rows.length,
-      pending: rows.filter((r) => r.status === 'PENDING').length,
-      enrolled: rows.filter((r) => r.status === 'ENROLLED').length,
-    },
-  };
-};
-
-export const createReferral = async ({ headers, body, set }: any) => {
-  const user = await verifyToken(headers['authorization']);
-  if (!user || !user.roles.includes('STUDENT')) {
-    set.status = 403;
-    return { success: false, error: 'Unauthorized.' };
-  }
-  const { referredName, referredEmail, referredPhone } = body;
-  if (!referredName || !referredEmail) {
-    set.status = 400;
-    return { success: false, error: 'referredName and referredEmail are required.' };
-  }
-  const [row] = await db.insert(referrals).values({
-    referrerId: user.id,
-    referredName,
-    referredEmail: referredEmail.trim().toLowerCase(),
-    referredPhone: referredPhone || null,
-  }).returning();
-  return { success: true, referral: row };
-};
+// Student/teacher side and rewards live in referralRewards.ts.
 
 // ── Admin: cross-student referral ledger ─────────────────────────────────────
 
@@ -71,6 +22,9 @@ export const getAdminReferrals = async ({ headers, set }: any) => {
     referredEmail: referrals.referredEmail,
     referredPhone: referrals.referredPhone,
     status: referrals.status,
+    referrerRole: referrals.referrerRole,
+    rewardAmount: referrals.rewardAmount,
+    rewardStatus: referrals.rewardStatus,
     createdAt: referrals.createdAt,
     enrolledAt: referrals.enrolledAt,
   })

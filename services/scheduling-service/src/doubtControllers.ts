@@ -59,6 +59,20 @@ export const generateDoubtUploadUrl = async ({ headers, body, set }: any) => {
   return { success: true, uploadUrl: uploadData.signedUrl, path: uploadData.path };
 };
 
+/** Saves a doubt and tells the batch's teacher. Used by the app and by WhatsApp. */
+export async function addDoubt(d: { studentId: string; batch: { id: string; name: string; subject: string; teacherId: string }; question: string; description?: string | null; attachmentPath?: string | null }) {
+  const [doubt] = await db.insert(doubts).values({
+    studentId: d.studentId, batchId: d.batch.id, teacherId: d.batch.teacherId, subject: d.batch.subject,
+    question: d.question, description: d.description || null, attachmentPath: d.attachmentPath || null,
+  }).returning();
+  await createNotification({
+    userId: d.batch.teacherId, category: 'SYSTEM', type: 'NEW_DOUBT', title: 'New Doubt Submitted',
+    message: `A student asked a doubt in ${d.batch.subject} (${d.batch.name}): "${d.question.slice(0, 300)}"`,
+    metadata: { doubtId: doubt.id, action: 'OPEN_DOUBT' },
+  });
+  return doubt;
+}
+
 export const createDoubt = async ({ headers, body, set }: any) => {
   const user = await verifyToken(headers['authorization']);
   if (!user || !user.roles.includes('STUDENT')) {
@@ -81,28 +95,7 @@ export const createDoubt = async ({ headers, body, set }: any) => {
   }
   const batch = batchRows[0];
 
-  const [doubt] = await db.insert(doubts).values({
-    studentId: user.id,
-    batchId,
-    teacherId: batch.teacherId,
-    subject: batch.subject,
-    question,
-    description: description || null,
-    attachmentPath: attachmentPath || null,
-  }).returning();
-
-  try {
-    await createNotification({
-      userId: batch.teacherId,
-      category: 'SYSTEM',
-      type: 'NEW_DOUBT',
-      title: 'New Doubt Submitted',
-      message: `A student asked a doubt in ${batch.subject} (${batch.name}).`,
-      metadata: { doubtId: doubt.id, action: 'OPEN_DOUBT' },
-    });
-  } catch (err) {
-    console.error('Error sending new-doubt notification:', err);
-  }
+  const doubt = await addDoubt({ studentId: user.id, batch, question, description, attachmentPath });
 
   return { success: true, doubt };
 };
@@ -253,7 +246,7 @@ export const updateDoubt = async ({ headers, params, body, set }: any) => {
         category: 'SYSTEM',
         type: 'DOUBT_UPDATED',
         title: answer !== undefined ? 'Your doubt was answered' : 'Doubt status updated',
-        message: `"${doubtRows[0].question.slice(0, 80)}" - now ${updated.status.toLowerCase().replace('_', ' ')}.`,
+        message: answer !== undefined && answer ? `"${doubtRows[0].question.slice(0, 80)}": ${String(answer).slice(0, 600)}` : `"${doubtRows[0].question.slice(0, 80)}" is now ${updated.status.toLowerCase().replace('_', ' ')}.`,
         metadata: { doubtId, action: 'OPEN_DOUBT' },
       });
     } catch (err) {

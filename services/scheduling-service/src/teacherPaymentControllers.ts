@@ -69,7 +69,7 @@ export async function getTeacherPayoutDetails({ headers, set }: any) {
     const user = await requireTeacher(headers);
     const rows = await db.select().from(teacherPayoutDetails).where(eq(teacherPayoutDetails.teacherId, user.id)).limit(1);
     if (rows.length === 0) return { success: true, configured: false };
-    return { success: true, configured: true, accountHolderName: rows[0].accountHolderName, payoutMethod: rows[0].payoutMethod, maskedDetail: rows[0].maskedDetail };
+    return { success: true, configured: true, accountHolderName: rows[0].accountHolderName, payoutMethod: rows[0].payoutMethod, maskedDetail: rows[0].maskedDetail, bankName: rows[0].bankName, branchName: rows[0].branchName, accountType: rows[0].accountType, hasPan: !!rows[0].panNumber };
   } catch (err: any) {
     if (err.forbidden) { set.status = 403; return { success: false, error: err.message }; }
     set.status = 401; return { success: false, error: err.message };
@@ -79,7 +79,7 @@ export async function getTeacherPayoutDetails({ headers, set }: any) {
 export async function setTeacherPayoutDetails({ body, headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
-    const { method, accountHolderName, accountNumber, ifsc, vpa, email, contact } = body || {};
+    const { method, accountHolderName, accountNumber, ifsc, vpa, email, contact, bankName, branchName, accountType, panNumber } = body || {};
     if (!method || !accountHolderName || !email || !contact) {
       set.status = 400; return { success: false, error: 'method, accountHolderName, email, and contact are required.' };
     }
@@ -106,6 +106,16 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
       set.status = 400; return { success: false, error: 'method must be "bank" or "vpa".' };
     }
 
+    if (accountType && !['savings', 'current'].includes(accountType)) { set.status = 400; return { success: false, error: 'Account type must be savings or current.' }; }
+    const pan = panNumber ? String(panNumber).trim().toUpperCase() : null;
+    if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) { set.status = 400; return { success: false, error: 'Enter a valid PAN, e.g. ABCDE1234F.' }; }
+    const clean = (v: unknown) => (v ? String(v).trim().slice(0, 100) || null : null);
+    const extra = {
+      bankName: method === 'bank' ? clean(bankName) : null, branchName: method === 'bank' ? clean(branchName) : null, accountType: method === 'bank' ? accountType || null : null,
+      // PAN is never sent back to the browser, so a blank field means "unchanged".
+      ...(pan ? { panNumber: pan } : {}),
+    };
+
     // Payouts are sent manually by an admin (bank transfer/UPI outside this
     // app, with a screenshot attached as proof) - no payment-gateway
     // integration here, so these are just stored directly for the admin to
@@ -116,10 +126,11 @@ export async function setTeacherPayoutDetails({ body, headers, set }: any) {
       email,
       contact,
       ...values,
+      ...extra,
       updatedAt: new Date(),
     }).onConflictDoUpdate({
       target: teacherPayoutDetails.teacherId,
-      set: { accountHolderName, email, contact, ...values, updatedAt: new Date() },
+      set: { accountHolderName, email, contact, ...values, ...extra, updatedAt: new Date() },
     });
 
     return { success: true, maskedDetail: values.maskedDetail };

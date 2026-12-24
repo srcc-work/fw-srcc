@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { handleLiveKitWebhook } from './webhook';
+import { verifyWhatsAppWebhook, handleWhatsAppWebhook } from './whatsapp-webhook';
 import { getConversations, createConversation, getMessages, sendMessage, markConversationRead, searchUsers, generateInboxAttachmentUploadUrl } from './chat-controllers';
 import { getNotifications, getUnreadCount, markNotificationRead, markAllRead, registerPushToken, unregisterPushToken } from './notification-controllers';
 import { getClassroomChatHistory, getWhiteboardHistory, getWhiteboardSessions, getRecordingReplay, getWhiteboardReplayWindow, getCurrentPoll, getPollResult, generateChatAttachmentUploadUrl, reportClientDiagnostics, getClassDiagnostics, getWhiteboardImageUploadUrl, signWhiteboardImagePaths } from './classroom-controllers';
@@ -32,6 +33,9 @@ const app = new Elysia()
     return { success: false, error: error.message };
   })
   .post('/webhooks/livekit', handleLiveKitWebhook)
+  .get('/webhooks/whatsapp', verifyWhatsAppWebhook)
+  // Raw text: the signature covers the exact bytes Meta sent.
+  .post('/webhooks/whatsapp', handleWhatsAppWebhook, { parse: 'text' })
   // Notifications REST
   .get('/notifications', getNotifications)
   .get('/notifications/unread-count', getUnreadCount)

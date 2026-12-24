@@ -10,8 +10,14 @@ import { getSiteContent, getSiteContentAdmin, getBlogPostsPublic, getBlogPostPub
 import { generateNoteUploadUrl, createClassNote, getClassNotes, deleteClassNote, viewClassNote, getBatchResources } from './notesControllers';
 import { generateHomeworkUploadUrl, createHomework, deleteHomework, getClassHomework, generateHomeworkSubmissionUploadUrl, submitHomework, getStudentAllHomework, getTeacherAllHomework, getHomeworkSubmissions, gradeHomeworkSubmission } from './homeworkControllers';
 import { getStudentFeedbackQueue, submitClassFeedback, getAdminTeacherRatings } from './feedbackControllers';
-import { getStudentReferrals, createReferral, getAdminReferrals, updateReferralStatusAdmin } from './referralControllers';
-import { getStudentCertificates, getAdminCertificates, issueCertificateAdmin, createCertificateRuleAdmin, deleteCertificateRuleAdmin, verifyCertificatePublic } from './certificateControllers';
+import { getAdminReferrals, updateReferralStatusAdmin } from './referralControllers';
+import { getMyReferrals, createMyReferral, getReferralSettings, updateReferralSettings, releaseReferralReward } from './referralRewards';
+import { getStudentAdmission, updateStudentAdmission, getMyAdmission, getIdCards } from './admission';
+import { listFeeCreditsAdmin, createFeeDeductionAdmin, deleteFeeDeductionAdmin, collectInstallmentAdmin, listReceiptsAdmin, getMyFeeRecords } from './feeCredits';
+import { getMyLeaves, requestLeave, cancelMyLeave, listLeavesAdmin, reviewLeaveAdmin, getSubstituteOptions, adjustClassAdmin, listClassAdjustments } from './leaveControllers';
+import { getMyPlans, createPlan, updatePlan, deletePlan, listPlansAdmin, getSessionsPublic, listSessionsAdmin, saveSessionAdmin, deleteSessionAdmin, assignBatchesToSession, copySessionAdmin } from './plannerControllers';
+import { getStudyRoomAdmin, createSeats, updateSeat, deleteSeat, saveSlot, deleteSlot, createBooking, payBooking, cancelBooking, getMyStudyBookings } from './studyRoomControllers';
+import { getMyCertificates, getAdminCertificates, issueCertificateAdmin, createCertificateRuleAdmin, deleteCertificateRuleAdmin, verifyCertificatePublic } from './certificateControllers';
 import { getDocumentTemplatesAdmin, generateTemplateBackgroundUploadUrl, createDocumentTemplateAdmin, updateDocumentTemplateAdmin, deleteDocumentTemplateAdmin } from './documentTemplateControllers';
 import { getLibraryCatalog, getStudentBookIssues, generateLibraryCoverUploadUrl, createLibraryBookAdmin, updateLibraryBookAdmin, deleteLibraryBookAdmin, getAdminCirculation, issueBookAdmin, returnBookAdmin, requestBookIssue, getStudentBookRequests, getAdminBookRequests, approveBookRequestAdmin, rejectBookRequestAdmin } from './libraryControllers';
 import { getStudentBatchChangeOptions, generateBatchChangeUploadUrl, createBatchChangeRequest, getStudentBatchChangeRequests, getAdminBatchChangeRequests, decideBatchChangeRequestAdmin } from './batchChangeControllers';
@@ -34,11 +40,12 @@ import {
   createCounsellingSessionTypeAdmin, updateCounsellingSessionTypeAdmin, deleteCounsellingSessionTypeAdmin,
   getCounsellingBookingsAdmin, updateCounsellingBookingAdmin, getMyRegistrationFee,
   getMyRegistrationFeeDetails, createStudentAdmin, getWalkinBatchOptionsAdmin,
+  saveAdmissionDetailsPublic,
 } from './studentRegistrationControllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
 import { classes, classEnrollments, admins, batchStudents } from '../../shared/schema';
-import { sql, and, eq, lte, gte } from 'drizzle-orm';
+import { sql, and, eq, lte, gte, inArray } from 'drizzle-orm';
 
 console.log("Applying emergency schema migrations...");
 db.execute(sql`ALTER TABLE batches ADD COLUMN IF NOT EXISTS is_evaluation boolean DEFAULT false NOT NULL`)
@@ -52,6 +59,14 @@ import { startDiagnosticsCleanupJob } from './cron/diagnosticsCleanupJob';
 import { startHealthCheckJob } from './cron/healthCheckJob';
 import { startFeeInstallmentJob } from './cron/feeInstallmentJob';
 import { startCertificateAutoIssueJob } from './cron/certificateAutoIssueJob';
+import { startWhatsAppJob } from './cron/whatsappJob';
+import { startClassReminderJob } from './cron/classReminderJob';
+import { getMyEmailPreferences, saveMyEmailPreference } from './emailPreferenceControllers';
+import { listOfficeDocuments, previewOfficeDocument, issueOfficeDocument, cancelOfficeDocument } from './officeDocumentControllers';
+import { getMyWhatsApp, saveMyWhatsApp, getWhatsAppAdmin, saveWhatsAppSettings, saveContactAdmin, retryMessageAdmin, sendTestMessageAdmin } from './whatsappControllers';
+import { askAssistant } from './aiControllers';
+import { listFaceProfiles, saveFaceProfile, deleteFaceProfile, saveFaceSettings, getFaceStatus, matchFaces } from './faceControllers';
+import { getGeneratorData, previewTimetable, applyTimetable, saveRoom, deleteRoom } from './timetableControllers';
 import { getPlatformStatus, getPlatformSettingsAdmin, updatePlatformSettingsAdmin, getServiceHealthAdmin } from './platformControllers';
 import { getBroadcastRecipients, sendBroadcast, listBroadcasts } from './broadcastControllers';
 import { createMaintenanceGuard } from '../../shared/maintenanceGuard';
@@ -74,6 +89,8 @@ const app = new Elysia()
     startHealthCheckJob();
     startFeeInstallmentJob();
     startCertificateAutoIssueJob();
+    startWhatsAppJob();
+    startClassReminderJob();
   })
   .onBeforeHandle(({ request }: any) => {
     const url = new URL(request.url);
@@ -187,11 +204,84 @@ const app = new Elysia()
   .get('/student/feedback/queue', getStudentFeedbackQueue)
   .post('/student/feedback', submitClassFeedback)
   .get('/admin/teacher-ratings', getAdminTeacherRatings)
-  .get('/student/referrals', getStudentReferrals)
-  .post('/student/referrals', createReferral)
+  .get('/student/referrals', getMyReferrals)
+  .post('/student/referrals', createMyReferral)
+  .get('/teacher/referrals', getMyReferrals)
+  .post('/teacher/referrals', createMyReferral)
+  .get('/admin/referral-settings', getReferralSettings)
+  .put('/admin/referral-settings', updateReferralSettings)
+  .post('/admin/referrals/:referralId/release-reward', releaseReferralReward)
+  .get('/admin/students/:id/admission', getStudentAdmission)
+  .put('/admin/students/:id/admission', updateStudentAdmission)
+  .get('/student/admission', getMyAdmission)
+  .get('/admin/id-cards', getIdCards)
+  .get('/admin/fee-credits', listFeeCreditsAdmin)
+  .post('/admin/fee-credits', createFeeDeductionAdmin)
+  .delete('/admin/fee-credits/:id', deleteFeeDeductionAdmin)
+  .post('/admin/fee-installments/:id/collect', collectInstallmentAdmin)
+  .get('/admin/receipts', listReceiptsAdmin)
+  .get('/admin/office-documents', listOfficeDocuments)
+  .post('/admin/office-documents/preview', previewOfficeDocument)
+  .post('/admin/office-documents', issueOfficeDocument)
+  .post('/admin/office-documents/:id/cancel', cancelOfficeDocument)
+  .get('/email-preferences/me', getMyEmailPreferences)
+  .put('/email-preferences/me', saveMyEmailPreference)
+  .get('/student/fee-records', getMyFeeRecords)
+  .get('/teacher/leaves', getMyLeaves)
+  .post('/teacher/leaves', requestLeave)
+  .post('/teacher/leaves/:id/cancel', cancelMyLeave)
+  .get('/admin/leaves', listLeavesAdmin)
+  .post('/admin/leaves/:id/review', reviewLeaveAdmin)
+  .get('/admin/class-adjustments', listClassAdjustments)
+  .get('/admin/classes/:classId/substitutes', getSubstituteOptions)
+  .post('/admin/classes/:classId/adjust', adjustClassAdmin)
+  .get('/teacher/plans', getMyPlans)
+  .post('/teacher/plans', createPlan)
+  .patch('/teacher/plans/:id', updatePlan)
+  .delete('/teacher/plans/:id', deletePlan)
+  .get('/admin/plans', listPlansAdmin)
+  .get('/public/academic-sessions', getSessionsPublic)
+  .get('/admin/academic-sessions', listSessionsAdmin)
+  .post('/admin/academic-sessions', saveSessionAdmin)
+  .put('/admin/academic-sessions/:id', saveSessionAdmin)
+  .delete('/admin/academic-sessions/:id', deleteSessionAdmin)
+  .post('/admin/academic-sessions/:id/assign-batches', assignBatchesToSession)
+  .post('/admin/academic-sessions/:id/copy', copySessionAdmin)
+  .get('/admin/study-room', getStudyRoomAdmin)
+  .post('/admin/study-room/seats', createSeats)
+  .put('/admin/study-room/seats/:id', updateSeat)
+  .delete('/admin/study-room/seats/:id', deleteSeat)
+  .post('/admin/study-room/slots', saveSlot)
+  .put('/admin/study-room/slots/:id', saveSlot)
+  .delete('/admin/study-room/slots/:id', deleteSlot)
+  .post('/admin/study-room/bookings', createBooking)
+  .post('/admin/study-room/bookings/:id/pay', payBooking)
+  .post('/admin/study-room/bookings/:id/cancel', cancelBooking)
+  .get('/student/study-bookings', getMyStudyBookings)
   .get('/admin/referrals', getAdminReferrals)
   .patch('/admin/referrals/:referralId', updateReferralStatusAdmin)
-  .get('/student/certificates', getStudentCertificates)
+  .get('/student/certificates', getMyCertificates)
+  .get('/teacher/certificates', getMyCertificates)
+  .get('/whatsapp/me', getMyWhatsApp)
+  .put('/whatsapp/me', saveMyWhatsApp)
+  .get('/admin/whatsapp', getWhatsAppAdmin)
+  .put('/admin/whatsapp/settings', saveWhatsAppSettings)
+  .put('/admin/whatsapp/contacts/:userId', saveContactAdmin)
+  .post('/admin/whatsapp/messages/:id/retry', retryMessageAdmin)
+  .post('/admin/whatsapp/test', sendTestMessageAdmin)
+  .post('/teacher/ai/ask', askAssistant)
+  .get('/admin/face-profiles', listFaceProfiles)
+  .put('/admin/face-profiles/:studentId', saveFaceProfile)
+  .delete('/admin/face-profiles/:studentId', deleteFaceProfile)
+  .put('/admin/face-settings', saveFaceSettings)
+  .get('/classes/:classId/face-status', getFaceStatus)
+  .post('/classes/:classId/face-match', matchFaces)
+  .get('/admin/timetable-generator', getGeneratorData)
+  .post('/admin/timetable-generator/preview', previewTimetable)
+  .post('/admin/timetable-generator/apply', applyTimetable)
+  .post('/admin/rooms', saveRoom)
+  .put('/admin/rooms/:id', saveRoom)
+  .delete('/admin/rooms/:id', deleteRoom)
   .get('/admin/certificates', getAdminCertificates)
   .post('/admin/certificates', issueCertificateAdmin)
   .post('/admin/certificate-rules', createCertificateRuleAdmin)
@@ -321,6 +411,7 @@ const app = new Elysia()
   .post('/public/register', registerPublic)
   .get('/public/registrations/:registrationId', getRegistrationPublic)
   .get('/public/counselling/session-types', getCounsellingSessionTypesPublic)
+  .put('/public/registrations/:registrationId/admission', saveAdmissionDetailsPublic)
   .post('/public/registrations/:registrationId/counselling-bookings', bookCounsellingSessionPublic)
   .post('/public/counselling-bookings/:bookingId/pay/order', createCounsellingPaymentOrderPublic)
   .post('/public/counselling-bookings/:bookingId/pay/verify', verifyCounsellingPaymentPublic)
@@ -372,39 +463,7 @@ app.listen({
 
 // --- Automated Notification Intervals ---
 
-// 1. Upcoming Class Checker (Runs every 5 mins)
-setInterval(async () => {
-  try {
-    const now = new Date();
-    const fifteenMinsFromNow = new Date(now.getTime() + 15 * 60000);
-    
-    // Find ACTIVE/APPROVED classes starting in next 15 mins
-    const upcomingClasses = await db.select().from(classes)
-      .where(and(
-        lte(classes.scheduledFor, fifteenMinsFromNow),
-        gte(classes.scheduledFor, now),
-        eq(classes.status, 'APPROVED') // Using APPROVED for upcoming
-      ));
-
-    for (const c of upcomingClasses) {
-      const enrollments = await db.select().from(classEnrollments).where(eq(classEnrollments.classId, c.id));
-      const studentIds = enrollments.map(e => e.studentId);
-      if (studentIds.length > 0) {
-        await createBulkNotifications(studentIds, {
-          category: 'SCHEDULE',
-          type: 'UPCOMING_CLASS',
-          title: 'Class Starting Soon',
-          message: `Your class "${c.title}" is starting in less than 15 minutes.`,
-          metadata: { classId: c.id }
-        });
-        // Mark class as ACTIVE to prevent duplicate notifications
-        await db.update(classes).set({ status: 'ACTIVE' }).where(eq(classes.id, c.id));
-      }
-    }
-  } catch (err) {
-    console.error('[Cron] Error checking upcoming classes:', err);
-  }
-}, 5 * 60 * 1000);
+// 1. Class reminders live in cron/classReminderJob.ts.
 
 // 2. Class Halfway Checker (Runs every 5 mins)
 setInterval(async () => {
@@ -445,18 +504,19 @@ setInterval(async () => {
 
 // 3. Teacher No-Show Checker (Runs every 5 mins) - alerts admins when a class's
 // scheduled start has passed by more than 10 minutes and nobody has published
-// any track yet. `recordingStartedAt` is only ever set the moment someone's
+// any track yet. Only online classes: nobody joins one held in a room, so its
+// teacher would always look absent. `recordingStartedAt` is only ever set the moment someone's
 // mic/cam/screen actually goes live in the room, so a still-null value at this
-// point means the class is ACTIVE (that flag flips 15 min before start,
-// regardless of attendance - see checker #1) but nobody is actually running
-// it. This is a "someone joined" proxy, not "the teacher specifically joined"
+// point means nobody is actually running it. A class is APPROVED until someone
+// joins, then ACTIVE, so both count; the one-hour limit stops old classes alerting. This is a "someone joined" proxy, not "the teacher specifically joined"
 // - Phase 7's per-participant attendance table will make this precise; good
 // enough heuristic until then.
 setInterval(async () => {
   try {
     const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000);
     const overdueClasses = await db.select().from(classes)
-      .where(and(eq(classes.status, 'ACTIVE'), lte(classes.scheduledFor, tenMinAgo)));
+      .where(and(inArray(classes.status, ['APPROVED', 'ACTIVE']), eq(classes.mode, 'ONLINE'), eq(classes.isEvaluation, false),
+        lte(classes.scheduledFor, tenMinAgo), gte(classes.scheduledFor, new Date(Date.now() - 60 * 60 * 1000))));
 
     for (const c of overdueClasses) {
       if (c.recordingStartedAt) continue;

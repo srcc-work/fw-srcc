@@ -3,7 +3,9 @@ import { notifications, auditLogs, auditLogActionEnum, admins, users } from './s
 import { redis } from './redis';
 import { eq, inArray } from 'drizzle-orm';
 import { sendEmail } from './email/sendEmail';
+import { emailChoiceFor, wantEmail } from './emailPreferences';
 import { sendGroupedPush, deriveGroupKey } from './pushService';
+import { queueWhatsApp } from './whatsapp';
 
 export type NotificationCategory = 'CLASS' | 'BATCH' | 'EXAM' | 'ENROLLMENT' | 'SYSTEM' | 'CHAT' | 'SCHEDULE' | 'BROADCAST';
 
@@ -37,10 +39,11 @@ const CATEGORY_SENDER_NAMES: Record<NotificationCategory, string> = {
   BROADCAST: 'SRCC Announcements',
 };
 
-async function emailRecipients(userIds: string[], subject: string, body: string, category: NotificationCategory): Promise<void> {
-  if (userIds.length === 0) return;
+async function emailRecipients(userIds: string[], subject: string, body: string, category: NotificationCategory, type: string): Promise<void> {
   try {
-    const rows = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, userIds));
+    const wanted = await wantEmail(userIds, emailChoiceFor(category, type));
+    if (wanted.length === 0) return;
+    const rows = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, wanted));
     const fromName = CATEGORY_SENDER_NAMES[category];
     await Promise.allSettled(rows.map(r => sendEmail({ to: r.email, subject, body, fromName })));
   } catch (err: any) {
@@ -87,8 +90,10 @@ export async function createNotification(params: NotificationParams): Promise<vo
       { notificationId: inserted.id, ...(params.metadata ?? {}) },
     );
 
+    await queueWhatsApp([{ userId: params.userId, title: params.title, message: params.message }], params.category, params.type);
+
     if (params.email) {
-      await emailRecipients([params.userId], params.title, params.message, params.category);
+      await emailRecipients([params.userId], params.title, params.message, params.category, params.type);
     }
   } catch (err: any) {
     console.error(`[NotificationHelper] Failed to create notification for ${params.userId}:`, err.message);
@@ -158,18 +163,21 @@ export async function createBulkNotifications(
       { ...(params.metadata ?? {}) },
     );
 
+    await queueWhatsApp(inserted.map((row) => ({ userId: row.userId, title: row.title, message: row.message })), params.category, params.type);
+
     if (params.email) {
       if (perUser) {
         // Per-recipient rendered text - email each recipient their own copy
         // rather than the shared emailRecipients() blast.
-        const emailRows = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, uniqueIds));
+        const wanted = await wantEmail(uniqueIds, emailChoiceFor(params.category, params.type));
+        const emailRows = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, wanted));
         const fromName = CATEGORY_SENDER_NAMES[params.category];
         await Promise.allSettled(emailRows.map(r => {
           const override = perUser.get(r.id);
           return sendEmail({ to: r.email, subject: override?.title ?? params.title, body: override?.message ?? params.message, fromName });
         }));
       } else {
-        await emailRecipients(uniqueIds, params.title, params.message, params.category);
+        await emailRecipients(uniqueIds, params.title, params.message, params.category, params.type);
       }
     }
   } catch (err: any) {

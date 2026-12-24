@@ -1,26 +1,33 @@
 import { db } from '../../shared/db';
 import {
   batches, classes, users, teachers, platformSettings, teacherPayoutDetails,
-  teacherPayProfiles, payrollRuns, payslips, payslipLineItems,
-  type PayslipClassBreakdownEntry,
+  teacherPayProfiles, payrollRuns, payslips, payslipLineItems, feeInstallments, feePlans, referrals, teacherLeaves, classAdjustments,
+  academicSessions, type PayslipClassBreakdownEntry,
 } from '../../shared/schema';
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { addDays, daysBetween, istDate, istInstant, todayIST } from './http';
 import { verifyToken } from '../../shared/authMiddleware';
 import { requireAdmin } from './authHelpers';
 import { createNotification, createAuditLog } from '../../shared/notificationHelper';
 import { payslipFinalizedMessage, payslipPaidMessage } from '../../shared/email/templates/teacherPaymentNotifications';
 import { invalidateCachePattern } from '../../shared/redis';
 import { signRecordingUrl } from '../../shared/storageUrl';
-import { currentPeriod, formatPeriodLabel, periodBoundsFromString } from './payrollPeriod';
+import { currentPeriod, periodBoundsFromString, runLabel } from './payrollPeriod';
 
 // Payroll: admin generates a monthly run, edits per-teacher line items while
 // it's DRAFT, finalizes (freezes the numbers, notifies teachers), then marks
 // each payslip PAID with a bank/UPI txn id + proof screenshot. Payouts are
 // manual - see the "Payroll" block in shared/schema.ts for the full model.
 
-type DbLike = Pick<typeof db, 'select' | 'insert' | 'update' | 'delete'>;
-type PayType = 'SALARIED' | 'PER_CLASS';
+type DbLike = Pick<typeof db, 'select' | 'selectDistinct' | 'insert' | 'update' | 'delete'>;
+type PayType = 'SALARIED' | 'PER_CLASS' | 'PERCENTAGE' | 'SESSION';
 type LineType = 'BONUS' | 'INCENTIVE' | 'DEDUCTION';
+
+const isFixed = (t: PayType) => t === 'SALARIED' || t === 'SESSION';
+/** Session-paid teachers belong only in a session run, everyone else only in month runs. Without this someone could be paid twice. */
+const belongs = (t: PayType, run: { sessionId?: string | null }) => (t === 'SESSION') === !!run.sessionId;
+const sessionBounds = (s: { startDate: string; endDate: string }) => ({ periodStart: istInstant(s.startDate), periodEnd: new Date(istInstant(addDays(s.endDate, 1)).getTime() - 1) });
 
 const MAX_AMOUNT = 10_000_000;
 const LINE_TYPES: LineType[] = ['BONUS', 'INCENTIVE', 'DEDUCTION'];
@@ -61,9 +68,9 @@ function parseAmount(raw: unknown, field: string, { allowZero = false } = {}): n
   return Math.round(n);
 }
 
-async function loadProfile(teacherId: string): Promise<{ payType: PayType; baseSalary: number }> {
+async function loadProfile(teacherId: string): Promise<{ payType: PayType; baseSalary: number; sharePercent: number }> {
   const rows = await db.select().from(teacherPayProfiles).where(eq(teacherPayProfiles.teacherId, teacherId)).limit(1);
-  return rows[0] ? { payType: rows[0].payType, baseSalary: rows[0].baseSalary } : { payType: 'PER_CLASS', baseSalary: 0 };
+  return rows[0] ? { payType: rows[0].payType, baseSalary: rows[0].baseSalary, sharePercent: rows[0].sharePercent } : { payType: 'PER_CLASS', baseSalary: 0, sharePercent: 0 };
 }
 
 type Earnings = { classesCompleted: number; classBreakdown: PayslipClassBreakdownEntry[]; earningsAmount: number };
@@ -74,7 +81,7 @@ type Earnings = { classesCompleted: number; classBreakdown: PayslipClassBreakdow
 // earnings are just the fixed base.
 async function computeEarnings(
   teacherId: string, periodStart: Date, periodEnd: Date,
-  payType: PayType, baseSalary: number, defaultRate: number,
+  payType: PayType, baseSalary: number, sharePercent: number, defaultRate: number,
 ): Promise<Earnings> {
   const rows = await db.select({
     batchId: classes.batchId,
@@ -96,8 +103,77 @@ async function computeEarnings(
     return { batchId: r.batchId, batchName: r.batchName ?? 'Unassigned batch', classes: r.count, rate, amount: payType === 'PER_CLASS' ? r.count * rate : 0 };
   });
   const classesCompleted = classBreakdown.reduce((s, b) => s + b.classes, 0);
-  const earningsAmount = payType === 'SALARIED' ? baseSalary : classBreakdown.reduce((s, b) => s + b.amount, 0);
+  if (payType === 'PERCENTAGE') {
+    for (const s of await sectionCollections(teacherId, periodStart, periodEnd)) {
+      const amount = Math.round((s.collected * sharePercent) / 100);
+      const line = classBreakdown.find((b) => b.batchId === s.batchId);
+      if (line) { line.rate = sharePercent; line.amount = amount; }
+      else if (amount > 0) classBreakdown.push({ batchId: s.batchId, batchName: s.batchName, classes: 0, rate: sharePercent, amount });
+    }
+    for (const b of classBreakdown) b.rate = sharePercent;
+  }
+  const earningsAmount = isFixed(payType) ? baseSalary : classBreakdown.reduce((s, b) => s + b.amount, 0);
   return { classesCompleted, classBreakdown, earningsAmount };
+}
+
+// Fees actually received in the period for every class section this teacher leads
+// a batch in. Fees are billed once per section (not per subject), so a section's
+// collections are matched on class + section and counted once per teacher.
+async function sectionCollections(teacherId: string, periodStart: Date, periodEnd: Date) {
+  const mine = await db.select({ id: batches.id, name: batches.name, cohortId: batches.cohortId, sectionName: batches.sectionName, sessionId: batches.academicSessionId })
+    .from(batches).where(and(eq(batches.teacherId, teacherId), eq(batches.isDeleted, false))).orderBy(asc(batches.createdAt));
+  const key = (b: { cohortId: string; sectionName: string; sessionId: string | null }) => `${b.cohortId}|${b.sectionName}|${b.sessionId}`;
+  const sections = new Map<string, (typeof mine)[number]>();
+  for (const b of mine) if (!sections.has(key(b))) sections.set(key(b), b);
+  if (sections.size === 0) return [];
+  const paid = await db.select({ cohortId: batches.cohortId, sectionName: batches.sectionName, sessionId: batches.academicSessionId, total: sql<number>`sum(${feeInstallments.amount})::int` })
+    .from(feeInstallments).innerJoin(feePlans, eq(feePlans.id, feeInstallments.feePlanId)).innerJoin(batches, eq(batches.id, feePlans.batchId))
+    .where(and(eq(feeInstallments.status, 'PAID'), gte(feeInstallments.paidAt, periodStart), lte(feeInstallments.paidAt, periodEnd)))
+    .groupBy(batches.cohortId, batches.sectionName, batches.academicSessionId);
+  return paid.flatMap((p) => { const b = sections.get(key(p)); return b ? [{ batchId: b.id, batchName: b.name, collected: p.total }] : []; });
+}
+
+type AutoLine = { type: LineType; label: string; amount: number; reason: string; sourceKey: string };
+
+/** Lines the system works out itself: referral bonuses, unpaid-leave deductions,
+ * and extra pay for classes a salaried teacher covered for someone else. (Per-class
+ * teachers need no such line: the class itself moves to whoever taught it.) */
+async function autoLines(tx: DbLike, p: { teacherId: string; payType: PayType; baseSalary: number; excludePayslipId?: string }, run: { periodStart: Date; periodEnd: Date }, defaultRate: number): Promise<AutoLine[]> {
+  const out: AutoLine[] = [];
+  const earned = await tx.select().from(referrals).where(and(eq(referrals.referrerId, p.teacherId), eq(referrals.referrerRole, 'TEACHER'), eq(referrals.rewardStatus, 'EARNED')));
+  if (earned.length) {
+    const claimed = new Set((await tx.select({ k: payslipLineItems.sourceKey }).from(payslipLineItems)
+      .where(and(inArray(payslipLineItems.sourceKey, earned.map((r) => `referral:${r.id}`)), p.excludePayslipId ? ne(payslipLineItems.payslipId, p.excludePayslipId) : undefined))).map((r) => r.k));
+    for (const r of earned) if (!claimed.has(`referral:${r.id}`)) out.push({ type: 'BONUS', label: 'Referral bonus', amount: r.rewardAmount, reason: `Referred ${r.referredName}`, sourceKey: `referral:${r.id}` });
+  }
+  if (!isFixed(p.payType) || p.baseSalary <= 0) return out;
+
+  const first = istDate(run.periodStart), last = istDate(run.periodEnd);
+  const daysInPeriod = daysBetween(first, last) + 1;
+  const leaves = await tx.select().from(teacherLeaves).where(and(eq(teacherLeaves.teacherId, p.teacherId), eq(teacherLeaves.status, 'APPROVED'), eq(teacherLeaves.isPaid, false), lte(teacherLeaves.startDate, last), gte(teacherLeaves.endDate, first)));
+  for (const l of leaves) {
+    const from = l.startDate > first ? l.startDate : first, to = l.endDate < last ? l.endDate : last;
+    const days = daysBetween(from, to) + 1;
+    out.push({ type: 'DEDUCTION', label: 'Unpaid leave', amount: Math.round((p.baseSalary / daysInPeriod) * days), reason: `${days} day${days > 1 ? 's' : ''}, ${from} to ${to}`, sourceKey: `leave:${l.id}` });
+  }
+
+  const original = alias(classes, 'covered');
+  const covered = await tx.selectDistinct({ id: original.id, rate: batches.teacherPaymentRate }).from(classAdjustments)
+    .innerJoin(original, eq(original.id, classAdjustments.classId)).leftJoin(batches, eq(batches.id, original.batchId))
+    .where(and(eq(classAdjustments.substituteTeacherId, p.teacherId), ne(classAdjustments.originalTeacherId, p.teacherId), eq(original.teacherId, p.teacherId), eq(original.status, 'COMPLETED'), gte(original.scheduledFor, run.periodStart), lte(original.scheduledFor, run.periodEnd)));
+  const extra = covered.reduce((s, c) => s + (c.rate ?? defaultRate), 0);
+  if (extra > 0) out.push({ type: 'INCENTIVE', label: 'Substitute classes', amount: extra, reason: `Covered ${covered.length} class${covered.length > 1 ? 'es' : ''} for another teacher`, sourceKey: 'substitute' });
+  return out;
+}
+
+/** Rebuilds the system lines and the totals. Admin-entered lines are untouched. */
+async function syncAutoLines(tx: DbLike, payslipId: string, run: { periodStart: Date; periodEnd: Date }, defaultRate: number) {
+  const [p] = await tx.select().from(payslips).where(eq(payslips.id, payslipId)).limit(1);
+  if (!p) return;
+  await tx.delete(payslipLineItems).where(and(eq(payslipLineItems.payslipId, p.id), isNotNull(payslipLineItems.sourceKey)));
+  const lines = await autoLines(tx, { ...p, excludePayslipId: p.id }, run, defaultRate);
+  if (lines.length) await tx.insert(payslipLineItems).values(lines.map((l) => ({ payslipId: p.id, ...l })));
+  await applyTotals(tx, p.id);
 }
 
 // Re-sums a payslip's line items into bonus/incentive/deduction totals, then
@@ -166,6 +242,7 @@ export async function getPayProfilesAdmin({ headers, set }: any) {
         email: t.email,
         payType: profileMap.get(t.id)?.payType ?? 'PER_CLASS',
         baseSalary: profileMap.get(t.id)?.baseSalary ?? 0,
+        sharePercent: profileMap.get(t.id)?.sharePercent ?? 0,
         hasPayoutDetails: hasPayout.has(t.id),
       })),
     };
@@ -176,16 +253,18 @@ export async function setPayProfileAdmin({ params, body, headers, set }: any) {
   try {
     const admin = await requireAdmin(headers);
     const payType = body?.payType as PayType;
-    if (payType !== 'SALARIED' && payType !== 'PER_CLASS') throw new HttpError(400, 'payType must be SALARIED or PER_CLASS.');
-    const baseSalary = payType === 'SALARIED' ? parseAmount(body?.baseSalary, 'baseSalary') : 0;
+    if (!['SALARIED', 'PER_CLASS', 'PERCENTAGE', 'SESSION'].includes(payType)) throw new HttpError(400, 'Choose a pay model.');
+    const sharePercent = payType === 'PERCENTAGE' ? Number(body?.sharePercent) : 0;
+    if (payType === 'PERCENTAGE' && (!Number.isInteger(sharePercent) || sharePercent < 1 || sharePercent > 100)) throw new HttpError(400, 'Share must be a whole number from 1 to 100.');
+    const baseSalary = isFixed(payType) ? parseAmount(body?.baseSalary, payType === 'SESSION' ? 'The session amount' : 'The monthly salary') : 0;
 
     const teacherRows = await db.select({ id: teachers.id }).from(teachers).where(eq(teachers.id, params.teacherId)).limit(1);
     if (!teacherRows[0]) throw new HttpError(404, 'Teacher not found.');
 
-    const values = { payType, baseSalary, updatedAt: new Date(), updatedBy: admin.id };
+    const values = { payType, baseSalary, sharePercent, updatedAt: new Date(), updatedBy: admin.id };
     await db.insert(teacherPayProfiles).values({ teacherId: params.teacherId, ...values })
       .onConflictDoUpdate({ target: teacherPayProfiles.teacherId, set: values });
-    return { success: true, payType, baseSalary };
+    return { success: true, payType, baseSalary, sharePercent };
   } catch (err: any) { return fail(set, err, 'setPayProfileAdmin'); }
 }
 
@@ -194,7 +273,7 @@ export async function setPayProfileAdmin({ params, body, headers, set }: any) {
 export async function listPayrollRunsAdmin({ headers, set }: any) {
   try {
     await requireAdmin(headers);
-    const runs = await db.select().from(payrollRuns).orderBy(desc(payrollRuns.period));
+    const runs = await db.select().from(payrollRuns).orderBy(desc(payrollRuns.periodStart));
     const agg = runs.length
       ? await db.select({
           runId: payslips.runId,
@@ -210,7 +289,7 @@ export async function listPayrollRunsAdmin({ headers, set }: any) {
       currentPeriod: currentPeriod(),
       runs: runs.map((r) => ({
         ...r,
-        periodLabel: formatPeriodLabel(r.period),
+        periodLabel: runLabel(r),
         teacherCount: aggMap.get(r.id)?.teacherCount ?? 0,
         totalNet: aggMap.get(r.id)?.totalNet ?? 0,
         paidCount: aggMap.get(r.id)?.paidCount ?? 0,
@@ -221,7 +300,7 @@ export async function listPayrollRunsAdmin({ headers, set }: any) {
 }
 
 async function buildPayslipsForRun(
-  tx: DbLike, run: { id: string; periodStart: Date; periodEnd: Date }, skipTeacherIds: Set<string>,
+  tx: DbLike, run: { id: string; periodStart: Date; periodEnd: Date; sessionId: string | null }, skipTeacherIds: Set<string>,
 ): Promise<number> {
   const defaultRate = await getDefaultRate();
   const [teacherRows, profiles] = await Promise.all([
@@ -234,14 +313,18 @@ async function buildPayslipsForRun(
   for (const t of teacherRows) {
     if (skipTeacherIds.has(t.id)) continue;
     const payType: PayType = profileMap.get(t.id)?.payType ?? 'PER_CLASS';
+    if (!belongs(payType, run)) continue;
     const baseSalary = profileMap.get(t.id)?.baseSalary ?? 0;
-    const e = await computeEarnings(t.id, run.periodStart, run.periodEnd, payType, baseSalary, defaultRate);
-    const include = payType === 'SALARIED' ? baseSalary > 0 : e.classesCompleted > 0;
+    const sharePercent = profileMap.get(t.id)?.sharePercent ?? 0;
+    const e = await computeEarnings(t.id, run.periodStart, run.periodEnd, payType, baseSalary, sharePercent, defaultRate);
+    // A teacher with nothing but a referral bonus this month still gets a payslip.
+    const include = e.earningsAmount > 0 || e.classesCompleted > 0 || (await autoLines(tx, { teacherId: t.id, payType, baseSalary }, run, defaultRate)).length > 0;
     if (!include) continue;
-    await tx.insert(payslips).values({
-      runId: run.id, teacherId: t.id, payType, baseSalary, ...e,
+    const [slip] = await tx.insert(payslips).values({
+      runId: run.id, teacherId: t.id, payType, baseSalary, sharePercent, ...e,
       grossAmount: e.earningsAmount, netAmount: e.earningsAmount,
-    });
+    }).returning({ id: payslips.id });
+    await syncAutoLines(tx, slip.id, run, defaultRate);
     created++;
   }
   return created;
@@ -250,26 +333,29 @@ async function buildPayslipsForRun(
 export async function createPayrollRunAdmin({ body, headers, set }: any) {
   try {
     const admin = await requireAdmin(headers);
-    const period = String(body?.period || '');
-    const bounds = periodBoundsFromString(period);
-    if (!bounds) throw new HttpError(400, 'A valid period ("YYYY-MM") is required.');
-    if (bounds.periodStart > new Date()) throw new HttpError(400, 'Cannot generate payroll for a future month.');
+    const [session] = body?.sessionId ? await db.select().from(academicSessions).where(eq(academicSessions.id, String(body.sessionId))).limit(1) : [];
+    if (body?.sessionId && !session) throw new HttpError(404, 'Academic session not found.');
+    const period = session ? `session:${session.id}` : String(body?.period || '');
+    const bounds = session ? sessionBounds(session) : periodBoundsFromString(period);
+    if (!bounds) throw new HttpError(400, 'Choose a month or an academic session.');
+    if (bounds.periodStart > new Date()) throw new HttpError(400, `Cannot generate payroll for a ${session ? 'session' : 'month'} that has not started.`);
+    const label = runLabel({ period, label: session?.name });
 
     const existing = await db.select({ id: payrollRuns.id }).from(payrollRuns).where(eq(payrollRuns.period, period)).limit(1);
-    if (existing[0]) throw new HttpError(409, `A payroll run for ${formatPeriodLabel(period)} already exists.`);
+    if (existing[0]) throw new HttpError(409, `A payroll run for ${label} already exists.`);
 
     const run = await db.transaction(async (tx) => {
-      const [created] = await tx.insert(payrollRuns).values({ period, ...bounds, createdBy: admin.id }).returning();
+      const [created] = await tx.insert(payrollRuns).values({ period, ...bounds, sessionId: session?.id ?? null, label: session?.name ?? null, createdBy: admin.id }).returning();
       const count = await buildPayslipsForRun(tx, created, new Set());
-      if (count === 0) throw new HttpError(400, `No teacher has completed classes or a salary profile for ${formatPeriodLabel(period)} - nothing to pay.`);
+      if (count === 0) throw new HttpError(400, session ? 'No teacher is paid per session. Set that first under Pay profiles.' : `No teacher has completed classes or a salary profile for ${label} - nothing to pay.`);
       return created;
     });
 
-    await createAuditLog('PAYROLL_RUN_CREATED', `Admin generated the ${formatPeriodLabel(period)} payroll run.`, admin.id, { runId: run.id, period });
+    await createAuditLog('PAYROLL_RUN_CREATED', `Admin generated the ${label} payroll run.`, admin.id, { runId: run.id, period });
     return { success: true, run };
   } catch (err: any) {
     // The unique constraint on `period` is the real race guard (two admins clicking Generate at once).
-    if (err?.code === '23505' || err?.cause?.code === '23505') { set.status = 409; return { success: false, error: 'A payroll run for that month already exists.' }; }
+    if (err?.code === '23505' || err?.cause?.code === '23505') { set.status = 409; return { success: false, error: 'A payroll run for that period already exists.' }; }
     return fail(set, err, 'createPayrollRunAdmin');
   }
 }
@@ -281,7 +367,7 @@ export async function getPayrollRunAdmin({ params, headers, set }: any) {
     const rows = await db.select({ payslip: payslips, teacherName: users.fullName, teacherEmail: users.email })
       .from(payslips).leftJoin(users, eq(payslips.teacherId, users.id))
       .where(eq(payslips.runId, run.id)).orderBy(asc(users.fullName));
-    return { success: true, run: { ...run, periodLabel: formatPeriodLabel(run.period), isCurrentMonth: run.period === currentPeriod() }, payslips: await serializePayslips(rows) };
+    return { success: true, run: { ...run, periodLabel: runLabel(run), isCurrentMonth: run.periodEnd > new Date() }, payslips: await serializePayslips(rows) };
   } catch (err: any) { return fail(set, err, 'getPayrollRunAdmin'); }
 }
 
@@ -311,9 +397,17 @@ export async function recomputePayrollRunAdmin({ params, headers, set }: any) {
       const current = await tx.select().from(payslips).where(eq(payslips.runId, run.id));
       for (const p of current) {
         const profile = await loadProfile(p.teacherId);
-        const e = await computeEarnings(p.teacherId, run.periodStart, run.periodEnd, profile.payType, profile.baseSalary, defaultRate);
-        await tx.update(payslips).set({ payType: profile.payType, baseSalary: profile.baseSalary, ...e }).where(eq(payslips.id, p.id));
-        await applyTotals(tx, p.id);
+        if (!belongs(profile.payType, run)) {
+          // The pay model changed since. Drop the payslip, unless the admin added lines of their own to it.
+          const [own] = await tx.select({ id: payslipLineItems.id }).from(payslipLineItems).where(and(eq(payslipLineItems.payslipId, p.id), isNull(payslipLineItems.sourceKey))).limit(1);
+          if (!own) { await tx.delete(payslips).where(eq(payslips.id, p.id)); continue; }
+          await tx.update(payslips).set({ payType: profile.payType, baseSalary: 0, sharePercent: 0, classesCompleted: 0, classBreakdown: [], earningsAmount: 0 }).where(eq(payslips.id, p.id));
+          await syncAutoLines(tx, p.id, run, defaultRate);
+          continue;
+        }
+        const e = await computeEarnings(p.teacherId, run.periodStart, run.periodEnd, profile.payType, profile.baseSalary, profile.sharePercent, defaultRate);
+        await tx.update(payslips).set({ payType: profile.payType, baseSalary: profile.baseSalary, sharePercent: profile.sharePercent, ...e }).where(eq(payslips.id, p.id));
+        await syncAutoLines(tx, p.id, run, defaultRate);
       }
       return buildPayslipsForRun(tx, run, new Set(current.map((p) => p.teacherId)));
     });
@@ -333,11 +427,17 @@ export async function addPayslipToRunAdmin({ params, body, headers, set }: any) 
     if (dup[0]) throw new HttpError(409, 'This teacher is already in the run.');
 
     const profile = await loadProfile(teacherId);
-    const e = await computeEarnings(teacherId, run.periodStart, run.periodEnd, profile.payType, profile.baseSalary, await getDefaultRate());
-    const [created] = await db.insert(payslips).values({
-      runId: run.id, teacherId, payType: profile.payType, baseSalary: profile.baseSalary, ...e,
-      grossAmount: e.earningsAmount, netAmount: e.earningsAmount,
-    }).returning();
+    if (!belongs(profile.payType, run)) throw new HttpError(409, run.sessionId ? 'Only teachers paid per session can be in this run.' : 'This teacher is paid per session, so they belong in a session run.');
+    const defaultRate = await getDefaultRate();
+    const e = await computeEarnings(teacherId, run.periodStart, run.periodEnd, profile.payType, profile.baseSalary, profile.sharePercent, defaultRate);
+    const created = await db.transaction(async (tx) => {
+      const [slip] = await tx.insert(payslips).values({
+        runId: run.id, teacherId, payType: profile.payType, baseSalary: profile.baseSalary, sharePercent: profile.sharePercent, ...e,
+        grossAmount: e.earningsAmount, netAmount: e.earningsAmount,
+      }).returning();
+      await syncAutoLines(tx, slip.id, run, defaultRate);
+      return (await tx.select().from(payslips).where(eq(payslips.id, slip.id)))[0];
+    });
     return { success: true, payslip: created };
   } catch (err: any) {
     if (err?.code === '23505' || err?.cause?.code === '23505') { set.status = 409; return { success: false, error: 'This teacher is already in the run.' }; }
@@ -364,10 +464,13 @@ export async function finalizePayrollRunAdmin({ params, headers, set }: any) {
         .where(and(eq(payrollRuns.id, run.id), eq(payrollRuns.status, 'DRAFT'))).returning({ id: payrollRuns.id });
       if (!updated[0]) throw new HttpError(409, 'This run is already finalized.');
       await tx.update(payslips).set({ status: 'FINALIZED' }).where(eq(payslips.runId, run.id));
+      const paidReferrals = (await tx.select({ k: payslipLineItems.sourceKey }).from(payslipLineItems).innerJoin(payslips, eq(payslips.id, payslipLineItems.payslipId))
+        .where(and(eq(payslips.runId, run.id), sql`${payslipLineItems.sourceKey} like 'referral:%'`))).map((r) => r.k!.slice('referral:'.length));
+      if (paidReferrals.length) await tx.update(referrals).set({ rewardStatus: 'APPLIED', rewardAppliedAt: new Date() }).where(inArray(referrals.id, paidReferrals));
     });
     await invalidateCachePattern('schedule:*').catch(() => {});
 
-    const label = formatPeriodLabel(run.period);
+    const label = runLabel(run);
     await Promise.all(rows.map((r) => createNotification({
       userId: r.payslip.teacherId,
       category: 'SYSTEM',
@@ -486,7 +589,7 @@ export async function payPayslipAdmin({ params, body, headers, set }: any) {
     if (!updated) throw new HttpError(409, 'This payslip is already marked paid.');
     await invalidateCachePattern('schedule:*').catch(() => {});
 
-    const label = formatPeriodLabel(run.period);
+    const label = runLabel(run);
     await createNotification({
       userId: payslip.teacherId,
       category: 'SYSTEM',
@@ -506,14 +609,14 @@ export async function payPayslipAdmin({ params, body, headers, set }: any) {
 export async function getMyPayslips({ headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
-    const rows = await db.select({ payslip: payslips, period: payrollRuns.period }).from(payslips)
+    const rows = await db.select({ payslip: payslips, period: payrollRuns.period, label: payrollRuns.label }).from(payslips)
       .innerJoin(payrollRuns, eq(payslips.runId, payrollRuns.id))
       .where(and(eq(payslips.teacherId, user.id), inArray(payslips.status, ['FINALIZED', 'PAID'])))
-      .orderBy(desc(payrollRuns.period));
+      .orderBy(desc(payrollRuns.periodStart));
     return {
       success: true,
       payslips: rows.map((r) => ({
-        id: r.payslip.id, period: r.period, periodLabel: formatPeriodLabel(r.period), status: r.payslip.status, payType: r.payslip.payType,
+        id: r.payslip.id, period: r.period, periodLabel: runLabel(r), status: r.payslip.status, payType: r.payslip.payType,
         classesCompleted: r.payslip.classesCompleted, grossAmount: r.payslip.grossAmount, deductionTotal: r.payslip.deductionTotal,
         netAmount: r.payslip.netAmount, paidAt: r.payslip.paidAt,
       })),
@@ -530,7 +633,7 @@ export async function getMyPayslipDetail({ params, headers, set }: any) {
     const lines = await db.select().from(payslipLineItems).where(eq(payslipLineItems.payslipId, payslip.id)).orderBy(asc(payslipLineItems.createdAt));
     return {
       success: true,
-      payslip: { ...payslip, period: run.period, periodLabel: formatPeriodLabel(run.period), teacherName: user.fullName, proofUrl: await signRecordingUrl(payslip.proofUrl), lines },
+      payslip: { ...payslip, period: run.period, periodLabel: runLabel(run), teacherName: user.fullName, proofUrl: await signRecordingUrl(payslip.proofUrl), lines },
     };
   } catch (err: any) { return fail(set, err, 'getMyPayslipDetail'); }
 }
@@ -540,10 +643,13 @@ export async function getMyPayslipDetail({ params, headers, set }: any) {
 export async function getMyCurrentPayroll({ headers, set }: any) {
   try {
     const user = await requireTeacher(headers);
-    const period = currentPeriod();
-    const bounds = periodBoundsFromString(period)!;
     const profile = await loadProfile(user.id);
-    const e = await computeEarnings(user.id, bounds.periodStart, bounds.periodEnd, profile.payType, profile.baseSalary, await getDefaultRate());
-    return { success: true, period, periodLabel: formatPeriodLabel(period), payType: profile.payType, baseSalary: profile.baseSalary, ...e };
+    const today = todayIST();
+    const [session] = profile.payType === 'SESSION'
+      ? await db.select().from(academicSessions).where(and(lte(academicSessions.startDate, today), gte(academicSessions.endDate, today))).orderBy(desc(academicSessions.isCurrent)).limit(1) : [];
+    const period = session ? `session:${session.id}` : currentPeriod();
+    const bounds = session ? sessionBounds(session) : periodBoundsFromString(period)!;
+    const e = await computeEarnings(user.id, bounds.periodStart, bounds.periodEnd, profile.payType, profile.baseSalary, profile.sharePercent, await getDefaultRate());
+    return { success: true, period, periodLabel: runLabel({ period, label: session?.name }), payType: profile.payType, baseSalary: profile.baseSalary, sharePercent: profile.sharePercent, ...e };
   } catch (err: any) { return fail(set, err, 'getMyCurrentPayroll'); }
 }

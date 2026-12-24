@@ -5,6 +5,9 @@ export function formatPeriodLabel(period: string): string {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** "December 2026" for a month run, "Session 2026-27" for a session run. */
+export const runLabel = (run: { period: string; label?: string | null }) => run.label ? `Session ${run.label}` : formatPeriodLabel(run.period);
+
 export function currentPeriod(now = new Date()): string {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
   return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}`;

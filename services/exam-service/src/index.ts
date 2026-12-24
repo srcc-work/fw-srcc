@@ -17,6 +17,7 @@ import {
   logCheatAttempt,
   saveExamProgress
 } from './controllers';
+import { generateQuestions } from './question-generator';
 import { getStudentPollInsights } from './poll-insights-controllers';
 import { workerData } from 'worker_threads';
 import { db } from '../../shared/db';
@@ -29,6 +30,20 @@ const port = workerData?.port || process.env.PORT || 3004;
 
 if (!process.env.DATABASE_URL) throw new Error('Startup error: DATABASE_URL is missing.');
 if (!process.env.SUPABASE_JWT_SECRET) throw new Error('Startup error: SUPABASE_JWT_SECRET is missing.');
+
+// Elysia drops fields that are not listed here, so create and edit share one list.
+const questionSchema = t.Object({
+  qId: t.Numeric(),
+  type: t.Optional(t.String()),
+  text: t.Optional(t.String()),
+  options: t.Array(t.String()),
+  correctAnswer: t.String(),
+  imageUrl: t.Optional(t.String()),
+  points: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
+  difficulty: t.Optional(t.Union([t.Literal('EASY'), t.Literal('MEDIUM'), t.Literal('HARD')])),
+  topic: t.Optional(t.String({ maxLength: 120 })),
+  explanation: t.Optional(t.String({ maxLength: 2000 })),
+});
 
 const app = new Elysia()
   .use(cors())
@@ -62,16 +77,10 @@ const app = new Elysia()
       durationMinutes: t.Optional(t.Numeric()),
       category: t.Optional(t.String()),
       status: t.Optional(t.String()),
-      questions: t.Array(t.Object({
-        qId: t.Numeric(),
-        type: t.Optional(t.String()),
-        text: t.Optional(t.String()),
-        options: t.Array(t.String()),
-        correctAnswer: t.String(),
-        imageUrl: t.Optional(t.String())
-      }))
+      questions: t.Array(questionSchema)
     })
   })
+  .post('/teacher/exams/generate-questions', generateQuestions, { body: t.Object({ file: t.Optional(t.File({ maxSize: '15m' })), text: t.Optional(t.String()), mode: t.Optional(t.String()), easy: t.Optional(t.Numeric()), medium: t.Optional(t.Numeric()), hard: t.Optional(t.Numeric()) }) })
   .put('/teacher/exams/:id', updateExam, {
     body: t.Object({
       title: t.Optional(t.String({ minLength: 2 })),
@@ -82,13 +91,7 @@ const app = new Elysia()
       durationMinutes: t.Optional(t.Numeric()),
       category: t.Optional(t.String()),
       status: t.Optional(t.String()),
-      questions: t.Optional(t.Array(t.Object({
-        qId: t.Numeric(),
-        text: t.String({ minLength: 2 }),
-        options: t.Array(t.String()),
-        correctAnswer: t.String(),
-        imageUrl: t.Optional(t.String())
-      })))
+      questions: t.Optional(t.Array(questionSchema))
     })
   })
   .delete('/teacher/exams/:id', deleteExam)

@@ -195,7 +195,9 @@ export async function sendBroadcast({ body, headers, set }: any) {
 
     if (channels.includes('EMAIL')) {
       const { sendEmail } = await import('../../shared/email/sendEmail');
-      await Promise.allSettled(recipients.map((r) => {
+      const { wantEmail } = await import('../../shared/emailPreferences');
+      const wanted = new Set(await wantEmail(recipients.map((r) => r.id), 'ANNOUNCEMENTS'));
+      await Promise.allSettled(recipients.filter((r) => wanted.has(r.id)).map((r) => {
         const vars = buildVars(targetRole, r);
         return sendEmail({ to: r.email, subject: renderTemplate(subject, vars), body: renderTemplate(messageTemplate, vars), fromName: 'SRCC Announcements' });
       }));

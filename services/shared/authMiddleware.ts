@@ -75,6 +75,13 @@ export async function verifyTokenRaw(tokenOrHeader: string | undefined): Promise
     throw new Error(`Unauthorized: ${error?.message || 'Invalid token'}`);
   }
 
+  // Two-step sign-in has to be enforced here, not only on the login page: GoTrue
+  // hands out a working one-step (aal1) token for the password alone. getUser has
+  // just verified the signature, so the decoded claim can be trusted.
+  if (user.factors?.some((f) => f.status === 'verified') && (jwt.decode(token) as any)?.aal !== 'aal2') {
+    throw new Error('Unauthorized: Enter your two-step code to continue.');
+  }
+
   try {
     await setCache(cacheKey, user, 300); // Cache for 5 minutes
   } catch (err) {

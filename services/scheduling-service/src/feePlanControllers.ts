@@ -4,6 +4,7 @@ import { eq, and, desc, inArray } from 'drizzle-orm';
 import { requireAdmin } from './authHelpers';
 import { verifyToken } from '../../shared/authMiddleware';
 import { createNotification, createAuditLog } from '../../shared/notificationHelper';
+import { applyCredits } from './feeCredits';
 import { feeAllocatedOnEnrollment, feePlanCancelled } from '../../shared/email/templates/paymentNotifications';
 
 // Default EMI month count offered when the enrollment call site doesn't pass
@@ -82,6 +83,8 @@ export async function allocateFeePlan(params: {
     installmentCount: params.installmentCount ?? DEFAULT_INSTALLMENT_COUNT,
     createdBy,
   }).returning();
+  // Sets off any deduction the student earned before this plan existed.
+  await db.transaction((tx) => applyCredits(tx, studentId));
 
   try {
     const batchRows = await db.select({ name: batches.name }).from(batches).where(eq(batches.id, batchId)).limit(1);

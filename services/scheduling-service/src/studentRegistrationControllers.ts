@@ -8,7 +8,9 @@ import { verifyToken } from '../../shared/authMiddleware';
 import { enforceRateLimit, clientIp } from '../../shared/rateLimiter';
 import { provisionInvitedAccount } from '../../shared/accountProvisioning';
 import { createNotification } from '../../shared/notificationHelper';
-import { createOrder, verifyOrderPaymentSignature, fetchPaymentDetails } from './razorpay';
+import { createOrderFor, isOrderFor, verifyOrderPaymentSignature, fetchPaymentDetails } from './razorpay';
+import { parseAdmission, saveStudentProfile, AdmissionError } from './admission';
+import { linkReferralOnEnrolment, normalizeReferralCode } from './referralRewards';
 import { allocateFeePlan } from './feePlanControllers';
 import { verifyTurnstileToken } from '../../shared/turnstile';
 import { normalizeState } from '../../shared/indianStates';
@@ -82,7 +84,7 @@ export async function registerPublic({ headers, body, set }: any) {
 
   notifyFormSubmission({ formKey: 'register', def: formDef, answers, submitterName: fullName, submitterEmail: normalizedEmail });
 
-  return { success: true, registration };
+  return { success: true, registration: publicRegistration(registration) };
 }
 
 export async function getRegistrationPublic({ params, set }: any) {
@@ -91,15 +93,37 @@ export async function getRegistrationPublic({ params, set }: any) {
     set.status = 404;
     return { success: false, error: 'Registration not found.' };
   }
-  const r = rows[0];
+  return { success: true, registration: publicRegistration(rows[0]) };
+}
+
+// This id is the only credential on the public routes, so family details are
+// write-only here: the client learns that the form was filled, not its content.
+function publicRegistration(r: typeof studentRegistrations.$inferSelect) {
   return {
-    success: true,
-    registration: {
-      id: r.id, fullName: r.fullName, email: r.email, phone: r.phone, state: r.state, grade: r.grade,
-      status: r.status, registrationFeeAmount: r.registrationFeeAmount, regFeePaidAt: r.regFeePaidAt,
-      selectedCohortId: r.selectedCohortId, reviewNote: r.reviewNote,
-    },
+    id: r.id, fullName: r.fullName, email: r.email, phone: r.phone, state: r.state, grade: r.grade,
+    status: r.status, registrationFeeAmount: r.registrationFeeAmount, regFeePaidAt: r.regFeePaidAt,
+    selectedCohortId: r.selectedCohortId, reviewNote: r.reviewNote,
+    hasAdmissionDetails: !!r.admissionDetails,
   };
+}
+
+export async function saveAdmissionDetailsPublic({ headers, params, body, set }: any) {
+  const rl = await enforceRateLimit({ set, ip: clientIp(headers), routeKey: 'public-admission', limit: 20, windowSeconds: 3600 });
+  if (rl.blocked) return rl.response;
+  const rows = await db.select().from(studentRegistrations).where(eq(studentRegistrations.id, params.registrationId)).limit(1);
+  if (rows.length === 0) { set.status = 404; return { success: false, error: 'Registration not found.' }; }
+  if (rows[0].status === 'APPROVED' || rows[0].status === 'REJECTED') {
+    set.status = 400; return { success: false, error: 'This application has already been reviewed.' };
+  }
+  try {
+    const admissionDetails = parseAdmission(body, { requireCore: true });
+    const referralCode = normalizeReferralCode(body?.referralCode);
+    const [updated] = await db.update(studentRegistrations).set({ admissionDetails, referralCode }).where(eq(studentRegistrations.id, rows[0].id)).returning();
+    return { success: true, registration: publicRegistration(updated) };
+  } catch (err: any) {
+    set.status = err instanceof AdmissionError ? 400 : 500;
+    return { success: false, error: err instanceof AdmissionError ? err.message : 'Could not save the admission form.' };
+  }
 }
 
 // ── Public: career counselling ───────────────────────────────────────────────
@@ -162,7 +186,7 @@ export async function createCounsellingPaymentOrderPublic({ params, set }: any) 
     return { success: false, error: 'Already paid.' };
   }
   try {
-    const order = await createOrder({ amountRupees: booking.feeAmount, receipt: `counselling-${booking.id}` });
+    const order = await createOrderFor('counsel', booking.id, booking.feeAmount);
     await db.update(counsellingBookings).set({ razorpayOrderId: order.id }).where(eq(counsellingBookings.id, booking.id));
     return { success: true, order };
   } catch (err: any) {
@@ -193,6 +217,10 @@ export async function verifyCounsellingPaymentPublic({ params, body, set }: any)
     set.status = 400;
     return { success: false, error: 'Payment verification failed.' };
   }
+  if (!(await isOrderFor({ orderId: razorpay_order_id, storedOrderId: rows[0].razorpayOrderId, purpose: 'counsel', refId: rows[0].id, amountRupees: rows[0].feeAmount }))) {
+    set.status = 400;
+    return { success: false, error: 'This payment does not belong to this booking.' };
+  }
   const [updated] = await db.update(counsellingBookings).set({
     paymentStatus: 'paid', razorpayPaymentId: razorpay_payment_id,
   }).where(eq(counsellingBookings.id, params.bookingId)).returning();
@@ -213,7 +241,7 @@ export async function createRegistrationFeeOrderPublic({ params, set }: any) {
     return { success: false, error: `Cannot pay the registration fee from status ${registration.status}.` };
   }
   try {
-    const order = await createOrder({ amountRupees: registration.registrationFeeAmount, receipt: `regfee-${registration.id}` });
+    const order = await createOrderFor('regfee', registration.id, registration.registrationFeeAmount);
     await db.update(studentRegistrations).set({ razorpayOrderId: order.id }).where(eq(studentRegistrations.id, registration.id));
     return { success: true, order };
   } catch (err: any) {
@@ -244,10 +272,17 @@ export async function verifyRegistrationFeePublic({ params, body, set }: any) {
     set.status = 400;
     return { success: false, error: 'Payment verification failed.' };
   }
+  // Only the first confirmation moves the application forward - a repeated
+  // callback must not pull an already reviewed one back to REG_FEE_PAID.
+  if (rows[0].status !== 'REGISTERED') return { success: true, registration: publicRegistration(rows[0]) };
+  if (!(await isOrderFor({ orderId: razorpay_order_id, storedOrderId: rows[0].razorpayOrderId, purpose: 'regfee', refId: rows[0].id, amountRupees: rows[0].registrationFeeAmount }))) {
+    set.status = 400;
+    return { success: false, error: 'This payment does not belong to this registration.' };
+  }
   const [updated] = await db.update(studentRegistrations).set({
     status: 'REG_FEE_PAID', razorpayPaymentId: razorpay_payment_id, regFeePaidAt: new Date(),
   }).where(eq(studentRegistrations.id, params.registrationId)).returning();
-  return { success: true, registration: updated };
+  return { success: true, registration: publicRegistration(updated) };
 }
 
 // ── Public: cohort select ────────────────────────────────────────────────────
@@ -288,7 +323,7 @@ export async function selectCohortPublic({ params, body, set }: any) {
 
   await notifyAdmins('REGISTRATION_PENDING', 'New enrollment awaiting approval', `${registration.fullName} selected "${cohortRows[0].name}" and is awaiting approval.`, { registrationId: registration.id });
 
-  return { success: true, registration: updated };
+  return { success: true, registration: publicRegistration(updated) };
 }
 
 // ── Admin: direct "walk-in" student creation ─────────────────────────────────
@@ -344,6 +379,16 @@ export async function createStudentAdmin({ headers, body, set }: any) {
     set.status = 404;
     return { success: false, error: 'Batch not found.' };
   }
+  // Validate everything before the invite goes out - an account cannot be un-invited.
+  let admission: ReturnType<typeof parseAdmission>;
+  let referralCode: string | null;
+  try {
+    admission = parseAdmission(body?.admission, { requireCore: false });
+    referralCode = normalizeReferralCode(body?.referralCode);
+  } catch (err: any) {
+    set.status = 400;
+    return { success: false, error: err.message };
+  }
 
   const provisioned = await provisionInvitedAccount({
     email,
@@ -357,7 +402,9 @@ export async function createStudentAdmin({ headers, body, set }: any) {
     return { success: false, error: provisioned.error };
   }
 
+  await saveStudentProfile(provisioned.userId, { ...admission, academicSessionId: admission.academicSessionId ?? batchRows[0].academicSessionId });
   await db.insert(batchStudents).values({ batchId, studentId: provisioned.userId }).onConflictDoNothing();
+  await linkReferralOnEnrolment({ userId: provisioned.userId, fullName, email, code: referralCode });
   const feePlan = await allocateFeePlan({
     batchId,
     studentId: provisioned.userId,
@@ -464,7 +511,12 @@ export async function reviewRegistrationAdmin({ headers, params, body, set }: an
     return { success: false, error: provisioned.error };
   }
 
+  await saveStudentProfile(provisioned.userId, {
+    ...(registration.admissionDetails ?? {}),
+    academicSessionId: registration.admissionDetails?.academicSessionId ?? batchRows[0].academicSessionId,
+  });
   await db.insert(batchStudents).values({ batchId: assignedBatchId, studentId: provisioned.userId }).onConflictDoNothing();
+  await linkReferralOnEnrolment({ userId: provisioned.userId, fullName: registration.fullName, email: registration.email, code: registration.referralCode });
   await allocateFeePlan({ batchId: assignedBatchId, studentId: provisioned.userId, createdBy: user.id });
 
   const [updated] = await db.update(studentRegistrations).set({

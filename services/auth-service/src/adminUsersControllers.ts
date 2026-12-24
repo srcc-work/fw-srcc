@@ -240,6 +240,35 @@ export async function deleteUser({ params, body, headers, cookie, set }: any) {
   }
 }
 
+// ── POST /admin/users/:id/reset-two-step ────────────────────────────────────
+// For someone who lost the phone with their authenticator app. They can then
+// sign in with just their password and set it up again.
+export async function resetTwoStep({ params, headers, cookie, set }: any) {
+  try {
+    const admin = await requireAdmin(headers, cookie);
+    const [target] = await db.select({ fullName: users.fullName }).from(users).where(eq(users.id, params.id)).limit(1);
+    if (!target) { set.status = 404; return { success: false, error: "User not found." }; }
+    const call = async (path: string, method = "GET") => {
+      const res = await fetch(`${process.env.SUPABASE_URL}/auth/v1/admin/users/${params.id}/factors${path}`, {
+        method, headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: process.env.SUPABASE_SERVICE_ROLE_KEY! },
+      });
+      if (!res.ok) throw new Error("The sign-in service did not accept this. Please try again.");
+      return res.json().catch(() => null);
+    };
+    const factors: { id: string }[] = (await call("")) ?? [];
+    for (const f of factors) await call(`/${f.id}`, "DELETE");
+    if (factors.length === 0) return { success: true, removed: 0 };
+    await invalidateUserAuthCache(params.id);
+    await createAuditLog("SYSTEM_EVENT", `Admin turned off two-step sign-in for ${target.fullName}.`, admin.id, { targetUserId: params.id });
+    return { success: true, removed: factors.length };
+  } catch (err: any) {
+    if (err.forbidden) { set.status = 403; return { success: false, error: err.message }; }
+    if (err.message?.startsWith("Unauthorized:")) { set.status = 401; return { success: false, error: err.message }; }
+    set.status = 502;
+    return { success: false, error: err.message };
+  }
+}
+
 // ── POST /admin/auth-users/:id/confirm-email ────────────────────────────────
 // Manually mark a stuck signup as confirmed (GoTrue never delivered/user
 // never clicked the confirmation link) without needing DB/GoTrue console
