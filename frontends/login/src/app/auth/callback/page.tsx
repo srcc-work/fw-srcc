@@ -160,6 +160,13 @@ export default function AuthCallback() {
                     return;
                 }
 
+                // Someone who left the code step half way has a session that no portal will accept.
+                const { data: level } = await supabase.mfa.getAuthenticatorAssuranceLevel();
+                if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") {
+                    window.location.href = "/";
+                    return;
+                }
+
                 // Session exists, handle it
                 // Set httpOnly cookie via backend
                 try {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { GoTrueClient } from "@supabase/gotrue-js";
 import { motion } from "motion/react";
 import { Check, ErrorCircle, Locked3, Eye, EyeDisabled } from "@tailgrids/icons";
+import { TwoStepForm, needsTwoStep } from "@/components/TwoStepForm";
 import { cookieAuthStorage, clearLegacyLocalStorageAuth } from "@/lib/cookieAuthStorage";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { Button as TgButton } from "@/components/tailgrids/core/button";
@@ -46,6 +47,11 @@ function PasswordField({ placeholder, value, onChange }: { placeholder: string; 
 
 export default function ResetPasswordPage() {
     const [ready, setReady] = useState(false);
+    // The email link proves only the mailbox. With two-step on, the code is needed too.
+    const [needsCode, setNeedsCode] = useState(false);
+    useEffect(() => {
+        if (ready) needsTwoStep(supabase).then(setNeedsCode).catch(() => {});
+    }, [ready]);
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -107,8 +113,8 @@ export default function ResetPasswordPage() {
         e.preventDefault();
         setError(null);
 
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters");
+        if (password.length < 8) {
+            setError("Password must be at least 8 characters");
             return;
         }
         if (password !== confirmPassword) {
@@ -201,7 +207,11 @@ export default function ResetPasswordPage() {
                         </>
                     )}
 
-                    {!linkError && ready && !done && (
+                    {!linkError && ready && needsCode && !done && (
+                        <TwoStepForm auth={supabase} onDone={() => setNeedsCode(false)} onCancel={() => { window.location.href = "/"; }} />
+                    )}
+
+                    {!linkError && ready && !needsCode && !done && (
                         <>
                             <div className="w-12 h-12 rounded-full bg-[#11224E] flex items-center justify-center text-white">
                                 <Locked3 size={24} />
@@ -216,7 +226,7 @@ export default function ResetPasswordPage() {
                                 <div>
                                     <PasswordField placeholder="New password" value={password} onChange={setPassword} />
                                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                        Minimum 6 characters
+                                        Minimum 8 characters
                                     </p>
                                 </div>
                                 <PasswordField placeholder="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} />

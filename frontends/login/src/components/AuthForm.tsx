@@ -53,11 +53,12 @@ const getApiBaseUrl = () => {
 };
 
 import { useRouter } from "next/navigation";
+import { TwoStepForm, needsTwoStep } from "@/components/TwoStepForm";
 
 export default function AuthForm() {
     const router = useRouter();
     const { colorScheme } = useColorScheme();
-    const [mode, setMode] = useState<"login" | "forgot-password">("login");
+    const [mode, setMode] = useState<"login" | "forgot-password" | "two-step">("login");
     const [role, setRole] = useState<
         "STUDENT" | "TEACHER" | "ADMIN"
     >("STUDENT");
@@ -150,6 +151,12 @@ export default function AuthForm() {
     //     if (oauthError) setError(oauthError.message);
     // };
 
+    const openPortal = async () => {
+        const { data: { session } } = await supabase.getSession();
+        if (!session) throw new Error("Session could not be established");
+        router.push(`/auth/callback?selected_role=${role}#access_token=${session.access_token}&refresh_token=${session.refresh_token}`);
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -192,14 +199,11 @@ export default function AuthForm() {
                 });
             if (signInError) throw signInError;
 
-            const {
-                data: { session },
-            } = await supabase.getSession();
-            if (session) {
-                router.push(`/auth/callback?selected_role=${role}#access_token=${session.access_token}&refresh_token=${session.refresh_token}`);
-            } else {
-                throw new Error("Session could not be established");
+            if (await needsTwoStep(supabase)) {
+                setMode("two-step");
+                return;
             }
+            await openPortal();
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -224,21 +228,24 @@ export default function AuthForm() {
                 <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-neutral-900 dark:text-white h-10">
                     <AnimatePresence mode="wait">
                         <motion.span
-                            key={isAdmin ? "admin" : mode}
+                            key={mode === "two-step" ? mode : isAdmin ? "admin" : mode}
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -5 }}
                             transition={{ duration: 0.15 }}
                             className="block"
                         >
-                            {isAdmin && "Admin sign in"}
+                            {mode === "two-step" && "Enter your code"}
+                            {isAdmin && mode !== "two-step" && "Admin sign in"}
                             {!isAdmin && mode === "login" && "Sign in to continue"}
                             {!isAdmin && mode === "forgot-password" && "Reset your password"}
                         </motion.span>
                     </AnimatePresence>
                 </h1>
                 <p className="mt-2 text-sm text-neutral-500 dark:text-slate-400">
-                    {isAdmin
+                    {mode === "two-step"
+                        ? "Two-step sign-in is on for this account."
+                        : isAdmin
                         ? "Restricted to accounts added by an existing administrator."
                         : mode === "login"
                           ? "Access your courses, faculty records, and evaluations."
@@ -275,7 +282,14 @@ export default function AuthForm() {
             <AnimatePresence mode="popLayout" initial={false}>
             {/* Admin Google-OAuth block hidden 2026-09-16 - admin falls through to
                 the same email/password form branch below as student/teacher now. */}
-            {mode === "forgot-password" && resetSent ? (
+            {mode === "two-step" ? (
+                <TwoStepForm
+                    key="two-step"
+                    auth={supabase}
+                    onDone={() => openPortal().catch((err) => { switchToLogin(); setError(err.message); })}
+                    onCancel={() => { supabase.signOut({ scope: "local" }).catch(() => {}); switchToLogin(); }}
+                />
+            ) : mode === "forgot-password" && resetSent ? (
                 <motion.div
                     key="reset-sent"
                     layout
