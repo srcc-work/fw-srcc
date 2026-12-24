@@ -17,7 +17,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 
 - **Wording in the UI**: "Subject" (not course), "Class" (the `cohorts` table), "Batch", "Syllabus" (course plan), "Timetable", "Admission". Table, route and variable names are unchanged.
 - **Referrals now pay out** (older text says tracking only): student reward = fee credit, teacher reward = payroll bonus. Amounts live in `platformSettings`, default 0.
-- **New backend controllers use `route(roles, fn)`** from `scheduling-service/src/http.ts` (role check, error mapping, input parsers).
+- **New backend controllers use `route(roles, fn)`** from `services/shared/http.ts` (role check, error mapping, input parsers, `paging`); `scheduling-service/src/http.ts` re-exports it.
 - **Payment verification must check the order belongs to the item being paid** (helper in `razorpay.ts`), never only the signature. Razorpay receipt ids stay under 40 characters.
 - Printing goes through `components/PrintSheet.tsx` plus the print rules in `globals.css`.
 - `lib/commerceMath.ts` and `components/tools/ClassTools.tsx` are identical in `teach` and `class`; change both.
@@ -27,6 +27,7 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - **Face data**: encrypted templates in `faceProfiles`, compared on the server and never returned to a browser; no photos; a row needs guardian consent; a scan only fills the draft roll-call. Loosen `MATCH_MIN` only with measurements.
 - **Offline classes** (`classes.mode`, `roomName`, also on batch availability slots): no join button (`classPlace()`), and saving attendance is what marks them COMPLETED, which payroll relies on.
 - `lib/face.ts` and `CameraView.tsx` are identical in `teach` and `admin`. `scripts/copy-face-models.mjs` fills the git-ignored `public/face-models` before dev and build.
+- **Never run `drizzle-kit push` on the live database** (older text below suggests it): it also holds another app's `drift_*` tables, which push would drop. Write an add-only script in `services/sql/`, rehearse it on a copy, then run it with `psql`. Every new table needs row level security on (`services/sql/2026-12-24-protect-tables.sql`), because Supabase's public key can otherwise read it.
 - **Session pay** (`teacherPayProfiles.payType = 'SESSION'`): one payroll run per academic session (`payrollRuns.sessionId`). Monthly runs skip those teachers and session runs contain only them, so nobody is paid twice; keep that rule (`belongs` in `payrollControllers.ts`).
 - **Office documents** (`officeDocumentControllers.ts`): content is composed on the server and stored as issued, so a reprint never changes. A no-dues certificate is refused while anything is owed.
 - **Two-step sign-in is enforced in `authMiddleware.ts`** (and in the teach/class `get-token` routes), not only on the login page: the password alone already yields a valid token. Any new code that verifies a token itself must check `aal` too.
@@ -34,6 +35,38 @@ Full state per request, and open decisions: `docs/audit-2026-12.md`.
 - `ClassCalendar.tsx` and `AccountSecurity.tsx` are identical in `teach`, `class` and `admin`; `EmailChoices.tsx` in `teach` and `class`.
 - Students of an upcoming class come from `batchStudents`; `classEnrollments` is filled only when someone joins.
 - `browser-extension/` reads the teacher portal's `host-at` cookie; renaming that cookie breaks it.
+
+### Interface and live sync (2026-12 redesign) - wins over the nav and design notes below
+
+- **Shared by copy**: these are identical in `admin`, `teach` and `class`; change all three: `lib/live.ts`, `components/LiveSync.tsx`, `components/nav/{PortalNav,PageHeading,CommandMenu}.tsx`, `components/charts/TrendChart.tsx`, `lib/fieldCheck.ts`, and in `components/ui/`: `StatTile`, `AnimatedNumber`, `ConfirmProvider`, `WelcomeBand`, `Panel`. `components/three/*` is identical in all five apps.
+- **Menu**: only `components/nav/navConfig.ts` differs per app. The page title comes from it, so a page must not print its own title. (`NavGroupMenu`, `AdminTopNav`, `TeachTopNav`, `GlobalNavbar` are gone.) Pages use a 1280px container.
+- **Live sync**: every successful write is announced by the `announceWrites` hook (`services/shared/liveSync.ts`) over the notifications socket as `{type:'changed', area}`; `LiveSync` then refreshes SWR data, but waits while a dialog is open or a field is being edited. Pages that fetch without SWR need `useLiveRefresh`.
+- **Asking first**: `useConfirm()`, never `window.confirm`. Inline field messages come from `lib/fieldCheck.ts` through `TextInput`/`NumberInput`.
+- **3D is decoration only** (never a chart), loads after the page, and shows a still picture for people who ask for less motion.
+- Phones: `main` hides sideways overflow, so a too-wide child is cut off without a scrollbar. Give one-column grids `grid-cols-1` and check at 390px.
+- **Fees are paid as `feeInstallments`**; nothing writes to the old `payments` table any more. Money totals must read installments.
+- Home page callback form: `POST /site-content/callback`. It becomes a lead on the admin Enquiries page (see Workspace).
+
+### Workspace: enquiries, office, ideas (2026-12)
+
+- **Deploy order**: run `services/sql/2026-12-24-add-workspace.sql` as the database user the services use, *before* the new code. The admin dashboard reads `leads` and fails without it.
+- **Live database, 2026-12-24**: `protect-tables.sql` and `add-workspace.sql` have been run. `add-commerce-features.sql` has **not**; the code on this branch needs it before it is deployed.
+- **Leads**: `pullWebsiteEnquiries` (`leadControllers.ts`) moves NEW `contact_submissions` into `leads` whenever admin opens the list or the dashboard, once each. Admitting from a lead goes through `/students?screen=new-student&lead=<id>`.
+- **Income statement** counts money on the day it was paid: installments, registration, study room, payslips, expenses. Office staff (`staffMembers`) are records only, with no login.
+- **Ideas**: only admin sees who sent an idea. Never return the author to students or teachers.
+- **Paging**: long lists use `usePagedList` + `ListCard` (server pages) or `Paged`/`usePages` in `components/ui/Pager.tsx` (list already loaded). Add and edit forms use `RecordForm`.
+- **Also shared by copy** in `admin`, `teach` and `class`: `components/workspace/*` (`TaskBoard` only admin and teach), `hooks/usePortalApi.ts`, `hooks/useCalendarDates.ts`, `components/ui/{Pager,EmptyState,ListCard,RecordForm}.tsx`, `components/charts/CompareChart.tsx`. `lib/helpArticles.ts` and `hooks/usePortalToken.ts` differ per app.
+- **Mascot**: `components/mascot/Mascot.tsx` ("Penny" the owl) is identical in all five apps, with its styles in each `globals.css`. Still for people who ask for less motion.
+- **Browser plugin download**: `teach/scripts/bundle-extension.mjs` packs `browser-extension/` into `teach/public/browser-extension.json` before dev and build (that file is committed); the browser fills in the addresses and makes the zip.
+- The header's menu row shows from the `xl` width; below that it is the full menu button. Admin has 9 groups, which is the most that fits.
+
+### Screens and workflows (2026-12)
+
+- **Every form or record opens as a full screen, not a pop-up**: `components/ui/Modal.tsx` draws into `ScreenSlot` in the dashboard layout. Outside it (live class, replay) it falls back to `PopupModal`, because leaving the page would end the call. Yes/no questions stay small dialogs.
+- **Open it with `useScreen(name, initial, find)`**, not `useState`: the address becomes `?screen=name.<id>`, so Back, reload and links work. Only ids go in the address, never names or phones.
+- Long forms use `StepForm`. Button rows use the class `screen-actions`.
+- `lib/workflows.ts` (differs per app) holds the quick actions and step-by-step workflows; its links must match `useScreen` names.
+- Shared by copy in `admin`, `teach`, `class`: `components/ui/{Modal,StepForm}.tsx`, `hooks/useScreen.ts`, `components/workflow/*`.
 
 ## Product scope - classes, batches, dashboards (locked 2026-09-06)
 
