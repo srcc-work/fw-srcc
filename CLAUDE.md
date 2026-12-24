@@ -11,6 +11,30 @@ A coaching-center platform: teachers run live classes (LiveKit video + shared Ex
 1. **Ask the user for missing decisions rather than guessing** - this repo was scaffolded ahead of a full spec, then a full IA/scope pass happened 2026-09-06 (see "Product scope" section). What's still open after that pass is explicitly marked "OPEN" in that section - everything else there is locked, don't re-litigate it.
 2. Everything below marked (inherited from fw-flextudy, unverified for this project) describes how the *copied* code currently works, not necessarily how this project should end up working.
 
+## Commerce-institute scope (user request, 2026-12) - wins over older sections below
+
+Full state per request, and open decisions: `docs/audit-2026-12.md`.
+
+- **Wording in the UI**: "Subject" (not course), "Class" (the `cohorts` table), "Batch", "Syllabus" (course plan), "Timetable", "Admission". Table, route and variable names are unchanged.
+- **Referrals now pay out** (older text says tracking only): student reward = fee credit, teacher reward = payroll bonus. Amounts live in `platformSettings`, default 0.
+- **New backend controllers use `route(roles, fn)`** from `scheduling-service/src/http.ts` (role check, error mapping, input parsers).
+- **Payment verification must check the order belongs to the item being paid** (helper in `razorpay.ts`), never only the signature. Razorpay receipt ids stay under 40 characters.
+- Printing goes through `components/PrintSheet.tsx` plus the print rules in `globals.css`.
+- `lib/commerceMath.ts` and `components/tools/ClassTools.tsx` are identical in `teach` and `class`; change both.
+- Admission details (parents, DOB, blood group, address) are never returned by a public endpoint.
+- **WhatsApp is live on Meta's Cloud API** (older text says stub only). `shared/whatsapp.ts` is called from `notificationHelper.ts`, so anything that creates a notification is covered. Never send to someone without `whatsappContacts.optedIn`.
+- **AI is OpenAI** through `shared/openai.ts` only (limits, errors, key stay there). Treat documents and page text as untrusted. A teacher reviews AI output before students see it.
+- **Face data**: encrypted templates in `faceProfiles`, compared on the server and never returned to a browser; no photos; a row needs guardian consent; a scan only fills the draft roll-call. Loosen `MATCH_MIN` only with measurements.
+- **Offline classes** (`classes.mode`, `roomName`, also on batch availability slots): no join button (`classPlace()`), and saving attendance is what marks them COMPLETED, which payroll relies on.
+- `lib/face.ts` and `CameraView.tsx` are identical in `teach` and `admin`. `scripts/copy-face-models.mjs` fills the git-ignored `public/face-models` before dev and build.
+- **Session pay** (`teacherPayProfiles.payType = 'SESSION'`): one payroll run per academic session (`payrollRuns.sessionId`). Monthly runs skip those teachers and session runs contain only them, so nobody is paid twice; keep that rule (`belongs` in `payrollControllers.ts`).
+- **Office documents** (`officeDocumentControllers.ts`): content is composed on the server and stored as issued, so a reprint never changes. A no-dues certificate is refused while anything is owed.
+- **Two-step sign-in is enforced in `authMiddleware.ts`** (and in the teach/class `get-token` routes), not only on the login page: the password alone already yields a valid token. Any new code that verifies a token itself must check `aal` too.
+- **Emails people may switch off** are listed in `shared/emailPreferences.ts`; fees, salary, admission and account emails are always sent. Code that calls `sendEmail` directly for an optional kind must go through `wantEmail`.
+- `ClassCalendar.tsx` and `AccountSecurity.tsx` are identical in `teach`, `class` and `admin`; `EmailChoices.tsx` in `teach` and `class`.
+- Students of an upcoming class come from `batchStudents`; `classEnrollments` is filled only when someone joins.
+- `browser-extension/` reads the teacher portal's `host-at` cookie; renaming that cookie breaks it.
+
 ## Product scope - classes, batches, dashboards (locked 2026-09-06)
 
 Client gave a raw, incomplete feature list for admin/student/teacher dashboards. Below is the reorganized version (merged/renamed where things overlapped) plus every scope decision made while reconciling it against the rest of this file. Anything not marked OPEN below is locked - implement against it directly, don't re-ask.
@@ -34,7 +58,7 @@ User provided `D:\Downloads\LMS.pdf` ("Learning Management System (LMS) - Produc
 
 **Attendance gets two more states**: Present / Absent / **Late / Excused** (was effectively binary present/absent before).
 
-**WhatsApp notification channel**: build the schema/UI hooks (channel type exists, selectable as a target) but **do not wire up a real provider** (Twilio/WhatsApp Business API etc.) yet - sending on that channel is a stub until a provider is chosen later. In-app + email stay fully functional now.
+**WhatsApp notification channel** (superseded 2026-12, now live, see top): build the schema/UI hooks (channel type exists, selectable as a target) but **do not wire up a real provider** (Twilio/WhatsApp Business API etc.) yet - sending on that channel is a stub until a provider is chosen later. In-app + email stay fully functional now.
 
 **New pre-recorded content system - "Courses"**, replacing the vague "Resources" digital-material note below:
 - Hierarchy is **Course → Module → Episode** (3 levels; a Module is required - no loose episodes directly under a Course). A Course is created by an approved teacher or admin via a "create course" button; opening an empty course shows an "add module"/"add episode" flow.
