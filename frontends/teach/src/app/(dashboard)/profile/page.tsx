@@ -159,8 +159,8 @@ export default function SettingsView() {
     return (
         <PageTransition>
             <PageShell title="Settings" icon={<Gear1 size={20} />}>
-                <div className="w-full p-4 sm:p-6">
-                    <div className="mx-auto w-full max-w-4xl pb-10">
+                <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
+                    <div className="pb-10">
                         <ProfileTab
                             form={form}
                             setForm={setForm}
@@ -177,7 +177,8 @@ export default function SettingsView() {
                         <SecurityTab session={session} />
                         <PreferencesTab token={session?.access_token} />
                     </div>
-                </div>            </PageShell>
+                </div>
+            </PageShell>
         </PageTransition>
     );
 }

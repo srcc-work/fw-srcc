@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useScreen } from "@/hooks/useScreen";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import useSWR from "swr";
 import { DoubleCheckMark, UserCircle1 } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
@@ -42,18 +43,21 @@ export default function AttendancePage() {
     );
 
     const [draft, setDraft] = useState<Record<string, RollStatus>>({});
+    // Which class has unsaved marks: a background refresh must not wipe them.
+    const unsaved = useRef<string | null>(null);
     useEffect(() => {
-        if (data?.students) {
+        if (data?.students && unsaved.current !== classId) {
+            unsaved.current = null;
             const next: Record<string, RollStatus> = {};
             for (const s of data.students) if (s.status) next[s.id] = s.status;
             setDraft(next);
         }
-    }, [data]);
+    }, [data, classId]);
 
     const [saving, setSaving] = useState(false);
-    const [scan, setScan] = useState<"card" | "face" | null>(null);
+    const [scan, setScan] = useScreen<"card" | "face" | null>("scan", null);
     const { data: face } = useTeacherData<{ enabled: boolean; enrolled: string[] }>(classId ? `/classes/${classId}/face-status` : null);
-    const mark = useCallback((id: string, status: RollStatus) => setDraft((prev) => ({ ...prev, [id]: status })), []);
+    const mark = useCallback((id: string, status: RollStatus) => { unsaved.current = classId; setDraft((prev) => ({ ...prev, [id]: status })); }, [classId]);
 
     const students: { id: string; fullName: string; status: RollStatus | null; admissionNumber: string | null }[] = data?.students || [];
     const markedCount = Object.keys(draft).length;
@@ -65,6 +69,7 @@ export default function AttendancePage() {
     const markAllPresent = () => {
         const next: Record<string, RollStatus> = { ...draft };
         for (const s of students) if (!next[s.id]) next[s.id] = "PRESENT";
+        unsaved.current = classId;
         setDraft(next);
     };
 
@@ -83,6 +88,7 @@ export default function AttendancePage() {
             });
             if (!res.success) throw new Error(res.error || "Failed to save attendance");
             notifications.show({ title: "Saved", message: `Attendance recorded for ${records.length} student${records.length === 1 ? "" : "s"}.`, color: "teal" });
+            unsaved.current = null;
             mutate();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
@@ -94,7 +100,7 @@ export default function AttendancePage() {
     return (
         <PageTransition>
             <PageShell title="Attendance" icon={<DoubleCheckMark size={20} />}>
-                <div className="flex-1 p-4 sm:p-6 max-w-[1300px] mx-auto w-full">
+                <div className="flex-1 p-4 sm:p-6 max-w-[1280px] mx-auto w-full">
                     {sortedClasses.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center text-sm text-slate-500">
                             No classes yet - schedule one to take roll-call.
@@ -108,14 +114,14 @@ export default function AttendancePage() {
                                     <div>
                                         <h2 className="text-xl font-bold text-[#11224E] dark:text-white">{activeClass.title}</h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            {new Date(activeClass.scheduledFor).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+                                            {new Date(activeClass.scheduledFor).toLocaleDateString("en-IN", { weekday: "long", month: "long", day: "numeric" })}
                                         </p>
                                     </div>
                                 )}
 
                                 {isLoading ? (
                                     <div className="flex justify-center py-20">
-                                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                                     </div>
                                 ) : students.length === 0 ? (
                                     <div className="flex flex-col items-center justify-center py-16 text-center">

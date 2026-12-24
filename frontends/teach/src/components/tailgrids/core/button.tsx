@@ -50,37 +50,37 @@ export const buttonStyles = cva(
         variant: "primary",
         appearance: "fill",
         className:
-          "focus:ring-button-primary-focus-ring bg-button-primary-background hover:bg-button-primary-hover-background text-button-primary-text"
+          "press press-primary focus:ring-button-primary-focus-ring bg-button-primary-background hover:bg-button-primary-hover-background text-button-primary-text"
       },
       {
         variant: "primary",
         appearance: "outline",
         className:
-          "border-button-outline-border bg-button-outline-background text-button-outline-text hover:bg-button-outline-hover-background hover:text-button-outline-hover-text focus:ring-button-outline-focus-ring"
+          "press press-line border-button-outline-border bg-button-outline-background text-button-outline-text hover:bg-button-outline-hover-background hover:text-button-outline-hover-text focus:ring-button-outline-focus-ring"
       },
       {
         variant: "danger",
         appearance: "fill",
         className:
-          "bg-button-error-background hover:bg-button-error-hover-background focus:ring-button-error-focus-ring text-button-error-text"
+          "press press-danger bg-button-error-background hover:bg-button-error-hover-background focus:ring-button-error-focus-ring text-button-error-text"
       },
       {
         variant: "danger",
         appearance: "outline",
         className:
-          "border-button-error-outline-border bg-button-error-outline-background text-button-error-outline-text hover:bg-button-error-outline-hover-background hover:text-button-error-outline-hover-text focus:ring-button-error-outline-focus-ring"
+          "press press-line border-button-error-outline-border bg-button-error-outline-background text-button-error-outline-text hover:bg-button-error-outline-hover-background hover:text-button-error-outline-hover-text focus:ring-button-error-outline-focus-ring"
       },
       {
         variant: "success",
         appearance: "fill",
         className:
-          "bg-button-success-background hover:bg-button-success-hover-background focus:ring-button-success-focus-ring text-button-success-text"
+          "press press-success bg-button-success-background hover:bg-button-success-hover-background focus:ring-button-success-focus-ring text-button-success-text"
       },
       {
         variant: "success",
         appearance: "outline",
         className:
-          "border-button-success-outline-border bg-button-success-outline-background text-button-success-outline-text hover:bg-button-success-outline-hover-background focus:ring-button-success-outline-focus-ring"
+          "press press-line border-button-success-outline-border bg-button-success-outline-background text-button-success-outline-text hover:bg-button-success-outline-hover-background focus:ring-button-success-outline-focus-ring"
       },
       {
         variant: "ghost",

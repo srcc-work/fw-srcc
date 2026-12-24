@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useScreen } from "@/hooks/useScreen";
+import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { Wallet2 } from "@tailgrids/icons";
@@ -21,7 +22,7 @@ export default function Earnings() {
     const { session, fullName, email, phone } = useTeacher();
     const token = session?.access_token || "";
     const highlightId = useSearchParams().get("highlight") || undefined;
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useScreen<string | null>("payslip", null, (id) => id);
 
     const current = useSWR(token ? ["/teacher/payroll/current", token] : null, fetcher);
     const slips = useSWR(token ? ["/teacher/payslips", token] : null, fetcher);
@@ -36,7 +37,7 @@ export default function Earnings() {
     return (
         <PageTransition>
             <PageShell title="Earnings & Payroll" icon={<Wallet2 size={20} />}>
-                <div className="w-full p-4 sm:p-6 max-w-[1240px] mx-auto flex flex-col gap-6 pb-10">
+                <div className="w-full p-4 sm:p-6 max-w-[1280px] mx-auto flex flex-col gap-6 pb-10">
                     <MetricRibbon
                         metrics={[
                             { key: "paid", label: "Paid to date", value: formatCurrency(stats.paid), hint: "From issued payslips" },

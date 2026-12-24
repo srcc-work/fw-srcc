@@ -149,7 +149,7 @@ export function EpisodeUploadModal({
                     </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 mt-1">
+                <div className="screen-actions">
                     <Button variant="light" color="gray" onClick={handleClose} disabled={saving}>Cancel</Button>
                     <Button loading={saving} onClick={handleUpload}>Upload episode</Button>
                 </div>

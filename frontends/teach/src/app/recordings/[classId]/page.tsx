@@ -1903,7 +1903,7 @@ export default function InteractiveRecordingPlayer() {
                         </div>
                         {classInfo && (
                             <p className="text-[11px] text-[#9AA8C7] truncate">
-                                {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                {classInfo.scheduledFor && new Date(classInfo.scheduledFor).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
                                 {" · "}
                                 {formatTime(totalDuration)} duration
                                 {classInfo.recordingStartedAt && classInfo.endedAt && (

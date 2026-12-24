@@ -87,7 +87,7 @@ export function GradeSubmissionsModal({
     };
 
     return (
-        <Modal opened onClose={onClose} title={<span className="font-bold">Grade: {title}</span>} size="lg">
+        <Modal opened onClose={onClose} title={`Grade: ${title}`} size="lg">
             <div className="flex flex-col">
                 <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">{submissions.length} {submissions.length === 1 ? "submission" : "submissions"} · {submissions.filter((x) => x.gradedAt).length} graded</p>
                 {submissions.length === 0 ? (

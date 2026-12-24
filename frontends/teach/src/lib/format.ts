@@ -13,3 +13,4 @@ export const isoToday = () => { const d = new Date(); return `${d.getFullYear()}
 
 /** "Room 1" for a class held in a room, null for an online class. */
 export const classPlace = (c: { mode?: string; roomName?: string | null }) => (c.mode === "OFFLINE" ? c.roomName || "Classroom" : null);
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

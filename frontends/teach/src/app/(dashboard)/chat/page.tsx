@@ -1,11 +1,13 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import React, { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Comment1Dots, Comment1, Search1 } from "@tailgrids/icons";
 import { useChat } from "@/hooks/useChat";
 import { ConversationList } from "@/components/chat/ConversationList";
+import { Modal } from "@/components/ui/Modal";
 import { MessageThread } from "@/components/chat/MessageThread";
 import { NewConversationModal } from "@/components/chat/NewConversationModal";
 
@@ -25,7 +27,12 @@ export default function ChatPage() {
         fetchConversations,
     } = useChat();
 
-    const [newModalOpen, setNewModalOpen] = useState(false);
+    // The address says which conversation is open; the chat store follows it.
+    const [openId, setOpenId] = useScreen<string | null>("chat", null, (id) => id);
+    useEffect(() => { setActiveConversationId(openId); }, [openId, setActiveConversationId]);
+    useEffect(() => () => setActiveConversationId(null), [setActiveConversationId]);
+
+    const [newModalOpen, setNewModalOpen] = useScreen("new-message", false);
     const searchParams = useSearchParams();
     const router = useRouter();
     const newId = searchParams.get("newId");
@@ -35,7 +42,7 @@ export default function ChatPage() {
         if (newId && !loading) {
             startDirectMessage(newId).then((cId) => {
                 if (cId) {
-                    router.replace("/chat");
+                    router.replace(`/chat?screen=chat.${cId}`);
                 }
             });
         } else if (convId && !loading) {
@@ -43,14 +50,13 @@ export default function ChatPage() {
                 // Conversation not loaded yet, fetch it
                 fetchConversations();
             }
-            setActiveConversationId(convId);
-            router.replace("/chat");
+            router.replace(`/chat?screen=chat.${convId}`);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [newId, convId, loading, router]);
 
     const activeConv =
-        conversations.find((c) => c.id === activeConversationId) || null;
+        conversations.find((c) => c.id === openId) || null;
 
     return (
         <PageShell
@@ -69,20 +75,14 @@ export default function ChatPage() {
                 <ConversationList
                     conversations={conversations}
                     activeId={activeConversationId}
-                    onSelect={setActiveConversationId}
+                    onSelect={setOpenId}
                     onNew={() => setNewModalOpen(true)}
                 />
             </div>
 
             {activeConv && (
-                <div className="fixed inset-0 z-50 flex justify-end bg-[#11224E]/60" onClick={() => setActiveConversationId(null)}>
-                    <aside
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={`Conversation with ${activeConv.title}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex h-full w-[720px] max-w-full min-h-0 border-l border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0F172A]"
-                    >
+                <Modal opened onClose={() => setOpenId(null)} title={activeConv.title} description={activeConv.type === "COURSE_GROUP" ? "Group conversation" : "Direct conversation"} size="lg" noPadding>
+                    <div className="flex h-[calc(100dvh-20rem)] min-h-[22rem] overflow-hidden rounded-2xl">
                         <MessageThread
                             conversation={activeConv}
                             messages={messages}
@@ -97,10 +97,9 @@ export default function ChatPage() {
                                 }
                                 return 0;
                             }}
-                            onBack={() => setActiveConversationId(null)}
                         />
-                    </aside>
-                </div>
+                    </div>
+                </Modal>
             )}
 
             <NewConversationModal
@@ -108,7 +107,8 @@ export default function ChatPage() {
                 onClose={() => setNewModalOpen(false)}
                 onSearch={searchUsers}
                 onStartConversation={async (userId) => {
-                    await startDirectMessage(userId);
+                    const id = await startDirectMessage(userId);
+                    if (id) setOpenId(id);
                 }}
             />
         </PageShell>

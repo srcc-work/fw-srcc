@@ -37,7 +37,7 @@ export function CourseCard({ course }: { course: TeacherCourse }) {
                     {course.description && <span className="mt-0.5 block text-xs text-slate-500 line-clamp-1">{course.description}</span>}
                 </span>
                 <span className="hidden sm:block shrink-0 text-xs tabular-nums text-slate-400">
-                    {new Date(course.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    {new Date(course.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
                 </span>
                 <Chip tone={COURSE_STATUS_TONE[course.status] ?? "neutral"}>{course.status.replace("_", " ")}</Chip>
             </Link>

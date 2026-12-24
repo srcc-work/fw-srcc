@@ -136,7 +136,7 @@ export default function RecordingsPortal() {
     if (!session) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] p-6">
-                <div className="rounded-[26px] border border-slate-200 bg-white p-8 text-center shadow-sm">
+                <div className="rounded-[26px] border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-700">
                     <h1 className="text-2xl font-black mb-4">Teacher access required</h1>
                     <p className="text-slate-600 mb-6">
                         Log in to your SRCC account to view session recordings.
@@ -155,7 +155,7 @@ export default function RecordingsPortal() {
     return (
         <PageTransition>
             <PageShell title="Recordings" icon={<Video size={20} />} actions={filterActions}>
-                <div className="flex-1 p-6 w-full max-w-[1400px] mx-auto">
+                <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                     {filtered.length === 0 ? (
                         <div className="flex flex-col bg-[var(--surface-card)] border border-[var(--border)] p-12 rounded-xl text-center items-center justify-center min-h-[400px]">
                             <Video size={48} className="text-[var(--text-muted)] opacity-50 mb-4" />

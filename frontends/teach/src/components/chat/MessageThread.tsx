@@ -198,7 +198,7 @@ export function MessageThread({
     return (
         <div className={`flex-1 flex-col bg-slate-50/20 dark:bg-slate-900/5 h-full relative min-h-0 ${conversation ? 'flex' : 'hidden md:flex'}`}>
             {/* Header */}
-            <div className="h-16 border-b border-slate-100 dark:border-slate-800/80 px-4 md:px-6 flex items-center bg-white/50 dark:bg-slate-900/20 backdrop-blur-sm sticky top-0 z-10 gap-3">
+            <div className="h-16 border-b border-slate-100 dark:border-slate-800/80 px-4 md:px-6 flex items-center bg-white dark:bg-slate-900 sticky top-0 z-10 gap-3">
                 <div>
                     <h2 className="font-semibold text-slate-900 dark:text-white text-lg flex items-center gap-2">
                         {conversation.title}
@@ -228,13 +228,13 @@ export function MessageThread({
                             : "Direct Message"}
                     </p>
                 </div>
-                <button
+{onBack && (<button
                     type="button"
                     onClick={onBack}
                     className="ml-auto shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-[#11224E] hover:text-[#11224E] dark:border-slate-700 dark:text-slate-300"
                 >
                     Close
-                </button>
+                </button>)}
             </div>
 
             {/* Messages */}

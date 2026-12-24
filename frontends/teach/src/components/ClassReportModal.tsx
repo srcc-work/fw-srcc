@@ -65,17 +65,12 @@ export function ClassReportModal({
         <Modal
             opened={opened}
             onClose={onClose}
-            title={
-                <span className="flex items-center gap-2">
-                    <User2 size={18} />
-                    <span className="font-bold">Class Report{classTitle ? ` - ${classTitle}` : ""}</span>
-                </span>
-            }
+            title={classTitle ? `Class report: ${classTitle}` : "Class report"}
             size="lg"
         >
             {loading ? (
                 <div className="flex justify-center py-10">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             ) : rows.length === 0 ? (
                 <div className="flex flex-col items-center py-10 gap-1">

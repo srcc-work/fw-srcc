@@ -64,7 +64,7 @@ export default function CoursePlansPage() {
                 {sortedClasses.length === 0 ? (
                     <p className="py-24 text-center text-sm text-slate-500">No classes yet - schedule one to track topics covered.</p>
                 ) : (
-                    <div className="flex-1 p-4 sm:p-6 max-w-[1200px] mx-auto w-full grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] items-start">
+                    <div className="flex-1 p-4 sm:p-6 max-w-[1280px] mx-auto w-full grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] items-start">
                         <nav aria-label="Classes" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden lg:max-h-[calc(100vh-9rem)] max-h-64 overflow-y-auto">
                             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {sortedClasses.map((c) => {
@@ -79,7 +79,7 @@ export default function CoursePlansPage() {
                                             >
                                                 <span className={`block truncate text-sm font-semibold ${on ? "" : "text-slate-900 dark:text-white"}`}>{c.title}</span>
                                                 <span className={`mt-0.5 block text-xs ${on ? "text-white/70" : "text-slate-500"}`}>
-                                                    {new Date(c.scheduledFor).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                                                    {new Date(c.scheduledFor).toLocaleDateString("en-IN", { weekday: "short", month: "short", day: "numeric" })}
                                                 </span>
                                             </button>
                                         </li>
@@ -102,7 +102,7 @@ export default function CoursePlansPage() {
 
                             {isLoading ? (
                                 <div className="flex justify-center py-20">
-                                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                                 </div>
                             ) : topics.length === 0 ? (
                                 <p className="py-20 text-center text-sm text-slate-500">

@@ -5,6 +5,7 @@ import { ChevronLeft, Pencil1, Play, Eye, ErrorCircle1, FileText, CheckCircle1, 
 import { TrendUp2 } from "@tailgrids/icons";
 import { Spinner } from "@/components/icons/ClassroomIcons";
 import { motion, AnimatePresence } from "motion/react";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useNotifications } from "@/lib/toast";
 const Save = (p: any) => <Check {...p} />;
 const Edit2 = (p: any) => <Pencil1 {...p} />;
@@ -122,6 +123,7 @@ export default function ExamDetails({
     onBack: () => void;
 }) {
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const [loadingSubmissionId, setLoadingSubmissionId] = useState<
         string | null
     >(null);
@@ -175,10 +177,9 @@ export default function ExamDetails({
         .sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
 
     useEffect(() => {
-        if (examData?.exam) {
-            setEditData(examData.exam);
-        }
-    }, [examData]);
+        // A background refresh must not replace questions that are being edited.
+        if (examData?.exam && !isEditing) setEditData(examData.exam);
+    }, [examData, isEditing]);
 
     if (examError)
         return (
@@ -355,12 +356,7 @@ export default function ExamDetails({
     };
 
     const handlePublish = async () => {
-        if (
-            !confirm(
-                "Are you sure you want to publish this exam? Once published, questions cannot be edited.",
-            )
-        )
-            return;
+        if (!(await confirm({ title: "Publish exam", message: "Are you sure you want to publish this exam? Once published, questions cannot be edited.", confirmLabel: "Publish", danger: false }))) return;
         try {
             const res = await apiFetch(
                 `/teacher/exams/${examId}`,
@@ -382,7 +378,7 @@ export default function ExamDetails({
     if (loading) {
         return (
             <div className="flex-1 flex items-center justify-center py-20">
-                <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
             </div>
         );
     }
@@ -465,7 +461,7 @@ export default function ExamDetails({
                         )}
                         {exam.createdAt && (
                             <span className="text-xs text-slate-400">
-                                Live since {new Date(exam.createdAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                                Live since {new Date(exam.createdAt).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric" })}
                             </span>
                         )}
                     </div>
@@ -536,10 +532,9 @@ export default function ExamDetails({
                     label="Submissions"
                     value={`${gradedSubmissions.length}/${exam.enrolledCount || 0}`}
                     icon={<CheckCircle2 size={20} />}
-                    delay={0.1}
                 />
-                <StatCard label="Average Score" value={`${avgScore}%`} icon={<TrendingUp size={20} />} delay={0.2} />
-                <StatCard label="Completion Rate" value={`${completionRate}%`} icon={<Eye size={20} />} delay={0.3} />
+                <StatCard label="Average Score" value={`${avgScore}%`} icon={<TrendingUp size={20} />} />
+                <StatCard label="Completion Rate" value={`${completionRate}%`} icon={<Eye size={20} />} />
             </div>
 
             {/* @container/@4xl (not lg:) - this 2/3+1/3 split needs to react to

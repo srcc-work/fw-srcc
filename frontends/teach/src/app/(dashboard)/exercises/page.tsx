@@ -1,5 +1,7 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
+import { Paged } from "@/components/ui/Pager";
 import React, { useMemo, useState } from "react";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
 import { useRouter } from "next/navigation";
@@ -41,7 +43,7 @@ export default function Page() {
     const router = useRouter();
     const notifications = useNotifications();
 
-    const [modalOpen, setModalOpen] = useState(false);
+    const [modalOpen, setModalOpen] = useScreen("new-test", false);
     const [createData, setCreateData] = useState({
         title: "",
         description: "",
@@ -59,7 +61,7 @@ export default function Page() {
     const [search, setSearch] = useState("");
     const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("tests");
-    const [gradingHomeworkId, setGradingHomeworkId] = useState<string | null>(null);
+    const [gradingHomeworkId, setGradingHomeworkId] = useScreen<string | null>("grade", null, (id) => id);
     useHighlightFromQuery("exam");
 
     const { colorScheme } = useMantineColorScheme();
@@ -281,7 +283,7 @@ export default function Page() {
 
     const spinner = (
         <div className="flex justify-center py-20">
-            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
         </div>
     );
 
@@ -297,7 +299,7 @@ export default function Page() {
                 ) : undefined
             }
         >
-            <div className="w-full p-4 sm:p-6 max-w-[1100px] mx-auto">
+            <div className="w-full p-4 sm:p-6 max-w-[1280px] mx-auto">
                 <Tabs
                     value={activeTab}
                     onChange={setActiveTab}
@@ -354,6 +356,7 @@ export default function Page() {
                                         <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
                                             {category} <span className="ml-1 tabular-nums text-slate-400">{categoryExams.length}</span>
                                         </h2>
+                                        <Paged rows={categoryExams} size={10}>{(categoryExams) => (
                                         <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                                             {categoryExams.map((exam: any) => (
                                                 <ExerciseCard
@@ -365,6 +368,7 @@ export default function Page() {
                                                 />
                                             ))}
                                         </ul>
+                                        )}</Paged>
                                     </section>
                                 );
                             })}
@@ -381,11 +385,13 @@ export default function Page() {
                             description="Assign homework to a class from the Schedule page's class action menu - it will show up here to grade."
                         />
                     ) : (
+                        <Paged rows={assignments} size={10}>{(assignments) => (
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                             {assignments.map((hw: any) => (
                                 <AssignmentCard key={hw.id} homework={hw} onOpen={setGradingHomeworkId} />
                             ))}
                         </ul>
+                        )}</Paged>
                     ))}
 
                 <CreateExerciseModal

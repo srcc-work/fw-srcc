@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useEffect, useState, useCallback } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
@@ -41,6 +42,7 @@ export default function SchedulePage() {
 import { ListView } from "./components/ListView";
 import { ClassDetailsModal } from "./components/ClassDetailsModal";
 import { ClassCalendar, type CalendarEvent, type CalendarTone } from "@/components/ClassCalendar";
+import { useCalendarDates } from "@/hooks/useCalendarDates";
 import { SegmentedControl } from "@/components/ui/FormFields";
 import { classPlace } from "@/lib/format";
 import { ScheduleFilterRail } from "./components/ScheduleFilterRail";
@@ -48,6 +50,7 @@ import { ScheduleFilterRail } from "./components/ScheduleFilterRail";
 const CALENDAR_TONE: Record<string, CalendarTone> = { SCHEDULED: "upcoming", CURRENT: "live", COMPLETED: "done", EXPIRED: "missed" };
 
 function Schedule({ batchId }: { batchId?: string }) {
+    const dates = useCalendarDates();
     const notifications = useNotifications();
     const {
         classes: defaultClasses,
@@ -77,8 +80,8 @@ function Schedule({ batchId }: { batchId?: string }) {
         )
         .filter((c: ClassItem) => c.title.toLowerCase().includes(search.toLowerCase()));
 
-    const [agendaModalOpen, setAgendaModalOpen] = useState(false);
-    const [homeworkTarget, setHomeworkTarget] = useState<string | null>(null);
+    const [agendaModalOpen, setAgendaModalOpen] = useScreen("agenda", false);
+    const [homeworkTarget, setHomeworkTarget] = useScreen<string | null>("homework", null, (id) => id);
     const [agendaTarget, setAgendaTarget] = useState<{
         classId: string;
         courseId: string;
@@ -87,7 +90,7 @@ function Schedule({ batchId }: { batchId?: string }) {
     } | null>(null);
     const [agendaInput, setAgendaInput] = useState("");
     const [agendaSaving, setAgendaSaving] = useState(false);
-    const [reportModalOpen, setReportModalOpen] = useState(false);
+    const [reportModalOpen, setReportModalOpen] = useScreen("report", false);
     const [reportTarget, setReportTarget] = useState<{ classId: string; title: string } | null>(null);
 
     const handleSaveAgenda = async () => {
@@ -113,7 +116,7 @@ function Schedule({ batchId }: { batchId?: string }) {
 
     const loading = false;
 
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useScreen<string | null>("class", null, (id) => id);
     const [now, setNow] = useState(new Date());
     const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
     const [statusFilter, setStatusFilter] = useState<
@@ -159,7 +162,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                     <SegmentedControl value={viewMode} onChange={(v) => setViewMode(v as "calendar" | "list")} data={[{ value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} />
                 }
             >
-                <div className="flex flex-col lg:flex-row w-full lg:min-h-[calc(100vh-8rem)]">
+                <div className="mx-auto flex w-full max-w-[1280px] flex-col lg:min-h-[calc(100vh-8rem)] lg:flex-row">
                     <ScheduleFilterRail
                         search={search}
                         onSearch={setSearch}
@@ -185,7 +188,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                             }}
                         />
                     ) : (
-                        <div className="p-4 sm:p-6"><ClassCalendar events={events} now={now} onSelect={setOpenId} /></div>
+                        <div className="p-4 sm:p-6"><ClassCalendar dates={dates} events={events} now={now} onSelect={setOpenId} /></div>
                     )}
                     </div>
                 </div>

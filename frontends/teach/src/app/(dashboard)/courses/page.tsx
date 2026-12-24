@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useScreen } from "@/hooks/useScreen";
+import { useMemo } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
 import { OpenBook, Plus } from "@tailgrids/icons";
@@ -20,7 +21,7 @@ export default function TeacherCoursesPage() {
     const router = useRouter();
     const { data, isLoading, error, mutate } = useSWR(token ? ["/teacher/courses", token] : null, swrFetcher);
     const courses: TeacherCourse[] = data?.courses || [];
-    const [createOpen, setCreateOpen] = useState(false);
+    const [createOpen, setCreateOpen] = useScreen("new-subject", false);
     const groups = useMemo(() => {
         const map = new Map<string, TeacherCourse[]>();
         for (const c of courses) {
@@ -41,10 +42,10 @@ export default function TeacherCoursesPage() {
                     </Button>
                 }
             >
-                <div className="flex-1 p-4 sm:p-6">
+                <div className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
                     {isLoading ? (
                         <div className="flex justify-center py-24">
-                            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     ) : error || !data?.success ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -59,7 +60,7 @@ export default function TeacherCoursesPage() {
                             </Button>
                         </div>
                     ) : (
-                        <div className="space-y-8 max-w-[960px] mx-auto">
+                        <div className="space-y-8">
                             {groups.map(([batchName, list]) => (
                                 <section key={batchName} aria-label={batchName}>
                                     <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">

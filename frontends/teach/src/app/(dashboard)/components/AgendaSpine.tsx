@@ -24,7 +24,7 @@ function dayLabel(d: Date, now: number) {
     tomorrow.setDate(today.getDate() + 1);
     if (dayKey(d) === dayKey(today)) return "Today";
     if (dayKey(d) === dayKey(tomorrow)) return "Tomorrow";
-    return d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short" });
+    return d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
 }
 
 /** Vertical time spine: a time gutter, a node per session on a hairline
@@ -69,10 +69,10 @@ export function AgendaSpine({ entries, onJoin, now }: AgendaSpineProps) {
                                         aria-hidden
                                         className={`relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
                                             isLive
-                                                ? "bg-[#F87B1B] ring-4 ring-white dark:ring-slate-950"
+                                                ? "bg-[#F87B1B] ring-4 ring-white dark:ring-slate-900"
                                                 : done
-                                                  ? "bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-950"
-                                                  : "bg-[#11224E] dark:bg-slate-300 ring-4 ring-white dark:ring-slate-950"
+                                                  ? "bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"
+                                                  : "bg-[#11224E] dark:bg-slate-300 ring-4 ring-white dark:ring-slate-900"
                                         }`}
                                     />
                                     <div className="min-w-0 flex-1 flex items-start justify-between gap-3">

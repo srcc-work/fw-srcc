@@ -69,11 +69,11 @@ export function UserProfileModal({
     const avatarSrc = profile?.avatarUrl ? rewriteAssetUrl(profile.avatarUrl) : null;
 
     return (
-        <Modal opened={opened} onClose={onClose} title="User Profile" size="600px" noPadding>
+        <Modal opened={opened} onClose={onClose} title="Profile" size="600px" noPadding>
             <div style={{ maxHeight: "calc(100vh - 60px)", overflowY: "auto" }}>
                 {loading ? (
                     <div className="flex justify-center py-20">
-                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                     </div>
                 ) : (
                     <div className="flex items-center gap-8 flex-nowrap" style={{ padding: "40px 32px" }}>

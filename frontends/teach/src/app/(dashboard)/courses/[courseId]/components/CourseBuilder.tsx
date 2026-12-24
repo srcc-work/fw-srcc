@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
@@ -53,7 +54,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
     const [addingModule, setAddingModule] = useState(false);
     const [deleteModuleId, setDeleteModuleId] = useState<string | null>(null);
     const [deleteEpisodeId, setDeleteEpisodeId] = useState<string | null>(null);
-    const [uploadModuleId, setUploadModuleId] = useState<string | null>(null);
+    const [uploadModuleId, setUploadModuleId] = useScreen<string | null>("new-episode", null, (id) => id);
     const [confirmDeleteCourse, setConfirmDeleteCourse] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -61,7 +62,7 @@ export function CourseBuilder({ courseId, token }: { courseId: string; token: st
         return (
             <PageShell title="Subject" icon={<OpenBook size={20} />}>
                 <div className="flex justify-center py-24">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             </PageShell>
         );

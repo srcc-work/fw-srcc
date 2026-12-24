@@ -1,4 +1,5 @@
 "use client";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import { CalendarTime } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
@@ -21,7 +22,7 @@ export default function LeavePage() {
     };
     return (
         <PageShell title="Leave" icon={<CalendarTime size={20} />}>
-            <div className="mx-auto grid w-full max-w-[1100px] items-start gap-6 p-4 sm:p-6 lg:grid-cols-[340px_1fr]">
+            <div className="mx-auto grid w-full max-w-[1280px] items-start gap-6 p-4 sm:p-6 lg:grid-cols-[340px_1fr]">
                 <form onSubmit={send} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                     <h2 className="font-semibold">Ask for leave</h2>
                     <div className="grid grid-cols-2 gap-3"><TextInput label="From" type="date" value={f.startDate} onChange={(v) => setF({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate })} /><TextInput label="To" type="date" value={f.endDate} onChange={(endDate) => setF({ ...f, endDate })} /></div>
@@ -32,6 +33,7 @@ export default function LeavePage() {
                 <section>
                     <h2 className="mb-3 font-semibold">Your requests</h2>
                     {isLoading ? <p className="text-sm text-slate-500">Loading...</p> : leaves.length === 0 ? <p className="text-sm text-slate-500">You have not asked for leave yet.</p> : (
+                        <Paged rows={leaves} size={10}>{(leaves) => (
                         <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             {leaves.map((l) => (
                                 <li key={l.id} className="px-5 py-4">
@@ -43,6 +45,7 @@ export default function LeavePage() {
                                 </li>
                             ))}
                         </ul>
+                        )}</Paged>
                     )}
                 </section>
             </div>

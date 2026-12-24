@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Trash1, Upload1 } from "@tailgrids/icons";
 import { FileText } from "@tailgrids/icons";
 import { useState, useEffect, useRef } from "react";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 
@@ -29,6 +30,7 @@ export function AgendaModal({
     token?: string;
 }) {
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const [notes, setNotes] = useState<any[]>([]);
     const [loadingNotes, setLoadingNotes] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -117,7 +119,7 @@ export function AgendaModal({
     };
 
     const handleDelete = async (noteId: string) => {
-        if (!confirm("Are you sure you want to delete this note?")) return;
+        if (!(await confirm({ title: "Delete note", message: "Delete this note? Students will no longer see it.", confirmLabel: "Delete note" }))) return;
         try {
             await apiFetch(`/teacher/classes/${classId}/notes/${noteId}`, token!, { method: "DELETE" });
             fetchNotes();
@@ -130,7 +132,7 @@ export function AgendaModal({
         <Modal
             opened={opened}
             onClose={onClose}
-            title={<span className="font-bold">Session agenda and notes</span>}
+            title="Session agenda and notes"
             size="lg"
         >
             <div className="flex flex-col gap-6">
@@ -175,7 +177,7 @@ export function AgendaModal({
 
                     {loadingNotes ? (
                         <div className="flex justify-center py-4">
-                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     ) : notes.length === 0 ? (
                         <p className="py-4 text-sm text-slate-400">No documents attached.</p>

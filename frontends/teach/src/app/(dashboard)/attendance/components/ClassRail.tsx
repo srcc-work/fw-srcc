@@ -31,7 +31,7 @@ export function ClassRail({ classes, selectedId, onSelect }: ClassRailProps) {
                         >
                             <span className={`w-11 shrink-0 text-center leading-none ${active ? "text-white" : "text-[#11224E] dark:text-white"}`}>
                                 <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-70">
-                                    {d.toLocaleDateString("en-US", { month: "short" })}
+                                    {d.toLocaleDateString("en-IN", { month: "short" })}
                                 </span>
                                 <span className="mt-1 block text-xl font-bold tabular-nums">{d.getDate()}</span>
                             </span>

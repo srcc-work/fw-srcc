@@ -3,7 +3,8 @@
 import { Modal } from "@/components/ui/Modal";
 import { TextInput, Textarea, DateTimeInput } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
-import { Trash1, Upload1, Check, ClockThree } from "@tailgrids/icons";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { Pencil1, Trash1, Upload1 } from "@tailgrids/icons";
 import { useState, useEffect, useRef } from "react";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
@@ -33,6 +34,7 @@ export function HomeworkModal({
     token?: string;
 }) {
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const [homework, setHomework] = useState<Homework[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -41,6 +43,9 @@ export function HomeworkModal({
     const [dueAt, setDueAt] = useState<Date | null>(null);
     const [pendingFile, setPendingFile] = useState<File | null>(null);
     const [creating, setCreating] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const clearForm = () => { setEditingId(null); setTitle(""); setDescription(""); setDueAt(null); setPendingFile(null); };
+    const startEdit = (hw: Homework) => { setEditingId(hw.id); setTitle(hw.title); setDescription(hw.description ?? ""); setDueAt(new Date(hw.dueAt)); setPendingFile(null); };
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
@@ -48,10 +53,7 @@ export function HomeworkModal({
             fetchHomework();
         } else {
             setHomework([]);
-            setTitle("");
-            setDescription("");
-            setDueAt(null);
-            setPendingFile(null);
+            clearForm();
         }
     }, [opened, classId, token]);
 
@@ -74,6 +76,17 @@ export function HomeworkModal({
         }
         setCreating(true);
         try {
+            if (editingId) {
+                const saved = await apiFetch(`/teacher/homework/${editingId}`, token, {
+                    method: "PATCH",
+                    body: JSON.stringify({ title: title.trim(), description: description.trim(), dueAt: dueAt.toISOString() }),
+                });
+                if (!saved.success) throw new Error(saved.error || "Could not save the changes");
+                notifications.show({ message: "Homework updated.", color: "teal" });
+                clearForm();
+                fetchHomework();
+                return;
+            }
             let fileName: string | undefined;
             let filePath: string | undefined;
             let fileType: string | undefined;
@@ -105,10 +118,7 @@ export function HomeworkModal({
             if (!data.success) throw new Error(data.error || "Failed to assign homework");
 
             notifications.show({ title: "Assigned", message: "Homework assigned and students notified.", color: "teal" });
-            setTitle("");
-            setDescription("");
-            setDueAt(null);
-            setPendingFile(null);
+            clearForm();
             fetchHomework();
         } catch (err: any) {
             notifications.show({ title: "Failed", message: err.message, color: "red" });
@@ -118,9 +128,10 @@ export function HomeworkModal({
     };
 
     const handleDelete = async (homeworkId: string) => {
-        if (!confirm("Delete this homework assignment? Student submissions will be removed too.")) return;
+        if (!(await confirm({ title: "Delete homework", message: "Delete this homework? Student submissions will be removed too.", confirmLabel: "Delete homework" }))) return;
         try {
             await apiFetch(`/teacher/homework/${homeworkId}`, token!, { method: "DELETE" });
+            if (homeworkId === editingId) clearForm();
             fetchHomework();
         } catch (err: any) {
             notifications.show({ title: "Error", message: "Failed to delete homework", color: "red" });
@@ -128,15 +139,15 @@ export function HomeworkModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={<span className="font-bold">Homework</span>} size="lg">
+        <Modal opened={opened} onClose={onClose} title="Homework" size="lg">
             <div className="flex flex-col gap-7">
                 <section aria-label="Assign new homework">
-                    <h3 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Assign new</h3>
+                    <h3 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">{editingId ? "Edit homework" : "Assign new"}</h3>
                     <div className="flex flex-col gap-3 pt-3">
-                        <TextInput label="Title" placeholder="e.g. Chapter 4 practice problems" value={title} onChange={setTitle} />
+                        <TextInput label="Title" required placeholder="e.g. Chapter 4 practice problems" value={title} onChange={setTitle} />
                         <Textarea label="Instructions (optional)" placeholder="What should students do?" value={description} onChange={setDescription} minRows={2} />
                         <DateTimeInput label="Due date & time" placeholder="Pick due date and time" value={dueAt} onChange={setDueAt} clearable />
-                        <div className="flex items-center justify-between gap-2">
+                        {!editingId && <div className="flex items-center justify-between gap-2">
                             <input ref={fileInputRef} type="file" accept={ACCEPT} style={{ display: "none" }} onChange={(e) => setPendingFile(e.target.files?.[0] || null)} />
                             <Button size="xs" variant="light" leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
                                 {pendingFile ? pendingFile.name : "Attach a file (optional)"}
@@ -146,9 +157,10 @@ export function HomeworkModal({
                                     <Trash1 size={14} />
                                 </button>
                             )}
-                        </div>
-                        <div className="flex justify-end pt-3 border-t border-slate-200 dark:border-slate-800">
-                            <Button onClick={handleCreate} loading={creating}>Assign homework</Button>
+                        </div>}
+                        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                            {editingId && <Button variant="outline" color="gray" onClick={clearForm}>Cancel</Button>}
+                            <Button onClick={handleCreate} loading={creating}>{editingId ? "Save changes" : "Assign homework"}</Button>
                         </div>
                     </div>
                 </section>
@@ -157,7 +169,7 @@ export function HomeworkModal({
                     <h3 className="pb-2 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">Assigned ({homework.length})</h3>
                     {loading ? (
                         <div className="flex justify-center py-4">
-                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     ) : homework.length === 0 ? (
                         <p className="py-4 text-sm text-slate-400">No homework assigned for this class yet.</p>
@@ -175,6 +187,9 @@ export function HomeworkModal({
                                         {hw.isPastDue && <span className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-red-600">Closed</span>}
                                         <span className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-[#11224E]">{hw.submissionCount ?? 0} submitted</span>
                                     </div>
+                                    <button type="button" onClick={() => startEdit(hw)} aria-label={`Edit ${hw.title}`} className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0">
+                                        <Pencil1 size={16} />
+                                    </button>
                                     <button type="button" onClick={() => handleDelete(hw.id)} aria-label={`Delete ${hw.title}`} className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0">
                                         <Trash1 size={16} />
                                     </button>

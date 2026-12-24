@@ -157,11 +157,11 @@ export function ProfileTab({
                 </div>
             </div>
 
-            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+            <section className="grid grid-cols-1 gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Account Details
                 </h4>
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Full Name
@@ -213,11 +213,11 @@ export function ProfileTab({
                 </div>
             </section>
 
-            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+            <section className="grid grid-cols-1 gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Academic Profile
                 </h4>
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Qualification
@@ -253,7 +253,7 @@ export function ProfileTab({
                 </div>
             </section>
 
-            <section className="grid gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
+            <section className="grid grid-cols-1 gap-x-10 gap-y-4 border-b border-[var(--border)] py-8 md:grid-cols-[12rem_1fr]">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Professional Bio
                 </h4>

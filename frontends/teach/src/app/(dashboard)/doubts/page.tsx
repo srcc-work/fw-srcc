@@ -38,10 +38,10 @@ export default function TeacherDoubtsPage() {
     return (
         <PageTransition>
             <PageShell title="Doubt Queue" icon={<Comment1 size={20} />}>
-                <div className="flex-1 p-4 sm:p-6">
+                <div className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
                     {isLoading ? (
                         <div className="flex justify-center py-24">
-                            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     ) : doubts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-24 text-center">

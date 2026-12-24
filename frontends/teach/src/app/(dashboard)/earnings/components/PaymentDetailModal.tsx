@@ -86,7 +86,7 @@ export default function PaymentDetailModal({
         }
     };
 
-    const spinner = <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />;
+    const spinner = <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />;
 
     return (
         <Modal opened onClose={onClose} title="Payment details" size={showInvoice ? "lg" : "md"}>
@@ -228,10 +228,10 @@ function InvoiceTemplate({ invoice }: { invoice: Invoice }) {
                     #invoice-print-area { position: absolute; top: 0; left: 0; width: 100%; }
                 }
             `}</style>
-            <div id="invoice-print-area" className="bg-white text-slate-900 p-8 rounded-lg border border-slate-200">
+            <div id="invoice-print-area" className="bg-white text-slate-900 p-8 rounded-lg border border-slate-200 dark:border-slate-700">
                 <div className="flex items-start justify-between pb-6 border-b-2 border-slate-900">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center shrink-0 border border-slate-200">
+                        <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="/logo.png" alt="" className="w-9 h-9 object-contain" />
                         </div>
@@ -294,7 +294,7 @@ function InvoiceTemplate({ invoice }: { invoice: Invoice }) {
                     </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-slate-200 text-[10px] text-slate-400 leading-relaxed">
+                <div className="mt-8 pt-4 border-t border-slate-200 text-[10px] text-slate-400 leading-relaxed dark:border-slate-700">
                     This is a system-generated payout invoice from the platform and does not require a signature.
                     Generated on {formatDate(new Date().toISOString())}.
                 </div>

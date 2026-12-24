@@ -33,10 +33,10 @@ function countdown(target: Date, now: Date) {
 function dayLabel(d: Date, now: Date) {
     const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const diff = Math.round((start(d) - start(now)) / 86_400_000);
-    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const dateStr = d.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
     if (diff === 0) return { head: "Today", sub: dateStr };
     if (diff === 1) return { head: "Tomorrow", sub: dateStr };
-    return { head: d.toLocaleDateString("en-US", { weekday: "long" }), sub: dateStr };
+    return { head: d.toLocaleDateString("en-IN", { weekday: "long" }), sub: dateStr };
 }
 
 const linkBtn =
@@ -78,7 +78,7 @@ function WeekGlance({ classes, upcoming, now }: { classes: ClassItem[]; upcoming
                                     style={{ height: `${count === 0 ? 8 : 20 + (count / max) * 80}%` }}
                                 />
                             </div>
-                            <span className="text-[10px] font-semibold text-slate-400">{d.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
+                            <span className="text-[10px] font-semibold text-slate-400">{d.toLocaleDateString("en-IN", { weekday: "narrow" })}</span>
                         </div>
                     ))}
                 </div>

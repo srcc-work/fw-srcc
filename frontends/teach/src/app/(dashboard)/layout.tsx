@@ -1,53 +1,37 @@
 "use client";
-import { ReactNode } from "react";
-import { AnimatePresence } from "motion/react";
-import TeachTopNav from "@/components/nav/TeachTopNav";
-import { useTeacher, TeacherProvider } from "@/modules/teacher/TeacherContext";
-import { supabase, getLoginUrl } from "@/lib/portal";
-import { useChat, ChatProvider } from "@/hooks/useChat";
+import type { ReactNode } from "react";
+import { LiveSync } from "@/components/LiveSync";
+import { FlowBar } from "@/components/workflow/FlowBar";
+import { ScreenSlot } from "@/components/ui/Modal";
+import { PortalNav } from "@/components/nav/PortalNav";
+import { ChatProvider, useChat } from "@/hooks/useChat";
 import { NotificationProvider } from "@/hooks/useNotifications";
+import { getLoginUrl, supabase } from "@/lib/portal";
+import { TeacherProvider, useTeacher } from "@/modules/teacher/TeacherContext";
 
-function DashboardLayout({ children }: { children: React.ReactNode }) {
+function Shell({ children }: { children: ReactNode }) {
     const { session, avatarUrl, fullName } = useTeacher();
     const { conversations } = useChat();
-    const unreadChatCount = conversations.reduce(
-        (acc, c) => acc + c.unreadCount,
-        0,
-    );
 
-    const onLogout = async () => {
+    const signOut = async () => {
         await supabase.signOut();
         window.location.href = getLoginUrl();
     };
 
     return (
-        <div className="h-[100dvh] text-slate-900 dark:text-slate-100 flex flex-col overflow-hidden font-sans">
-            <TeachTopNav
-                session={session}
-                avatarUrl={avatarUrl}
-                fullName={fullName}
-                onLogout={onLogout}
-                unreadChatCount={unreadChatCount}
-            />
-
-            <main className="overflow-y-auto mt-[104px] h-[calc(100dvh-104px)]">
-                <AnimatePresence mode="wait">{children}</AnimatePresence>
-            </main>
+        <div className="h-[100dvh] overflow-hidden bg-[var(--surface)] font-sans text-slate-900 dark:text-slate-100">
+            <LiveSync />
+            <PortalNav session={session} avatarUrl={avatarUrl} fullName={fullName} onLogout={signOut} unreadChatCount={conversations.reduce((n, c) => n + c.unreadCount, 0)} />
+            <main className="portal-page mt-[104px] h-[calc(100dvh-104px)] overflow-y-auto"><FlowBar /><div className="page-body">{children}</div><ScreenSlot /></main>
         </div>
     );
 }
 
-export default function TeacherLayoutWrapper({
-    children,
-}: {
-    children: ReactNode;
-}) {
+export default function TeacherLayout({ children }: { children: ReactNode }) {
     return (
         <TeacherProvider>
             <NotificationProvider>
-                <ChatProvider>
-                    <DashboardLayout>{children}</DashboardLayout>
-                </ChatProvider>
+                <ChatProvider><Shell>{children}</Shell></ChatProvider>
             </NotificationProvider>
         </TeacherProvider>
     );

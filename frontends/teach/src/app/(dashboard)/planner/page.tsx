@@ -1,9 +1,11 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { CalendarTime, ChevronLeft, ChevronRight, Plus } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select, Tabs, TextInput, Textarea } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
@@ -25,11 +27,11 @@ function PlanModal({ plan, scope, day, onClose, onSaved }: { plan: Plan | null; 
     return (
         <Modal opened onClose={onClose} title={plan ? "Edit plan" : "Add plan"} size="sm">
             <div className="flex flex-col gap-4">
-                <Select label="Batch" placeholder={batches.length ? "Choose a batch" : "No batches assigned to you yet"} data={batches} value={f.batchId} onChange={(batchId) => setF({ ...f, batchId })} disabled={!!plan} />
-                <TextInput label="What will you cover?" placeholder="Bank reconciliation statement" value={f.title} onChange={(title) => setF({ ...f, title })} />
+                <Select label="Batch" required placeholder={batches.length ? "Choose a batch" : "No batches assigned to you yet"} data={batches} value={f.batchId} onChange={(batchId) => setF({ ...f, batchId })} disabled={!!plan} />
+                <TextInput label="What will you cover?" required placeholder="Bank reconciliation statement" value={f.title} onChange={(title) => setF({ ...f, title })} />
                 <Textarea label="Details" minRows={3} placeholder="Topics, examples, homework" value={f.details} onChange={(details) => setF({ ...f, details })} />
-                <div className="grid grid-cols-2 gap-3"><TextInput label="From" type="date" value={f.startDate} onChange={(startDate) => setF({ ...f, startDate })} /><TextInput label="To" type="date" value={f.endDate} onChange={(endDate) => setF({ ...f, endDate })} /></div>
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!f.batchId || !f.title.trim()} onClick={save}>Save plan</Button></div>
+                <div className="grid grid-cols-2 gap-3"><TextInput label="From" type="date" value={f.startDate} onChange={(startDate) => setF({ ...f, startDate })} /><TextInput label="To" type="date" error={f.endDate && f.startDate && f.endDate < f.startDate ? "End date is before the start date." : undefined} value={f.endDate} onChange={(endDate) => setF({ ...f, endDate })} /></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!f.batchId || !f.title.trim() || !f.startDate || !f.endDate || f.endDate < f.startDate} onClick={save}>Save plan</Button></div>
             </div>
         </Modal>
     );
@@ -41,19 +43,20 @@ export default function PlannerPage() {
     const { start, end } = periodFor(scope, day);
     const { data, isLoading, mutate } = useTeacherData<{ plans: Plan[] }>(`/teacher/plans?scope=${scope}&from=${start}&to=${end}`);
     const { run, busy } = useTeacherAction();
-    const [editing, setEditing] = useState<Plan | "new" | null>(null);
-    const [finishing, setFinishing] = useState<Plan | null>(null);
+    const confirm = useConfirm();
+    const [editing, setEditing] = useScreen<Plan | "new" | null>("plan", null, (id) => plans.find((x: Plan) => x.id === id));
+    const [finishing, setFinishing] = useScreen<Plan | null>("finish-plan", null, (id) => plans.find((x: Plan) => x.id === id));
     const [note, setNote] = useState("");
     const plans = data?.plans ?? [];
     const update = async (plan: Plan, body: object, msg: string) => { const ok = await run("PATCH", `/teacher/plans/${plan.id}`, body, msg); if (ok) mutate(); return ok; };
     return (
         <PageShell title="Teaching Plan" icon={<CalendarTime size={20} />} actions={<Button leftSection={<Plus size={16} />} onClick={() => setEditing("new")}>Add plan</Button>}>
-            <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5 p-4 sm:p-6">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Tabs value={scope} onChange={(v) => setScope(v as Scope)} items={SCOPES} />
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button size="sm" variant="outline" color="gray" aria-label="Previous" onClick={() => setDay(shiftPeriod(scope, day, -1))}><ChevronLeft size={16} /></Button>
-                        <p className="min-w-[190px] text-center text-sm font-semibold" aria-live="polite">{periodLabel(scope, day)}</p>
+                        <p className="min-w-[160px] flex-1 sm:min-w-[190px] text-center text-sm font-semibold" aria-live="polite">{periodLabel(scope, day)}</p>
                         <Button size="sm" variant="outline" color="gray" aria-label="Next" onClick={() => setDay(shiftPeriod(scope, day, 1))}><ChevronRight size={16} /></Button>
                         <Button size="sm" variant="outline" onClick={() => setDay(isoToday())}>Today</Button>
                     </div>
@@ -78,7 +81,7 @@ export default function PlannerPage() {
                                         {p.status === "PLANNED" && <Button size="sm" variant="outline" disabled={busy} onClick={() => update(p, { status: "IN_PROGRESS" }, "Started.")}>Start</Button>}
                                         {p.status !== "DONE" ? <Button size="sm" disabled={busy} onClick={() => { setNote(""); setFinishing(p); }}>Mark done</Button> : <Button size="sm" variant="outline" color="gray" disabled={busy} onClick={() => update(p, { status: "IN_PROGRESS" }, "Reopened.")}>Reopen</Button>}
                                         <Button size="sm" variant="outline" color="gray" onClick={() => setEditing(p)}>Edit</Button>
-                                        <Button size="sm" variant="outline" color="red" disabled={busy} onClick={async () => { if (confirm(`Delete "${p.title}"?`) && await run("DELETE", `/teacher/plans/${p.id}`, undefined, "Plan deleted.")) mutate(); }}>Delete</Button>
+                                        <Button size="sm" variant="outline" color="red" disabled={busy} onClick={async () => { if (await confirm({ title: "Delete plan", message: `Delete "${p.title}"?`, confirmLabel: "Delete plan" }) && await run("DELETE", `/teacher/plans/${p.id}`, undefined, "Plan deleted.")) mutate(); }}>Delete</Button>
                                     </div>
                                 </li>
                             );
@@ -92,7 +95,7 @@ export default function PlannerPage() {
                     <div className="flex flex-col gap-4">
                         <p className="text-sm font-medium">{finishing.title}</p>
                         <Textarea label="Work log (optional)" placeholder="What was covered, what is left over" value={note} onChange={setNote} />
-                        <div className="flex justify-end"><Button loading={busy} onClick={async () => { if (await update(finishing, { status: "DONE", completionNote: note }, "Marked as done.")) setFinishing(null); }}>Mark done</Button></div>
+                        <div className="screen-actions"><Button loading={busy} onClick={async () => { if (await update(finishing, { status: "DONE", completionNote: note }, "Marked as done.")) setFinishing(null); }}>Mark done</Button></div>
                     </div>
                 </Modal>
             )}

@@ -54,7 +54,7 @@ export function ScanCardsModal({ students, onMark, onClose }: { students: Studen
                     <TextInput className="flex-1" label="Or type the card number" placeholder="ADM-00012" value={typed} onChange={setTyped} /><Button type="submit" variant="outline">Add</Button>
                 </form>
                 {done.length > 0 && <div><p className="text-xs text-slate-500">{done.length} scanned</p><ul className="mt-1 divide-y divide-slate-100 text-sm dark:divide-slate-800">{done.map((n) => <li key={n} className="py-1.5">{n}</li>)}</ul></div>}
-                <div className="flex justify-end"><Button onClick={onClose}>Review attendance</Button></div>
+                <div className="screen-actions"><Button onClick={onClose}>Review attendance</Button></div>
             </div>
         </Modal>
     );

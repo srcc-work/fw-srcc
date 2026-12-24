@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useScreen } from "@/hooks/useScreen";
+import { } from "react";
 import useSWR from "swr";
 import { Chip } from "@/components/ui/Chip";
 import { apiFetch } from "@/lib/portal";
@@ -26,7 +27,7 @@ const fetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 // teacher never had any, so new teachers don't see a dead section.
 export default function LegacyHistory({ token }: { token: string }) {
     const { data } = useSWR(["/teacher/payments", token], fetcher);
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useScreen<string | null>("payment", null, (id) => id);
     const history: PaymentRow[] = data?.payments || [];
     if (history.length === 0) return null;
 

@@ -58,7 +58,7 @@ export function FaceScanModal({ classId, students, enrolled, onMark, onClose }: 
                         {found.length > 0 && <div><p className="text-xs text-slate-500">{found.length} marked present. Check that these are right.</p><ul className="mt-1 divide-y divide-slate-100 text-sm dark:divide-slate-800">{found.map((id) => <li key={id} className="py-1.5">{name(id)}</li>)}</ul></div>}
                     </>
                 )}
-                <div className="flex justify-end"><Button onClick={onClose}>Review attendance</Button></div>
+                <div className="screen-actions"><Button onClick={onClose}>Review attendance</Button></div>
             </div>
         </Modal>
     );

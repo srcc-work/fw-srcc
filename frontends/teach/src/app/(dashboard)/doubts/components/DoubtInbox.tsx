@@ -1,4 +1,5 @@
 "use client";
+import { Paged } from "@/components/ui/Pager";
 import { Chip } from "@/components/ui/Chip";
 import { DOUBT_STATUSES, DOUBT_STATUS_TONE, type Doubt, type DoubtStatus } from "./types";
 
@@ -37,6 +38,7 @@ export function DoubtInbox({ doubts, counts, filter, onFilter, activeId, onSelec
             {doubts.length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-slate-500">Nothing in this view.</p>
             ) : (
+                <Paged rows={doubts} size={15} resetKey={filter} focus={doubts.findIndex((d) => d.id === activeId)}>{(doubts) => (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[calc(100vh-14rem)] overflow-y-auto">
                     {doubts.map((d) => {
                         const active = d.id === activeId;
@@ -54,7 +56,7 @@ export function DoubtInbox({ doubts, counts, filter, onFilter, activeId, onSelec
                                     <div className="mt-2 flex items-center justify-between gap-2">
                                         <Chip tone={DOUBT_STATUS_TONE[d.status]}>{DOUBT_STATUSES.find((s) => s.status === d.status)?.label}</Chip>
                                         <span className="text-[11px] text-slate-400 tabular-nums">
-                                            {new Date(d.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                            {new Date(d.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}
                                         </span>
                                     </div>
                                 </button>
@@ -62,6 +64,7 @@ export function DoubtInbox({ doubts, counts, filter, onFilter, activeId, onSelec
                         );
                     })}
                 </ul>
+                )}</Paged>
             )}
         </div>
     );

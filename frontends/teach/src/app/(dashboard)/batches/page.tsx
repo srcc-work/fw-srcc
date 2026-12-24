@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import React, { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Select } from "@/components/ui/FormFields";
@@ -28,7 +29,7 @@ export default function TeacherBatchesPage() {
 
     const { startDirectMessage } = useChat();
     const [startingDm, setStartingDm] = useState<string | null>(null);
-    const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
+    const [selectedStudent, setSelectedStudent] = useScreen<any | null>("student", null);
     const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
     const [gradeFilter, setGradeFilter] = useState<string | null>(null);
 
@@ -103,7 +104,7 @@ export default function TeacherBatchesPage() {
                     {batches.length > 0 && <div className="sm:hidden flex gap-2 mb-4">{filterSelects}</div>}
                     {isLoading && (
                         <div className="flex justify-center py-20">
-                            <div className="w-9 h-9 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-9 h-9 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     )}
 

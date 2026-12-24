@@ -124,11 +124,11 @@ export function StudentProfileModal({
     if (!opened) return null;
 
     return (
-        <Modal opened={opened} onClose={onClose} size="100%" noPadding>
+        <Modal opened={opened} onClose={onClose} title="Student record" size="xl" noPadding>
             <div style={{ height: "88vh", display: "flex", flexDirection: "column" }}>
                 {(isLoading || !data) && (
                     <div className="flex-1 flex items-center justify-center">
-                        <span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                        <span className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                     </div>
                 )}
 
@@ -242,7 +242,7 @@ export function StudentProfileModal({
                                                 {detail.attendance.recentClasses.slice(0, 5).map((cls) => (
                                                     <div key={cls.classId} className="flex items-center justify-between">
                                                         <p className="text-xs text-[var(--text-muted)]">
-                                                            {cls.subject} - {new Date(cls.date).toLocaleDateString()}
+                                                            {cls.subject} - {new Date(cls.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                                                         </p>
                                                         <Badge hex={STATUS_HEX[cls.status] || "#64748B"}>
                                                             {cls.status} · {cls.percentage}%

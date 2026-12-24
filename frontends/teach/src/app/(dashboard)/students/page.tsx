@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Search1, UserMultiple4, ChevronLeft, ChevronRight } from "@tailgrids/icons";
 import { useTeacher } from "@/modules/teacher/TeacherContext";
@@ -16,7 +17,7 @@ export default function Students() {
     const [searchQuery, setSearchQuery] = useState("");
     const [gradeFilter, setGradeFilter] = useState<string | null>(null);
     const [page, setPage] = useState(1);
-    const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+    const [selectedStudentId, setSelectedStudentId] = useScreen<string | null>("student", null, (id) => id);
 
     const gradeOptions = useMemo(
         () => Array.from(new Set(students.flatMap((s) => (s.batches || []).map((b) => b.grade).filter(Boolean)))) as string[],
@@ -43,7 +44,7 @@ export default function Students() {
     return (
         <PageTransition>
             <PageShell title="Student Directory" icon={<UserMultiple4 size={20} />}>
-                <div className="flex-1 p-4 sm:p-6 max-w-[1100px] mx-auto w-full space-y-6">
+                <div className="flex-1 p-4 sm:p-6 max-w-[1280px] mx-auto w-full space-y-6">
                     <MetricRibbon
                         metrics={[
                             { key: "students", label: "Students", value: students.length, hint: "Across all batches" },

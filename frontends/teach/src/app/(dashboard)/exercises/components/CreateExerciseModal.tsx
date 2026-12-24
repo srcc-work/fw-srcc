@@ -1,4 +1,6 @@
+import { useScreen } from "@/hooks/useScreen";
 import React, { useMemo, useRef, useState } from "react";
+import { StepForm } from "@/components/ui/StepForm";
 import { Modal } from "@/components/ui/Modal";
 import { ImportQuestionsModal } from "./ImportQuestionsModal";
 import { Button } from "@/components/ui/Button";
@@ -57,7 +59,7 @@ export function CreateExerciseModal({
     const notifications = useNotifications();
     const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
-    const [importing, setImporting] = useState(false);
+    const [importing, setImporting] = useScreen("from-pdf", false);
     const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
     const batchOptions = useMemo(
@@ -152,36 +154,31 @@ export function CreateExerciseModal({
     const rawInputClass = "w-full rounded-lg px-3 py-2 text-sm outline-none transition-colors";
     const rawInputStyle = { backgroundColor: tColors.surface, border: `1px solid ${tColors.border}`, color: tColors.textPrimary };
 
-    return (
-        <Modal
-            opened={opened}
-            onClose={onClose}
-            title={
-                <div className="flex items-center gap-2">
-                    <FileText size={18} style={{ color: tColors.primary }} />
-                    <span className="font-bold text-lg" style={{ color: tColors.textPrimary }}>
-                        Create Exercise
-                    </span>
-                </div>
+    const wrongQuestion = () => {
+        for (const [i, q] of questions.entries()) {
+            const n = `Question ${i + 1}`, type = q.type || "mcq";
+            if (!q.text?.trim() && !q.imageUrl) return `${n} needs a text or a picture.`;
+            if (type === "fill_blank" && !q.correctAnswer?.trim()) return `${n} needs an accepted answer.`;
+            if (type === "mcq" || type === "true_false") {
+                if (q.options.some((o: string) => !o?.trim())) return `${n}: fill in every option.`;
+                if (!q.options.includes(q.correctAnswer)) return `${n}: choose the correct answer.`;
             }
-            size="xl"
-            noPadding
-        >
-            <div style={{ flex: 1, overflowY: "auto" }}>
-                <div
-                    style={{
-                        padding: 24,
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 20,
-                        background: tColors.surface,
-                    }}
-                >
+        }
+        return questions.length ? null : "Add at least one question.";
+    };
+
+    return (
+        <Modal opened={opened} onClose={onClose} title="Make a test" description="It is saved as a draft. Students see it once you publish it." size="xl">
+            <StepForm submitLabel="Save draft" saving={saving} onCancel={onClose} onSubmit={onSave} steps={[
+                {
+                    title: "Details", hint: "Which batch, which subject, and when it is open.",
+                    check: () => (createData.title ?? "").trim().length < 2 ? "Give the test a title." : !createData.batchId ? "Select a batch." : !(Number(createData.durationMinutes) > 0) ? "Enter how many minutes students have." : createData.startTime && createData.endTime && createData.endTime <= createData.startTime ? "It closes before it opens. Change one of the times." : null,
+                    content: <>
                     <TextInput
-                        label="Exercise Title"
+                        label="Test title"
                         value={createData.title}
                         onChange={(v) => setCreateData({ ...createData, title: v })}
-                        placeholder="e.g. Optics Fundamentals Test"
+                        placeholder="e.g. Journal entries, unit test 1"
                     />
 
                     <div className="grid grid-cols-12 gap-4">
@@ -284,6 +281,11 @@ export function CreateExerciseModal({
                         )}
                     </div>
 
+                    </>,
+                },
+                {
+                    title: "Questions", hint: "Write them here, or take them from a PDF and check them.", check: wrongQuestion,
+                    content: <>
                     <div>
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2.5">
@@ -295,7 +297,7 @@ export function CreateExerciseModal({
                                         letterSpacing: "0.05em",
                                     }}
                                 >
-                                    Question List
+                                    Questions
                                 </span>
                                 <span
                                     className="text-xs font-medium rounded-full px-2.5 py-0.5"
@@ -386,6 +388,8 @@ export function CreateExerciseModal({
                                                 />
                                             </div>
                                             <button
+                                                type="button"
+                                                aria-label={`Delete question ${idx + 1}`}
                                                 onClick={() => setQuestions(questions.filter((_, i) => i !== idx))}
                                                 style={{
                                                     padding: 6,
@@ -493,7 +497,7 @@ export function CreateExerciseModal({
                                             style={rawInputStyle}
                                         />
                                     ) : (
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             {(q.options || []).map((opt: string, oIdx: number) => {
                                                 const isTrueFalse = q.type === "true_false";
                                                 const isCorrect = q.correctAnswer === opt && opt !== "";
@@ -557,33 +561,19 @@ export function CreateExerciseModal({
                             ))}
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div
-                className="flex items-center justify-end gap-3 p-4"
-                style={{
-                    borderTop: `1px solid ${tColors.border}`,
-                    backgroundColor: tColors.surfaceCard,
-                }}
-            >
-                <Button
-                    variant="subtle"
-                    color="gray"
-                    onClick={onClose}
-                    disabled={saving}
-                    size="lg"
-                >
-                    Cancel
-                </Button>
-                <Button
-                    onClick={onSave}
-                    loading={saving}
-                    size="lg"
-                >
-                    Save Draft
-                </Button>
-            </div>
+                    </>,
+                },
+                {
+                    title: "Check", hint: "This is what you are about to save.",
+                    content: (
+                        <dl className="divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
+                            {[["Title", createData.title], ["Batch", selectedBatch?.name], ["Subject", createData.category], ["Opens", createData.startTime ? new Date(createData.startTime).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "At once, when published"], ["Closes", createData.endTime ? new Date(createData.endTime).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Never"], ["Time allowed", `${createData.durationMinutes} minutes`], ["Questions", String(questions.length)], ["Points", String(totalPoints)], ["Marked by you", String(questions.filter((q) => q.type === "short_answer").length)]].map(([k, v]) => (
+                                <div key={k} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 px-4 py-2.5"><dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="break-words font-medium text-[#11224E] dark:text-white">{v}</dd></div>
+                            ))}
+                        </dl>
+                    ),
+                },
+            ]} />
             {importing && (
                 <ImportQuestionsModal onClose={() => setImporting(false)} onAdd={(added) => {
                     const kept = questions.filter((q) => q.text?.trim() || q.imageUrl);

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 import MaintenanceGate from "@/components/MaintenanceGate";
 import { SWRConfig } from "swr";
 import { ToastProvider } from "@/lib/toast";
+import { ConfirmProvider } from "@/components/ui/ConfirmProvider";
 
 export default function RootLayout({
     children,
@@ -39,14 +40,16 @@ export default function RootLayout({
                 <ColorSchemeProvider>
                     <SWRConfig
                         value={{
+                            // LiveSync decides when open screens refresh, so that a
+                            // refresh never lands on a half-filled form.
                             revalidateOnFocus: false,
-                            revalidateIfStale: false,
                             revalidateOnReconnect: false,
-                            dedupingInterval: 60000,
+                            revalidateIfStale: true,
+                            dedupingInterval: 5000,
                         }}
                     >
                         <ToastProvider>
-                            <MaintenanceGate>{children}</MaintenanceGate>
+                            <ConfirmProvider><MaintenanceGate>{children}</MaintenanceGate></ConfirmProvider>
                         </ToastProvider>
                     </SWRConfig>
                 </ColorSchemeProvider>

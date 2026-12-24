@@ -52,11 +52,7 @@ export function NewConversationModal({
         <Modal
             opened={opened}
             onClose={onClose}
-            title={
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    New Message
-                </span>
-            }
+            title="New message"
             size="sm"
         >
             <div className="flex flex-col gap-4">

@@ -1,5 +1,6 @@
 "use client";
 // Identical in teach, class and admin: change all three.
+import { useScreen } from "@/hooks/useScreen";
 import { useCallback, useEffect, useState } from "react";
 import { GoTrueClient } from "@supabase/gotrue-js";
 import { Button } from "@/components/ui/Button";
@@ -137,7 +138,7 @@ function TwoStepModal({ activeId, onClose, onChanged }: { activeId: string | nul
                 )}
                 <TextInput label="6-digit code from the app" value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} error={error} />
                 {!turningOff && <p className="text-xs text-[var(--text-muted)]">If you lose your phone, the office can turn this off for you.</p>}
-                <div className="flex justify-end gap-2">
+                <div className="screen-actions">
                     <Button type="button" variant="outline" color="gray" onClick={onClose}>Cancel</Button>
                     <Button type="submit" color={turningOff ? "red" : undefined} loading={busy} disabled={code.length !== 6 || (!turningOff && !setup)}>{turningOff ? "Turn off" : "Turn on"}</Button>
                 </div>
@@ -159,7 +160,7 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
 }
 
 export function AccountSecurity({ session }: { session: Session }) {
-    const [open, setOpen] = useState<"password" | "twoStep" | null>(null);
+    const [open, setOpen] = useScreen<"password" | "twoStep" | null>("security", null, (id) => (id === "password" || id === "twoStep" ? id : null));
     // undefined = not known yet, null = off
     const [factorId, setFactorId] = useState<string | null | undefined>(undefined);
     const load = useCallback(async () => {
