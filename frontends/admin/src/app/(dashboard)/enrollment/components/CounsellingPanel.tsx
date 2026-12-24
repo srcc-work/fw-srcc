@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import useSWR from "swr";
 import { Plus, ClockThree } from "@tailgrids/icons";
@@ -34,8 +35,7 @@ export function CounsellingPanel({ token, highlightId }: { token: string; highli
     const { data: bookingsData, mutate: mutateBookings } = useSWR(token ? ["/admin/counselling-bookings", token] : null, swrFetcher);
     const bookings: Booking[] = bookingsData?.bookings || [];
 
-    const [editingType, setEditingType] = useState<SessionType | null>(null);
-    const [typeModalOpen, setTypeModalOpen] = useState(false);
+    const [typeForm, setTypeForm] = useScreen<SessionType | "new" | null>("session-type", null, (id) => sessionTypes.find((t) => t.id === id));
 
     const updateBookingStatus = async (id: string, status: Booking["status"]) => {
         await apiFetch(`/admin/counselling-bookings/${id}`, token, { method: "PATCH", body: JSON.stringify({ status }) });
@@ -85,7 +85,7 @@ export function CounsellingPanel({ token, highlightId }: { token: string; highli
             <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                     <p className="font-semibold" style={{ color: c.textPrimary }}>Session types</p>
-                    <Button size="sm" leftSection={<Plus size={15} />} onClick={() => { setEditingType(null); setTypeModalOpen(true); }}>
+                    <Button size="sm" leftSection={<Plus size={15} />} onClick={() => setTypeForm("new")}>
                         New session type
                     </Button>
                 </div>
@@ -96,7 +96,7 @@ export function CounsellingPanel({ token, highlightId }: { token: string; highli
                         {sessionTypes.map((st) => (
                             <button
                                 key={st.id}
-                                onClick={() => { setEditingType(st); setTypeModalOpen(true); }}
+                                onClick={() => setTypeForm(st)}
                                 className="text-left rounded-2xl border p-4 hover:border-[#11224E]/30 transition-colors"
                                 style={{ borderColor: c.border, backgroundColor: c.surface }}
                             >
@@ -127,10 +127,10 @@ export function CounsellingPanel({ token, highlightId }: { token: string; highli
             </div>
 
             <SessionTypeModal
-                sessionType={editingType}
-                opened={typeModalOpen}
+                sessionType={typeForm === "new" ? null : typeForm}
+                opened={!!typeForm}
                 token={token}
-                onClose={() => setTypeModalOpen(false)}
+                onClose={() => setTypeForm(null)}
                 onSaved={mutateTypes}
             />
         </div>

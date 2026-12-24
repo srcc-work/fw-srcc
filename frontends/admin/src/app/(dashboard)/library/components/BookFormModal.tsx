@@ -129,7 +129,7 @@ export function BookFormModal({
                     <TextInput label="Category" value={category} onChange={setCategory} placeholder="e.g. Accounts" />
                 </div>
                 <NumberInput label="Total copies" required min={1} value={totalCopies} onChange={setTotalCopies} />
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose}>Cancel</Button>
                     <Button loading={saving} disabled={!canSubmit} onClick={submit}>{isEdit ? "Save changes" : "Add book"}</Button>
                 </div>

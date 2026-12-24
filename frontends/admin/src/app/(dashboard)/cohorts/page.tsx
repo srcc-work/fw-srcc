@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Hat1, Plus, UserMultiple4, LabelPercent1, Pencil1, Trash1 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
@@ -121,7 +122,7 @@ function CohortFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Class" : "New Class"} size="lg" placement="drawer" noPadding>
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit class" : "New class"} size="lg" placement="drawer" noPadding>
             <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
                 <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
                     <TextInput label="Class name" placeholder="e.g. Achiever XI" required {...form.getInputProps("name")} />
@@ -234,7 +235,7 @@ function CohortFormModal({
                         onChange={(v) => form.setFieldValue("isActive", v)}
                     />
                 </div>
-                <div className="flex items-center justify-end gap-2.5 p-4 shrink-0" style={{ borderTop: `1px solid ${c.border}` }}>
+                <div className="screen-actions" style={{ borderTop: `1px solid ${c.border}` }}>
                     <Button variant="outline" color="gray" onClick={onClose} disabled={saving} type="button">Cancel</Button>
                     <Button type="submit" color="primary" loading={saving}>Save</Button>
                 </div>
@@ -248,8 +249,8 @@ export default function AdminCohortsPage() {
     const c = useThemeColors();
     const notifications = useNotifications();
     const token = session?.access_token || "";
-    const [modalOpened, setModalOpened] = useState(false);
-    const [editing, setEditing] = useState<Cohort | null>(null);
+    const [form, setForm] = useScreen<Cohort | "new" | null>("class", null, (id) => cohortList.find((x) => x.id === id));
+    const modalOpened = !!form, editing = form === "new" ? null : form;
     const [gradeFilter, setGradeFilter] = useState<string>("all");
     const [deleteTarget, setDeleteTarget] = useState<Cohort | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -321,11 +322,11 @@ export default function AdminCohortsPage() {
         }
     };
 
-    const openNew = () => { setEditing(null); setModalOpened(true); };
+    const openNew = () => { setForm("new"); };
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto space-y-6">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto space-y-6">
                 <p className="text-sm max-w-3xl" style={{ color: c.textMuted }}>
                     Classes are the standing programs students enroll into (e.g. Achiever XI, Pace XII) - each has a
                     fixed subject list, grade, and monthly fee. A batch picks a class and gets a section name; several
@@ -334,9 +335,9 @@ export default function AdminCohortsPage() {
 
                 {!isLoading && cohortList.length > 0 && (
                     <StatStrip>
-                        <StatCard label="Total Classes" value={stats.total} hint="Configured programs" icon={<Hat1 size={20} />} delay={0.05} />
-                        <StatCard label="Active" value={stats.active} hint="Offered for new sections" icon={<UserMultiple4 size={20} />} delay={0.1} />
-                        <StatCard label="Subjects Covered" value={stats.subjects} hint="Distinct subjects across classes" icon={<LabelPercent1 size={20} />} delay={0.15} />
+                        <StatCard label="Total Classes" value={stats.total} hint="Configured programs" icon={<Hat1 size={20} />} />
+                        <StatCard label="Active" value={stats.active} hint="Offered for new sections" icon={<UserMultiple4 size={20} />} />
+                        <StatCard label="Subjects Covered" value={stats.subjects} hint="Distinct subjects across classes" icon={<LabelPercent1 size={20} />} />
                     </StatStrip>
                 )}
 
@@ -357,7 +358,7 @@ export default function AdminCohortsPage() {
                         searchPlaceholder="Search classes..."
                         emptyMessage="No classes match these filters."
                         isLoading={isLoading}
-                        onRowClick={(co) => { setEditing(co); setModalOpened(true); }}
+                        onRowClick={(co) => { setForm(co); }}
                         toolbar={
                             <div className="flex items-center gap-3 flex-wrap">
                                 <FilterPills
@@ -374,7 +375,7 @@ export default function AdminCohortsPage() {
                         renderActions={(co) => (
                             <div className="flex items-center gap-1.5">
                                 <Tooltip label="Edit class">
-                                    <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(co); setModalOpened(true); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: c.textMuted }} aria-label="Edit class">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setForm(co); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: c.textMuted }} aria-label="Edit class">
                                         <Pencil1 size={15} />
                                     </button>
                                 </Tooltip>
@@ -392,10 +393,10 @@ export default function AdminCohortsPage() {
             <CohortFormModal
                 key={editing?.id || "new"}
                 opened={modalOpened}
-                onClose={() => setModalOpened(false)}
+                onClose={() => setForm(null)}
                 token={token}
                 editing={editing}
-                onSaved={() => { setModalOpened(false); mutate(); }}
+                onSaved={() => { setForm(null); mutate(); }}
             />
 
             <ConfirmModal

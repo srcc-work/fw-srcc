@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Close, ChevronDown, Search1, Check } from "@tailgrids/icons";
 import { colors } from "@/theme/tokens";
+import { checkField } from "@/lib/fieldCheck";
 import { VoiceTyping } from "@/components/ui/VoiceTyping";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { TextArea as TgTextArea } from "@/components/tailgrids/core/text-area";
@@ -17,6 +18,12 @@ import {
     SelectItem as TgSelectItem,
 } from "@/components/tailgrids/core/select";
 
+/** Says what is wrong with a field once the person has left it. An error the page passes in wins. */
+function useFieldCheck(value: string | number | null | undefined, rules: { label?: string; required?: boolean; type?: string; min?: number; max?: number }, error?: string) {
+    const [left, setLeft] = useState(false);
+    return { problem: error ?? (left ? checkField(value, rules) : undefined), leave: () => setLeft(true) };
+}
+
 // Real TailGrid Input/TextArea/Checkbox/Toggle/Select (react-aria-components
 // + cva, tokens recolored in globals.css) power TextInput/Textarea/Checkbox/
 // Switch/Select below. NumberInput/MultiSelect/TagsInput/DateInput/
@@ -29,7 +36,7 @@ import {
 function FieldLabel({ label, required, htmlFor }: { label?: string; required?: boolean; htmlFor?: string }) {
     if (!label) return null;
     return (
-        <label htmlFor={htmlFor} className="block text-sm font-normal mb-1.5 text-slate-500">
+        <label htmlFor={htmlFor} className="block text-[13px] font-medium mb-1.5 text-slate-600 dark:text-slate-300">
             {label}
             {required && <span style={{ color: colors.danger }}> *</span>}
         </label>
@@ -38,7 +45,7 @@ function FieldLabel({ label, required, htmlFor }: { label?: string; required?: b
 
 function FieldError({ error }: { error?: string }) {
     if (!error) return null;
-    return <p className="text-xs mt-1" style={{ color: colors.danger }}>{error}</p>;
+    return <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>;
 }
 
 function FieldDescription({ description }: { description?: string }) {
@@ -64,6 +71,7 @@ export interface TextInputProps {
 
 export function TextInput({ label, placeholder, description, required, value, onChange, error, leftSection, className = "", style, type = "text", readOnly, disabled }: TextInputProps) {
     const id = useId();
+    const { problem, leave } = useFieldCheck(value, { label, required, type }, error);
     return (
         <div className={className} style={style}>
             <FieldLabel label={label} required={required} htmlFor={id} />
@@ -82,11 +90,13 @@ export function TextInput({ label, placeholder, description, required, value, on
                     onChange={(e) => onChange?.(e.target.value)}
                     readOnly={readOnly}
                     disabled={disabled}
-                    state={error ? "error" : "default"}
+                    onBlur={leave}
+                    aria-invalid={!!problem}
+                    state={problem ? "error" : "default"}
                     className={leftSection ? "pl-9 w-full" : "w-full"}
                 />
             </div>
-            <FieldError error={error} />
+            <FieldError error={problem} />
         </div>
     );
 }
@@ -106,6 +116,7 @@ export interface NumberInputProps {
 
 export function NumberInput({ label, description, required, min, max, value, onChange, error, className = "", disabled }: NumberInputProps) {
     const id = useId();
+    const { problem, leave } = useFieldCheck(value, { label, required, type: "number", min, max }, error);
     return (
         <div className={className}>
             <FieldLabel label={label} required={required} htmlFor={id} />
@@ -117,11 +128,13 @@ export function NumberInput({ label, description, required, min, max, value, onC
                 min={min}
                 max={max}
                 disabled={disabled}
-                state={error ? "error" : "default"}
+                onBlur={leave}
+                aria-invalid={!!problem}
+                state={problem ? "error" : "default"}
                 onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
                 className="w-full"
             />
-            <FieldError error={error} />
+            <FieldError error={problem} />
         </div>
     );
 }
@@ -260,8 +273,7 @@ export function SegmentedControl({ data, value, onChange, fullWidth, className =
                         key={d.value}
                         type="button"
                         onClick={() => onChange(d.value)}
-                        className={`text-sm font-medium rounded-md px-3 py-1.5 transition-colors ${fullWidth ? "flex-1" : ""} ${active ? "text-white" : "text-text-100"}`}
-                        style={{ backgroundColor: active ? colors.primary : "transparent" }}
+                        className={`text-sm font-medium rounded-md px-3 py-1.5 transition-colors ${fullWidth ? "flex-1" : ""} ${active ? "bg-[#11224E] text-white dark:bg-[#F87B1B]" : "text-text-100"}`}
                     >
                         {d.label}
                     </button>
@@ -373,7 +385,7 @@ export interface TabsProps {
  * bespoke, restyled onto the shared border-base token. */
 export function Tabs({ value, onChange, items, className = "" }: TabsProps) {
     return (
-        <div className={`flex max-w-full items-center gap-1 overflow-x-auto border-b border-base-200 ${className}`}>
+        <div role="tablist" className={`no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-base-200 ${className}`}>
             {items.map((item) => {
                 const active = item.value === value;
                 return (
@@ -381,11 +393,9 @@ export function Tabs({ value, onChange, items, className = "" }: TabsProps) {
                         key={item.value}
                         type="button"
                         onClick={() => onChange(item.value)}
-                        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors"
-                        style={{
-                            borderColor: active ? colors.primary : "transparent",
-                            color: active ? colors.primary : undefined,
-                        }}
+                        role="tab"
+                        aria-selected={active}
+                        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3.5 py-2.5 text-sm transition-colors ${active ? "border-[#F87B1B] font-semibold text-[#11224E] dark:text-white" : "border-transparent font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"}`}
                     >
                         {item.icon}
                         {item.label}

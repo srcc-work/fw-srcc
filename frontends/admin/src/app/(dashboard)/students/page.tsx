@@ -1,6 +1,9 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { UserMultiple4, User2, CheckCircle1, UserMultiple1 } from "@tailgrids/icons";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { usePortalAction, usePortalData } from "@/hooks/usePortalApi";
 import useSWR from "swr";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
@@ -9,7 +12,6 @@ import { ModerationMenu } from "@/components/ModerationMenu";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { StudentDetailModal } from "./components/StudentDetailModal";
 import { CreateStudentModal } from "./components/CreateStudentModal";
 import { shortId } from "@/lib/shortId";
@@ -27,20 +29,24 @@ interface StudentRow {
     avatarUrl: string | null;
 }
 
-export default function Page() {
+function Students() {
+    const { run } = usePortalAction();
     const { session } = useAdmin();
     const token = session?.access_token || "";
     const { data, isLoading, mutate } = useSWR(
         token ? ["/admin/students-directory", token] : null,
         swrFetcher,
     );
-    const { data: teacherData } = useSWR(token ? ["/admin/teachers-directory", token] : null, swrFetcher);
 
     const students: StudentRow[] = data?.students || [];
-    const teacherCount: number = teacherData?.teachers?.length ?? 0;
-    const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+    const [selectedStudentId, setSelectedStudentId] = useScreen<string | null>("student", null, (id) => id);
     const [detailEditMode, setDetailEditMode] = useState(false);
-    const [createOpen, setCreateOpen] = useState(false);
+    const params = useSearchParams();
+    const router = useRouter();
+    const leadId = params.get("lead");
+    const { data: found } = usePortalData<{ leads: { fullName: string; email: string | null; phone: string | null }[] }>(leadId ? `/admin/leads?id=${leadId}&size=1` : null);
+    const lead = found?.leads[0];
+    const [createOpen, setCreateOpen] = useScreen("new-student", false);
 
     const stats = useMemo(() => {
         const unassigned = students.filter((s) => s.batchCount === 0).length;
@@ -49,23 +55,21 @@ export default function Page() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
-                <div className="flex items-center justify-between gap-3">
-                    <PeopleTabs
-                        tabs={[
-                            { href: "/students", label: "Students", count: stats.total },
-                            { href: "/teachers", label: "Teachers", count: teacherCount },
-                        ]}
-                    />
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto">
+                <div className="mb-5 flex justify-end">
                     <Button color="primary" leftSection={<UserMultiple1 size={16} />} onClick={() => setCreateOpen(true)}>
-                        Create Student
+                        Admit a student
                     </Button>
                 </div>
                 <CreateStudentModal
-                    opened={createOpen}
-                    onClose={() => setCreateOpen(false)}
+                    opened={createOpen && (!leadId || !!found)}
+                    onClose={() => { setCreateOpen(false); if (leadId) router.replace("/students"); }}
                     token={token}
-                    onCreated={() => mutate()}
+                    initial={lead ? { fullName: lead.fullName, email: lead.email ?? "", phone: lead.phone ?? "" } : undefined}
+                    onCreated={() => {
+                        mutate();
+                        if (leadId) run("PATCH", `/admin/leads/${leadId}/stage`, { stage: "JOINED" }, "The enquiry is marked as joined.");
+                    }}
                 />
                 {isLoading ? (
                     <p className="text-sm text-slate-500">Loading students...</p>
@@ -77,21 +81,18 @@ export default function Page() {
                                 value={stats.total}
                                 hint="Enrolled on platform"
                                 icon={<UserMultiple4 size={20} />}
-                                delay={0.05}
                             />
                             <StatCard
                                 label="In a Batch"
                                 value={stats.assigned}
                                 hint="Assigned to at least one batch"
                                 icon={<CheckCircle1 size={20} />}
-                                delay={0.1}
                             />
                             <StatCard
                                 label="Unassigned"
                                 value={stats.unassigned}
                                 hint="Not yet in a batch"
                                 icon={<User2 size={20} />}
-                                delay={0.15}
                             />
                         </StatStrip>
                         <DirectoryWorkspace
@@ -149,3 +150,5 @@ export default function Page() {
         </div>
     );
 }
+
+export default function StudentsPage() { return <Suspense><Students /></Suspense>; }

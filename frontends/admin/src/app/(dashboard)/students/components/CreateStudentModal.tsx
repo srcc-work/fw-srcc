@@ -6,6 +6,7 @@ import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProv
 import { apiFetch } from "@/lib/portal";
 import { STATE_OPTIONS } from "@/lib/indianStates";
 import { colors } from "@/theme/tokens";
+import { StepForm } from "@/components/ui/StepForm";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { TextInput, Select, SegmentedControl, NumberInput } from "@/components/ui/FormFields";
@@ -51,11 +52,14 @@ export function CreateStudentModal({
     onClose,
     token,
     onCreated,
+    initial,
 }: {
     opened: boolean;
     onClose: () => void;
     token: string;
     onCreated?: () => void;
+    /** Details already known, from an enquiry. */
+    initial?: { fullName: string; email: string; phone: string };
 }) {
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
@@ -82,7 +86,8 @@ export function CreateStudentModal({
     const selectedBatch = batchOptions.find((b) => b.id === form.batchId) || null;
 
     useEffect(() => {
-        if (opened) { setForm(EMPTY_FORM); setAdmission(EMPTY_ADMISSION); setReferralCode(""); setError(null); }
+        if (opened) { setForm({ ...EMPTY_FORM, ...initial }); setAdmission(EMPTY_ADMISSION); setReferralCode(""); setError(null); }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- filled once, when it opens
     }, [opened]);
 
     const handleCreate = async () => {
@@ -132,26 +137,17 @@ export function CreateStudentModal({
         }
     };
 
+    const mail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     return (
-        <Modal opened={opened} onClose={onClose} size="680px" placement="drawer" noPadding>
-            <div className="flex flex-col" style={{ height: "100%" }}>
-                <div className="shrink-0 px-8 py-6" style={{ borderBottom: `1px solid ${c.border}` }}>
-                    <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: colors.primary }}>
-                            <UserMultiple1 size={20} className="text-white" />
-                        </div>
-                        <div>
-                            <p className="font-extrabold text-lg" style={{ color: c.textPrimary }}>New admission</p>
-                            <p className="text-sm" style={{ color: c.textMuted }}>The student gets an email to set their own password.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-8 py-6">
-                    <div className="flex flex-col gap-3">
+        <Modal opened={opened} onClose={onClose} title="Admit a student" description="The student gets an email to set their own password." size="lg">
+            <StepForm submitLabel="Admit and invite" saving={saving} error={error} onCancel={onClose} onSubmit={handleCreate} steps={[
+                {
+                    title: "Student", hint: "Who is joining, and how to reach them.",
+                    check: () => !form.fullName.trim() ? "Enter the student's full name." : !mail.test(form.email.trim()) ? "Enter a valid email. The invitation goes there." : form.phone.trim() && form.phone.replace(/\D/g, "").length < 10 ? "Enter a 10-digit mobile number, or leave it empty." : !form.state ? "Select a state or UT." : null,
+                    content: <>
                         <TextInput label="Full name" required value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
                         <TextInput label="Student email" required type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <TextInput label="Student mobile number" type="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
                             <Select
                                 label="State / UT"
@@ -163,6 +159,12 @@ export function CreateStudentModal({
                             />
                         </div>
 
+                    </>,
+                },
+                {
+                    title: "Batch and fee", hint: "Where they study and what the family pays.",
+                    check: () => !form.batchId ? "Select a batch." : form.feeMode === "custom" && (form.customAmount === "" || Number(form.customAmount) < 0) ? "Enter the custom fee amount." : null,
+                    content: <>
                         <Select
                             label="Batch"
                             required
@@ -193,17 +195,20 @@ export function CreateStudentModal({
                         )}
 
                         <TextInput label="Referral code (optional)" description="From a student or teacher who referred them. Their reward is worked out for you." value={referralCode} onChange={setReferralCode} />
-                        <AdmissionFields value={admission} onChange={setAdmission} />
-
-                        {error && <p className="text-sm" style={{ color: colors.danger }}>{error}</p>}
-                    </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 shrink-0 px-8 py-4" style={{ borderTop: `1px solid ${c.border}` }}>
-                    <Button variant="outline" color="gray" onClick={onClose} disabled={saving}>Cancel</Button>
-                    <Button color="primary" loading={saving} onClick={handleCreate}>Admit and invite</Button>
-                </div>
-            </div>
+                    </>,
+                },
+                { title: "Admission details", hint: "Family, address and emergency contact. You can also add these later.", content: <AdmissionFields value={admission} onChange={setAdmission} /> },
+                {
+                    title: "Check", hint: "Look it over once. Choose a step on the list to change something.",
+                    content: (
+                        <dl className="divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
+                            {[["Name", form.fullName], ["Email", form.email], ["Mobile", form.phone], ["State", form.state], ["Batch", selectedBatch ? `${selectedBatch.name}${selectedBatch.sectionName ? ` - ${selectedBatch.sectionName}` : ""}` : ""], ["Fee", form.feeMode === "free" ? "No fee" : `₹${Number(form.feeMode === "custom" ? form.customAmount : selectedBatch?.fee ?? 0).toLocaleString("en-IN")}`], ["Referral code", referralCode], ["Date of birth", admission.dateOfBirth], ["Father", [admission.fatherName, admission.fatherPhone].filter(Boolean).join(", ")], ["Mother", [admission.motherName, admission.motherPhone].filter(Boolean).join(", ")]].map(([k, v]) => (
+                                <div key={k} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 px-4 py-2.5"><dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="break-words font-medium text-[#11224E] dark:text-white">{v || <span className="font-normal text-slate-500 dark:text-slate-400">Not given</span>}</dd></div>
+                            ))}
+                        </dl>
+                    ),
+                },
+            ]} />
         </Modal>
     );
 }

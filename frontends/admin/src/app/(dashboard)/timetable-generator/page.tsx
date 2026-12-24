@@ -54,9 +54,9 @@ export default function TimetableGeneratorPage() {
     const grid = <TimetableGrid entries={shown} days={DAYS.filter((d) => days.includes(d))} periods={[...periods].sort((a, b) => a.from.localeCompare(b.from))} batchName={batchName} teacherName={teacherName} />;
 
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-6 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-6 p-6">
             <div className="grid items-start gap-6 lg:grid-cols-2">
-                <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700">
                     <h2 className="font-bold text-[#11224E]">Days and times</h2>
                     <div className="flex flex-wrap gap-x-5 gap-y-2">{DAYS.map((d) => <Checkbox key={d} label={d[0].toUpperCase() + d.slice(1)} checked={days.includes(d)} onChange={(on) => change(() => setDays((x) => (on ? [...x, d] : x.filter((y) => y !== d))))} />)}</div>
                     <ul className="space-y-2">{periods.map((p, i) => (
@@ -72,7 +72,7 @@ export default function TimetableGeneratorPage() {
                 <RoomsPanel rooms={data?.rooms ?? []} onChanged={() => { setResult(null); mutate(); }} />
             </div>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700">
                 <h2 className="font-bold text-[#11224E]">Batches</h2>
                 <p className="text-sm text-[var(--text-muted)]">Choose the batches to arrange. Other batches keep their timetable, and the new one is made around them.</p>
                 {isLoading ? <p role="status" className="py-6 text-sm">Loading...</p> : batches.length === 0 ? <p className="py-6 text-sm">Create a batch first.</p> : (
@@ -98,7 +98,7 @@ export default function TimetableGeneratorPage() {
             {result && (
                 <section ref={scrollToResult} className="scroll-mt-32 space-y-4" aria-label="New timetable">
                     {result.unplaced.length > 0 ? (
-                        <div role="alert" className="rounded-xl border border-slate-200 bg-white p-5 text-sm"><p className="font-bold">Some classes did not fit</p><ul className="mt-2 list-disc space-y-1 pl-5">{result.unplaced.map((u) => <li key={u.batchId + u.subject}>{batchName(u.batchId)}, {u.subject}: {u.count} a week. {u.reason}</li>)}</ul><p className="mt-2">Add a day, class time or room, or ask for fewer classes a week.</p></div>
+                        <div role="alert" className="rounded-xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-700"><p className="font-bold">Some classes did not fit</p><ul className="mt-2 list-disc space-y-1 pl-5">{result.unplaced.map((u) => <li key={u.batchId + u.subject}>{batchName(u.batchId)}, {u.subject}: {u.count} a week. {u.reason}</li>)}</ul><p className="mt-2">Add a day, class time or room, or ask for fewer classes a week.</p></div>
                     ) : <p role="status" className="text-sm font-semibold">All {result.entries.length} classes fit, with no clashes.</p>}
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <Select className="w-72" label="Show" placeholder="Everyone" clearable value={view} onChange={setView} data={[...Object.keys(chosen).map((id) => ({ value: id, label: batchName(id) })), ...[...new Set(result.entries.map((e) => e.teacherId))].map((id) => ({ value: id, label: `${teacherName(id)} (teacher)` }))]} />

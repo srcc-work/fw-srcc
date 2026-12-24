@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { Plus } from "@tailgrids/icons";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -21,7 +22,7 @@ function CancelModal({ doc, onClose, onDone }: { doc: OfficeDocument; onClose: (
             <div className="flex flex-col gap-4">
                 <p className="text-sm">It stays in the list as cancelled and can no longer be printed. Ask for the paper copy back.</p>
                 <TextInput label="Reason" value={reason} onChange={setReason} />
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Keep it</Button><Button color="red" loading={!!busy} disabled={!reason.trim()} onClick={cancel}>Cancel document</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Keep it</Button><Button color="red" loading={!!busy} disabled={!reason.trim()} onClick={cancel}>Cancel document</Button></div>
             </div>
         </Modal>
     );
@@ -29,12 +30,12 @@ function CancelModal({ doc, onClose, onDone }: { doc: OfficeDocument; onClose: (
 
 export default function OfficeDocumentsPage() {
     const { data, isLoading, mutate } = useAdminData<{ documents: OfficeDocument[] }>("/admin/office-documents");
-    const [creating, setCreating] = useState(false);
+    const [creating, setCreating] = useScreen("new-document", false);
     const [printing, setPrinting] = useState<OfficeDocument | null>(null);
-    const [cancelling, setCancelling] = useState<OfficeDocument | null>(null);
+    const [cancelling, setCancelling] = useScreen<OfficeDocument | null>("cancel-document", null);
     const kind = (d: OfficeDocument) => KINDS[d.kind]?.label ?? d.content.title;
     return (
-        <div className="mx-auto w-full max-w-[1200px] p-6">
+        <div className="mx-auto w-full max-w-[1280px] p-6">
             <ManagementTable rows={data?.documents ?? []} isLoading={isLoading} getId={(d) => d.id} getSearchText={(d) => `${d.number} ${d.personName} ${kind(d)}`}
                 searchPlaceholder="Search by number, name or document..." emptyMessage="No documents issued yet."
                 toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setCreating(true)}>New document</Button>}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useScreen } from "@/hooks/useScreen";
+import { } from "react";
 import useSWR from "swr";
 import { ManagementTable } from "@/components/ManagementTable";
 import { Modal } from "@/components/ui/Modal";
@@ -40,7 +41,7 @@ export function BroadcastHistory() {
     const token = session?.access_token || "";
     const { data, isLoading } = useSWR(token ? ["/admin/broadcasts", token] : null, fetcher);
     const broadcasts: BroadcastRecord[] = data?.broadcasts || [];
-    const [preview, setPreview] = useState<BroadcastRecord | null>(null);
+    const [preview, setPreview] = useScreen<BroadcastRecord | null>("broadcast", null, (id) => broadcasts.find((x) => x.id === id));
 
     return (
         <div className="flex flex-col gap-4">

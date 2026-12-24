@@ -57,7 +57,7 @@ export default function AdminExercisesPage() {
     };
     return (
         <div className="w-full">
-            <div className="p-6 max-w-[1200px] w-full mx-auto flex flex-col gap-6">
+            <div className="p-6 max-w-[1280px] w-full mx-auto flex flex-col gap-6">
                 <div className="flex items-start justify-between gap-4">
                     <p className="text-sm" style={{ color: colors.textMuted }}>
                         Institutional test governance across every batch and subject - real-time submission and score
@@ -70,7 +70,7 @@ export default function AdminExercisesPage() {
 
                 {isLoading ? (
                     <div className="flex items-center justify-center" style={{ minHeight: 300 }}>
-                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 animate-spin" style={{ borderTopColor: colors.primary }} />
+                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 animate-spin dark:border-slate-700" style={{ borderTopColor: colors.primary }} />
                     </div>
                 ) : error ? (
                     <EmptyState
@@ -89,7 +89,7 @@ export default function AdminExercisesPage() {
                     <>
                         <TestSeriesKpis exams={exams} />
 
-                        <div className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_340px]">
+                        <div className="grid grid-cols-1 gap-6 items-start xl:grid-cols-[minmax(0,1fr)_340px]">
                             <TestLedgerTable exams={exams} onEdit={handleEdit} onDelete={setDeleteTarget} />
                             <aside className="rounded-2xl border p-5" style={{ borderColor: colors.border }}>
                                 <div className="flex items-center gap-2 mb-1">

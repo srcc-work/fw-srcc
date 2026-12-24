@@ -79,7 +79,7 @@ export function DirectoryWorkspace<T>({
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {isLoading ? (
                         <div className="flex justify-center py-12">
-                            <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                            <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                         </div>
                     ) : visible.length === 0 ? (
                         <p className="px-4 py-10 text-center text-sm text-slate-500">{emptyMessage}</p>

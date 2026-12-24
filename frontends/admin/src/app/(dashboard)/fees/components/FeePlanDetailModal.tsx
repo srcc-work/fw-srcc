@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { NumberInput } from "@/components/ui/FormFields";
 import { Chip, FEE_INSTALLMENT_STATUS_TONE, FEE_PLAN_STATUS_TONE } from "@/components/ui/Chip";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
@@ -44,6 +45,7 @@ interface FeePlanDetailModalProps {
 
 export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: FeePlanDetailModalProps) {
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
     const [overrideDays, setOverrideDays] = useState<number | "">(7);
@@ -73,7 +75,7 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
     };
 
     const handleCancel = async () => {
-        if (!confirm(`Cancel this fee plan for ${plan.student.name}? This cannot be undone.`)) return;
+        if (!(await confirm({ title: "Cancel fee plan", message: `Cancel this fee plan for ${plan.student.name}? This cannot be undone.`, confirmLabel: "Cancel plan" }))) return;
         setCancelling(true);
         try {
             const res = await apiFetch(`/admin/fee-plans/${plan.id}/cancel`, token, { method: "POST" });
@@ -89,7 +91,7 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={`Fee Plan · ${plan.student.name}`} size="lg" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title={`Fee plan: ${plan.student.name}`} size="lg" placement="drawer">
             <div className="flex flex-col gap-5">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -144,7 +146,7 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
                                             <tr key={i.id} style={{ borderTop: `1px solid ${c.border}` }}>
                                                 <td className="px-3 py-2">{i.installmentNumber}</td>
                                                 <td className="px-3 py-2">₹{i.amount.toLocaleString("en-IN")}</td>
-                                                <td className="px-3 py-2">{new Date(i.dueDate).toLocaleDateString()}</td>
+                                                <td className="px-3 py-2">{new Date(i.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
                                                 <td className="px-3 py-2">{(() => { const st = i.status !== "PAID" && plan.status === "CANCELLED" ? "CANCELLED" : i.status; return <Chip tone={FEE_INSTALLMENT_STATUS_TONE[st] ?? "neutral"}>{st}</Chip>; })()}</td>
                                             </tr>
                                         ))}

@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
@@ -81,7 +82,7 @@ function DossierModal({ application, token, onClose, onUpdated }: { application:
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={STATUS_TONE[application.status]}>{application.status}</Chip>
                     <span className="text-xs text-slate-500">
-                        Applied {new Date(application.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        Applied {new Date(application.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
                     </span>
                 </div>
 
@@ -172,8 +173,8 @@ export default function CareerApplicationsPage() {
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/teacher-applications", token] : null, swrFetcher);
     const applications: Application[] = data?.applications || [];
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [selected, setSelected] = useState<Application | null>(null);
-    const [createOpen, setCreateOpen] = useState(false);
+    const [selected, setSelected] = useScreen<Application | null>("applicant", null, (id) => applications.find((x) => x.id === id));
+    const [createOpen, setCreateOpen] = useScreen("new-applicant", false);
 
     // Auto-open the flagged application from a NEW_TEACHER_APPLICATION notification.
     useEffect(() => {
@@ -233,7 +234,7 @@ export default function CareerApplicationsPage() {
         {
             key: "createdAt",
             label: "Applied",
-            render: (a) => new Date(a.createdAt).toLocaleDateString(),
+            render: (a) => new Date(a.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
         },
         {
             key: "actions",
@@ -248,16 +249,16 @@ export default function CareerApplicationsPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 {isLoading ? (
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading applications...</p>
                 ) : (
                     <div className="flex flex-col gap-5">
                         <StatStrip>
-                            <StatCard label="Total Applications" value={stats.total} icon={<UserMultiple1 size={20} />} delay={0.05} />
-                            <StatCard label="Pending Review" value={stats.pending} icon={<FileText size={20} />} delay={0.1} />
-                            <StatCard label="Shortlisted" value={stats.shortlisted} icon={<User2 size={20} />} delay={0.15} />
-                            <StatCard label="Approved" value={stats.approved} icon={<Check size={20} />} delay={0.2} />
+                            <StatCard label="Total Applications" value={stats.total} icon={<UserMultiple1 size={20} />} />
+                            <StatCard label="Pending Review" value={stats.pending} icon={<FileText size={20} />} />
+                            <StatCard label="Shortlisted" value={stats.shortlisted} icon={<User2 size={20} />} />
+                            <StatCard label="Approved" value={stats.approved} icon={<Check size={20} />} />
                         </StatStrip>
 
                         <ManagementTable

@@ -47,7 +47,7 @@ export function NewConversationModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="New Message" size="sm" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title="New message" size="sm" placement="drawer">
             <div className="flex flex-col gap-4">
                 <TextInput
                     placeholder="Search by name or email..."
@@ -56,7 +56,7 @@ export function NewConversationModal({
                     leftSection={<Search1 size={16} className="text-[var(--text-muted)]" />}
                 />
                 {loading && (
-                    <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin -mt-3 self-end mr-2" />
+                    <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin -mt-3 self-end mr-2 dark:border-slate-700" />
                 )}
 
                 <div className="flex flex-col gap-1 max-h-64 overflow-y-auto min-h-[100px]">
@@ -87,7 +87,7 @@ export function NewConversationModal({
                                 </p>
                             </div>
                             {startingId === user.id && (
-                                <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin shrink-0" />
+                                <div className="w-4 h-4 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin shrink-0 dark:border-slate-700" />
                             )}
                         </button>
                     ))}

@@ -102,7 +102,7 @@ export default function ReportsPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 {isLoading ? (
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading reports...</p>
                 ) : (
@@ -113,20 +113,18 @@ export default function ReportsPage() {
                                 value={overall.avgScore !== null ? `${overall.avgScore}%` : "No data"}
                                 hint="Across all graded batches"
                                 icon={<Target3 size={20} />}
-                                delay={0.05}
                             />
                             <StatCard
                                 label="Overall Avg Attendance"
                                 value={overall.avgAttendance !== null ? `${overall.avgAttendance}%` : "No data"}
                                 hint="Across all roll-call sessions"
                                 icon={<UserMultiple4 size={20} />}
-                                delay={0.1}
                             />
-                            <StatCard label="Exams Authored" value={overall.totalExams} hint="Across all batches" icon={<CheckCircle1 size={20} />} delay={0.15} />
-                            <StatCard label="Roll-Call Sessions" value={overall.totalSessions} hint="Total recorded" icon={<BarChart2 size={20} />} delay={0.2} />
+                            <StatCard label="Exams Authored" value={overall.totalExams} hint="Across all batches" icon={<CheckCircle1 size={20} />} />
+                            <StatCard label="Roll-Call Sessions" value={overall.totalSessions} hint="Total recorded" icon={<BarChart2 size={20} />} />
                         </StatStrip>
 
-                        <div className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_280px]">
+                        <div className="grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,1fr)_280px]">
                             <div>
                                 <p className="font-semibold mb-3" style={{ color: c.textPrimary }}>Performance by Batch</p>
                                 <BatchPerformanceTable rows={batchRows} />

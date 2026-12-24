@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { Globe2, Check } from "@tailgrids/icons";
 import { useNotifications } from "@/lib/toast";
@@ -154,56 +155,6 @@ function ExtraAnswers({ answers }: { answers: Record<string, unknown> | null }) 
     );
 }
 
-function ContactSubmissionsTab({ token }: { token: string }) {
-    const notifications = useNotifications();
-    const { data, isLoading, mutate } = useSWR(token ? ["/admin/contact-submissions", token] : null, swrFetcher);
-    const submissions: any[] = data?.submissions || [];
-
-    const markRead = async (id: string) => {
-        try {
-            await apiFetch(`/admin/contact-submissions/${id}/read`, token, { method: "PATCH" });
-            mutate();
-        } catch (err: any) {
-            notifications.show({ title: "Error", message: err.message, color: "red" });
-        }
-    };
-
-    if (isLoading) return <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading...</p>;
-
-    if (submissions.length === 0) {
-        return <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No enquiries yet.</p>;
-    }
-
-    return (
-        <div className="flex flex-col gap-2">
-            {submissions.map((s) => (
-                <div
-                    key={s.id}
-                    className="rounded-xl border p-4 flex items-start justify-between gap-4"
-                    style={{ borderColor: "var(--border)", backgroundColor: s.status === "NEW" ? "var(--surface)" : "transparent" }}
-                >
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{s.name}</p>
-                            {s.status === "NEW" && (
-                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F87B1B] text-white">New</span>
-                            )}
-                        </div>
-                        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{s.email}{s.phone ? ` · ${s.phone}` : ""}</p>
-                        {s.subject && <p className="text-xs font-medium mt-1" style={{ color: "var(--text-primary)" }}>{s.subject}</p>}
-                        <p className="text-sm mt-1.5 whitespace-pre-wrap" style={{ color: "var(--text-primary)" }}>{s.message}</p>
-                        <ExtraAnswers answers={s.extraAnswers} />
-                        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>{new Date(s.createdAt).toLocaleString()}</p>
-                    </div>
-                    {s.status === "NEW" && (
-                        <Button size="sm" variant="outline" onClick={() => markRead(s.id)}>Mark read</Button>
-                    )}
-                </div>
-            ))}
-        </div>
-    );
-}
-
 function GeneralSettingsTab({ token }: { token: string }) {
     const notifications = useNotifications();
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/site-content/all", token] : null, swrFetcher);
@@ -321,18 +272,22 @@ const TABS = [
     { value: "videos", label: "Videos & podcasts" },
     { value: "links", label: "Useful links" },
     { value: "seo", label: "SEO" },
-    { value: "enquiries", label: "Enquiries" },
     { value: "general", label: "General" },
 ];
 
-export default function SiteContentPage() {
+export default function Page() {
+    return <Suspense><SiteContentPage /></Suspense>;
+}
+
+function SiteContentPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
-    const [tab, setTab] = useState("reviews");
+    const asked = useSearchParams().get("tab");
+    const [tab, setTab] = useState(TABS.some((t) => t.value === asked) ? asked! : "reviews");
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                 <p className="text-sm mb-5" style={{ color: "var(--text-muted)" }}>
                     Everything on the public landing/about/contact pages that isn't static copy -
                     reviews, team, socials, about-page values and commitments, and the contact/map
@@ -472,7 +427,6 @@ export default function SiteContentPage() {
                     </div>
                 )}
 
-                {tab === "enquiries" && <ContactSubmissionsTab token={token} />}
 
                 {tab === "general" && <GeneralSettingsTab token={token} />}
             </div>

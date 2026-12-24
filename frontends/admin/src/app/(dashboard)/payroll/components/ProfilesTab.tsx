@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/portal";
@@ -85,7 +86,7 @@ function ProfileModal({ profile, token, onClose, onSaved }: { profile: TeacherPa
                 ) : (
                     <p className="text-sm text-[var(--text-muted)]">Paid per completed class at each batch&apos;s rate (or the default rate).</p>
                 )}
-                <div className="flex justify-end gap-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={busy}>Cancel</Button>
                     <Button loading={busy} onClick={save}>Save</Button>
                 </div>
@@ -97,7 +98,7 @@ function ProfileModal({ profile, token, onClose, onSaved }: { profile: TeacherPa
 export function ProfilesTab({ token }: { token: string }) {
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/payroll/profiles", token] : null, fetcher);
     const teachers: TeacherPayProfile[] = data?.teachers || [];
-    const [editing, setEditing] = useState<TeacherPayProfile | null>(null);
+    const [editing, setEditing] = useScreen<TeacherPayProfile | null>("pay-setup", null, (id) => teachers.find((x) => x.teacherId === id));
 
     const columns: ManagementTableColumn<TeacherPayProfile>[] = [
         {

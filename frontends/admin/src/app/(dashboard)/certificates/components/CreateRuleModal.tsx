@@ -20,19 +20,22 @@ const TRIGGER_OPTIONS = [
 export function CreateRuleModal({
     token,
     batches,
+    rule,
     onClose,
     onCreated,
 }: {
     token: string;
     batches: Option[];
+    /** Given when editing: the batch and trigger of a rule stay as they were. */
+    rule?: { id: string; batchId: string; trigger: string; thresholdPercent: number | null; title: string } | null;
     onClose: () => void;
     onCreated: () => void;
 }) {
     const notifications = useNotifications();
-    const [batchId, setBatchId] = useState<string | null>(null);
-    const [trigger, setTrigger] = useState<string | null>("BATCH_COMPLETION");
-    const [thresholdPercent, setThresholdPercent] = useState<number | "">("");
-    const [title, setTitle] = useState("");
+    const [batchId, setBatchId] = useState<string | null>(rule?.batchId ?? null);
+    const [trigger, setTrigger] = useState<string | null>(rule?.trigger ?? "BATCH_COMPLETION");
+    const [thresholdPercent, setThresholdPercent] = useState<number | "">(rule?.thresholdPercent ?? "");
+    const [title, setTitle] = useState(rule?.title ?? "");
     const [saving, setSaving] = useState(false);
 
     const needsThreshold = trigger !== "BATCH_COMPLETION";
@@ -42,8 +45,8 @@ export function CreateRuleModal({
         if (!canSubmit) return;
         setSaving(true);
         try {
-            const res = await apiFetch("/admin/certificate-rules", token, {
-                method: "POST",
+            const res = await apiFetch(rule ? `/admin/certificate-rules/${rule.id}` : "/admin/certificate-rules", token, {
+                method: rule ? "PATCH" : "POST",
                 body: JSON.stringify({
                     batchId,
                     trigger,
@@ -51,22 +54,22 @@ export function CreateRuleModal({
                     title: title.trim(),
                 }),
             });
-            if (!res.success) throw new Error(res.error || "Failed to create rule");
-            notifications.show({ color: "teal", message: "Auto-issue rule created." });
+            if (!res.success) throw new Error(res.error || "Failed to save rule");
+            notifications.show({ color: "teal", message: rule ? "Rule updated." : "Auto-issue rule created." });
             onCreated();
             onClose();
         } catch (err: any) {
-            notifications.show({ color: "red", message: err.message || "Failed to create rule." });
+            notifications.show({ color: "red", message: err.message || "Failed to save rule." });
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <Modal opened onClose={onClose} title="New auto-issue rule" size="md" placement="drawer">
+        <Modal opened onClose={onClose} title={rule ? "Edit auto-issue rule" : "New auto-issue rule"} size="md" placement="drawer">
             <div className="flex flex-col gap-4">
-                <Select label="Batch" required placeholder="Select a batch" value={batchId} onChange={setBatchId} data={batches} />
-                <Select label="Trigger" required value={trigger} onChange={setTrigger} data={TRIGGER_OPTIONS} />
+                <Select label="Batch" required placeholder="Select a batch" value={batchId} onChange={setBatchId} data={batches} disabled={!!rule} />
+                <Select label="Trigger" required value={trigger} onChange={setTrigger} disabled={!!rule} data={TRIGGER_OPTIONS} />
                 {needsThreshold && (
                     <NumberInput
                         label={trigger === "ATTENDANCE_THRESHOLD" ? "Attendance % required" : "Score % required"}
@@ -84,9 +87,9 @@ export function CreateRuleModal({
                     value={title}
                     onChange={setTitle}
                 />
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose}>Cancel</Button>
-                    <Button loading={saving} disabled={!canSubmit} onClick={submit}>Create rule</Button>
+                    <Button loading={saving} disabled={!canSubmit} onClick={submit}>{rule ? "Save changes" : "Create rule"}</Button>
                 </div>
             </div>
         </Modal>

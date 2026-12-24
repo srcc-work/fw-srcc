@@ -112,7 +112,7 @@ export function IssueCertificateModal({
                     onChange={setDescription}
                     minRows={2}
                 />
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose}>Cancel</Button>
                     <Button loading={saving} disabled={!canSubmit} onClick={submit}>Issue certificate</Button>
                 </div>

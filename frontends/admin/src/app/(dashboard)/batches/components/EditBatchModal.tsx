@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState, useEffect } from "react";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { InfoCircle, Pencil1, Locked3, Video } from "@tailgrids/icons";
@@ -76,7 +77,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
     const [slotTeachers, setSlotTeachers] = useState<Record<string, string>>({});
     const [scheduleSlots, setScheduleSlots] = useState<ScheduleSlotDef[]>([]);
 
-    const [editClassTarget, setEditClassTarget] = useState<EditableClassEntry | null>(null);
+    const [editClassTarget, setEditClassTarget] = useScreen<EditableClassEntry | null>("edit-class", null);
 
     // One combined request for students+teachers (see CreateBatchModal -
     // both fetch this same cluster) instead of two separate concurrent requests.
@@ -263,12 +264,8 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
         <Modal
             opened={opened}
             onClose={onClose}
-            title={
-                <>
-                    Edit Batch
-                    <span className="block text-xs font-normal mt-0.5" style={{ color: c.textMuted }}>{batch.subject} · {batch.grade}</span>
-                </>
-            }
+            title={`Edit ${batch.name}`}
+            description={[batch.subject, batch.grade].filter(Boolean).join(", ")}
             size="xl" placement="drawer"
             noPadding
         >
@@ -466,7 +463,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                         </p>
                     </div>
                     {timetableLoading && (
-                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                     )}
                     {!timetableLoading && timetableEntries.length === 0 && (
                         <p className="text-sm" style={{ color: c.textMuted }}>No classes have been generated for this batch yet.</p>
@@ -522,7 +519,7 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                     )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 p-4 shrink-0" style={{ borderTop: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}>
+                <div className="screen-actions" style={{ borderTop: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}>
                     <Button type="button" variant="outline" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
                     <Button type="submit" color="primary" loading={submitting}>Save Changes</Button>
                 </div>

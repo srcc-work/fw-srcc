@@ -51,12 +51,12 @@ export default function CertificateTemplatesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-4">
-                <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-4">
+                <div className="flex flex-col items-start justify-between gap-4 lg:flex-row">
                     <p className="text-sm" style={{ color: c.textMuted }}>
                         Design a certificate background once, place bound text/QR fields on it, then pick it when issuing a certificate - fields like student name and issue date are filled in automatically.
                     </p>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <Button variant="outline" color="gray" onClick={() => router.push("/certificates")}>Back to certificates</Button>
                         <Button leftSection={<Plus size={16} />} onClick={() => router.push("/certificate-templates/new")}>New template</Button>
                     </div>

@@ -97,7 +97,7 @@ export function PaymentActionModal({
                     </div>
                     <div>
                         <p className="text-xs text-[var(--text-muted)]">Period</p>
-                        <p>{new Date(payment.periodStart).toLocaleDateString()} – {new Date(payment.periodEnd).toLocaleDateString()}</p>
+                        <p>{new Date(payment.periodStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} – {new Date(payment.periodEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                     </div>
                 </div>
 
@@ -136,7 +136,7 @@ export function PaymentActionModal({
 
                 {payment.status === "paid" && (
                     <div className="rounded-lg p-3 bg-emerald-600 text-white text-sm">
-                        Paid {payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : ""} · ref {payment.transactionId}
+                        Paid {payment.paidAt ? new Date(payment.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""} · ref {payment.transactionId}
                         {payment.proofUrl && <a href={payment.proofUrl} target="_blank" rel="noreferrer" className="block underline mt-1">View proof</a>}
                     </div>
                 )}

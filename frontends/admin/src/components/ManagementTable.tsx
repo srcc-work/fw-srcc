@@ -63,7 +63,7 @@ export function ManagementTable<T>({
     toolbar?: ReactNode;
 }) {
     const [search, setSearch] = useState("");
-    const [page, setPage] = useState(1);
+    const [wantedPage, setPage] = useState(1);
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
 
@@ -74,6 +74,7 @@ export function ManagementTable<T>({
     }, [rows, search, getSearchText]);
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const page = Math.min(wantedPage, totalPages); // rows can disappear while a late page is open
     const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
     useEffect(() => {
@@ -92,7 +93,7 @@ export function ManagementTable<T>({
     const rangeEnd = Math.min(page * pageSize, filtered.length);
 
     const head = (
-        <thead style={{ borderBottom: `1px solid ${c.border}` }}>
+        <thead style={{ borderBottom: `1px solid ${c.border}`, backgroundColor: c.surface }}>
             <tr>
                 {selectable && (
                     <th className="w-10 px-4 py-2.5">
@@ -111,7 +112,7 @@ export function ManagementTable<T>({
                     </th>
                 )}
                 {columns.map((col) => (
-                    <th key={col.key} className="px-4 py-2.5 text-xs font-medium whitespace-nowrap" style={{ color: c.textMuted }}>
+                    <th key={col.key} className="px-4 py-2.5 text-xs font-semibold whitespace-nowrap" style={{ color: c.textMuted }}>
                         {col.label}
                     </th>
                 ))}
@@ -121,15 +122,17 @@ export function ManagementTable<T>({
     );
 
     return (
-        <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
+        <div className="raise rounded-2xl overflow-hidden" style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}>
             <div className="flex items-center gap-3 flex-wrap px-4 py-3" style={{ borderBottom: `1px solid ${c.border}` }}>
                 <div className="relative flex-1" style={{ minWidth: 200, maxWidth: 340 }}>
                     <Search1 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: c.textMuted }} />
                     <input
+                        type="search"
+                        aria-label={searchPlaceholder}
                         value={search}
                         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                         placeholder={searchPlaceholder}
-                        className="w-full rounded-full pl-9 pr-3 py-1.5 text-sm outline-none focus:ring-2"
+                        className="w-full rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2"
                         style={{ backgroundColor: c.surface, border: `1px solid ${c.border}`, color: c.textPrimary }}
                     />
                 </div>
@@ -165,7 +168,7 @@ export function ManagementTable<T>({
                 </div>
             ) : filtered.length === 0 ? (
                 <div className="p-4">
-                    <EmptyState icon={<Folder1 size={32} />} title={emptyMessage} className="!border-0 !bg-transparent" />
+                    <EmptyState icon={<Folder1 />} title={emptyMessage} className="!border-0 !bg-transparent" />
                 </div>
             ) : (
                 <>
@@ -222,7 +225,7 @@ export function ManagementTable<T>({
                                 <button
                                     type="button"
                                     disabled={page === 1}
-                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    onClick={() => setPage(page - 1)}
                                     className="rounded-full p-1.5 disabled:opacity-40"
                                     style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
                                     aria-label="Previous page"
@@ -235,7 +238,7 @@ export function ManagementTable<T>({
                                 <button
                                     type="button"
                                     disabled={page === totalPages}
-                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    onClick={() => setPage(page + 1)}
                                     className="rounded-full p-1.5 disabled:opacity-40"
                                     style={{ border: `1px solid ${c.border}`, color: c.textMuted }}
                                     aria-label="Next page"

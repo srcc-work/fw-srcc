@@ -154,7 +154,7 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Edit Class" size="md" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title="Edit class" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 {locked && (
                     <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}>
@@ -206,7 +206,7 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
                     </span>
                 )}
 
-                <div className="flex items-center justify-end gap-2.5">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={submitting}>
                         Cancel
                     </Button>

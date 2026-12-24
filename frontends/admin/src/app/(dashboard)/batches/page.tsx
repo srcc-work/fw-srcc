@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { UserMultiple1, Plus, UserMultiple4, BarChart2, Trash1, Reload, Hat1, Search1, DoubleArrow, Check, Close, FileText } from "@tailgrids/icons";
@@ -13,6 +14,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import useSWR from "swr";
+import { useLiveRefresh } from "@/lib/live";
 import useSWRInfinite from "swr/infinite";
 import { Batch, Cohort } from "./types";
 import { BatchCard, BatchList } from "./components/BatchCard";
@@ -63,12 +65,12 @@ function BatchSearchInput({ value, onChange, placeholder = "Search by batch name
             leftSection={<Search1 size={16} />}
             value={value}
             onChange={onChange}
-            style={{ width: 380 }}
+            style={{ width: 380, maxWidth: "100%" }}
         />
     );
 }
 
-function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch, bumpRefresh }: { token: string; cohortsById: Map<string, Cohort>; refreshKey: number; onCreateBatch: () => void; onEditBatch: (batch: Batch) => void; bumpRefresh: () => void }) {
+function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch, onLoaded, bumpRefresh }: { token: string; cohortsById: Map<string, Cohort>; refreshKey: number; onCreateBatch: () => void; onEditBatch: (batch: Batch) => void; onLoaded: (all: Batch[]) => void; bumpRefresh: () => void }) {
     const c = useThemeColors();
     const notifications = useNotifications();
     const getKey = (pageIndex: number, previousPageData: any) => {
@@ -78,7 +80,7 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
     };
 
     const { data, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite(getKey, swrFetcher);
-    const [selectedBatch, setSelectedBatch] = useState<Batch | null>(null);
+    useLiveRefresh(() => { mutate(); });
 
     // useSWRInfinite keeps its `size` across a key-shape change (refreshKey
     // bump on batch creation) - without resetting it explicitly, creating a
@@ -88,6 +90,9 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
     }, [refreshKey]);
 
     const allBatches: Batch[] = data ? data.flatMap((page) => page?.batches || []) : [];
+    const [selectedBatch, setSelectedBatch] = useScreen<Batch | null>("timings", null, (id) => allBatches.find((b) => b.id === id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allBatches is derived from data
+    useEffect(() => { onLoaded(allBatches); }, [data]);
     const hasMore = data && data.length > 0 ? data[data.length - 1]?.hasMore : false;
 
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -183,7 +188,7 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
                         style={{ width: 140 }}
                     />
                 </div>
-                <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                     <BatchSearchInput value={search} onChange={setSearch} />
                     <Button leftSection={<Plus size={16} />} color="primary" onClick={onCreateBatch}>
                         Create Batch
@@ -214,7 +219,7 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
 
             {isLoading && (
                 <div className="flex justify-center items-center min-h-[300px]">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -230,8 +235,8 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
             )}
 
             {!isLoading && batches.length > 0 && (
-                <div className={selectedBatch ? "grid grid-cols-1 xl:grid-cols-12 gap-5 items-start" : ""}>
-                    <div className={selectedBatch ? "xl:col-span-7 space-y-4" : "space-y-4"}>
+                <div>
+                    <div className="space-y-4">
                         <BatchList>
                         {batches.map((b) => (
                             <BatchCard
@@ -249,19 +254,17 @@ function BatchesTab({ token, cohortsById, refreshKey, onCreateBatch, onEditBatch
                         </BatchList>
                         {hasMore && (
                             <div ref={sentinelRef} className="flex justify-center py-6">
-                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                             </div>
                         )}
                     </div>
                     {selectedBatch && (
-                        <div className="xl:col-span-5">
                             <ScheduleDrawer
                                 batch={selectedBatch}
                                 cohortName={cohortsById.get(selectedBatch.cohortId)?.name}
                                 onClose={() => setSelectedBatch(null)}
                                 onEdit={onEditBatch}
                             />
-                        </div>
                     )}
                 </div>
             )}
@@ -305,7 +308,7 @@ function EvaluationBatchesTab({ token, cohortsById, refreshKey }: { token: strin
             )}
             {isLoading && (
                 <div className="flex justify-center items-center min-h-[300px]">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
             {!isLoading && batches.length === 0 && (
@@ -437,7 +440,7 @@ function DeletedBatchesTab({ token, cohortsById, refreshKey, bumpRefresh }: { to
 
             {isLoading && (
                 <div className="flex justify-center items-center min-h-[300px]">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -520,7 +523,7 @@ function ChangeRequestDetailModal({ request, token, onClose, onUpdated }: { requ
                 <div className="flex items-center gap-2 flex-wrap">
                     <Chip tone={CHANGE_REQUEST_STATUS_TONE[request.status]}>{request.status}</Chip>
                     <span className="text-xs text-slate-500">
-                        Requested {new Date(request.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        Requested {new Date(request.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
                     </span>
                 </div>
 
@@ -600,7 +603,7 @@ function ChangeRequestsTab({ token, refreshKey, highlightId }: { token: string; 
         {
             key: "createdAt",
             label: "Requested",
-            render: (r) => new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+            render: (r) => new Date(r.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric" }),
         },
     ];
 
@@ -608,7 +611,7 @@ function ChangeRequestsTab({ token, refreshKey, highlightId }: { token: string; 
         <div>
             {isLoading && (
                 <div className="flex justify-center items-center min-h-[300px]">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -644,14 +647,15 @@ export default function AdminBatchesPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
     const searchParams = useSearchParams();
-    const [modalOpened, setModalOpened] = useState(false);
+    const [modalOpened, setModalOpened] = useScreen("new-batch", false);
     const [activeTab, setActiveTab] = useState(() => {
         const t = searchParams.get("tab");
         return t === "change-requests" ? "change-requests" : "batches";
     });
     const highlightId = searchParams.get("highlight") || undefined;
     const [refreshKey, setRefreshKey] = useState(0);
-    const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
+    const [known, setKnown] = useState<Batch[]>([]);
+    const [editingBatch, setEditingBatch] = useScreen<Batch | null>("edit-batch", null, (id) => known.find((b) => b.id === id));
 
     const { data: cohortsData } = useSWR(token ? ["/admin/cohorts", token] : null, swrFetcher);
     const cohortList: Cohort[] = cohortsData?.cohorts || [];
@@ -669,19 +673,18 @@ export default function AdminBatchesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1600px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                 {batchesStats && (
                     <StatStrip className="mb-5">
-                        <StatCard label="Active Batches" value={batchesStats.activeBatches} hint="Currently running" icon={<UserMultiple4 size={20} />} delay={0.05} />
+                        <StatCard label="Active Batches" value={batchesStats.activeBatches} hint="Currently running" icon={<UserMultiple4 size={20} />} />
                         <StatCard
                             label="Total Enrolled"
                             value={`${batchesStats.totalEnrolled} / ${batchesStats.totalCapacity}`}
                             hint={`${occupancyPct}% occupancy`}
                             icon={<UserMultiple1 size={20} />}
-                            delay={0.1}
                         />
-                        <StatCard label="Avg Batch Size" value={batchesStats.avgBatchSize} hint="Students per batch" icon={<BarChart2 size={20} />} delay={0.15} />
-                        <StatCard label="Full Batches" value={batchesStats.fullBatches} hint="At max capacity" icon={<UserMultiple1 size={20} />} delay={0.2} />
+                        <StatCard label="Avg Batch Size" value={batchesStats.avgBatchSize} hint="Students per batch" icon={<BarChart2 size={20} />} />
+                        <StatCard label="Full Batches" value={batchesStats.fullBatches} hint="At max capacity" icon={<UserMultiple1 size={20} />} />
                     </StatStrip>
                 )}
 
@@ -698,7 +701,7 @@ export default function AdminBatchesPage() {
                 />
 
                 {activeTab === "batches" && (
-                    <BatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} onCreateBatch={() => setModalOpened(true)} onEditBatch={setEditingBatch} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
+                    <BatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} onCreateBatch={() => setModalOpened(true)} onEditBatch={setEditingBatch} onLoaded={setKnown} bumpRefresh={() => setRefreshKey((k) => k + 1)} />
                 )}
                 {activeTab === "evaluation" && (
                     <EvaluationBatchesTab token={token} cohortsById={cohortsById} refreshKey={refreshKey} />

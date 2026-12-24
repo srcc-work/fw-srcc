@@ -84,7 +84,7 @@ export default function AdminAttendancePage() {
         {
             key: "scheduledFor",
             label: "Date",
-            render: (s) => new Date(s.scheduledFor).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+            render: (s) => new Date(s.scheduledFor).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }),
         },
         {
             key: "breakdown",
@@ -112,7 +112,7 @@ export default function AdminAttendancePage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 {isLoading ? (
                     <div className="flex justify-center items-center min-h-[300px]">
                         <div className="w-7 h-7 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-slate-300 animate-spin" />
@@ -120,10 +120,10 @@ export default function AdminAttendancePage() {
                 ) : (
                     <div className="flex flex-col gap-5">
                         <StatStrip>
-                            <StatCard label="Sessions Recorded" value={stats.sessionCount} hint="Last 50 roll-calls" icon={<FileTextMultiple size={20} />} delay={0.05} />
-                            <StatCard label="Average Attendance" value={`${stats.avgRate}%`} hint="Across recorded sessions" icon={<UserMultiple4 size={20} />} delay={0.1} />
-                            <StatCard label="Present + Late Marks" value={stats.totalPresent} hint="Total student marks" icon={<CheckCircle1 size={20} />} delay={0.15} />
-                            <StatCard label="Absent Marks" value={stats.totalAbsent} hint="Total student marks" icon={<XmarkCircle size={20} />} delay={0.2} />
+                            <StatCard label="Sessions Recorded" value={stats.sessionCount} hint="Last 50 roll-calls" icon={<FileTextMultiple size={20} />} />
+                            <StatCard label="Average Attendance" value={`${stats.avgRate}%`} hint="Across recorded sessions" icon={<UserMultiple4 size={20} />} />
+                            <StatCard label="Present + Late Marks" value={stats.totalPresent} hint="Total student marks" icon={<CheckCircle1 size={20} />} />
+                            <StatCard label="Absent Marks" value={stats.totalAbsent} hint="Total student marks" icon={<XmarkCircle size={20} />} />
                         </StatStrip>
 
                         <ManagementTable

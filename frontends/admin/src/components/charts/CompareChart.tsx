@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ResponsiveContainer } from "recharts";
 import { motion } from "motion/react";
 import { resolveChartColor } from "@/lib/chartColors";
 
@@ -39,8 +39,9 @@ export function CompareChart({ data, dataKey, series, h = 260, valueFormatter, r
                     <Tooltip
                         formatter={(v) => (valueFormatter ? valueFormatter(Number(v)) : String(v))}
                         cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
-                        contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 12 }}
+                        contentStyle={{ borderRadius: 10, border: "1px solid var(--border)", backgroundColor: "var(--surface-card)", color: "var(--foreground)", fontSize: 12 }}
                     />
+                    {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} formatter={(name) => <span className="text-slate-600 dark:text-slate-300">{name}</span>} />}
                     {referenceLines?.map((rl) => (
                         <ReferenceLine key={rl.label} y={rl.y} stroke={resolveChartColor(rl.color)} strokeDasharray="4 4" label={{ value: rl.label, fontSize: 10, fill: resolveChartColor(rl.color) }} />
                     ))}

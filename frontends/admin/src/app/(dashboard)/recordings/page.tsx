@@ -127,7 +127,7 @@ export default function AdminRecordingsPage() {
         return (
             <div className="w-full">
                 <div className="flex justify-center items-center min-h-[400px]">
-                    <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             </div>
         );
@@ -135,7 +135,7 @@ export default function AdminRecordingsPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1400px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                 {filterActions && <div className="mb-5">{filterActions}</div>}
                 {filtered.length === 0 ? (
                     <div className="flex flex-col bg-[var(--surface-card)] border border-[var(--border)] p-12 rounded-xl text-center items-center justify-center min-h-[400px]">

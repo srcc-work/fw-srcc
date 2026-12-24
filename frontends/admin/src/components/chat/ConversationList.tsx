@@ -50,11 +50,10 @@ export function ConversationList({ conversations, activeId, onSelect, onNew }: P
     const unreadTotal = conversations.reduce((n, c) => n + (c.unreadCount || 0), 0);
 
     return (
-        <section className="mx-auto w-full max-w-4xl px-4 py-6 md:px-6">
+        <section className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-[#11224E] dark:text-white">Inbox</h1>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="text-sm text-slate-500">
                         {conversations.length} conversation{conversations.length === 1 ? "" : "s"}
                         {unreadTotal > 0 ? ` · ${unreadTotal} unread` : ""}
                     </p>

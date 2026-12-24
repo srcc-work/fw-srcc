@@ -20,6 +20,7 @@ const SYSTEM_ROUTE_BY_TYPE: Record<string, (n: any) => string> = {
 };
 
 export function getNotificationRoute(n: any): string | null {
+    if (typeof n.metadata?.url === "string" && /^\/(?!\/)/.test(n.metadata.url)) return n.metadata.url;
     if (n.category === "CHAT" && n.metadata?.conversationId) return `/chat?convId=${n.metadata.conversationId}`;
     if (n.category === "EXAM") return n.metadata?.examId ? `/exercises?highlight=${n.metadata.examId}` : `/exercises`;
     if (n.category === "ENROLLMENT") {

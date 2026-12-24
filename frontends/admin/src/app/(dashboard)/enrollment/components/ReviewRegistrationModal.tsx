@@ -125,7 +125,7 @@ export function ReviewRegistrationModal({
                     </div>
                     <div>
                         <p className="text-xs text-slate-500">Applied</p>
-                        <p className="font-normal">{new Date(registration.createdAt).toLocaleDateString()}</p>
+                        <p className="font-normal">{new Date(registration.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                     </div>
                 </div>
 

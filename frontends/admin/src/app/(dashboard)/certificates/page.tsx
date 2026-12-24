@@ -1,8 +1,9 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { CertificateBadge1, Plus, Target3, Trash1, Brush2, Eye } from "@tailgrids/icons";
+import { CertificateBadge1, Plus, Target3, Trash1, Brush2, Eye, Pencil1 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
@@ -10,7 +11,9 @@ import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { ManagementTable, type ManagementTableColumn } from "@/components/ManagementTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
-import { Tabs } from "@/components/ui/FormFields";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
+import { useAdminAction } from "@/hooks/useAdminApi";
+import { Switch, Tabs } from "@/components/ui/FormFields";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useNotifications } from "@/lib/toast";
 import { colors } from "@/theme/tokens";
@@ -84,11 +87,20 @@ export default function CertificatesPage() {
     );
 
     const [activeTab, setActiveTab] = useState("issued");
-    const [issueOpen, setIssueOpen] = useState(false);
-    const [ruleOpen, setRuleOpen] = useState(false);
+    const [issueOpen, setIssueOpen] = useScreen("issue-certificate", false);
+    const [ruleOpen, setRuleOpen] = useScreen("new-rule", false);
+    const [editingRule, setEditingRule] = useScreen<RuleRow | null>("rule", null, (id) => rules.find((x) => x.id === id));
+    const confirm = useConfirm();
+    const { run, busy } = useAdminAction();
+    const revoke = async (cert: CertificateRow) => {
+        if (await confirm({ title: "Revoke certificate", message: `Revoke "${cert.title}" given to ${cert.studentName}? Its public check page will stop confirming it.`, confirmLabel: "Revoke" }) && await run("DELETE", `/admin/certificates/${cert.id}`, undefined, "Certificate revoked.")) mutate();
+    };
+    const toggleRule = async (rule: RuleRow) => {
+        if (await run("PATCH", `/admin/certificate-rules/${rule.id}`, { isActive: !rule.isActive }, rule.isActive ? "Rule turned off." : "Rule turned on.")) mutate();
+    };
     const [deletingRule, setDeletingRule] = useState<RuleRow | null>(null);
     const [deleting, setDeleting] = useState(false);
-    const [viewing, setViewing] = useState<CertificateRow | null>(null);
+    const [viewing, setViewing] = useScreen<CertificateRow | null>("certificate", null, (id) => certificates.find((x) => x.id === id));
 
     const stats = useMemo(() => {
         const now = new Date();
@@ -117,7 +129,7 @@ export default function CertificatesPage() {
             label: "Issued via",
             render: (cert) => <span className="text-xs font-medium" style={{ color: c.textMuted }}>{TRIGGER_LABEL[cert.trigger] || cert.trigger}</span>,
         },
-        { key: "issuedAt", label: "Issued", render: (cert) => new Date(cert.issuedAt).toLocaleDateString() },
+        { key: "issuedAt", label: "Issued", render: (cert) => new Date(cert.issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "preview",
             label: "Generated cert",
@@ -132,6 +144,11 @@ export default function CertificatesPage() {
                     View
                 </Button>
             ),
+        },
+        {
+            key: "actions",
+            label: "",
+            render: (cert) => <Button variant="outline" color="red" size="xs" disabled={!!busy} onClick={(e) => { e.stopPropagation(); revoke(cert); }}>Revoke</Button>,
         },
     ];
 
@@ -153,7 +170,7 @@ export default function CertificatesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <Tabs
                         value={activeTab}
@@ -174,8 +191,8 @@ export default function CertificatesPage() {
                     <div className="pt-2 flex flex-col gap-5">
                         <StatStrip>
                             <StatCard label="Total issued" value={stats.total} icon={<CertificateBadge1 size={20} />} />
-                            <StatCard label="Issued this month" value={stats.thisMonth} icon={<CertificateBadge1 size={20} />} delay={0.05} />
-                            <StatCard label="Auto-triggered" value={stats.auto} hint={`${stats.activeRules} active rule(s)`} icon={<Target3 size={20} />} delay={0.1} />
+                            <StatCard label="Issued this month" value={stats.thisMonth} icon={<CertificateBadge1 size={20} />} />
+                            <StatCard label="Auto-triggered" value={stats.auto} hint={`${stats.activeRules} active rule(s)`} icon={<Target3 size={20} />} />
                         </StatStrip>
                         {isLoading ? (
                             <p className="text-sm" style={{ color: c.textMuted }}>Loading certificates...</p>
@@ -228,6 +245,9 @@ export default function CertificatesPage() {
                                                 </p>
                                             </div>
                                         </div>
+                                        <div className="flex shrink-0 items-center gap-2">
+                                        <Switch label={rule.isActive ? "On" : "Off"} checked={rule.isActive} disabled={!!busy} onChange={() => toggleRule(rule)} />
+                                        <button type="button" onClick={() => setEditingRule(rule)} className="rounded-lg p-2 hover:bg-black/5 dark:hover:bg-white/10" aria-label={`Edit ${rule.title}`}><Pencil1 size={16} /></button>
                                         <button
                                             type="button"
                                             onClick={() => setDeletingRule(rule)}
@@ -237,6 +257,7 @@ export default function CertificatesPage() {
                                         >
                                             <Trash1 size={16} />
                                         </button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -262,11 +283,12 @@ export default function CertificatesPage() {
                     onClose={() => setViewing(null)}
                 />
             )}
-            {ruleOpen && token && (
+            {(ruleOpen || editingRule) && token && (
                 <CreateRuleModal
                     token={token}
                     batches={batchOptions}
-                    onClose={() => setRuleOpen(false)}
+                    rule={editingRule}
+                    onClose={() => { setRuleOpen(false); setEditingRule(null); }}
                     onCreated={() => mutate()}
                 />
             )}

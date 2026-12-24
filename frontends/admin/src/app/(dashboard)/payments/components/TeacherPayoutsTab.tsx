@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
@@ -204,7 +205,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                 <div>
                     <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Classes in period ({payment.classesCompleted} completed)</p>
                     {reportLoading ? (
-                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                     ) : (
                         <div className="overflow-auto rounded-lg" style={{ maxHeight: 220, border: `1px solid ${c.border}` }}>
                             <table className="w-full text-left border-collapse">
@@ -219,7 +220,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                                     {(reportData?.classes || []).map((cl: any) => (
                                         <tr key={cl.id} style={{ borderTop: `1px solid ${c.border}` }}>
                                             <td className="px-2.5 py-1.5 text-xs">{cl.title}</td>
-                                            <td className="px-2.5 py-1.5 text-xs" style={{ color: c.textMuted }}>{new Date(cl.scheduledFor).toLocaleDateString()}</td>
+                                            <td className="px-2.5 py-1.5 text-xs" style={{ color: c.textMuted }}>{new Date(cl.scheduledFor).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
                                             <td className="px-2.5 py-1.5"><Badge color="#64748B">{cl.status}</Badge></td>
                                         </tr>
                                     ))}
@@ -255,7 +256,7 @@ function DetailModal({ token, payment, onClose, onChanged }: { token: string; pa
                         <div>
                             <p className="text-sm font-semibold mb-2" style={{ color: c.textPrimary }}>Send payment to</p>
                             {payoutDetailsLoading ? (
-                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                             ) : payoutDetailsData?.details ? (
                                 <div className="rounded-lg p-2.5" style={{ border: `1px solid ${c.border}` }}>
                                     <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{payoutDetailsData.details.accountHolderName}</p>
@@ -348,7 +349,7 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
         token ? [`/admin/teacher-payments${statusFilter !== "all" ? `?status=${statusFilter}` : ""}`, token] : null,
         swrFetcher,
     );
-    const [selected, setSelected] = useState<TeacherPaymentRow | null>(null);
+    const [selected, setSelected] = useScreen<TeacherPaymentRow | null>("payout", null, (id) => payments.find((x) => x.id === id));
 
     const payments: TeacherPaymentRow[] = data?.payments || [];
 
@@ -404,7 +405,7 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
                 </div>
             ),
         },
-        { key: "requestedAt", label: "Requested", render: (p) => new Date(p.requestedAt).toLocaleDateString() },
+        { key: "requestedAt", label: "Requested", render: (p) => new Date(p.requestedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "actions",
             label: "",
@@ -420,8 +421,8 @@ export default function TeacherPayoutsTab({ token }: { token: string }) {
         <div className="flex flex-col gap-6">
             <StatStrip>
                 <StatCard label="Pending review" value={String(stats.pendingReview)} icon={<ClockThree size={20} />} />
-                <StatCard label="Awaiting payout" value={`₹${stats.awaitingPayout.toLocaleString("en-IN")}`} icon={<Wallet2 size={20} />} delay={0.1} />
-                <StatCard label="Paid this month" value={`₹${stats.paidThisMonth.toLocaleString("en-IN")}`} icon={<CalendarTime size={20} />} delay={0.2} />
+                <StatCard label="Awaiting payout" value={`₹${stats.awaitingPayout.toLocaleString("en-IN")}`} icon={<Wallet2 size={20} />} />
+                <StatCard label="Paid this month" value={`₹${stats.paidThisMonth.toLocaleString("en-IN")}`} icon={<CalendarTime size={20} />} />
             </StatStrip>
 
             <div className="flex items-start justify-between flex-wrap gap-3">

@@ -17,6 +17,7 @@ import { colors } from "@/theme/tokens";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Textarea, SegmentedControl } from "@/components/ui/FormFields";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { useNotifications } from "@/lib/toast";
 
 const SUSPEND_PRESETS = [
@@ -92,6 +93,7 @@ export function ModerationMenu({
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const [open, setOpen] = useState(false);
     const [modal, setModal] = useState<"suspend" | "ban" | "delete" | null>(null);
     const [reason, setReason] = useState("");
@@ -179,7 +181,7 @@ export function ModerationMenu({
     };
 
     const handleResetTwoStep = async () => {
-        if (!window.confirm(`Turn off two-step sign-in for ${fullName}? Make sure it is really them asking. They will be able to sign in with only their password.`)) return;
+        if (!(await confirm({ title: "Turn off two-step sign-in", message: `Turn off two-step sign-in for ${fullName}? Make sure it is really them asking. They will be able to sign in with only their password.`, confirmLabel: "Turn off" }))) return;
         try {
             const res = await apiFetch(`/admin/users/${userId}/reset-two-step`, token, { method: "POST" });
             if (!res.success) throw new Error(res.error);

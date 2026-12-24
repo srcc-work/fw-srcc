@@ -206,7 +206,7 @@ export function PayslipModal({
 
                 {payslip.status === "PAID" && (
                     <div className="rounded-xl bg-emerald-600 text-white text-sm p-3">
-                        Paid {payslip.paidAt ? new Date(payslip.paidAt).toLocaleDateString() : ""} · ref {payslip.transactionId}
+                        Paid {payslip.paidAt ? new Date(payslip.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""} · ref {payslip.transactionId}
                         {payslip.paidNotes && <span className="block opacity-90 mt-0.5">{payslip.paidNotes}</span>}
                         {payslip.proofUrl && <a href={payslip.proofUrl} target="_blank" rel="noreferrer" className="block underline mt-1">View proof</a>}
                     </div>

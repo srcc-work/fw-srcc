@@ -1,128 +1,31 @@
 "use client";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
-import { Close, ClockThree, Pencil1 } from "@tailgrids/icons";
-import { colors } from "@/theme/tokens";
+import { Pencil1 } from "@tailgrids/icons";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { Batch } from "../types";
 import { orderedDays, batchWeeklyHours } from "../utils";
 
-const DAY_LABEL: Record<string, string> = {
-    monday: "Monday",
-    tuesday: "Tuesday",
-    wednesday: "Wednesday",
-    thursday: "Thursday",
-    friday: "Friday",
-    saturday: "Saturday",
-    sunday: "Sunday",
-};
-
+/** One batch's week: which days, what time, who teaches. */
 export function ScheduleDrawer({ batch, cohortName, onClose, onEdit }: { batch: Batch; cohortName?: string; onClose: () => void; onEdit?: (batch: Batch) => void }) {
-    const { colorScheme } = useMantineColorScheme();
-    const c = colorScheme === "dark" ? colors.dark : colors;
     const days = orderedDays(batch.availability);
-    const hoursPerWeek = batchWeeklyHours(batch);
-
+    const facts = [["Hours a week", batchWeeklyHours(batch)], ["Days a week", days.length], ["Teacher", batch.teacherName || "Not assigned"]];
     return (
-        <div
-            className="rounded-xl p-5 flex flex-col gap-4 sticky top-6"
-            style={{ backgroundColor: c.surfaceCard, border: `2px solid ${c.border}` }}
-        >
-            <div className="flex items-start justify-between pb-3 border-b" style={{ borderColor: c.border }}>
-                <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <span
-                            className="text-[10px] font-extrabold px-2 py-0.5 rounded tracking-wide uppercase"
-                            style={{ backgroundColor: colors.secondary, color: "#FFFFFF" }}
-                        >
-                            Weekly Schedule
-                        </span>
-                        {cohortName && (
-                            <span className="text-xs font-semibold" style={{ color: c.textMuted }}>
-                                {cohortName}{batch.sectionName ? ` · Section ${batch.sectionName}` : ""}
-                            </span>
-                        )}
-                    </div>
-                    <h3 className="text-base font-extrabold" style={{ color: colors.primary }}>
-                        {batch.name}
-                    </h3>
-                </div>
-                <button
-                    onClick={onClose}
-                    aria-label="Close schedule drawer"
-                    className="p-1.5 rounded-lg hover:opacity-75"
-                    style={{ color: c.textMuted }}
-                >
-                    <Close size={18} />
-                </button>
-            </div>
-
-            <div
-                className="rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2"
-                style={{ backgroundColor: colors.primary, color: "#FFFFFF" }}
-            >
-                <div className="flex items-center gap-2">
-                    <ClockThree size={16} style={{ color: colors.secondary }} />
-                    <span className="font-medium">{hoursPerWeek} Hrs/wk · {days.length} day{days.length === 1 ? "" : "s"} scheduled</span>
-                </div>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-[11px] font-bold">
-                    {batch.teacherName || "Unassigned"}
-                </span>
-            </div>
-
-            {days.length === 0 ? (
-                <div className="text-center py-8">
-                    <p className="text-sm" style={{ color: c.textMuted }}>No weekly schedule set for this batch yet.</p>
-                </div>
-            ) : (
-                <div className="space-y-2.5 max-h-[440px] overflow-y-auto pr-1">
+        <Modal opened onClose={onClose} title={batch.name} description={[cohortName, batch.sectionName && `Section ${batch.sectionName}`, "weekly timings"].filter(Boolean).join(", ")} size="md">
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {facts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt><dd className="mt-0.5 break-words font-bold text-[#11224E] dark:text-white">{value}</dd></div>)}
+            </dl>
+            {days.length === 0 ? <EmptyState title="No weekly timings yet" description="Edit the batch to add its days and times." /> : (
+                <ul className="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                     {days.map(({ day, slots }) => (
-                        <div
-                            key={day}
-                            className="rounded-lg p-2.5"
-                            style={{ backgroundColor: colorScheme === "dark" ? "#1E293B" : "#F8FAFC", border: `1px solid ${c.border}` }}
-                        >
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: colors.primary }}>
-                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colors.primary }} />
-                                    {DAY_LABEL[day] || day}
-                                </span>
-                                <span className="text-[10px] font-semibold" style={{ color: c.textMuted }}>
-                                    {slots.length} session{slots.length === 1 ? "" : "s"}
-                                </span>
-                            </div>
-                            <div className="space-y-1.5">
-                                {slots.map((s, i) => (
-                                    <div
-                                        key={i}
-                                        className="p-2 rounded flex items-center justify-between text-xs"
-                                        style={{ backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` }}
-                                    >
-                                        <span className="font-medium" style={{ color: c.textPrimary }}>{batch.subject}</span>
-                                        <span
-                                            className="font-bold text-[10px] px-2 py-0.5 rounded text-white"
-                                            style={{ backgroundColor: "#B45309" }}
-                                        >
-                                            {s.from} - {s.to}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        <li key={day} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 px-4 py-3.5 text-sm">
+                            <span className="font-bold capitalize text-[#11224E] dark:text-white">{day}</span>
+                            <ul className="space-y-1.5">{slots.map((s, i) => <li key={i} className="flex flex-wrap justify-between gap-x-4 text-slate-600 dark:text-slate-300"><span>{batch.subject}</span><span className="font-semibold tabular-nums text-[#11224E] dark:text-white">{s.from} to {s.to}</span></li>)}</ul>
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
-
-            {onEdit && (
-                <div className="pt-2 border-t flex items-center justify-end" style={{ borderColor: c.border }}>
-                    <button
-                        onClick={() => onEdit(batch)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg shadow-sm transition active:scale-95"
-                        style={{ backgroundColor: colors.secondary, color: "#FFFFFF" }}
-                    >
-                        <Pencil1 size={16} />
-                        <span>Edit Schedule</span>
-                    </button>
-                </div>
-            )}
-        </div>
+            {onEdit && <div className="screen-actions"><Button leftSection={<Pencil1 size={16} />} onClick={() => onEdit(batch)}>Edit this batch</Button></div>}
+        </Modal>
     );
 }

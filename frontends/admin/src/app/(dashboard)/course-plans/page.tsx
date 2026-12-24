@@ -38,7 +38,7 @@ export default function CoursePlansPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[760px] w-full mx-auto space-y-5">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-5">
                 <div>
                     <p className="text-sm mb-4" style={{ color: c.textMuted }}>
                         Define the topic/chapter list for a batch&apos;s subject-slot. Teachers mark topics covered

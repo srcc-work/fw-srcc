@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { ManagementTable } from "@/components/ManagementTable";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +29,7 @@ function PersonModal({ person, onClose, onDone }: { person: Person; onClose: () 
                 <TextInput label="WhatsApp number" description={person.role === "Student" ? "A parent's number can be used if the parent agreed." : undefined} value={phone} onChange={setPhone} />
                 <Switch label="Send WhatsApp messages" checked={optedIn} onChange={setOptedIn} />
                 {optedIn && <Checkbox label="The owner of this number agreed to get WhatsApp messages from SRCC" checked={agreed} onChange={setAgreed} />}
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!phone.trim() || (optedIn && !agreed)} onClick={save}>Save</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!phone.trim() || (optedIn && !agreed)} onClick={save}>Save</Button></div>
             </div>
         </Modal>
     );
@@ -38,14 +39,14 @@ export default function WhatsAppPage() {
     const { data, isLoading, mutate } = useAdminData<Data>("/admin/whatsapp");
     const { run, busy } = useAdminAction();
     const [tab, setTab] = useState("people");
-    const [person, setPerson] = useState<Person | null>(null);
+    const [person, setPerson] = useScreen<Person | null>("person", null);
     const [testPhone, setTestPhone] = useState("");
     const settings = data?.settings ?? { enabled: false, categories: [] };
     const save = async (next: Partial<Data["settings"]>) => { if (await run("PUT", "/admin/whatsapp/settings", { ...settings, ...next }, "Settings saved.")) mutate(); };
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
-            {data && !data.configured && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm"><b>WhatsApp is not connected.</b> Add the Meta access token and phone number ID on the server, then send yourself a test message here. You can record who agreed in the meantime.</p>}
-            {data?.configured && !data.webhookReady && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm"><b>Replies are not connected.</b> Messages can go out, but delivery status, STOP replies and doubts sent on WhatsApp will not arrive until the webhook is set up.</p>}
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
+            {data && !data.configured && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700"><b>WhatsApp is not connected.</b> Add the Meta access token and phone number ID on the server, then send yourself a test message here. You can record who agreed in the meantime.</p>}
+            {data?.configured && !data.webhookReady && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700"><b>Replies are not connected.</b> Messages can go out, but delivery status, STOP replies and doubts sent on WhatsApp will not arrive until the webhook is set up.</p>}
             <Tabs value={tab} onChange={setTab} items={[{ value: "people", label: "People" }, { value: "messages", label: "Messages" }, { value: "settings", label: "Settings" }]} />
             {tab === "people" && (
                 <ManagementTable rows={data?.people ?? []} isLoading={isLoading} getId={(p) => p.id} getSearchText={(p) => `${p.fullName} ${p.phone ?? ""} ${p.role}`} searchPlaceholder="Search by name or number..." emptyMessage="Nobody here yet."
@@ -67,11 +68,11 @@ export default function WhatsAppPage() {
             )}
             {tab === "settings" && data && (
                 <div className="grid gap-5 md:grid-cols-2">
-                    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700">
                         <Switch label="Send WhatsApp messages" description="Only people who agreed get messages." checked={settings.enabled} disabled={!!busy || !data.configured} onChange={(enabled) => save({ enabled })} />
                         <div className="space-y-2"><p className="text-sm font-semibold">Send messages about</p>{Object.entries(CATEGORIES).map(([k, label]) => <div key={k}><Checkbox label={label} checked={settings.categories.includes(k)} onChange={(on) => save({ categories: on ? [...settings.categories, k] : settings.categories.filter((c) => c !== k) })} /></div>)}</div>
                     </section>
-                    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700">
                         <p className="text-sm font-semibold">Send a test message</p>
                         <TextInput label="Your WhatsApp number" value={testPhone} onChange={setTestPhone} />
                         <Button disabled={!data.configured || !testPhone.trim()} loading={busy === "/admin/whatsapp/test"} onClick={async () => { await run("POST", "/admin/whatsapp/test", { phone: testPhone }, "Test message sent."); mutate(); }}>Send test</Button>

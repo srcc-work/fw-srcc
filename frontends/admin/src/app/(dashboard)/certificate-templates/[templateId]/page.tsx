@@ -27,7 +27,7 @@ export default function EditCertificateTemplatePage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto">
                 {isLoading && <p className="text-sm" style={{ color: c.textMuted }}>Loading template...</p>}
                 {!isLoading && !template && <p className="text-sm" style={{ color: c.textMuted }}>Template not found.</p>}
                 {token && template && (

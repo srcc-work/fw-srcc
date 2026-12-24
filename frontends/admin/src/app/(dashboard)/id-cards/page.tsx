@@ -43,7 +43,7 @@ export default function IdCardsPage() {
     const [printing, setPrinting] = useState(false);
     const chosen = cards.filter((c) => selected.has(c.id));
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs value={type} onChange={(v) => { setType(v); setSelected(new Set()); }} items={[{ value: "student", label: "Students" }, { value: "teacher", label: "Teachers" }]} />
                 <Button disabled={chosen.length === 0} onClick={() => setPrinting(true)}>{chosen.length ? `Print ${chosen.length} cards` : "Select people to print"}</Button>

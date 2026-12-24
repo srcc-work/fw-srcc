@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Wallet2, ClockThree, InfoTriangle, DoubleCheckMark, Plus } from "@tailgrids/icons";
 import useSWR from "swr";
@@ -26,8 +27,8 @@ export default function FeesPage() {
 
     const plans: FeePlanRow[] = data?.feePlans || [];
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [createOpened, setCreateOpened] = useState(false);
-    const [selected, setSelected] = useState<FeePlanRow | null>(null);
+    const [createOpened, setCreateOpened] = useScreen("new-plan", false);
+    const [selected, setSelected] = useScreen<FeePlanRow | null>("plan", null, (id) => plans.find((x) => x.id === id));
 
     const filtered = useMemo(
         () => plans.filter((p) => statusFilter === "all" || p.status === statusFilter),
@@ -102,16 +103,16 @@ export default function FeesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 {isLoading ? (
                     <p className="text-sm" style={{ color: c.textMuted }}>Loading fee plans...</p>
                 ) : (
                     <div className="flex flex-col gap-5">
                         <StatStrip>
-                            <StatCard label="Active Plans" value={stats.active} hint="Currently enforced" icon={<Wallet2 size={20} />} delay={0.05} />
-                            <StatCard label="Collected" value={`₹${stats.collected.toLocaleString("en-IN")}`} hint="Across all installments" icon={<DoubleCheckMark size={20} />} delay={0.1} />
-                            <StatCard label="Overdue" value={stats.overdue} hint="In grace period" icon={<ClockThree size={20} />} delay={0.15} />
-                            <StatCard label="Blocked" value={stats.blocked} hint="Access paused" icon={<InfoTriangle size={20} />} delay={0.2} />
+                            <StatCard label="Active Plans" value={stats.active} hint="Currently enforced" icon={<Wallet2 size={20} />} />
+                            <StatCard label="Collected" value={`₹${stats.collected.toLocaleString("en-IN")}`} hint="Across all installments" icon={<DoubleCheckMark size={20} />} />
+                            <StatCard label="Overdue" value={stats.overdue} hint="In grace period" icon={<ClockThree size={20} />} />
+                            <StatCard label="Blocked" value={stats.blocked} hint="Access paused" icon={<InfoTriangle size={20} />} />
                         </StatStrip>
 
                         <ManagementTable

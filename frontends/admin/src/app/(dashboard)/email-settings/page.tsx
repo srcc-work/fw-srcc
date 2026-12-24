@@ -1,4 +1,6 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import useSWR from "swr";
 import { Tabs, Switch, TextInput, Select, Divider } from "@/components/ui/FormFields";
@@ -90,7 +92,7 @@ export default function EmailSettingsPage() {
     const [smtpSenderName, setSmtpSenderName] = useState<string | null>(null);
 
     // Send email modal
-    const [sendModal, setSendModal] = useState(false);
+    const [sendModal, setSendModal] = useScreen("send-email", false);
     const [sendType, setSendType] = useState("password_recovery");
     const [sendEmail, setSendEmail] = useState("");
     const [sending, setSending] = useState(false);
@@ -257,7 +259,7 @@ export default function EmailSettingsPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1100px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                 <p className="text-sm text-slate-500 mb-6">
                     Configure GoTrue mailer settings, manage every authenticated user directly (no SSH into
                     EC2/RDS needed), enable/disable email flows, and view send history.
@@ -280,7 +282,7 @@ export default function EmailSettingsPage() {
                 {tab === "settings" && (
                     settingsLoading ? (
                         <div className="flex justify-center py-12">
-                            <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                            <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                         </div>
                     ) : (
                         <div className="flex flex-col gap-5">
@@ -397,7 +399,7 @@ export default function EmailSettingsPage() {
                         />
                         {usersLoading && !usersData ? (
                             <div className="flex justify-center py-12">
-                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                             </div>
                         ) : (
                             <>
@@ -518,13 +520,14 @@ export default function EmailSettingsPage() {
                         </div>
                         {logsLoading ? (
                             <div className="flex justify-center py-12">
-                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                                <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                             </div>
                         ) : logs.length === 0 ? (
                             <div className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--border)" }}>
                                 <p className="text-sm text-slate-500">No email logs yet.</p>
                             </div>
                         ) : (
+                            <Paged rows={logs} size={20}>{(logs) => (
                             <div className="rounded-2xl border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                                 <table className="w-full text-sm">
                                     <thead>
@@ -558,6 +561,7 @@ export default function EmailSettingsPage() {
                                     </tbody>
                                 </table>
                             </div>
+                            )}</Paged>
                         )}
                     </div>
                 )}

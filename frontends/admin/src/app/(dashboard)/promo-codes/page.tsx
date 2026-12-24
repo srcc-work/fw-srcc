@@ -1,4 +1,6 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
+import { Paged } from "@/components/ui/Pager";
 import { useState } from "react";
 import useSWR from "swr";
 import { Plus, Trash1, Pencil1, LabelPercent1 } from "@tailgrids/icons";
@@ -106,7 +108,7 @@ function PromoFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Promo Code" : "New Promo Code"} size="md" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit promo code" : "New promo code"} size="md" placement="drawer">
             <form onSubmit={form.onSubmit(handleSubmit)}>
                 <div className="flex flex-col gap-3">
                     <TextInput
@@ -155,7 +157,7 @@ function PromoFormModal({
                         checked={form.values.active}
                         onChange={(checked) => form.setFieldValue("active", checked)}
                     />
-                    <div className="flex items-center justify-end gap-2.5 mt-2">
+                    <div className="screen-actions">
                         <Button variant="outline" color="gray" type="button" onClick={onClose}>
                             Cancel
                         </Button>
@@ -173,8 +175,8 @@ export default function PromoCodesPage() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
     const notifications = useNotifications();
-    const [modalOpen, setModalOpen] = useState(false);
-    const [editing, setEditing] = useState<PromoCode | null>(null);
+    const [form, setForm] = useScreen<PromoCode | "new" | null>("promo", null, (id) => promoCodes.find((x) => x.id === id));
+    const modalOpen = !!form, editing = form === "new" ? null : form;
 
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/promo-codes", token] : null, swrFetcher);
     const promoCodes: PromoCode[] = data?.promoCodes || [];
@@ -206,20 +208,20 @@ export default function PromoCodesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 w-full max-w-[1100px] mx-auto">
+            <div className="flex-1 p-6 w-full max-w-[1280px] mx-auto">
                 <div className="flex items-start justify-between gap-4 mb-6">
                     <p className="text-sm text-slate-500">
                         Discount codes students can apply when they pay their fees - percent or flat
                         ₹ off the cart, with an optional usage cap and expiry.
                     </p>
-                    <Button leftSection={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }} className="shrink-0">
+                    <Button leftSection={<Plus size={16} />} onClick={() => { setForm("new"); }} className="shrink-0">
                         New Code
                     </Button>
                 </div>
 
                 {isLoading && (
                     <div className="flex justify-center py-12">
-                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                     </div>
                 )}
 
@@ -230,6 +232,7 @@ export default function PromoCodesPage() {
                 )}
 
                 {!isLoading && promoCodes.length > 0 && (
+                    <Paged rows={promoCodes} size={12}>{(promoCodes) => (
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] overflow-hidden">
                         <table className="w-full text-sm">
                             <thead>
@@ -260,7 +263,7 @@ export default function PromoCodesPage() {
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span className={expired ? "text-red-600" : "text-slate-500"}>
-                                                    {p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : "Never"}
+                                                    {p.expiresAt ? new Date(p.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Never"}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3">
@@ -277,7 +280,7 @@ export default function PromoCodesPage() {
                                                 <div className="flex items-center justify-end gap-1.5">
                                                     <button
                                                         type="button"
-                                                        onClick={() => { setEditing(p); setModalOpen(true); }}
+                                                        onClick={() => { setForm(p); }}
                                                         className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                                                         aria-label="Edit"
                                                     >
@@ -300,16 +303,17 @@ export default function PromoCodesPage() {
                             </tbody>
                         </table>
                     </div>
+                    )}</Paged>
                 )}
             </div>
 
             <PromoFormModal
                 opened={modalOpen}
-                onClose={() => setModalOpen(false)}
+                onClose={() => setForm(null)}
                 token={token}
                 editing={editing}
                 onSaved={() => {
-                    setModalOpen(false);
+                    setForm(null);
                     mutate();
                 }}
             />

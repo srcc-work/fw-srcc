@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { CameraView } from "@/components/CameraView";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -45,13 +46,13 @@ function EnrolModal({ student, onClose, onDone }: { student: Row; onClose: () =>
                     <TextInput label="Who gave consent" required value={consentName} onChange={setName} />
                     <Select label="Relation" required value={consentRelation} onChange={setRelation} data={["Father", "Mother", "Guardian", "Self (18 or older)"]} />
                     <Checkbox label="I have the signed consent form" checked={agreed} onChange={setAgreed} />
-                    <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button disabled={!agreed || !consentName.trim() || !consentRelation} onClick={() => setCamera(true)}>Open camera</Button></div>
+                    <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button disabled={!agreed || !consentName.trim() || !consentRelation} onClick={() => setCamera(true)}>Open camera</Button></div>
                 </div>
             ) : (
                 <div className="flex flex-col gap-4">
                     <CameraView onReady={setVideo} facing="user" />
                     <p role="status" className="text-sm font-semibold">{note || (shots.length < POSES.length ? `${shots.length + 1} of ${POSES.length}: ${POSES[shots.length]}` : "All done. Save to finish.")}</p>
-                    <div className="flex justify-end gap-2">
+                    <div className="screen-actions">
                         {shots.length > 0 && <Button variant="outline" color="gray" onClick={() => { setShots([]); setNote(""); }}>Start again</Button>}
                         {shots.length < POSES.length ? <Button loading={reading} disabled={!video} onClick={capture}>Capture</Button> : <Button loading={!!busy} onClick={save}>Save</Button>}
                     </div>
@@ -64,12 +65,12 @@ function EnrolModal({ student, onClose, onDone }: { student: Row; onClose: () =>
 export default function FaceAttendancePage() {
     const { data, isLoading, mutate } = useAdminData<{ enabled: boolean; configured: boolean; students: Row[] }>("/admin/face-profiles");
     const { run, busy } = useAdminAction();
-    const [enrol, setEnrol] = useState<Row | null>(null);
+    const [enrol, setEnrol] = useScreen<Row | null>("face-setup", null);
     const [remove, setRemove] = useState<Row | null>(null);
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
-            {data && !data.configured && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm"><b>Face attendance is not set up on the server.</b> It needs an encryption key before any student can be added.</p>}
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
+            {data && !data.configured && <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700"><b>Face attendance is not set up on the server.</b> It needs an encryption key before any student can be added.</p>}
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700">
                 <Switch label="Allow teachers to use face scan" description="Teachers always check the list before saving. ID card scan works either way." checked={data?.enabled ?? false} disabled={!data?.configured || !!busy} onChange={async (enabled) => { if (await run("PUT", "/admin/face-settings", { enabled }, enabled ? "Face scan is on." : "Face scan is off.")) mutate(); }} />
                 <p className="text-sm text-[var(--text-muted)]">{data ? `${data.students.filter((s) => s.consentAt).length} of ${data.students.length} students set up` : ""}</p>
             </section>

@@ -81,7 +81,7 @@ export default function AdminProfilePage() {
 
     return (
         <div className="w-full">
-            <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 pb-8 border-b" style={{ borderColor: c.border }}>
                     <div className="relative shrink-0">
                         <input

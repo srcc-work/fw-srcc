@@ -72,13 +72,8 @@ export function CreateFeePlanModal({ opened, onClose, token, onCreated }: Create
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Fee Plan" size="lg" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title="Create a fee plan" description="For one student in one batch. The student then chooses full payment or installments on their Fees page." size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
-                <div className="flex items-start gap-2 rounded-lg p-3 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200">
-                    <Wallet2 size={16} className="shrink-0 mt-0.5" style={{ color: colors.primary }} />
-                    Allocates a fee plan for one student in one batch. The student then picks Full payment or EMI
-                    themselves from their Fees tab - this only sets the total and installment count.
-                </div>
 
                 <Select
                     label="Batch"
@@ -102,7 +97,7 @@ export function CreateFeePlanModal({ opened, onClose, token, onCreated }: Create
                     <NumberInput label="Max installments" required min={1} value={installmentCount} onChange={setInstallmentCount} />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
                     <Button color="primary" loading={submitting} disabled={!canSubmit} onClick={handleSubmit}>
                         Create fee plan

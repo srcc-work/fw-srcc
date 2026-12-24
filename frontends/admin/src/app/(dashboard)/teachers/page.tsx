@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { Hat1, BarChart2, Shield1Check } from "@tailgrids/icons";
 import { useMemo } from "react";
@@ -10,7 +11,6 @@ import { DirectoryWorkspace } from "@/components/people/DirectoryWorkspace";
 import { ModerationMenu } from "@/components/ModerationMenu";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { Avatar } from "@/components/ui/Avatar";
-import { PeopleTabs } from "@/components/people/PeopleTabs";
 import { shortId } from "@/lib/shortId";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -36,13 +36,13 @@ function DirectoryTab({ token, teachers, isLoading, mutate }: {
     isLoading: boolean;
     mutate: () => void;
 }) {
-    const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
+    const [selectedTeacherId, setSelectedTeacherId] = useScreen<string | null>("teacher", null, (id) => id);
     const [detailEditMode, setDetailEditMode] = useState(false);
 
     if (isLoading) {
         return (
             <div className="flex items-center justify-center" style={{ minHeight: 300 }}>
-                <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
             </div>
         );
     }
@@ -111,10 +111,8 @@ export default function Page() {
     const { session } = useAdmin();
     const token = session?.access_token || "";
     const { data: directoryData, isLoading, mutate } = useSWR(token ? ["/admin/teachers-directory", token] : null, swrFetcher);
-    const { data: studentData } = useSWR(token ? ["/admin/students-directory", token] : null, swrFetcher);
 
     const teachers: TeacherRow[] = directoryData?.teachers || [];
-    const studentCount: number = studentData?.students?.length ?? 0;
 
     const headerStats = useMemo(() => {
         const totalBatches = teachers.reduce((s, t) => s + (t.existingBatches?.length || 0), 0);
@@ -130,19 +128,13 @@ export default function Page() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto">
-                <PeopleTabs
-                    tabs={[
-                        { href: "/students", label: "Students", count: studentCount },
-                        { href: "/teachers", label: "Teachers", count: teachers.length },
-                    ]}
-                />
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto">
                 {teachers.length > 0 && (
                     <StatStrip className="mb-6">
-                        <StatCard label="Total Teachers" value={headerStats.total} hint="On platform" icon={<Hat1 size={20} />} delay={0.05} />
-                        <StatCard label="Active Teachers" value={headerStats.activeTeachers} hint="With assigned batches" icon={<BarChart2 size={20} />} delay={0.1} />
-                        <StatCard label="Verified" value={headerStats.verified} hint="Credentials verified" icon={<Shield1Check size={20} />} delay={0.15} />
-                        <StatCard label="Avg Batches" value={headerStats.avgBatches} hint="Per teacher" icon={<BarChart2 size={20} />} delay={0.2} />
+                        <StatCard label="Total Teachers" value={headerStats.total} hint="On platform" icon={<Hat1 size={20} />} />
+                        <StatCard label="Active Teachers" value={headerStats.activeTeachers} hint="With assigned batches" icon={<BarChart2 size={20} />} />
+                        <StatCard label="Verified" value={headerStats.verified} hint="Credentials verified" icon={<Shield1Check size={20} />} />
+                        <StatCard label="Avg Batches" value={headerStats.avgBatches} hint="Per teacher" icon={<BarChart2 size={20} />} />
                     </StatStrip>
                 )}
                 <DirectoryTab token={token} teachers={teachers} isLoading={isLoading} mutate={mutate} />

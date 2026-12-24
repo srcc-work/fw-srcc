@@ -35,7 +35,7 @@ export function TemplateCard({ template, onDelete }: { template: TemplateCardDat
             <div className="flex items-center justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">
                     <p className="text-sm font-semibold truncate" style={{ color: c.textPrimary }}>{template.name}</p>
-                    <p className="text-xs" style={{ color: c.textMuted }}>{new Date(template.createdAt).toLocaleDateString()}</p>
+                    <p className="text-xs" style={{ color: c.textMuted }}>{new Date(template.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
                 <button
                     type="button"

@@ -71,7 +71,7 @@ export function SessionTypeModal({
                 <NumberInput label="Duration (minutes)" min={5} value={durationMinutes} onChange={setDurationMinutes} />
                 <NumberInput label="Fee (₹, 0 = free)" min={0} value={feeAmount} onChange={setFeeAmount} />
                 <Checkbox label="Active (bookable on the public site)" checked={active} onChange={setActive} />
-                <div className="flex items-center justify-end gap-2 mt-1">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={saving}>Cancel</Button>
                     <Button loading={saving} onClick={save}>Save</Button>
                 </div>

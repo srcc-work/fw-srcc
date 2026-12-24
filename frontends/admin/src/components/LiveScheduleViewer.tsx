@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, Pencil1 } from "@tailgrids/icons";
@@ -13,6 +14,7 @@ import { colors } from "@/theme/tokens";
 import { ClassDetailModal, canObserverJoin } from "@/components/ClassDetailModal";
 import { EditClassModal } from "@/components/EditClassModal";
 import { ClassCalendar, type CalendarEvent } from "@/components/ClassCalendar";
+import { useCalendarDates } from "@/hooks/useCalendarDates";
 import { classPlace } from "@/lib/format";
 import { OperationsTimeline } from "@/components/OperationsTimeline";
 
@@ -62,6 +64,7 @@ function Badge({ children, color, outline }: { children: React.ReactNode; color:
 // back-navigation, so this only moves WHERE the primary experience lives,
 // not the route itself.
 export function LiveScheduleViewer() {
+    const dates = useCalendarDates();
     const { session } = useAdmin();
     const token = session?.access_token || "";
     const router = useRouter();
@@ -69,8 +72,8 @@ export function LiveScheduleViewer() {
     const [teacherFilter, setTeacherFilter] = useState<string | null>(null);
     const [batchFilter, setBatchFilter] = useState<string | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
-    const [detailTarget, setDetailTarget] = useState<ScheduleClass | null>(null);
-    const [editTarget, setEditTarget] = useState<ScheduleClass | null>(null);
+    const [detailTarget, setDetailTarget] = useScreen<ScheduleClass | null>("class", null, (id) => classes.find((x) => x.id === id));
+    const [editTarget, setEditTarget] = useScreen<ScheduleClass | null>("edit-class", null, (id) => classes.find((x) => x.id === id));
     const [viewMode, setViewMode] = useState<"timeline" | "list" | "calendar">("timeline");
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -197,7 +200,7 @@ export function LiveScheduleViewer() {
 
             {isLoading && (
                 <div className="flex justify-center items-center min-h-[300px]">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -212,7 +215,7 @@ export function LiveScheduleViewer() {
             )}
 
             {!isLoading && viewMode === "calendar" && (
-                <ClassCalendar events={events} now={new Date()} onSelect={(id) => setDetailTarget(classes.find((c) => c.id === id) ?? null)} />
+                <ClassCalendar dates={dates} events={events} now={new Date()} onSelect={(id) => setDetailTarget(classes.find((c) => c.id === id) ?? null)} />
             )}
 
             {!isLoading && classes.length > 0 && viewMode === "list" && (

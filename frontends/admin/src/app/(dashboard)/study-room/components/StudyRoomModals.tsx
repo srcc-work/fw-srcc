@@ -12,7 +12,7 @@ type Base = { onClose: () => void; onSaved: () => void };
 
 const Shell = ({ title, children, onClose, action }: { title: string; children: ReactNode; onClose: () => void; action: ReactNode }) => (
     <Modal opened onClose={onClose} title={title} size="sm">
-        <div className="flex flex-col gap-4">{children}<div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Close</Button>{action}</div></div>
+        <div className="flex flex-col gap-4">{children}<div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Close</Button>{action}</div></div>
     </Modal>
 );
 

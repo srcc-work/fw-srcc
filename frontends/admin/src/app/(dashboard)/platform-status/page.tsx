@@ -95,7 +95,7 @@ function ServiceChartTooltip({ active, payload }: any) {
     const point = payload[0]?.payload;
     if (!point) return null;
     return (
-        <div className="rounded-lg border border-slate-200 bg-white p-2">
+        <div className="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700">
             <p className="mb-1 text-xs text-slate-500">{point.fullTime}</p>
             <div className="mb-1 flex items-center gap-1.5">
                 <span className="text-sm font-semibold">{point["Response Time"]}ms</span>
@@ -259,10 +259,10 @@ export default function PlatformStatusPage() {
 
     return (
         <div className="w-full">
-            <div className="mx-auto w-full max-w-[1200px] flex-1 p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
                 {!settings ? (
                     <div className="flex justify-center py-12">
-                        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                     </div>
                 ) : (
                     <div className="flex flex-col gap-6">

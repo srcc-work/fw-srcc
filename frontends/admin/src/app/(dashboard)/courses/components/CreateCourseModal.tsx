@@ -82,7 +82,7 @@ export function CreateCourseModal({
                 />
                 <TextInput label="Title" required placeholder="e.g. Accounts Fundamentals" value={title} onChange={setTitle} />
                 <Textarea label="Description (optional)" placeholder="What will students learn in this subject?" value={description} onChange={setDescription} minRows={3} />
-                <div className="flex items-center justify-end gap-2 mt-1">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={saving}>Cancel</Button>
                     <Button loading={saving} onClick={handleCreate}>Create subject</Button>
                 </div>

@@ -183,7 +183,7 @@ export function TeacherDetailModal({
         <>
             {isLoading && (
                 <div className="flex items-center justify-center flex-1 py-24">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -333,7 +333,7 @@ export function TeacherDetailModal({
 
     if (embedded) return <div className="flex h-full min-h-0 flex-col">{body}</div>;
     return (
-        <Modal opened={opened} onClose={onClose} size="720px" placement="drawer" noPadding>
+        <Modal opened={opened} onClose={onClose} title="Teacher record" size="lg" noPadding>
             {body}
         </Modal>
     );

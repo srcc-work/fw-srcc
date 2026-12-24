@@ -57,7 +57,7 @@ export function NewDocumentModal({ onClose, onIssued }: { onClose: () => void; o
                 </div>
                 <Textarea label="Anything to add (optional)" minRows={2} value={values.remarks ?? ""} onChange={(v) => set("remarks", v)} />
                 {preview && <DocumentPaper content={preview} />}
-                <div className="flex justify-end gap-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose}>Cancel</Button>
                     {preview ? <Button loading={!!busy} onClick={issue}>Issue and print</Button> : <Button loading={!!busy} disabled={!ready} onClick={showPreview}>Preview</Button>}
                 </div>

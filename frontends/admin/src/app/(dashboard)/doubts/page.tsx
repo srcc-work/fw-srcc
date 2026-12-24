@@ -107,12 +107,12 @@ export default function DoubtsPage() {
             label: "Status",
             render: (d) => <Chip tone={(DOUBT_STATUS_TONE[d.status] ?? "neutral") as ChipTone}>{d.status.replace("_", " ")}</Chip>,
         },
-        { key: "createdAt", label: "Asked", render: (d) => new Date(d.createdAt).toLocaleDateString() },
+        { key: "createdAt", label: "Asked", render: (d) => new Date(d.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
     ];
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <p className="text-sm" style={{ color: c.textMuted }}>
                     Read-only overview across every batch&apos;s doubt queue - answering a doubt stays the assigned teacher&apos;s responsibility.
                 </p>

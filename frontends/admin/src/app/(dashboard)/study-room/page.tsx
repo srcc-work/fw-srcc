@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Plus } from "@tailgrids/icons";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -23,7 +24,15 @@ export default function StudyRoomPage() {
     const [tab, setTab] = useState("seats");
     const [dateChoice, setDate] = useState("");
     const [slotChoice, setSlot] = useState<string | null>(null);
-    const [modal, setModal] = useState<{ kind: "seats" } | { kind: "seat"; seat: Seat } | { kind: "slot"; slot: Slot | null } | { kind: "book"; seatId?: string } | { kind: "pay"; booking: Booking } | { kind: "cancel"; booking: Booking } | null>(null);
+    type Open = { kind: "seats" } | { kind: "seat"; seat: Seat } | { kind: "slot"; slot: Slot | null } | { kind: "book"; seatId?: string } | { kind: "pay"; booking: Booking };
+    const [modal, setScreen] = useScreen<(Open & { id: string }) | null>("room", null, (id) => {
+        const [kind, of] = id.split(":");
+        const seat = seats.find((s) => s.id === of), slotOf = slots.find((s) => s.id === of), booking = bookings.find((b) => b.id === of);
+        const found: Open | null = kind === "seats" && data ? { kind } : kind === "seat" && seat ? { kind, seat } : kind === "slot" && data && (!of || slotOf) ? { kind, slot: slotOf ?? null } : kind === "book" && data ? { kind, seatId: of } : kind === "pay" && booking ? { kind, booking } : null;
+        return found && { ...found, id };
+    });
+    const setModal = (m: Open) => { const of = m.kind === "seat" ? m.seat.id : m.kind === "slot" ? m.slot?.id : m.kind === "book" ? m.seatId : m.kind === "pay" ? m.booking.id : undefined; setScreen({ ...m, id: of ? `${m.kind}:${of}` : m.kind }); };
+    const [cancelling, setCancelling] = useState<Booking | null>(null);
     const [printing, setPrinting] = useState<Receipt | null>(null);
     const today = data?.today ?? "";
     const date = dateChoice || today;
@@ -38,10 +47,10 @@ export default function StudyRoomPage() {
     const usable = seats.filter((s) => s.isActive);
     const unpaid = bookings.filter((b) => b.status === "ACTIVE" && !b.paidAt);
     const zones = [...new Set(seats.map((s) => s.zone ?? ""))];
-    const close = () => setModal(null);
+    const close = () => setScreen(null);
 
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs value={tab} onChange={setTab} items={[{ value: "seats", label: "Seats" }, { value: "bookings", label: "Bookings" }, { value: "slots", label: "Time slots and fees" }]} />
                 <div className="flex gap-2">
@@ -98,7 +107,7 @@ export default function StudyRoomPage() {
                             <div className="flex justify-end gap-2">
                                 {b.status === "ACTIVE" && !b.paidAt && <Button size="sm" onClick={() => setModal({ kind: "pay", booking: b })}>Take payment</Button>}
                                 {b.receipt && <Button size="sm" variant="outline" color="gray" onClick={() => setPrinting(b.receipt)}>Receipt</Button>}
-                                {b.status === "ACTIVE" && b.endDate >= today && <Button size="sm" variant="outline" color="red" onClick={() => setModal({ kind: "cancel", booking: b })}>Cancel</Button>}
+                                {b.status === "ACTIVE" && b.endDate >= today && <Button size="sm" variant="outline" color="red" onClick={() => setCancelling(b)}>Cancel</Button>}
                             </div>) },
                     ]} />
             )}
@@ -117,8 +126,8 @@ export default function StudyRoomPage() {
             {modal?.kind === "slot" && <SlotModal slot={modal.slot} onClose={close} onSaved={mutate} />}
             {modal?.kind === "book" && <BookingModal seats={usable} slots={slots.filter((s) => s.isActive)} seatId={modal.seatId} slotId={slot?.id} date={date} onClose={close} onSaved={mutate} />}
             {modal?.kind === "pay" && <PayModal booking={modal.booking} onClose={close} onPaid={(r) => { mutate(); setPrinting(r); }} />}
-            <ConfirmModal opened={modal?.kind === "cancel"} danger title="Cancel booking" message={modal?.kind === "cancel" ? `Cancel ${modal.booking.memberName}'s booking for seat ${modal.booking.seatNumber}? The seat becomes free. Any refund is handled by you.` : ""} confirmLabel="Cancel booking" cancelLabel="Keep it" loading={!!busy} onClose={close}
-                onConfirm={async () => { if (modal?.kind === "cancel" && await run("POST", `/admin/study-room/bookings/${modal.booking.id}/cancel`, {}, "Booking cancelled.")) { close(); mutate(); } }} />
+            <ConfirmModal opened={!!cancelling} danger title="Cancel booking" message={cancelling ? `Cancel ${cancelling.memberName}'s booking for seat ${cancelling.seatNumber}? The seat becomes free. Any refund is handled by you.` : ""} confirmLabel="Cancel booking" cancelLabel="Keep it" loading={!!busy} onClose={() => setCancelling(null)}
+                onConfirm={async () => { if (cancelling && await run("POST", `/admin/study-room/bookings/${cancelling.id}/cancel`, {}, "Booking cancelled.")) { setCancelling(null); mutate(); } }} />
             {printing && <ReceiptPrint receipt={printing} onDone={() => setPrinting(null)} />}
         </div>
     );

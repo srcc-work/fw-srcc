@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/portal";
@@ -15,7 +16,7 @@ export function RunsTab({ token, initialRunId }: { token: string; initialRunId?:
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/payroll/runs", token] : null, fetcher);
     const runs: PayrollRun[] = data?.runs || [];
     const [selectedId, setSelectedId] = useState<string | null>(initialRunId ?? null);
-    const [generating, setGenerating] = useState(false);
+    const [generating, setGenerating] = useScreen("new-run", false);
 
     if (selectedId) {
         return <RunDetail runId={selectedId} token={token} onBack={() => setSelectedId(null)} onRunsChanged={mutate} />;

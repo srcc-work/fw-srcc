@@ -68,7 +68,7 @@ export function ReviewCourseModal({
                     onChange={setReviewNote}
                 />
 
-                <div className="flex items-center justify-end gap-2 flex-wrap">
+                <div className="screen-actions">
                     <Button variant="outline" color="red" loading={busy === "REJECTED"} onClick={() => decide("REJECTED")}>
                         Reject
                     </Button>

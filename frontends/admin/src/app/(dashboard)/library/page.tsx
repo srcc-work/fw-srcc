@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { OpenBook, Plus, Pencil1, Trash1, UserMultiple1, RefreshCircle1Clockwise, CheckCircle1, XmarkCircle2x } from "@tailgrids/icons";
@@ -77,8 +78,8 @@ export default function LibraryPage() {
     );
 
     const [activeTab, setActiveTab] = useState("catalog");
-    const [formOpen, setFormOpen] = useState<"new" | LibraryBook | null>(null);
-    const [issueOpen, setIssueOpen] = useState(false);
+    const [formOpen, setFormOpen] = useScreen<"new" | LibraryBook | null>("book", null);
+    const [issueOpen, setIssueOpen] = useScreen("issue-book", false);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [printing, setPrinting] = useState(false);
     // Set by scanning a book's QR label (/library?book=<id>).
@@ -167,8 +168,8 @@ export default function LibraryPage() {
     const circulationColumns: ManagementTableColumn<CirculationRow>[] = [
         { key: "book", label: "Book", render: (i) => <span className="text-sm font-medium">{i.bookTitle}</span> },
         { key: "student", label: "Student", render: (i) => <span className="text-sm">{i.studentName}</span> },
-        { key: "issuedAt", label: "Issued", render: (i) => new Date(i.issuedAt).toLocaleDateString() },
-        { key: "dueAt", label: "Due", render: (i) => new Date(i.dueAt).toLocaleDateString() },
+        { key: "issuedAt", label: "Issued", render: (i) => new Date(i.issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
+        { key: "dueAt", label: "Due", render: (i) => new Date(i.dueAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "status",
             label: "Status",
@@ -208,7 +209,7 @@ export default function LibraryPage() {
                     </Button>
                 ) : (
                     <span className="text-xs" style={{ color: c.textMuted }}>
-                        {i.returnedAt ? new Date(i.returnedAt).toLocaleDateString() : "-"}
+                        {i.returnedAt ? new Date(i.returnedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-"}
                     </span>
                 ),
         },
@@ -217,7 +218,7 @@ export default function LibraryPage() {
     const requestColumns: ManagementTableColumn<RequestRow>[] = [
         { key: "book", label: "Book", render: (r) => <span className="text-sm font-medium">{r.bookTitle}</span> },
         { key: "student", label: "Student", render: (r) => <span className="text-sm">{r.studentName}</span> },
-        { key: "requestedAt", label: "Requested", render: (r) => new Date(r.requestedAt).toLocaleDateString() },
+        { key: "requestedAt", label: "Requested", render: (r) => new Date(r.requestedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         { key: "status", label: "Status", render: (r) => <Chip tone={BOOK_REQUEST_STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Chip> },
         {
             key: "actions",
@@ -270,7 +271,7 @@ export default function LibraryPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <Tabs
                         value={activeTab}
@@ -287,8 +288,8 @@ export default function LibraryPage() {
                     <div className="pt-2 flex flex-col gap-5">
                         <StatStrip>
                             <StatCard label="Titles" value={stats.titles} icon={<OpenBook size={20} />} />
-                            <StatCard label="Total copies" value={stats.totalCopies} icon={<OpenBook size={20} />} delay={0.05} />
-                            <StatCard label="Available now" value={stats.available} icon={<OpenBook size={20} />} delay={0.1} />
+                            <StatCard label="Total copies" value={stats.totalCopies} icon={<OpenBook size={20} />} />
+                            <StatCard label="Available now" value={stats.available} icon={<OpenBook size={20} />} />
                         </StatStrip>
                         <ManagementTable
                             rows={books}
@@ -310,7 +311,7 @@ export default function LibraryPage() {
                     <div className="pt-2 flex flex-col gap-5">
                         <StatStrip>
                             <StatCard label="Currently issued" value={issues.filter((i) => i.status !== "RETURNED").length} icon={<UserMultiple1 size={20} />} />
-                            <StatCard label="Overdue" value={stats.overdue} icon={<UserMultiple1 size={20} />} delay={0.05} />
+                            <StatCard label="Overdue" value={stats.overdue} icon={<UserMultiple1 size={20} />} />
                         </StatStrip>
                         <ManagementTable
                             rows={issues}
@@ -329,7 +330,7 @@ export default function LibraryPage() {
                     <div className="pt-2 flex flex-col gap-5">
                         <StatStrip>
                             <StatCard label="Pending" value={pendingRequestCount} icon={<UserMultiple1 size={20} />} />
-                            <StatCard label="Resolved" value={requests.length - pendingRequestCount} icon={<UserMultiple1 size={20} />} delay={0.05} />
+                            <StatCard label="Resolved" value={requests.length - pendingRequestCount} icon={<UserMultiple1 size={20} />} />
                         </StatStrip>
                         <ManagementTable
                             rows={requests}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { OpenBook, Plus } from "@tailgrids/icons";
@@ -27,8 +28,8 @@ export default function AdminCoursesPage() {
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/courses", token] : null, swrFetcher);
     const courses: AdminCourse[] = data?.courses || [];
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [reviewing, setReviewing] = useState<AdminCourse | null>(null);
-    const [creating, setCreating] = useState(false);
+    const [reviewing, setReviewing] = useScreen<AdminCourse | null>("subject", null, (id) => courses.find((x) => x.id === id));
+    const [creating, setCreating] = useScreen("new-subject", false);
 
     const filtered = useMemo(
         () => (statusFilter === "all" ? courses : courses.filter((cs) => cs.status === statusFilter)),
@@ -50,7 +51,7 @@ export default function AdminCoursesPage() {
                 </div>
             ),
         },
-        { key: "created", label: "Created", render: (course) => <span className="text-sm">{new Date(course.createdAt).toLocaleDateString()}</span> },
+        { key: "created", label: "Created", render: (course) => <span className="text-sm">{new Date(course.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span> },
         {
             key: "status",
             label: "Status",
@@ -60,12 +61,12 @@ export default function AdminCoursesPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <StatStrip>
-                    <StatCard label="Total Subjects" value={courses.length} icon={<OpenBook size={20} />} delay={0.05} />
-                    <StatCard label="Pending Review" value={countOf("PENDING_REVIEW")} icon={<OpenBook size={20} />} delay={0.1} />
-                    <StatCard label="Published" value={countOf("PUBLISHED")} icon={<OpenBook size={20} />} delay={0.15} />
-                    <StatCard label="Draft" value={countOf("DRAFT")} icon={<OpenBook size={20} />} delay={0.2} />
+                    <StatCard label="Total Subjects" value={courses.length} icon={<OpenBook size={20} />} />
+                    <StatCard label="Pending Review" value={countOf("PENDING_REVIEW")} icon={<OpenBook size={20} />} />
+                    <StatCard label="Published" value={countOf("PUBLISHED")} icon={<OpenBook size={20} />} />
+                    <StatCard label="Draft" value={countOf("DRAFT")} icon={<OpenBook size={20} />} />
                 </StatStrip>
 
                 <ManagementTable

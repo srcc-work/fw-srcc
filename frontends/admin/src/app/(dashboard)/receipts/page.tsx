@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Plus } from "@tailgrids/icons";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -25,7 +26,7 @@ function DeductionModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
                 <NumberInput label="Amount (₹)" min={1} value={amount} onChange={setAmount} />
                 <TextInput label="Reason" placeholder="Sibling concession, merit scholarship..." value={reason} onChange={setReason} />
                 <p className="text-xs text-[var(--text-muted)]">Taken off the next unpaid installments. Anything left over is kept for the student&apos;s next fee.</p>
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!studentId || !amount || !reason.trim()} onClick={save}>Add deduction</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!studentId || !amount || !reason.trim()} onClick={save}>Add deduction</Button></div>
             </div>
         </Modal>
     );
@@ -37,13 +38,13 @@ export default function ReceiptsPage() {
     const { data: creditData, isLoading: creditsLoading, mutate } = useAdminData("/admin/fee-credits");
     const { run } = useAdminAction();
     const [printing, setPrinting] = useState<Receipt | null>(null);
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useScreen("new-deduction", false);
     const receipts: Receipt[] = useMemo(() => data?.receipts ?? [], [data]);
     const today = isoToday();
     const sum = (rows: Receipt[]) => inr(rows.reduce((s, r) => s + r.amount, 0));
     const isToday = (r: Receipt) => new Date(r.issuedAt).toLocaleDateString("en-CA") === today;
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs value={tab} onChange={setTab} items={[{ value: "receipts", label: "Receipts" }, { value: "deductions", label: "Fee deductions" }]} />
                 {tab === "deductions" && <Button leftSection={<Plus size={16} />} onClick={() => setAdding(true)}>Add deduction</Button>}

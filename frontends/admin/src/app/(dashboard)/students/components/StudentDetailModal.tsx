@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import useSWR from "swr";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import { Pencil1, Check, Close, Comment1, Hat1, FileText } from "@tailgrids/icons";
@@ -122,14 +122,21 @@ export function StudentDetailModal({
     );
     const profile: Record<string, any> | null = admissionData?.profile ?? null;
     const [admission, setAdmission] = useState(EMPTY_ADMISSION);
-    useEffect(() => { setAdmission(toAdmissionForm(admissionData?.profile)); }, [admissionData]);
+    // While someone is editing, a background refresh must not replace what they typed.
+    const seeded = useRef<{ admission?: string | null; form?: string | null }>({});
+    useEffect(() => {
+        if (!admissionData || (editing && seeded.current.admission === studentId)) return;
+        seeded.current.admission = studentId;
+        setAdmission(toAdmissionForm(admissionData.profile));
+    }, [admissionData, editing, studentId]);
 
     useEffect(() => {
         if (opened) setEditing(!!startInEditMode);
     }, [opened, startInEditMode, studentId]);
 
     useEffect(() => {
-        if (student) {
+        if (student && !(editing && seeded.current.form === student.id)) {
+            seeded.current.form = student.id;
             setForm({
                 fullName: student.fullName,
                 phone: student.phone || "",
@@ -139,7 +146,7 @@ export function StudentDetailModal({
                 flexibleHours: student.flexibleHours,
             });
         }
-    }, [student]);
+    }, [student, editing]);
 
     const handleSave = async () => {
         if (!studentId || !form) return;
@@ -177,7 +184,7 @@ export function StudentDetailModal({
         <>
             {isLoading && (
                 <div className="flex items-center justify-center flex-1 py-24">
-                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin" />
+                    <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin dark:border-slate-700" />
                 </div>
             )}
 
@@ -268,7 +275,7 @@ export function StudentDetailModal({
                                                 {student.payments.slice(0, 8).map((p) => (
                                                     <div key={p.id} className="flex items-center justify-between">
                                                         <span className="text-xs" style={{ color: c.textMuted }}>
-                                                            {new Date(p.paidAt || p.createdAt).toLocaleDateString()}
+                                                            {new Date(p.paidAt || p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                                                         </span>
                                                         <Badge color={p.status === "paid" ? colors.success : p.status === "failed" ? colors.danger : "#64748B"}>
                                                             {p.status}
@@ -332,7 +339,7 @@ export function StudentDetailModal({
 
     if (embedded) return <div className="flex h-full min-h-0 flex-col">{body}</div>;
     return (
-        <Modal opened={opened} onClose={onClose} size="720px" placement="drawer" noPadding>
+        <Modal opened={opened} onClose={onClose} title="Student record" size="lg" noPadding>
             {body}
         </Modal>
     );

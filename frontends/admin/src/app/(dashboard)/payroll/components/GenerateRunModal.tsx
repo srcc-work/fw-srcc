@@ -73,11 +73,11 @@ export function GenerateRunModal({
                             {bySession ? "Builds a draft payslip for each teacher paid per session. Unpaid leave in the session is taken off." : "Builds a draft payslip per teacher from completed classes or their monthly salary. Teachers paid per session are left out."} You can add bonuses, incentives and deductions before finalizing.
                         </p>
                         {selected === currentPeriod && (
-                            <p className="text-sm text-amber-700">This month isn&apos;t over yet. Earnings only count classes completed so far; use Recompute later in the month to refresh them.</p>
+                            <p className="text-sm text-amber-700 dark:text-amber-400">This month isn&apos;t over yet. Earnings only count classes completed so far; use Recompute later in the month to refresh them.</p>
                         )}
                     </>
                 )}
-                <div className="flex justify-end gap-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={busy}>Cancel</Button>
                     <Button loading={busy} disabled={!selected} onClick={generate}>Generate draft</Button>
                 </div>

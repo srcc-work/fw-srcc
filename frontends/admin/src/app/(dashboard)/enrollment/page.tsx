@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
@@ -42,7 +43,7 @@ export default function EnrollmentPage() {
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/registrations", token] : null, swrFetcher);
     const registrations: Registration[] = data?.registrations || [];
     const counts = data?.counts || {};
-    const [selected, setSelected] = useState<Registration | null>(null);
+    const [selected, setSelected] = useScreen<Registration | null>("admission", null, (id) => registrations.find((x) => x.id === id));
 
     // Land straight on the flagged registration from a notification click,
     // e.g. `?tab=registrations&highlight=<id>` from a REGISTRATION_PENDING alert.
@@ -72,7 +73,7 @@ export default function EnrollmentPage() {
         { key: "grade", label: "Grade", render: (r) => r.grade || "-" },
         { key: "cohort", label: "Class", render: (r) => r.cohortName || "-" },
         { key: "status", label: "Status", render: (r) => <Chip tone={REGISTRATION_STATUS_TONE[r.status] ?? "neutral"}>{r.status.replace(/_/g, " ")}</Chip> },
-        { key: "createdAt", label: "Applied", render: (r) => new Date(r.createdAt).toLocaleDateString() },
+        { key: "createdAt", label: "Applied", render: (r) => new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "actions",
             label: "",
@@ -88,7 +89,7 @@ export default function EnrollmentPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <div className="flex items-center gap-2 border-b" style={{ borderColor: c.border }}>
                     {(["registrations", "counselling"] as const).map((t) => (
                         <button
@@ -111,10 +112,10 @@ export default function EnrollmentPage() {
                     ) : (
                         <div className="flex flex-col gap-5">
                             <StatStrip>
-                                <StatCard label="Awaiting approval" value={counts.PENDING_APPROVAL || 0} icon={<ClockThree size={20} />} delay={0.05} />
-                                <StatCard label="Fee paid, picking batch" value={counts.REG_FEE_PAID || 0} icon={<UserMultiple4 size={20} />} delay={0.1} />
-                                <StatCard label="Approved" value={counts.APPROVED || 0} icon={<Check size={20} />} delay={0.15} />
-                                <StatCard label="Total applicants" value={registrations.length} icon={<IdCard size={20} />} delay={0.2} />
+                                <StatCard label="Awaiting approval" value={counts.PENDING_APPROVAL || 0} icon={<ClockThree size={20} />} />
+                                <StatCard label="Fee paid, picking batch" value={counts.REG_FEE_PAID || 0} icon={<UserMultiple4 size={20} />} />
+                                <StatCard label="Approved" value={counts.APPROVED || 0} icon={<Check size={20} />} />
+                                <StatCard label="Total applicants" value={registrations.length} icon={<IdCard size={20} />} />
                             </StatStrip>
 
                             <ManagementTable

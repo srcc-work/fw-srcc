@@ -81,13 +81,8 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Teacher Application" size="lg" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title="Add a teacher application" description="For someone who called or emailed. It goes into the same review list as website applications." size="lg" placement="drawer">
             <div className="flex flex-col gap-4">
-                <div className="flex items-start gap-2 rounded-lg p-3 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200">
-                    <UserMultiple1 size={16} className="shrink-0 mt-0.5" style={{ color: colors.primary }} />
-                    Fills the same fields as the public &quot;Apply to teach&quot; form, for a lead who called or emailed in.
-                    Goes into the review queue below - approve it the same way as any other application.
-                </div>
 
                 <TextInput label="Full name" required value={fullName} onChange={setFullName} placeholder="Candidate's full name" />
                 <div className="grid grid-cols-2 gap-3">
@@ -123,7 +118,7 @@ export function CreateTeacherApplicationModal({ opened, onClose, token, onCreate
                     <TextInput label="Availability" value={availability} onChange={setAvailability} placeholder="Weekday evenings, weekends" />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
                     <Button color="primary" loading={submitting} disabled={!canSubmit} onClick={handleSubmit}>
                         Create application

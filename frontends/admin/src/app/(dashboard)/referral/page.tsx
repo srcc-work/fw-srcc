@@ -114,7 +114,7 @@ export default function ReferralPage() {
                 </div>
             ),
         },
-        { key: "createdAt", label: "Referred on", render: (r) => new Date(r.createdAt).toLocaleDateString() },
+        { key: "createdAt", label: "Referred on", render: (r) => new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "reward",
             label: "Reward",
@@ -145,14 +145,14 @@ export default function ReferralPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <ReferralSettings />
 
                 <StatStrip>
                     <StatCard label="Total referrals" value={stats.total} icon={<Share1 size={20} />} />
-                    <StatCard label="Enrolled" value={stats.enrolled} icon={<CheckCircle1 size={20} />} delay={0.05} />
-                    <StatCard label="Pending" value={stats.pending} icon={<UserMultiple1 size={20} />} delay={0.1} />
-                    <StatCard label="Conversion rate" value={`${stats.rate.toFixed(1)}%`} icon={<CheckCircle1 size={20} />} delay={0.15} />
+                    <StatCard label="Enrolled" value={stats.enrolled} icon={<CheckCircle1 size={20} />} />
+                    <StatCard label="Pending" value={stats.pending} icon={<UserMultiple1 size={20} />} />
+                    <StatCard label="Conversion rate" value={`${stats.rate.toFixed(1)}%`} icon={<CheckCircle1 size={20} />} />
                 </StatStrip>
 
                 <div className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_300px]">

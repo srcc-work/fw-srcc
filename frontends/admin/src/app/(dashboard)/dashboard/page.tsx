@@ -1,195 +1,123 @@
 "use client";
-import { useState } from "react";
-import { UserMultiple4, Hat1, FileTextMultiple, CheckCircle1, Wallet2 } from "@tailgrids/icons";
-import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
-import useSWR from "swr";
-import { useAdmin } from "@/modules/admin/AdminContext";
-import { apiFetch } from "@/lib/portal";
-import { StatCard, StatStrip } from "@/components/ui/StatCard";
-import { Chip, PAYMENT_STATUS_TONE } from "@/components/ui/Chip";
-import { TrendChart } from "@/components/charts/TrendChart";
-import { CompareChart } from "@/components/charts/CompareChart";
+import { QuickActions } from "@/components/workflow/Workflows";
+import Link from "next/link";
+import { OpenBook as Book, Briefcase4, CalendarTime, CheckCircle1, FileTextMultiple, Hat1, Plus, RefreshCircle1Clockwise, UserMultiple1, UserMultiple4, Wallet2, ClockThree, Envelope1, Telephone1 } from "@tailgrids/icons";
+import { Button } from "@/components/ui/Button";
 import { LiveScheduleViewer } from "@/components/LiveScheduleViewer";
-import { colors } from "@/theme/tokens";
-
-const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
-
-type ChartView = "classes" | "revenue" | "compare";
-const CHART_VIEWS: { key: ChartView; label: string }[] = [
-    { key: "classes", label: "Classes held" },
-    { key: "revenue", label: "Revenue" },
-    { key: "compare", label: "Vs average" },
-];
+import { GettingStarted } from "@/components/workspace/GettingStarted";
+import { LatestNotices } from "@/components/workspace/NoticeBoard";
+import { CompareChart } from "@/components/charts/CompareChart";
+import { TrendChart } from "@/components/charts/TrendChart";
+import { DashboardSkeleton, Panel, TodoList } from "@/components/ui/Panel";
+import { StatGrid, StatTile } from "@/components/ui/StatTile";
+import { BAND_BUTTON, BAND_BUTTON_LINE, WelcomeBand } from "@/components/ui/WelcomeBand";
+import { useAdminData } from "@/hooks/useAdminApi";
+import { fmtDate, inr } from "@/lib/format";
+import { useAdmin } from "@/modules/admin/AdminContext";
 
 export default function AdminDashboardPage() {
-    const { session } = useAdmin();
-    const { colorScheme } = useMantineColorScheme();
-    const c = colorScheme === "dark" ? colors.dark : colors;
-    const [view, setView] = useState<ChartView>("classes");
-    const { data, isLoading } = useSWR(
-        session ? ["/admin/dashboard-stats", session.access_token] : null,
-        swrFetcher,
-    );
-
-    const stats = data?.stats;
-    const card = { backgroundColor: c.surfaceCard, border: `1px solid ${c.border}` };
-    const avgRevenue =
-        data?.revenueTrend?.length > 0
-            ? data.revenueTrend.reduce((sum: number, d: any) => sum + (d.Revenue || 0), 0) / data.revenueTrend.length
-            : 0;
+    const { fullName } = useAdmin();
+    const { data, error, mutate } = useAdminData<any>("/admin/dashboard-stats");
+    const s = data?.stats, a = data?.attention;
 
     return (
-        <div className="w-full">
-            <div className="p-6 max-w-[1400px] mx-auto w-full space-y-5">
-                <div className="flex items-end justify-between gap-3 flex-wrap">
-                    <div>
-                        <h3 className="text-xl font-semibold" style={{ color: c.textPrimary }}>Platform overview</h3>
-                        <p className="text-sm" style={{ color: c.textMuted }}>
-                            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                            {stats ? ` · ${stats.upcomingClasses} classes in the next 7 days` : ""}
-                        </p>
-                    </div>
-                </div>
-
-                {isLoading || !stats ? (
-                    <div className="flex items-center justify-center py-[120px]">
-                        <div className="w-8 h-8 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#11224E] dark:border-t-slate-300 animate-spin" />
-                    </div>
-                ) : (
-                    <>
-                        <StatStrip minCell={170}>
-                            <StatCard
-                                label="Revenue (6 mo)"
-                                value={`₹${stats.totalRevenue.toLocaleString("en-IN")}`}
-                                hint={stats.pendingRevenue > 0 ? `₹${stats.pendingRevenue.toLocaleString("en-IN")} pending` : "Nothing pending"}
-                                icon={<Wallet2 />}
-                            />
-                            <StatCard label="Students" value={stats.totalStudents} hint="Total enrolled" icon={<UserMultiple4 />} />
-                            <StatCard label="Teachers" value={stats.totalTeachers} hint="On platform" icon={<Hat1 />} />
-                            <StatCard label="Active batches" value={stats.activeBatches} hint="Approved & running" icon={<FileTextMultiple />} />
-                            <StatCard label="Completed" value={stats.completedRecently} hint="Classes, last 14 days" icon={<CheckCircle1 />} />
-                        </StatStrip>
-
-                        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
-                            {/* Main column: one chart panel, three views */}
-                            <div className="rounded-2xl p-5 min-w-0" style={card}>
-                                <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-                                    <h4 className="text-base font-semibold" style={{ color: c.textPrimary }}>Trends</h4>
-                                    <div role="tablist" className="inline-flex rounded-full p-0.5" style={{ backgroundColor: c.surface, border: `1px solid ${c.border}` }}>
-                                        {CHART_VIEWS.map((v) => (
-                                            <button
-                                                key={v.key}
-                                                role="tab"
-                                                aria-selected={view === v.key}
-                                                type="button"
-                                                onClick={() => setView(v.key)}
-                                                className="px-3.5 py-1 text-xs font-semibold rounded-full transition-colors"
-                                                style={{
-                                                    backgroundColor: view === v.key ? colors.primary : "transparent",
-                                                    color: view === v.key ? "#FFFFFF" : c.textMuted,
-                                                }}
-                                            >
-                                                {v.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {view === "classes" &&
-                                    (data.classesTrend?.some((d: any) => d.Classes > 0) ? (
-                                        <TrendChart data={data.classesTrend} dataKey="date" series={[{ name: "Classes", color: "#11224E" }]} h={340} />
-                                    ) : (
-                                        <EmptyChart c={c} text="No classes scheduled in this window." />
-                                    ))}
-                                {view === "revenue" &&
-                                    (data.revenueTrend?.length > 0 ? (
-                                        <TrendChart data={data.revenueTrend} dataKey="month" series={[{ name: "Revenue", color: "#F87B1B" }]} h={340} />
-                                    ) : (
-                                        <EmptyChart c={c} text="No revenue recorded yet." />
-                                    ))}
-                                {view === "compare" && (
-                                    <CompareChart
-                                        data={data.revenueTrend}
-                                        dataKey="month"
-                                        series={[{ name: "Revenue", color: "#11224E" }]}
-                                        h={340}
-                                        valueFormatter={(v) => `₹${v.toLocaleString("en-IN")}`}
-                                        referenceLines={avgRevenue > 0 ? [{ y: avgRevenue, label: "Trailing Avg", color: "#F87B1B" }] : undefined}
-                                    />
-                                )}
-                            </div>
-
-                            {/* Right rail: batch mix, latest collections */}
-                            <div className="flex flex-col gap-5 min-w-0">
-                                <div className="rounded-2xl p-5" style={card}>
-                                    <h4 className="text-sm font-semibold mb-3" style={{ color: c.textPrimary }}>Active batches by subject</h4>
-                                    {data.batchesBySubject?.length > 0 ? (
-                                        <ul className="flex flex-col gap-2.5">
-                                            {data.batchesBySubject.map((d: any) => {
-                                                const max = data.batchesBySubject[0].value;
-                                                return (
-                                                    <li key={d.name} className="grid grid-cols-[110px_1fr_auto] items-center gap-3">
-                                                        <span className="text-sm truncate" style={{ color: c.textPrimary }}>{d.name}</span>
-                                                        <span className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: c.border }}>
-                                                            <span className="block h-full rounded-full" style={{ width: `${(d.value / max) * 100}%`, backgroundColor: colors.primary }} />
-                                                        </span>
-                                                        <span className="text-sm font-semibold tabular-nums" style={{ color: c.textPrimary }}>{d.value}</span>
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    ) : (
-                                        <p className="text-sm" style={{ color: c.textMuted }}>No active batches yet.</p>
-                                    )}
-                                </div>
-
-                                <div className="rounded-2xl p-5" style={card}>
-                                    <h4 className="text-sm font-semibold mb-3" style={{ color: c.textPrimary }}>Latest fee collections</h4>
-                                    {data.recentFeeCollections?.length > 0 ? (
-                                        <ul className="flex flex-col">
-                                            {data.recentFeeCollections.map((p: any, i: number) => (
-                                                <li
-                                                    key={p.id}
-                                                    className="flex items-center justify-between gap-3 py-2.5"
-                                                    style={{ borderTop: i === 0 ? undefined : `1px solid ${c.border}` }}
-                                                >
-                                                    <div className="min-w-0">
-                                                        <p className="text-sm font-medium truncate" style={{ color: c.textPrimary }}>{p.studentName}</p>
-                                                        <p className="text-xs" style={{ color: c.textMuted }}>
-                                                            {new Date(p.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex flex-col items-end gap-1 shrink-0">
-                                                        <span className="text-sm font-semibold tabular-nums" style={{ color: c.textPrimary }}>
-                                                            ₹{p.amount.toLocaleString("en-IN")}
-                                                        </span>
-                                                        <Chip tone={PAYMENT_STATUS_TONE[p.status] ?? "neutral"}>{p.status}</Chip>
-                                                    </div>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    ) : (
-                                        <p className="text-sm" style={{ color: c.textMuted }}>No fee payments yet.</p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        <section className="pt-2">
-                            <h4 className="text-base font-semibold mb-3" style={{ color: c.textPrimary }}>Today&apos;s operations</h4>
-                            <LiveScheduleViewer />
-                        </section>
-                    </>
+        <div className="mx-auto w-full max-w-[1280px] space-y-6 p-4 sm:p-6">
+            <WelcomeBand
+                name={(fullName || "there").split(" ")[0]}
+                scene="ledger"
+                actions={<>
+                    <Link href="/batches" className={BAND_BUTTON}><CalendarTime size={16} /> Batches and classes</Link>
+                    <Link href="/students" className={BAND_BUTTON_LINE}><Plus size={16} /> Add a student</Link>
+                </>}
+            >
+                {s && (
+                    <p className="max-w-xl text-lg text-white/90">
+                        {s.classesToday === 0 ? "No classes today" : `${s.classesToday} class${s.classesToday === 1 ? "" : "es"} today`}, {s.upcomingClasses} in the next 7 days. {s.revenueToday > 0 ? `${inr(s.revenueToday)} collected so far today.` : "No fees collected yet today."}
+                    </p>
                 )}
-            </div>
-        </div>
-    );
-}
+            </WelcomeBand>
+            <QuickActions />
+            <GettingStarted />
 
-function EmptyChart({ c, text }: { c: { textMuted: string }; text: string }) {
-    return (
-        <div className="flex items-center justify-center" style={{ height: 340 }}>
-            <p className="text-sm" style={{ color: c.textMuted }}>{text}</p>
+            {error ? (
+                <div role="alert" className="flex flex-col items-center gap-4 py-16 text-center">
+                    <p className="text-sm text-slate-600 dark:text-slate-300">The figures could not be loaded. Check your connection and try again.</p>
+                    <Button onClick={() => mutate()}>Try again</Button>
+                </div>
+            ) : !s ? <DashboardSkeleton /> : (
+                <>
+                    <StatGrid>
+                        <StatTile label="Collected this month" value={inr(s.revenueThisMonth)} hint={`${inr(s.totalRevenue)} in 6 months`} icon={<Wallet2 />} href="/payments" />
+                        <StatTile label="Fees still to come" value={inr(s.pendingRevenue)} hint={s.overdueAmount > 0 ? `${inr(s.overdueAmount)} is overdue` : "Nothing overdue"} icon={<ClockThree />} href="/fees" />
+                        <StatTile label="Students" value={s.totalStudents} hint={`${s.activeBatches} active batches`} icon={<UserMultiple4 />} href="/students" />
+                        <StatTile label="Teachers" value={s.totalTeachers} hint={`${s.completedRecently} classes held in 14 days`} icon={<Hat1 />} href="/teachers" />
+                    </StatGrid>
+
+                    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+                        <div className="flex min-w-0 flex-col gap-6">
+                            <Panel title="Fees collected" note="Last 6 months" href="/payments" linkLabel="Payments">
+                                {data.revenueTrend.some((d: any) => d.Revenue > 0)
+                                    ? <CompareChart data={data.revenueTrend} dataKey="month" series={[{ name: "Revenue", color: "#F87B1B" }]} h={240} valueFormatter={inr} />
+                                    : <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Fees appear here once the first payment is recorded.</p>}
+                            </Panel>
+                            <Panel title="Classes" note="Last 14 days" href="/schedule" linkLabel="Schedule">
+                                {data.classesTrend.some((d: any) => d.Classes > 0)
+                                    ? <TrendChart data={data.classesTrend} dataKey="date" series={[{ name: "Classes", color: "#11224E" }]} h={220} />
+                                    : <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No classes in the last 14 days.</p>}
+                            </Panel>
+                        </div>
+                        <div className="flex min-w-0 flex-col gap-6">
+                            <Panel title="Needs your attention">
+                                <TodoList clear="Nothing is waiting for you." items={[
+                                    { label: "Overdue fee installments", count: a.overdueFees, href: "/fees", icon: <Wallet2 />, urgent: true },
+                                    { label: "New registrations", count: a.registrations, href: "/enrollment", icon: <UserMultiple1 /> },
+                                    { label: "Leave requests", count: a.leaves, href: "/leaves", icon: <CalendarTime /> },
+                                    { label: "Unanswered doubts", count: a.doubts, href: "/doubts", icon: <FileTextMultiple /> },
+                                    { label: "Batch change requests", count: a.batchChanges, href: "/batches", icon: <RefreshCircle1Clockwise /> },
+                                    { label: "New enquiries", count: a.enquiries, href: "/enquiries?stage=NEW", icon: <Envelope1 /> },
+                                    { label: "Enquiries to call back", count: a.followUps, href: "/enquiries?due=1", icon: <Telephone1 />, urgent: true },
+                                    { label: "Teacher applications", count: a.applications, href: "/career-applications", icon: <Briefcase4 /> },
+                                    { label: "Book requests", count: a.bookRequests, href: "/library", icon: <Book /> },
+                                    { label: "Books not returned", count: a.overdueBooks, href: "/library", icon: <Book />, urgent: true },
+                                ]} />
+                            </Panel>
+                            <LatestNotices />
+                            <Panel title="Latest fees" href="/receipts" linkLabel="Receipts">
+                                {data.recentFeeCollections.length === 0 ? <p className="text-sm text-slate-500 dark:text-slate-400">No fee payments yet.</p> : (
+                                    <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {data.recentFeeCollections.map((p: any) => (
+                                            <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-semibold">{p.studentName}</p>
+                                                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{[p.detail, fmtDate(p.date)].filter(Boolean).join(", ")}</p>
+                                                </div>
+                                                <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold tabular-nums"><CheckCircle1 size={14} className="text-emerald-600 dark:text-emerald-400" />{inr(p.amount)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </Panel>
+                            {data.batchesBySubject.length > 0 && (
+                                <Panel title="Active batches by subject" href="/batches" linkLabel="Batches">
+                                    <ul className="flex flex-col gap-3">
+                                        {data.batchesBySubject.map((d: any) => (
+                                            <li key={d.name}>
+                                                <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate">{d.name}</span><span className="font-bold tabular-nums">{d.value}</span></div>
+                                                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-[var(--chart-navy)]" style={{ width: `${(d.value / data.batchesBySubject[0].value) * 100}%` }} /></div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </Panel>
+                            )}
+                        </div>
+                    </div>
+
+                    <section>
+                        <h2 className="mb-3 text-base font-bold text-[#11224E] dark:text-white">Classes and calendar</h2>
+                        <LiveScheduleViewer />
+                    </section>
+                </>
+            )}
         </div>
     );
 }

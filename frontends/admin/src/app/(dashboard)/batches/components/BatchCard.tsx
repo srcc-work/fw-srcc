@@ -88,7 +88,7 @@ export function BatchCard({
                         <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-semibold text-sm truncate" style={{ color: c.textPrimary }}>{batch.name}</p>
                             {batch.isDeleted && (
-                                <Badge color={colors.danger}>Deleted{batch.deletedAt ? ` · ${new Date(batch.deletedAt).toLocaleDateString()}` : ""}</Badge>
+                                <Badge color={colors.danger}>Deleted{batch.deletedAt ? ` · ${new Date(batch.deletedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}</Badge>
                             )}
                             {batch.isCompleted ? (
                                 <Badge color="#64748B">Completed</Badge>
@@ -115,7 +115,7 @@ export function BatchCard({
                 <div className="text-xs min-w-0" style={{ color: c.textMuted }}>
                     {batch.startDate ? (
                         <p className="truncate">
-                            {new Date(batch.startDate).toLocaleDateString()} - {batch.endDate ? new Date(batch.endDate).toLocaleDateString() : "open-ended"}
+                            {new Date(batch.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} - {batch.endDate ? new Date(batch.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "open-ended"}
                         </p>
                     ) : (
                         <p>No start date</p>

@@ -17,9 +17,12 @@ const SCALES: Record<string, string[]> = {
   gray: ["#f8f9fa", "#f1f3f5", "#e9ecef", "#dee2e6", "#ced4da", "#adb5bd", "#868e96", "#495057", "#343a40", "#212529"],
 };
 
+/** Navy cannot be seen on a dark card, so it follows the theme through a CSS variable. */
+const themed = (hex: string) => (hex.toUpperCase() === "#11224E" ? "var(--chart-navy)" : hex);
+
 export function resolveChartColor(token: string): string {
-  if (token.startsWith("#")) return token;
+  if (token.startsWith("#")) return themed(token);
   const [name, shadeStr] = token.split(".");
   const shade = shadeStr ? Number(shadeStr) : 6;
-  return SCALES[name]?.[shade] ?? SCALES.ocean[6];
+  return themed(SCALES[name]?.[shade] ?? SCALES.ocean[6]);
 }

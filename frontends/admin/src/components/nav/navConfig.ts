@@ -27,6 +27,9 @@ import {
     Briefcase4,
     HandShake,
     CreditCard,
+    User2,
+    Telephone1,
+    Rocket1,
     type IconComponent,
 } from "@/lib/navIcons";
 
@@ -57,12 +60,12 @@ export type NavGroup = {
 // subgroup nesting on the two densest clusters (Classroom & Curriculum,
 // Comms Center) - deliberately not a 1:1 relabel of the previous flat sidebar
 // items, see the per-group comments below for what moved/merged/renamed.
-export const ADMIN_NAV: NavGroup[] = [
+export const NAV: NavGroup[] = [
     {
         key: "dashboard",
         label: "Dashboard",
         icon: DashboardSquare1,
-        items: [{ href: "/dashboard", label: "Overview", icon: DashboardSquare1, description: "Today's snapshot across every batch" }],
+        items: [{ href: "/dashboard", label: "Overview", icon: DashboardSquare1, description: "Today's snapshot across every batch" }, { href: "/workflows", label: "Workflows", icon: Rocket1, description: "Quick actions, and jobs step by step" }],
     },
     {
         // Was "Academics" (flat, 7 items) - split into two subgroups by
@@ -101,9 +104,11 @@ export const ADMIN_NAV: NavGroup[] = [
         label: "People & Admissions",
         icon: UserMultiple4,
         items: [
+            { href: "/enquiries", label: "Enquiries", icon: Telephone1, description: "New leads, notes and follow-ups" },
             { href: "/students", label: "Students", icon: UserMultiple4, description: "Student directory" },
             { href: "/teachers", label: "Teachers", icon: Hat1, description: "Faculty directory" },
             { href: "/enrollment", label: "Admissions", icon: IdCard, description: "Applications and approval" },
+            { href: "/staff", label: "Office Staff", icon: Briefcase4, description: "Reception, accounts and support" },
             { href: "/career-applications", label: "Career Applications", icon: Briefcase4, description: "Teacher applicants" },
             { href: "/referral", label: "Referrals", icon: HandShake, description: "Referrals, rewards and bonuses" },
             { href: "/office-documents", label: "Office Documents", icon: FileTextMultiple, description: "Certificates, letters and gate passes" },
@@ -120,6 +125,7 @@ export const ADMIN_NAV: NavGroup[] = [
             { href: "/receipts", label: "Receipts & Deductions", icon: FileTextMultiple, description: "Print receipts, give concessions" },
             { href: "/fees", label: "Fees & EMI", icon: CreditCard, description: "Installment plans & overrides" },
             { href: "/promo-codes", label: "Promo Codes", icon: LabelPercent1, description: "Discount codes" },
+            { href: "/income-expenses", label: "Income & Expenses", icon: BarChart2, description: "Money in, money out and the surplus" },
             { href: "/payroll", label: "Payroll", icon: HandTakingCoins, description: "Salary, bonuses, earnings" },
         ],
     },
@@ -155,11 +161,24 @@ export const ADMIN_NAV: NavGroup[] = [
             {
                 label: "Broadcast",
                 items: [
+                    { href: "/notices", label: "Notice Board", icon: Megaphone1, description: "Notices for students and teachers" },
                     { href: "/notifications", label: "Notifications", icon: Bell1, description: "In-app alert log" },
                     { href: "/whatsapp", label: "WhatsApp", icon: Comment1, description: "Permissions, settings and message log" },
                     { href: "/broadcasts", label: "Broadcasts", icon: Megaphone1, description: "Mass announcements" },
                 ],
             },
+        ],
+    },
+    {
+        key: "workspace",
+        label: "Workspace",
+        icon: Rocket1,
+        items: [
+            { href: "/tasks", label: "Tasks", icon: DoubleCheckMark, description: "Who does what, and by when" },
+            { href: "/events", label: "Holidays & Events", icon: CalendarTime, description: "Dates shown on every timetable" },
+            { href: "/ideas", label: "Ideas & Roadmap", icon: Rocket1, description: "Ideas, votes, plans and what's new" },
+            { href: "/apps", label: "Apps & Plugins", icon: Plug1, description: "WhatsApp, AI, payments, browser plugin" },
+            { href: "/help", label: "Help Centre", icon: QuestionMarkCircle, description: "How to do things, step by step" },
         ],
     },
     {
@@ -182,19 +201,25 @@ export const ADMIN_NAV: NavGroup[] = [
     },
 ];
 
-export function groupItems(group: NavGroup): NavItem[] {
-    return group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
-}
+export const HOME = "/dashboard";
+export const PORTAL_NAME = "Office";
+export const PROFILE_ITEM: NavItem = { href: "/profile", label: "Profile and settings", icon: User2, description: "Your details, password and sign-in" };
 
-export function groupForPath(pathname: string): NavGroup {
-    for (const group of ADMIN_NAV) {
-        if (groupItems(group).some((i) => pathname === i.href || pathname.startsWith(i.href + "/"))) {
-            return group;
-        }
-    }
-    return ADMIN_NAV[0];
-}
+/** Pages opened from another page, with the menu entry they belong to. */
+const INNER_PAGES: (NavItem & { parent: string })[] = [
+    { href: "/certificate-templates", parent: "/certificates", label: "Certificate templates", icon: CertificateBadge1, description: "Backgrounds and fields for printed certificates" },
+    { href: "/certificate-templates/new", parent: "/certificates", label: "New certificate template", icon: CertificateBadge1, description: "Upload a background, then place the fields" },
+];
 
-export function firstHref(group: NavGroup): string {
-    return groupItems(group)[0]?.href ?? "/dashboard";
-}
+export const groupItems = (group: NavGroup): NavItem[] => group.items ?? group.subgroups?.flatMap((s) => s.items) ?? [];
+
+export const isActivePath = (pathname: string, href: string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+
+const menuPath = (pathname: string) => INNER_PAGES.find((p) => isActivePath(pathname, p.href))?.parent ?? pathname;
+
+export const groupForPath = (pathname: string): NavGroup => NAV.find((g) => groupItems(g).some((i) => isActivePath(menuPath(pathname), i.href))) ?? NAV[0];
+
+/** The menu entry for exactly this page. Pages inside it (one record, one editor) bring their own title. */
+export const findNavItem = (pathname: string): NavItem | undefined => [...NAV.flatMap(groupItems), PROFILE_ITEM, ...INNER_PAGES].find((i) => i.href === pathname);
+
+export const firstHref = (group: NavGroup): string => groupItems(group)[0]?.href ?? HOME;

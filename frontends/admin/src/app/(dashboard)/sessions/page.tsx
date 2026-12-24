@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { CalendarTime, Copy1, Pencil1, Plus, Trash1 } from "@tailgrids/icons";
 import { Button } from "@/components/ui/Button";
@@ -29,7 +30,7 @@ function SessionForm({ session, onClose, onSaved }: { session: Session | null; o
                     <TextInput label="Ends" type="date" required value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} />
                 </div>
                 <Switch label="Current session" description="New batches and admissions go into this session." checked={form.isCurrent} onChange={(isCurrent) => setForm({ ...form, isCurrent })} />
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} onClick={save}>Save session</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} onClick={save}>Save session</Button></div>
             </div>
         </Modal>
     );
@@ -52,7 +53,7 @@ function CopyForm({ target, sessions, onClose, onSaved }: { target: Session; ses
                     <p>Copied {result.copied.batches} batches, {result.copied.topics} syllabus topics and {result.copied.plans} teaching plans.</p>
                     {result.skipped > 0 && <p>{result.skipped} batches were already in {target.name}, so they were left as they are.</p>}
                     {result.scheduleErrors.length > 0 && <p>The timetable could not be created for: {result.scheduleErrors.join(", ")}. Set it from the Batches page.</p>}
-                    <div className="flex justify-end"><Button onClick={onClose}>Done</Button></div>
+                    <div className="screen-actions"><Button onClick={onClose}>Done</Button></div>
                 </div>
             ) : (
                 <div className="flex flex-col gap-4">
@@ -63,7 +64,7 @@ function CopyForm({ target, sessions, onClose, onSaved }: { target: Session; ses
                         <Checkbox label="Weekly timetable" checked={opts.timetable} onChange={(timetable) => setOpts({ ...opts, timetable })} />
                     </div>
                     <p className="text-xs text-[var(--text-muted)]">Batches keep their teacher, fee and settings. Students are not copied.</p>
-                    <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!sourceSessionId} onClick={copy}>Copy</Button></div>
+                    <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={!sourceSessionId} onClick={copy}>Copy</Button></div>
                 </div>
             )}
         </Modal>
@@ -75,11 +76,11 @@ export default function SessionsPage() {
     const { run, busy } = useAdminAction();
     const sessions: Session[] = data?.sessions ?? [];
     const current = sessions.find((s) => s.isCurrent);
-    const [editing, setEditing] = useState<Session | "new" | null>(null);
-    const [copying, setCopying] = useState<Session | null>(null);
+    const [editing, setEditing] = useScreen<Session | "new" | null>("session", null, (id) => sessions.find((x) => x.id === id));
+    const [copying, setCopying] = useScreen<Session | null>("copy-session", null, (id) => sessions.find((x) => x.id === id));
     const [deleting, setDeleting] = useState<Session | null>(null);
     return (
-        <div className="mx-auto w-full max-w-[1000px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-[var(--text-muted)]">Each session holds its own batches. Copy last year&apos;s set-up into a new session to start the year.</p>
                 <Button leftSection={<Plus size={16} />} onClick={() => setEditing("new")}>New session</Button>

@@ -1,8 +1,10 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { Wallet2, ClockThree, CalendarTime, InfoTriangle, Download1, Bell2 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
 import useSWR from "swr";
+import { useRouter } from "next/navigation";
 import { useAdmin } from "@/modules/admin/AdminContext";
 import { apiFetch } from "@/lib/portal";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
@@ -27,6 +29,9 @@ interface PaymentRow {
     status: "pending" | "paid" | "failed" | "refunded";
     createdAt: string;
     paidAt: string | null;
+    /** Set when this row is a fee installment; older one-off payments have none. */
+    installment: number | null;
+    dueDate: string | null;
     razorpayOrderId: string | null;
     razorpayPaymentId: string | null;
     batch: { name: string; subject: string; grade: string };
@@ -46,6 +51,7 @@ function monthKey(d: Date) {
 }
 
 export default function PaymentsPage() {
+    const router = useRouter();
     const { session } = useAdmin();
     const { colorScheme } = useMantineColorScheme();
     const c = colorScheme === "dark" ? colors.dark : colors;
@@ -61,7 +67,7 @@ export default function PaymentsPage() {
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]);
     const [reminding, setReminding] = useState<string | null>(null);
-    const [selected, setSelected] = useState<PaymentRow | null>(null);
+    const [selected, setSelected] = useScreen<PaymentRow | null>("fee", null);
 
     const filtered = useMemo(() => {
         return payments.filter((p) => {
@@ -109,8 +115,8 @@ export default function PaymentsPage() {
             p.batch?.grade || "",
             p.amount,
             p.status,
-            new Date(p.createdAt).toLocaleDateString(),
-            p.paidAt ? new Date(p.paidAt).toLocaleDateString() : "",
+            new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+            p.paidAt ? new Date(p.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
         ]);
         const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -156,7 +162,7 @@ export default function PaymentsPage() {
             render: (p) => (
                 <div>
                     <p className="text-sm">{p.batch?.name}</p>
-                    <p className="text-xs" style={{ color: c.textMuted }}>{p.batch?.subject} · {p.batch?.grade}</p>
+                    <p className="text-xs" style={{ color: c.textMuted }}>{p.batch?.subject} · {p.batch?.grade}{p.installment ? ` · Installment ${p.installment}` : ""}</p>
                 </div>
             ),
         },
@@ -172,18 +178,22 @@ export default function PaymentsPage() {
         },
         {
             key: "createdAt",
-            label: "Created",
-            render: (p) => new Date(p.createdAt).toLocaleDateString(),
+            label: "Due",
+            render: (p) => new Date(p.dueDate ?? p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
         },
         {
             key: "paidAt",
             label: "Paid At",
-            render: (p) => (p.paidAt ? new Date(p.paidAt).toLocaleDateString() : "-"),
+            render: (p) => (p.paidAt ? new Date(p.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-"),
         },
         {
             key: "actions",
             label: "",
-            render: (p) => (
+            render: (p) => p.installment ? (
+                <div className="flex justify-end">
+                    <Button size="xs" variant="outline" color="gray" onClick={() => router.push("/fees")}>Fee plan</Button>
+                </div>
+            ) : (
                 <div className="flex items-center gap-1.5 justify-end">
                     <Button size="xs" variant="outline" color="gray" onClick={() => setSelected(p)}>View</Button>
                     {(p.status === "failed" || p.status === "pending") && (
@@ -207,7 +217,7 @@ export default function PaymentsPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <Tabs
                     value={activeTab}
                     onChange={setActiveTab}
@@ -223,10 +233,10 @@ export default function PaymentsPage() {
                         ) : (
                             <div className="flex flex-col gap-5">
                                 <StatStrip>
-                                    <StatCard label="Total Collected" value={`₹${stats.totalCollected.toLocaleString("en-IN")}`} hint="All-time paid" icon={<Wallet2 size={20} />} delay={0.05} />
-                                    <StatCard label="Pending Payments" value={`₹${stats.totalPending.toLocaleString("en-IN")}`} hint="Awaiting payment" icon={<ClockThree size={20} />} delay={0.1} />
-                                    <StatCard label="This Month" value={`₹${stats.thisMonth.toLocaleString("en-IN")}`} hint="Collected this month" icon={<CalendarTime size={20} />} delay={0.15} />
-                                    <StatCard label="Failed / Refunded" value={`₹${stats.failedAmount.toLocaleString("en-IN")}`} hint={`${stats.failedRate.toFixed(1)}% of transactions`} icon={<InfoTriangle size={20} />} delay={0.2} />
+                                    <StatCard label="Total Collected" value={`₹${stats.totalCollected.toLocaleString("en-IN")}`} hint="All-time paid" icon={<Wallet2 size={20} />} />
+                                    <StatCard label="Pending Payments" value={`₹${stats.totalPending.toLocaleString("en-IN")}`} hint="Awaiting payment" icon={<ClockThree size={20} />} />
+                                    <StatCard label="This Month" value={`₹${stats.thisMonth.toLocaleString("en-IN")}`} hint="Collected this month" icon={<CalendarTime size={20} />} />
+                                    <StatCard label="Failed / Refunded" value={`₹${stats.failedAmount.toLocaleString("en-IN")}`} hint={`${stats.failedRate.toFixed(1)}% of transactions`} icon={<InfoTriangle size={20} />} />
                                 </StatStrip>
 
                                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">

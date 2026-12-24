@@ -617,9 +617,9 @@ export function CanvasEditor({
                 </div>
             </div>
 
-            <div className="flex items-start gap-5">
+            <div className="flex flex-col items-start gap-5 lg:flex-row">
                 <div
-                    className="rounded-xl overflow-hidden shrink-0"
+                    className="max-w-full shrink-0 overflow-x-auto rounded-xl"
                     style={{ border: `1px solid ${c.border}`, backgroundColor: "#F1F5F9" }}
                 >
                     {!backgroundImageUrl ? (

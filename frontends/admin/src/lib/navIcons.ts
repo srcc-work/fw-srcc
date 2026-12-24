@@ -3,6 +3,8 @@ import type { ComponentType, SVGProps } from "react";
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 
 export {
+    Rocket1,
+    Telephone1,
     DashboardSquare1,
     UserMultiple1,
     UserMultiple4,

@@ -1,10 +1,12 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Wallet2, Check, ClockThree } from "@tailgrids/icons";
 import { apiFetch } from "@/lib/portal";
 import { useNotifications } from "@/lib/toast";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
 import { Chip, PAYSLIP_STATUS_TONE } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/FormFields";
@@ -16,10 +18,11 @@ const fetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
 export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: string; token: string; onBack: () => void; onRunsChanged: () => Promise<unknown> }) {
     const notifications = useNotifications();
+    const confirm = useConfirm();
     const { data, isLoading, mutate } = useSWR(token ? [`/admin/payroll/runs/${runId}`, token] : null, fetcher);
     const run: PayrollRunDetail | undefined = data?.run;
     const payslips: Payslip[] = useMemo(() => data?.payslips || [], [data]);
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useScreen<string | null>("payslip", null, (id) => id);
     const [busy, setBusy] = useState<string | null>(null);
     const [addTeacher, setAddTeacher] = useState<string | null>(null);
     const { data: profileData } = useSWR(run?.status === "DRAFT" ? ["/admin/payroll/profiles", token] : null, fetcher);
@@ -124,7 +127,7 @@ export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: stri
                 {draft && (
                     <div className="flex items-center gap-2 flex-wrap">
                         <Button variant="outline" color="red" size="sm" loading={busy === "delete"} disabled={!!busy}
-                            onClick={() => { if (window.confirm(`Delete the draft run for ${run.periodLabel}? This can't be undone.`)) act("delete", `/admin/payroll/runs/${runId}`, "DELETE", "Draft run deleted.", onBack); }}>
+                            onClick={async () => { if (await confirm({ title: "Delete draft run", message: `Delete the draft run for ${run.periodLabel}? This can't be undone.`, confirmLabel: "Delete draft" })) act("delete", `/admin/payroll/runs/${runId}`, "DELETE", "Draft run deleted.", onBack); }}>
                             Delete draft
                         </Button>
                         <Button variant="outline" size="sm" loading={busy === "recompute"} disabled={!!busy}
@@ -132,7 +135,7 @@ export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: stri
                             Recompute earnings
                         </Button>
                         <Button size="sm" loading={busy === "finalize"} disabled={!!busy || payslips.length === 0}
-                            onClick={() => { if (window.confirm(`Finalize ${run.periodLabel}? Amounts lock and teachers are notified.`)) act("finalize", `/admin/payroll/runs/${runId}/finalize`, "POST", "Run finalized. Teachers notified."); }}>
+                            onClick={async () => { if (await confirm({ title: "Finalize run", message: `Finalize ${run.periodLabel}? Amounts lock and teachers are notified.`, confirmLabel: "Finalize", danger: false })) act("finalize", `/admin/payroll/runs/${runId}/finalize`, "POST", "Run finalized. Teachers notified."); }}>
                             Finalize run
                         </Button>
                     </div>
@@ -140,7 +143,7 @@ export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: stri
             </div>
 
             {draft && run.isCurrentMonth && (
-                <p className="text-sm text-amber-700">This {run.sessionId ? "session" : "month"} is still in progress. Recompute just before finalizing so late classes and leave are counted.</p>
+                <p className="text-sm text-amber-700 dark:text-amber-400">This {run.sessionId ? "session" : "month"} is still in progress. Recompute just before finalizing so late classes and leave are counted.</p>
             )}
 
             <StatStrip>

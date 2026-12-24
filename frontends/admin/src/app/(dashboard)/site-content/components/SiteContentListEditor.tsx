@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 
 import { useRef, useState } from "react";
 import useSWR from "swr";
@@ -50,8 +51,8 @@ export function SiteContentListEditor({
     const { data, isLoading, mutate } = useSWR(token ? ["/admin/site-content/all", token] : null, swrFetcher);
     const items: any[] = data?.[type] || [];
 
-    const [formOpen, setFormOpen] = useState(false);
-    const [editingId, setEditingId] = useState<string | null>(null);
+    const [opener, setOpener] = useScreen<any>(type, null, (id) => items.find((x) => x.id === id));
+    const formOpen = !!opener, editingId: string | null = opener?.id ?? null;
     const [form, setForm] = useState<Record<string, any>>({});
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -66,24 +67,18 @@ export function SiteContentListEditor({
         return "";
     };
 
-    const openCreate = () => {
+    // The form starts from the item each time a screen opens, also when it was opened by its address.
+    const [filled, setFilled] = useState<any>(null);
+    if (opener !== filled) {
+        setFilled(opener);
         const initial: Record<string, any> = {};
-        fields.forEach((f) => { initial[f.key] = defaultFor(f); });
-        setForm(initial);
-        setEditingId(null);
-        setFormOpen(true);
-    };
-
-    const openEdit = (item: any) => {
-        const initial: Record<string, any> = {};
-        fields.forEach((f) => {
-            const raw = item[f.key];
-            initial[f.key] = f.kind === "json" ? JSON.stringify(raw ?? {}, null, 2) : raw ?? defaultFor(f);
+        if (opener) fields.forEach((f) => {
+            const raw = opener === "new" ? undefined : opener[f.key];
+            initial[f.key] = opener !== "new" && f.kind === "json" ? JSON.stringify(raw ?? {}, null, 2) : raw ?? defaultFor(f);
         });
         setForm(initial);
-        setEditingId(item.id);
-        setFormOpen(true);
-    };
+    }
+    const openCreate = () => setOpener("new");
 
     const handleSave = async () => {
         for (const f of fields) {
@@ -116,7 +111,7 @@ export function SiteContentListEditor({
                     body: JSON.stringify(payload),
                 });
             }
-            setFormOpen(false);
+            setOpener(null);
             mutate();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
@@ -174,7 +169,7 @@ export function SiteContentListEditor({
 
             {isLoading && (
                 <div className="flex justify-center py-8">
-                    <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block" />
+                    <span className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-[#11224E] animate-spin inline-block dark:border-slate-700" />
                 </div>
             )}
 
@@ -211,7 +206,7 @@ export function SiteContentListEditor({
                             <div className="flex items-center gap-1 shrink-0">
                                 <button
                                     type="button"
-                                    onClick={() => openEdit(item)}
+                                    onClick={() => setOpener(item)}
                                     aria-label={`Edit ${renderTitle(item)}`}
                                     className="flex items-center justify-center w-7 h-7 rounded-md text-white"
                                     style={{ backgroundColor: colors.primary }}
@@ -232,7 +227,7 @@ export function SiteContentListEditor({
                 </div>
             )}
 
-            <Modal opened={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit item" : addLabel} size="md" placement="drawer">
+            <Modal opened={formOpen} onClose={() => setOpener(null)} title={editingId ? addLabel.replace(/^Add/, "Edit") : addLabel} size="md" placement="drawer">
                 <div className="flex flex-col gap-3">
                     {fields.map((f) => {
                         if (f.kind === "textarea") {
@@ -359,8 +354,8 @@ export function SiteContentListEditor({
                             />
                         );
                     })}
-                    <div className="flex items-center justify-end gap-2 mt-2">
-                        <Button variant="outline" color="gray" onClick={() => setFormOpen(false)}>Cancel</Button>
+                    <div className="screen-actions">
+                        <Button variant="outline" color="gray" onClick={() => setOpener(null)}>Cancel</Button>
                         <Button loading={saving} onClick={handleSave} color={colors.primary}>Save</Button>
                     </div>
                 </div>

@@ -55,7 +55,7 @@ export function IssueBookModal({
             <div className="flex flex-col gap-4">
                 <Select label="Book" required placeholder="Select a book" value={bookId} onChange={setBookId} data={books} />
                 <Select label="Student" required placeholder="Select a student" value={studentId} onChange={setStudentId} data={students} />
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose}>Cancel</Button>
                     <Button loading={saving} disabled={!canSubmit} onClick={submit}>Issue book</Button>
                 </div>

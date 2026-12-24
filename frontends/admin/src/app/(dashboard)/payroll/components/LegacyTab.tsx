@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/portal";
@@ -28,7 +29,7 @@ export function LegacyTab({ token, highlightId }: { token: string; highlightId?:
         fetcher,
     );
     const payments: TeacherPayment[] = data?.payments || [];
-    const [selected, setSelected] = useState<TeacherPayment | null>(null);
+    const [selected, setSelected] = useScreen<TeacherPayment | null>("payment", null, (id) => payments.find((x) => x.id === id));
 
     useEffect(() => {
         if (!highlightId || payments.length === 0) return;
@@ -52,7 +53,7 @@ export function LegacyTab({ token, highlightId }: { token: string; highlightId?:
             render: (p) => (
                 <div>
                     <p className="text-sm">{p.batchName}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{new Date(p.periodStart).toLocaleDateString()} – {new Date(p.periodEnd).toLocaleDateString()}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{new Date(p.periodStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} – {new Date(p.periodEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
             ),
         },
@@ -68,7 +69,7 @@ export function LegacyTab({ token, highlightId }: { token: string; highlightId?:
             ),
         },
         { key: "status", label: "Status", render: (p) => <Chip tone={TEACHER_PAYMENT_STATUS_TONE[p.status] ?? "neutral"}>{p.status}</Chip> },
-        { key: "requestedAt", label: "Requested", render: (p) => new Date(p.requestedAt).toLocaleDateString() },
+        { key: "requestedAt", label: "Requested", render: (p) => new Date(p.requestedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) },
         {
             key: "actions", label: "",
             render: (p) => (

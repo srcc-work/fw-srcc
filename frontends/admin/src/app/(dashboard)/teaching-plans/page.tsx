@@ -20,7 +20,7 @@ export default function TeachingPlansPage() {
     const rows = all.filter((p) => (scope === "ALL" || p.scope === scope) && (!teacher || p.teacherId === teacher));
     const count = (s: string) => rows.filter((p) => statusOf(p) === s).length;
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <Tabs value={scope} onChange={setScope} items={SCOPES} />
             <StatStrip><StatCard label="Plans" value={rows.length} /><StatCard label="Done" value={count("DONE")} /><StatCard label="In progress" value={count("IN_PROGRESS")} /><StatCard label="Overdue" value={count("LATE")} /></StatStrip>
             <ManagementTable rows={rows} isLoading={isLoading} getId={(p) => p.id} getSearchText={(p) => `${p.title} ${p.teacherName} ${p.batchName}`} searchPlaceholder="Search plans..." emptyMessage="Teachers have not added plans yet."

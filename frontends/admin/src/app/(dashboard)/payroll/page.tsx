@@ -23,7 +23,7 @@ export default function PayrollPage() {
 
     return (
         <div className="w-full">
-            <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
+            <div className="flex-1 p-6 max-w-[1280px] w-full mx-auto space-y-6">
                 <Tabs value={tab} onChange={setTab} items={TABS} />
                 {tab === "runs" && <RunsTab token={token} />}
                 {tab === "profiles" && <ProfilesTab token={token} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
 import { Pencil1, Eye, EyeDisabled } from "@tailgrids/icons";
 import { useNotifications } from "@/lib/toast";
@@ -29,7 +30,7 @@ export function SectionsEditor({ token }: { token: string }) {
     const activePage = page && pages.includes(page) ? page : pages[0] ?? "";
     const rows = content.filter((s) => s.page === activePage);
 
-    const [editing, setEditing] = useState<SectionRow | null>(null);
+    const [editing, setEditing] = useScreen<SectionRow | null>("section", null);
     const [draft, setDraft] = useState<any>(null);
     const [raw, setRaw] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -134,7 +135,7 @@ export function SectionsEditor({ token }: { token: string }) {
                             checked={raw !== null}
                             onChange={(on) => setRaw(on ? JSON.stringify(draft, null, 2) : null)}
                         />
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="screen-actions">
                             <Button variant="outline" color="gray" onClick={() => setEditing(null)}>Cancel</Button>
                             <Button loading={saving} onClick={save} color={colors.primary}>Save</Button>
                         </div>

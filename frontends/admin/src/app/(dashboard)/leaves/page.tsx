@@ -1,4 +1,5 @@
 "use client";
+import { useScreen } from "@/hooks/useScreen";
 import { useMemo, useState } from "react";
 import { CalendarTime } from "@tailgrids/icons";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -31,7 +32,7 @@ function ReviewModal({ leave, onClose, onDone }: { leave: Leave; onClose: () => 
                 <SegmentedControl fullWidth value={pay} onChange={setPay} data={[{ value: "paid", label: "Paid leave" }, { value: "unpaid", label: "Unpaid leave" }]} />
                 {pay === "unpaid" && <p className="text-xs text-[var(--text-muted)]">For salaried teachers, these days are deducted in that month&apos;s payroll.</p>}
                 <Textarea label="Note to teacher (optional)" minRows={2} value={reviewNote} onChange={setNote} />
-                <div className="flex justify-end gap-2"><Button variant="outline" color="red" disabled={!!busy} onClick={() => decide("REJECTED")}>Do not approve</Button><Button loading={!!busy} onClick={() => decide("APPROVED")}>Approve</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="red" disabled={!!busy} onClick={() => decide("REJECTED")}>Do not approve</Button><Button loading={!!busy} onClick={() => decide("APPROVED")}>Approve</Button></div>
             </div>
         </Modal>
     );
@@ -62,7 +63,7 @@ function ArrangeModal({ cls, leaveId, onClose, onDone }: { cls: LeaveClass; leav
                     <div className="grid grid-cols-2 gap-3"><TextInput label="New date" type="date" value={date} onChange={setDate} /><TextInput label="Start time" type="time" value={startTime} onChange={setTime} /></div>
                 )}
                 <p className="text-xs text-[var(--text-muted)]">Students and teachers are told about the change straight away.</p>
-                <div className="flex justify-end gap-2"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={mode === "substitute" ? !teacherId : !date || !startTime} onClick={save}>Save change</Button></div>
+                <div className="screen-actions"><Button variant="outline" color="gray" onClick={onClose}>Cancel</Button><Button loading={!!busy} disabled={mode === "substitute" ? !teacherId : !date || !startTime} onClick={save}>Save change</Button></div>
             </div>
         </Modal>
     );
@@ -73,11 +74,11 @@ export default function LeavesPage() {
     const { data: adj, mutate: mutateAdj } = useAdminData("/admin/class-adjustments");
     const leaves: Leave[] = useMemo(() => data?.leaves ?? [], [data]);
     const [tab, setTab] = useState("requests");
-    const [reviewing, setReviewing] = useState<Leave | null>(null);
+    const [reviewing, setReviewing] = useScreen<Leave | null>("leave", null, (id) => leaves.find((x) => x.id === id));
     const [arranging, setArranging] = useState<{ cls: LeaveClass; leaveId: string } | null>(null);
     const uncovered = leaves.filter((l) => l.status === "APPROVED" && l.endDate >= isoToday() && l.classes.length > 0);
     return (
-        <div className="mx-auto w-full max-w-[1200px] space-y-5 p-6">
+        <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <Tabs value={tab} onChange={setTab} items={[{ value: "requests", label: "Leave requests" }, { value: "cover", label: `Classes to cover (${uncovered.reduce((n, l) => n + l.classes.length, 0)})` }, { value: "changes", label: "Changes made" }]} />
             {tab === "requests" && (
                 <ManagementTable rows={leaves} isLoading={isLoading} getId={(l) => l.id} getSearchText={(l) => `${l.teacherName} ${l.reason}`} searchPlaceholder="Search teachers..." emptyMessage="No leave requests yet."

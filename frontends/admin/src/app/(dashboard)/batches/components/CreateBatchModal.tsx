@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { apiFetch } from "@/lib/portal";
 import { colors } from "@/theme/tokens";
 import { resolveChartColor } from "@/lib/chartColors";
+import { StepForm } from "@/components/ui/StepForm";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
@@ -303,10 +304,14 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
         }
     };
 
+    const v = form.values;
     return (
-        <Modal opened={opened} onClose={onClose} title="Create Batch" size="xl" placement="drawer" noPadding>
-            <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
-                <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+        <Modal opened={opened} onClose={onClose} title="Open a batch" description="Classes are created for every week from the start date, and everyone is told." size="xl">
+            <StepForm submitLabel="Create batch" saving={submitting} onCancel={onClose} onSubmit={() => form.onSubmit(handleSubmit)()} steps={[
+                {
+                    title: "Class and dates", hint: "Which class this batch belongs to, and when it runs.",
+                    check: () => v.name.trim().length < 2 ? "Enter a batch name." : !v.cohortId ? "Select a class." : !v.sectionName.trim() ? "Enter a section, for example A." : !v.startDate ? "Choose the start date." : v.endDate && new Date(v.endDate) < new Date(v.startDate) ? "The end date is before the start date." : null,
+                    content: <>
                     <TextInput label="Batch Name" placeholder='e.g. "Achiever XI - Section A"' required {...form.getInputProps("name")} />
                     <Textarea
                         label="Description"
@@ -356,83 +361,6 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         </div>
                     )}
 
-                    <NumberInput label="Max students" min={1} {...form.getInputProps("maxStudents")} />
-
-                    <NumberInput
-                        label="Teacher pay rate (₹ per completed class)"
-                        description="Required - this is what shows on the teacher's billing page for this batch."
-                        min={0}
-                        required
-                        {...form.getInputProps("teacherPaymentRate")}
-                    />
-
-                    <div className="flex flex-col gap-1 mt-2">
-                        <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Recording Mode</p>
-                        <p className="text-xs" style={{ color: c.textMuted }}>
-                            {selectedCohort
-                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
-                                : "Client-side captures via the teacher's browser (no LiveKit egress cost). LiveKit egress records server-side regardless of the teacher's connection."}
-                        </p>
-                        <SegmentedControl
-                            fullWidth
-                            value={form.values.recordingMode}
-                            onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client" | "economy")}
-                            data={[
-                                { label: "Client-side (browser)", value: "client" },
-                                { label: "LiveKit egress", value: "livekit" },
-                                { label: "Economy (screenshare only)", value: "economy" },
-                            ]}
-                        />
-                        {form.values.recordingMode === "economy" && (
-                            <p className="text-xs" style={{ color: c.textMuted }}>
-                                Only the screenshare gets recorded — camera/mic streams keep playing live for
-                                everyone as normal, they just aren&apos;t saved. Saved audio is a client-side
-                                mix of the teacher&apos;s mic and every student&apos;s mic. Zero LiveKit
-                                egress cost, same as Client-side.
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="flex flex-col gap-1 mt-2">
-                        <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Whiteboard Mode</p>
-                        <p className="text-xs" style={{ color: c.textMuted }}>
-                            {selectedCohort
-                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
-                                : "Screenshare: teacher's whiteboard reaches students only via a real screenshare. Whiteboard: today's live-synced Excalidraw board, mirrored on every student's screen."}
-                        </p>
-                        <SegmentedControl
-                            fullWidth
-                            value={form.values.whiteboardMode}
-                            onChange={(v) => form.setFieldValue("whiteboardMode", v as "whiteboard" | "screenshare")}
-                            data={[
-                                { label: "Screenshare", value: "screenshare" },
-                                { label: "Whiteboard (live sync)", value: "whiteboard" },
-                            ]}
-                        />
-                    </div>
-
-                    <p className="text-sm font-medium mt-2 mb-0.5" style={{ color: c.textPrimary }}>Student device permissions</p>
-                    <p className="text-xs -mt-2 mb-1" style={{ color: c.textMuted }}>
-                        All on by default. Turning one off is enforced server-side - students can&apos;t just re-enable it themselves.
-                    </p>
-                    <div className="grid grid-cols-3 gap-3 mb-2">
-                        <Switch
-                            label="Camera"
-                            checked={form.values.studentCamEnabled}
-                            onChange={(v) => form.setFieldValue("studentCamEnabled", v)}
-                        />
-                        <Switch
-                            label="Microphone"
-                            checked={form.values.studentMicEnabled}
-                            onChange={(v) => form.setFieldValue("studentMicEnabled", v)}
-                        />
-                        <Switch
-                            label="Screen share"
-                            checked={form.values.studentScreenshareEnabled}
-                            onChange={(v) => form.setFieldValue("studentScreenshareEnabled", v)}
-                        />
-                    </div>
-
                     <DateInput
                         label="Start date"
                         placeholder="When should this batch begin?"
@@ -451,6 +379,12 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         {...form.getInputProps("endDate")}
                     />
 
+                    </>,
+                },
+                {
+                    title: "People and pay", hint: "Teachers, students and the pay for each class.",
+                    check: () => !v.teacherIds.length ? "Choose at least one teacher." : !v.studentIds.length ? "Choose at least one student." : v.teacherPaymentRate === "" || Number(v.teacherPaymentRate) < 0 ? "Enter the teacher's pay for each class. It can be 0." : v.maxStudents && v.studentIds.length > Number(v.maxStudents) ? `You chose ${v.studentIds.length} students, but the batch holds ${v.maxStudents}.` : null,
+                    content: <>
                     <Divider label="Teachers" />
                     <MultiSelect
                         label="Assign teachers"
@@ -542,7 +476,22 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         </div>
                     )}
 
-                    <Divider label="Weekly schedule" />
+                    <NumberInput label="Max students" min={1} {...form.getInputProps("maxStudents")} />
+
+                    <NumberInput
+                        label="Teacher pay rate (₹ per completed class)"
+                        description="Required - this is what shows on the teacher's billing page for this batch."
+                        min={0}
+                        required
+                        {...form.getInputProps("teacherPaymentRate")}
+                    />
+
+                    </>,
+                },
+                {
+                    title: "Weekly timings", hint: "Day, time, subject and teacher for every class of the week.",
+                    check: () => scheduleSlots.some((s) => !slotTeachers[s.id]) ? "Choose a teacher for every class of the week." : null,
+                    content: <>
                     {!selectedCohort ? (
                         <p className="text-xs" style={{ color: c.textMuted }}>Select a class above to load its weekly schedule.</p>
                     ) : (
@@ -585,13 +534,78 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                             />
                         </>
                     )}
-                </div>
+                    </>,
+                },
+                { title: "Online class settings", hint: "Copied from the class. Change them only if this batch is different.", content: <>
+                    <div className="flex flex-col gap-1 mt-2">
+                        <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Recording Mode</p>
+                        <p className="text-xs" style={{ color: c.textMuted }}>
+                            {selectedCohort
+                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
+                                : "Client-side captures via the teacher's browser (no LiveKit egress cost). LiveKit egress records server-side regardless of the teacher's connection."}
+                        </p>
+                        <SegmentedControl
+                            fullWidth
+                            value={form.values.recordingMode}
+                            onChange={(v) => form.setFieldValue("recordingMode", v as "livekit" | "client" | "economy")}
+                            data={[
+                                { label: "Client-side (browser)", value: "client" },
+                                { label: "LiveKit egress", value: "livekit" },
+                                { label: "Economy (screenshare only)", value: "economy" },
+                            ]}
+                        />
+                        {form.values.recordingMode === "economy" && (
+                            <p className="text-xs" style={{ color: c.textMuted }}>
+                                Only the screenshare gets recorded — camera/mic streams keep playing live for
+                                everyone as normal, they just aren&apos;t saved. Saved audio is a client-side
+                                mix of the teacher&apos;s mic and every student&apos;s mic. Zero LiveKit
+                                egress cost, same as Client-side.
+                            </p>
+                        )}
+                    </div>
 
-                <div className="flex items-center justify-end gap-2 p-4 shrink-0" style={{ borderTop: `1px solid ${c.border}`, backgroundColor: c.surfaceCard }}>
-                    <Button type="button" variant="outline" color="gray" onClick={onClose} disabled={submitting}>Cancel</Button>
-                    <Button type="submit" color="primary" loading={submitting}>Create Batch</Button>
-                </div>
-            </form>
+                    <div className="flex flex-col gap-1 mt-2">
+                        <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Whiteboard Mode</p>
+                        <p className="text-xs" style={{ color: c.textMuted }}>
+                            {selectedCohort
+                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
+                                : "Screenshare: teacher's whiteboard reaches students only via a real screenshare. Whiteboard: today's live-synced Excalidraw board, mirrored on every student's screen."}
+                        </p>
+                        <SegmentedControl
+                            fullWidth
+                            value={form.values.whiteboardMode}
+                            onChange={(v) => form.setFieldValue("whiteboardMode", v as "whiteboard" | "screenshare")}
+                            data={[
+                                { label: "Screenshare", value: "screenshare" },
+                                { label: "Whiteboard (live sync)", value: "whiteboard" },
+                            ]}
+                        />
+                    </div>
+
+                    <p className="text-sm font-medium mt-2 mb-0.5" style={{ color: c.textPrimary }}>Student device permissions</p>
+                    <p className="text-xs -mt-2 mb-1" style={{ color: c.textMuted }}>
+                        All on by default. Turning one off is enforced server-side - students can&apos;t just re-enable it themselves.
+                    </p>
+                    <div className="grid grid-cols-3 gap-3 mb-2">
+                        <Switch
+                            label="Camera"
+                            checked={form.values.studentCamEnabled}
+                            onChange={(v) => form.setFieldValue("studentCamEnabled", v)}
+                        />
+                        <Switch
+                            label="Microphone"
+                            checked={form.values.studentMicEnabled}
+                            onChange={(v) => form.setFieldValue("studentMicEnabled", v)}
+                        />
+                        <Switch
+                            label="Screen share"
+                            checked={form.values.studentScreenshareEnabled}
+                            onChange={(v) => form.setFieldValue("studentScreenshareEnabled", v)}
+                        />
+                    </div>
+
+                    </> },
+            ]} />
         </Modal>
     );
 }

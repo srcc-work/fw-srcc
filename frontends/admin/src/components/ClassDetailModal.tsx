@@ -195,7 +195,7 @@ export function ClassDetailModal({
                     </div>
                     {loading ? (
                         <div className="flex justify-center py-8">
-                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" />
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E] dark:border-slate-700" />
                         </div>
                     ) : rows.length === 0 ? (
                         <p className="py-6 text-center text-sm text-slate-500">No attendance data recorded for this class.</p>
