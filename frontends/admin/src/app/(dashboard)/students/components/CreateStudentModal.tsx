@@ -10,6 +10,8 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { TextInput, Select, SegmentedControl, NumberInput } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
+import { AdmissionFields } from "@/components/people/AdmissionFields";
+import { EMPTY_ADMISSION } from "@/lib/admission";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -59,6 +61,8 @@ export function CreateStudentModal({
     const c = colorScheme === "dark" ? colors.dark : colors;
     const notifications = useNotifications();
     const [form, setForm] = useState<FormState>(EMPTY_FORM);
+    const [admission, setAdmission] = useState(EMPTY_ADMISSION);
+    const [referralCode, setReferralCode] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +82,7 @@ export function CreateStudentModal({
     const selectedBatch = batchOptions.find((b) => b.id === form.batchId) || null;
 
     useEffect(() => {
-        if (opened) { setForm(EMPTY_FORM); setError(null); }
+        if (opened) { setForm(EMPTY_FORM); setAdmission(EMPTY_ADMISSION); setReferralCode(""); setError(null); }
     }, [opened]);
 
     const handleCreate = async () => {
@@ -109,6 +113,8 @@ export function CreateStudentModal({
                     phone: form.phone.trim() || null,
                     state: form.state,
                     batchId: form.batchId,
+                    admission,
+                    referralCode: referralCode.trim() || null,
                     totalAmount: form.feeMode === "free" ? 0 : form.feeMode === "custom" ? Number(form.customAmount) : undefined,
                 }),
             });
@@ -127,7 +133,7 @@ export function CreateStudentModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} size="560px" placement="drawer" noPadding>
+        <Modal opened={opened} onClose={onClose} size="680px" placement="drawer" noPadding>
             <div className="flex flex-col" style={{ height: "100%" }}>
                 <div className="shrink-0 px-8 py-6" style={{ borderBottom: `1px solid ${c.border}` }}>
                     <div className="flex items-center gap-3">
@@ -135,8 +141,8 @@ export function CreateStudentModal({
                             <UserMultiple1 size={20} className="text-white" />
                         </div>
                         <div>
-                            <p className="font-extrabold text-lg" style={{ color: c.textPrimary }}>Create Student (Walk-in)</p>
-                            <p className="text-sm" style={{ color: c.textMuted }}>Admin-direct enrollment - no counselling or registration fee.</p>
+                            <p className="font-extrabold text-lg" style={{ color: c.textPrimary }}>New admission</p>
+                            <p className="text-sm" style={{ color: c.textMuted }}>The student gets an email to set their own password.</p>
                         </div>
                     </div>
                 </div>
@@ -144,9 +150,9 @@ export function CreateStudentModal({
                 <div className="flex-1 overflow-y-auto px-8 py-6">
                     <div className="flex flex-col gap-3">
                         <TextInput label="Full name" required value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
-                        <TextInput label="Email" required type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
+                        <TextInput label="Student email" required type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
                         <div className="grid grid-cols-2 gap-3">
-                            <TextInput label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+                            <TextInput label="Student mobile number" type="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
                             <Select
                                 label="State / UT"
                                 required
@@ -174,7 +180,7 @@ export function CreateStudentModal({
                             <SegmentedControl
                                 fullWidth
                                 data={[
-                                    { label: `Cohort fee${selectedBatch ? ` (₹${selectedBatch.fee})` : ""}`, value: "cohort" },
+                                    { label: `Class fee${selectedBatch ? ` (₹${selectedBatch.fee})` : ""}`, value: "cohort" },
                                     { label: "Custom amount", value: "custom" },
                                     { label: "Fee-exempt", value: "free" },
                                 ]}
@@ -186,13 +192,16 @@ export function CreateStudentModal({
                             <NumberInput label="Custom total amount (₹)" min={0} value={form.customAmount} onChange={(v) => setForm({ ...form, customAmount: v })} />
                         )}
 
+                        <TextInput label="Referral code (optional)" description="From a student or teacher who referred them. Their reward is worked out for you." value={referralCode} onChange={setReferralCode} />
+                        <AdmissionFields value={admission} onChange={setAdmission} />
+
                         {error && <p className="text-sm" style={{ color: colors.danger }}>{error}</p>}
                     </div>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 shrink-0 px-8 py-4" style={{ borderTop: `1px solid ${c.border}` }}>
                     <Button variant="outline" color="gray" onClick={onClose} disabled={saving}>Cancel</Button>
-                    <Button color="primary" loading={saving} onClick={handleCreate}>Create & Invite</Button>
+                    <Button color="primary" loading={saving} onClick={handleCreate}>Admit and invite</Button>
                 </div>
             </div>
         </Modal>

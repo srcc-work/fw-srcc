@@ -437,3 +437,11 @@ body {
 .roster-thumb .lk-participant-media-video {
   object-fit: cover;
 }
+
+/* Printing: only the mounted PrintSheet reaches paper. */
+.print-sheet { display: none; }
+@media print {
+    body:has(.print-sheet) > *:not(.print-sheet) { display: none !important; }
+    .print-sheet { display: block; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 12mm; }
+}

@@ -178,6 +178,17 @@ export function ModerationMenu({
         }
     };
 
+    const handleResetTwoStep = async () => {
+        if (!window.confirm(`Turn off two-step sign-in for ${fullName}? Make sure it is really them asking. They will be able to sign in with only their password.`)) return;
+        try {
+            const res = await apiFetch(`/admin/users/${userId}/reset-two-step`, token, { method: "POST" });
+            if (!res.success) throw new Error(res.error);
+            notifications.show({ message: res.removed ? `Two-step sign-in is off for ${fullName}.` : `${fullName} does not use two-step sign-in.`, color: "teal" });
+        } catch (err: any) {
+            notifications.show({ title: "Error", message: err.message, color: "red" });
+        }
+    };
+
     const modalTitle = (label: string) => (
         <>
             {label} {fullName} <span className="font-mono text-xs font-normal" style={{ color: c.textMuted }}>[{shortId(userId)}]</span>
@@ -223,6 +234,12 @@ export function ModerationMenu({
                                 onClick={() => { setOpen(false); setModal("suspend"); }}
                             />
                         )}
+                        <ActionRow
+                            icon={<Locked3 size={16} />}
+                            label="Turn off two-step sign-in"
+                            hint="For someone who lost the phone with their code app."
+                            onClick={() => { setOpen(false); handleResetTwoStep(); }}
+                        />
                         {(isBanned || isCurrentlySuspended) && (
                             <ActionRow
                                 icon={<RefreshCircle1Clockwise size={16} />}
@@ -278,7 +295,7 @@ export function ModerationMenu({
                 <div className="flex flex-col gap-4">
                     <p className="text-sm" style={{ color: c.textMuted }}>
                         This blocks all platform access immediately, until an admin reinstates the
-                        account. This is separate from a teacher&apos;s course-level restrictions.
+                        account. This is separate from a teacher&apos;s subject-level restrictions.
                     </p>
                     <Textarea
                         label="Reason (optional)"

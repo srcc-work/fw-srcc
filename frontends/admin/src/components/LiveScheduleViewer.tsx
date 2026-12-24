@@ -12,6 +12,8 @@ import { shortId } from "@/lib/shortId";
 import { colors } from "@/theme/tokens";
 import { ClassDetailModal, canObserverJoin } from "@/components/ClassDetailModal";
 import { EditClassModal } from "@/components/EditClassModal";
+import { ClassCalendar, type CalendarEvent } from "@/components/ClassCalendar";
+import { classPlace } from "@/lib/format";
 import { OperationsTimeline } from "@/components/OperationsTimeline";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -29,6 +31,8 @@ interface ScheduleClass {
     subject: string | null;
     grade: string | null;
     isEvaluation?: boolean;
+    mode?: "ONLINE" | "OFFLINE";
+    roomName?: string | null;
 }
 
 const statusColors: Record<string, string> = {
@@ -67,7 +71,7 @@ export function LiveScheduleViewer() {
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
     const [detailTarget, setDetailTarget] = useState<ScheduleClass | null>(null);
     const [editTarget, setEditTarget] = useState<ScheduleClass | null>(null);
-    const [viewMode, setViewMode] = useState<"timeline" | "list">("timeline");
+    const [viewMode, setViewMode] = useState<"timeline" | "list" | "calendar">("timeline");
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
     const query = new URLSearchParams();
@@ -96,6 +100,11 @@ export function LiveScheduleViewer() {
         () => classes.filter((c) => new Date(c.scheduledFor).toDateString() === selectedDate.toDateString()),
         [classes, selectedDate],
     );
+
+    const events: CalendarEvent[] = useMemo(() => classes.map((c) => ({
+        id: c.id, title: c.batchName || c.title, detail: [classPlace(c), c.teacherName].filter(Boolean).join(", "), start: new Date(c.scheduledFor), minutes: c.duration || 60,
+        tone: c.status === "COMPLETED" ? "done" : c.status === "ACTIVE" ? "live" : new Date(c.scheduledFor).getTime() + (c.duration || 60) * 60_000 < Date.now() ? "missed" : "upcoming",
+    })), [classes]);
 
     const stats = useMemo(() => {
         const live = dayClasses.filter((c) => c.status === "ACTIVE").length;
@@ -148,15 +157,16 @@ export function LiveScheduleViewer() {
                     </p>
                     <SegmentedControl
                         value={viewMode}
-                        onChange={(v) => setViewMode(v as "timeline" | "list")}
+                        onChange={(v) => setViewMode(v as "timeline" | "list" | "calendar")}
                         data={[
-                            { value: "timeline", label: "Timeline" },
+                            { value: "timeline", label: "Day plan" },
+                            { value: "calendar", label: "Calendar" },
                             { value: "list", label: "List" },
                         ]}
                     />
                 </div>
                 <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <DateInput value={selectedDate} onChange={(v) => v && setSelectedDate(v)} />
+                    {viewMode === "timeline" && <DateInput value={selectedDate} onChange={(v) => v && setSelectedDate(v)} />}
                     <Select
                         placeholder="Filter by teacher"
                         data={teacherOptions}
@@ -191,7 +201,7 @@ export function LiveScheduleViewer() {
                 </div>
             )}
 
-            {!isLoading && classes.length === 0 && (
+            {!isLoading && classes.length === 0 && viewMode !== "calendar" && (
                 <div className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--border)" }}>
                     <p className="text-sm text-slate-500">No classes match these filters.</p>
                 </div>
@@ -199,6 +209,10 @@ export function LiveScheduleViewer() {
 
             {!isLoading && classes.length > 0 && viewMode === "timeline" && (
                 <OperationsTimeline classes={classes} date={selectedDate} onSelect={handleTimelineSelect} />
+            )}
+
+            {!isLoading && viewMode === "calendar" && (
+                <ClassCalendar events={events} now={new Date()} onSelect={(id) => setDetailTarget(classes.find((c) => c.id === id) ?? null)} />
             )}
 
             {!isLoading && classes.length > 0 && viewMode === "list" && (

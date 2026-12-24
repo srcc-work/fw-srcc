@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { TextInput, Select, Switch } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
+import { AdmissionFields } from "@/components/people/AdmissionFields";
+import { EMPTY_ADMISSION, toAdmissionForm } from "@/lib/admission";
+import { fmtDate } from "@/lib/format";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
 
@@ -113,6 +116,13 @@ export function StudentDetailModal({
         swrFetcher,
     );
     const student: StudentDetail | null = data?.student || null;
+    const { data: admissionData, mutate: mutateAdmission } = useSWR(
+        opened && token && studentId ? [`/admin/students/${studentId}/admission`, token] : null,
+        swrFetcher,
+    );
+    const profile: Record<string, any> | null = admissionData?.profile ?? null;
+    const [admission, setAdmission] = useState(EMPTY_ADMISSION);
+    useEffect(() => { setAdmission(toAdmissionForm(admissionData?.profile)); }, [admissionData]);
 
     useEffect(() => {
         if (opened) setEditing(!!startInEditMode);
@@ -150,6 +160,8 @@ export function StudentDetailModal({
                     flexibleHours: form.flexibleHours,
                 }),
             });
+            await apiFetch(`/admin/students/${studentId}/admission`, token, { method: "PUT", body: JSON.stringify(admission) });
+            mutateAdmission();
             notifications.show({ title: "Saved", message: "Student profile updated.", color: "teal" });
             setEditing(false);
             mutate();
@@ -179,7 +191,7 @@ export function StudentDetailModal({
                                 <p className="font-extrabold text-xl truncate" style={{ color: c.textPrimary }}>{student.fullName}</p>
                                 <p className="text-sm truncate" style={{ color: c.textMuted }}>{student.email}</p>
                                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                                    <Badge color="#64748B" variant="outline">ID {shortId(student.id)}</Badge>
+                                    <Badge color="#64748B" variant="outline">{profile?.admissionNumber ?? `ID ${shortId(student.id)}`}</Badge>
                                     <AccountStatusBadge isBanned={student.isBanned} suspendedUntil={student.suspendedUntil} />
                                     {student.flexibleHours && <Badge color={colors.success}>Flexible timing</Badge>}
                                 </div>
@@ -199,6 +211,22 @@ export function StudentDetailModal({
                                         <InfoField label="Location" value={student.location || "-"} />
 <InfoField label="State / UT" value={student.state || "-"} />
                                         <InfoField label="Preferred Language" value={student.preferredLanguage || "-"} />
+                                        <InfoField label="Session" value={profile?.sessionName || "-"} />
+                                        <InfoField label="Date of birth" value={fmtDate(profile?.dateOfBirth)} />
+                                        <InfoField label="Blood group" value={profile?.bloodGroup || "-"} />
+                                        <InfoField label="Course" value={profile?.courseName || "-"} />
+                                        <InfoField label="School" value={profile?.schoolName || "-"} />
+                                        <InfoField label="Address" value={[profile?.address, profile?.city, profile?.pincode].filter(Boolean).join(", ") || "-"} />
+                                        <InfoField label="Referred by" value={profile?.referredByName || "-"} />
+                                    </div>
+                                </div>
+                                <div className="rounded-2xl p-4" style={{ border: `1px solid ${c.border}` }}>
+                                    <p className="text-xs font-semibold uppercase mb-3" style={{ color: c.textMuted }}>Family</p>
+                                    <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
+                                        {([["Father", "father"], ["Mother", "mother"]] as const).map(([label, k]) => (
+                                            <InfoField key={k} label={label} value={[profile?.[`${k}Name`], profile?.[`${k}Phone`], profile?.[`${k}Email`], profile?.[`${k}Occupation`]].filter(Boolean).join(", ") || "-"} />
+                                        ))}
+                                        <InfoField label="Emergency contact" value={[profile?.emergencyContactName, profile?.emergencyContactPhone].filter(Boolean).join(", ") || "-"} />
                                     </div>
                                 </div>
 
@@ -269,6 +297,7 @@ export function StudentDetailModal({
                                         checked={form.flexibleHours}
                                         onChange={(v) => setForm({ ...form, flexibleHours: v })}
                                     />
+                                    <AdmissionFields value={admission} onChange={setAdmission} />
                                 </div>
                             )
                         )}

@@ -112,6 +112,33 @@ const BLOG_FIELDS: FieldConfig[] = [
     { key: "isPublished", label: "Published", kind: "boolean" },
 ];
 
+const AD_FIELDS: FieldConfig[] = [
+    { key: "title", label: "Title", kind: "text", required: true },
+    { key: "description", label: "Text", kind: "textarea" },
+    { key: "imageUrl", label: "Image", kind: "image" },
+    { key: "linkUrl", label: "Link", kind: "text", placeholder: "https://... or /register" },
+    { key: "linkLabel", label: "Button text", kind: "text", placeholder: "Enrol now" },
+    { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
+];
+
+const VIDEO_FIELDS: FieldConfig[] = [
+    { key: "title", label: "Title", kind: "text", required: true },
+    { key: "videoUrl", label: "YouTube or Vimeo link", kind: "text", required: true, placeholder: "https://www.youtube.com/watch?v=..." },
+    { key: "category", label: "Type (e.g. Podcast, Lecture)", kind: "text" },
+    { key: "description", label: "Description", kind: "textarea" },
+    { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
+];
+
+const LINK_FIELDS: FieldConfig[] = [
+    { key: "label", label: "Name", kind: "text", required: true },
+    { key: "url", label: "Link", kind: "text", required: true, placeholder: "https://..." },
+    { key: "description", label: "Description", kind: "text" },
+    { key: "sortOrder", label: "Sort order", kind: "number" },
+    { key: "isVisible", label: "Visible on site", kind: "boolean" },
+];
+
 function ExtraAnswers({ answers }: { answers: Record<string, unknown> | null }) {
     const entries = Object.entries(answers ?? {}).filter(([k]) => !k.startsWith("__"));
     if (entries.length === 0) return null;
@@ -250,7 +277,7 @@ const SEO_PAGES = [
     { key: "contact", label: "Contact" },
     { key: "apply-to-teach", label: "Apply to teach" },
     { key: "register", label: "Register" },
-    { key: "courses", label: "Courses" },
+    { key: "courses", label: "Classes" },
     { key: "results", label: "Results" },
     { key: "gallery", label: "Gallery" },
     { key: "blog", label: "Blog" },
@@ -286,10 +313,13 @@ const TABS = [
     { value: "layout", label: "Layout" },
     { value: "forms", label: "Forms" },
     { value: "nav", label: "Navigation & Footer" },
-    { value: "courses", label: "Courses page" },
+    { value: "courses", label: "Classes page" },
     { value: "results", label: "Results" },
     { value: "gallery", label: "Gallery" },
     { value: "blog", label: "Blog" },
+    { value: "ads", label: "Ads" },
+    { value: "videos", label: "Videos & podcasts" },
+    { value: "links", label: "Useful links" },
     { value: "seo", label: "SEO" },
     { value: "enquiries", label: "Enquiries" },
     { value: "general", label: "General" },
@@ -322,6 +352,16 @@ export default function SiteContentPage() {
                         renderTitle={(i) => i.name}
                         renderSubtitle={(i) => i.role}
                     />
+                )}
+
+                {tab === "ads" && (
+                    <SiteContentListEditor type="ads" fields={AD_FIELDS} token={token} addLabel="Add ad" emptyLabel="No ads yet. The ads section stays hidden until you add one." renderTitle={(i) => i.title} renderSubtitle={(i) => i.linkUrl || ""} imageShape="square" />
+                )}
+                {tab === "videos" && (
+                    <SiteContentListEditor type="videos" fields={VIDEO_FIELDS} token={token} addLabel="Add video" emptyLabel="No videos yet. Add a YouTube or Vimeo link." renderTitle={(i) => i.title} renderSubtitle={(i) => i.category || i.videoUrl} />
+                )}
+                {tab === "links" && (
+                    <SiteContentListEditor type="links" fields={LINK_FIELDS} token={token} addLabel="Add link" emptyLabel="No links yet. Add partner sites, class pages or resources." renderTitle={(i) => i.label} renderSubtitle={(i) => i.url} />
                 )}
 
                 {tab === "team" && (
@@ -385,7 +425,7 @@ export default function SiteContentPage() {
 
                 {tab === "courses" && (
                     <div className="flex flex-col gap-4 max-w-[760px]">
-                        <ConfigCard token={token} page="courses" sectionKey="hero" title="Courses - page heading" />
+                        <ConfigCard token={token} page="courses" sectionKey="hero" title="Classes - page heading" />
                         <CatalogueOverridesEditor token={token} />
                     </div>
                 )}

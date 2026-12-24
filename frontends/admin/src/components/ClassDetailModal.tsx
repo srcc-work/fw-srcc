@@ -6,6 +6,7 @@ import { Eye } from "@tailgrids/icons";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { apiFetch } from "@/lib/portal";
+import { classPlace } from "@/lib/format";
 import { shortId } from "@/lib/shortId";
 import { colors } from "@/theme/tokens";
 
@@ -31,6 +32,8 @@ function formatDuration(seconds: number) {
 }
 
 export interface DetailClass {
+    mode?: "ONLINE" | "OFFLINE";
+    roomName?: string | null;
     id: string;
     title: string;
     scheduledFor: string;
@@ -124,7 +127,7 @@ export function ClassDetailModal({
 
     if (!entry) return null;
 
-    const canJoin = canObserverJoin(entry);
+    const canJoin = !classPlace(entry) && canObserverJoin(entry);
 
     const facts: { label: string; value: React.ReactNode }[] = [
         {
@@ -143,6 +146,7 @@ export function ClassDetailModal({
             value: new Date(entry.scheduledFor).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
         },
         { label: "Duration", value: `${entry.duration} min` },
+        { label: "Where", value: classPlace(entry) ?? "Online" },
     ];
 
     return (
@@ -175,6 +179,8 @@ export function ClassDetailModal({
                 <p className="mb-4 text-xs text-slate-500">
                     {entry.isEvaluation
                         ? "This evaluation class hasn't started yet or has expired."
+                        : classPlace(entry)
+                        ? "This class is held in a room. It is marked done when the teacher saves attendance."
                         : "Only the assigned teacher can start this class from their own dashboard - it'll be joinable here once live."}
                 </p>
             )}

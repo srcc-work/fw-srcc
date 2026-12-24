@@ -201,7 +201,7 @@ export function ManagementTable<T>({
                                                 </td>
                                             )}
                                             {columns.map((col) => (
-                                                <td key={col.key} className="px-4 py-3 align-middle">{col.render(row)}</td>
+                                                <td key={col.key} className="px-4 py-3 align-middle text-sm">{col.render(row)}</td>
                                             ))}
                                             {renderActions && (
                                                 <td className="px-4 py-3 align-middle" onClick={(e) => e.stopPropagation()}>{renderActions(row)}</td>

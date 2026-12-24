@@ -38,7 +38,7 @@ export default function AdminCoursesPage() {
     const countOf = (s: string) => courses.filter((cs) => cs.status === s).length;
 
     const columns: ManagementTableColumn<AdminCourse>[] = [
-        { key: "course", label: "Course", render: (course) => <CourseCell course={course} /> },
+        { key: "course", label: "Subject", render: (course) => <CourseCell course={course} /> },
         { key: "batch", label: "Batch", render: (course) => <span className="text-sm">{course.batchName}</span> },
         {
             key: "owner",
@@ -62,7 +62,7 @@ export default function AdminCoursesPage() {
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
                 <StatStrip>
-                    <StatCard label="Total Courses" value={courses.length} icon={<OpenBook size={20} />} delay={0.05} />
+                    <StatCard label="Total Subjects" value={courses.length} icon={<OpenBook size={20} />} delay={0.05} />
                     <StatCard label="Pending Review" value={countOf("PENDING_REVIEW")} icon={<OpenBook size={20} />} delay={0.1} />
                     <StatCard label="Published" value={countOf("PUBLISHED")} icon={<OpenBook size={20} />} delay={0.15} />
                     <StatCard label="Draft" value={countOf("DRAFT")} icon={<OpenBook size={20} />} delay={0.2} />
@@ -73,8 +73,8 @@ export default function AdminCoursesPage() {
                     columns={columns}
                     getId={(cs) => cs.id}
                     getSearchText={(cs) => `${cs.title} ${cs.batchName} ${cs.ownerName || ""}`}
-                    searchPlaceholder="Search courses..."
-                    emptyMessage="No courses found."
+                    searchPlaceholder="Search subjects..."
+                    emptyMessage="No subjects found."
                     isLoading={isLoading}
                     onRowClick={setReviewing}
                     toolbar={
@@ -90,7 +90,7 @@ export default function AdminCoursesPage() {
                                     { value: "REJECTED", label: "Rejected", count: countOf("REJECTED") },
                                 ]}
                             />
-                            <Button leftSection={<Plus size={15} />} onClick={() => setCreating(true)}>New course</Button>
+                            <Button leftSection={<Plus size={15} />} onClick={() => setCreating(true)}>New subject</Button>
                         </div>
                     }
                     renderActions={(course) => (

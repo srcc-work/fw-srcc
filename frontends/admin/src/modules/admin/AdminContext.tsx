@@ -134,7 +134,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                             setIsInitializing(false);
                             return;
                         } else {
-                            await supabase.signOut();
+                            await supabase.signOut({ scope: "local" });
                         }
                     }
                 }
@@ -168,7 +168,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                         });
                         setLoading(false);
                     } else {
-                        await supabase.signOut();
+                        await supabase.signOut({ scope: "local" });
                         window.location.href =
                             getLoginUrl() + "?return_to=/admin&role=ADMIN";
                     }
@@ -210,7 +210,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                     setSession({ access_token: s.access_token, user: s.user });
                     setLoading(false);
                 } else {
-                    await supabase.signOut();
+                    await supabase.signOut({ scope: "local" });
                 }
             }
         });

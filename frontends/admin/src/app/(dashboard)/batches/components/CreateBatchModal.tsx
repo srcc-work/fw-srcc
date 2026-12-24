@@ -132,7 +132,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
         },
         validate: {
             name: (v) => (v.trim().length < 2 ? "Batch name is required" : null),
-            cohortId: (v) => (!v ? "Cohort is required" : null),
+            cohortId: (v) => (!v ? "Class is required" : null),
             sectionName: (v) => (!v.trim() ? "Section name is required (e.g. A, B)" : null),
             teacherIds: (v) => (v.length === 0 ? "At least one teacher is required" : null),
             startDate: (v) => (!v ? "Start date is required" : null),
@@ -317,8 +317,8 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
 
                     <div className="grid grid-cols-2 gap-3">
                         <Select
-                            label="Cohort"
-                            placeholder="Select a cohort"
+                            label="Class"
+                            placeholder="Select a class"
                             data={cohortOptions}
                             required
                             {...form.getInputProps("cohortId")}
@@ -326,7 +326,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         <TextInput
                             label="Section"
                             placeholder='e.g. "A"'
-                            description="This cohort's parallel section label"
+                            description="This class's parallel section label"
                             required
                             {...form.getInputProps("sectionName")}
                         />
@@ -338,7 +338,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         className="text-xs -mt-2 inline-flex items-center gap-1 w-fit"
                         style={{ color: c.primary }}
                     >
-                        Can&apos;t find the right cohort? Create one <ExpandArrowTopRightSquare1 size={12} />
+                        Can&apos;t find the right class? Create one <ExpandArrowTopRightSquare1 size={12} />
                     </a>
                     {selectedCohort && (
                         <div className="rounded-lg p-3" style={{ border: `1px solid ${c.border}`, backgroundColor: c.surface }}>
@@ -370,7 +370,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Recording Mode</p>
                         <p className="text-xs" style={{ color: c.textMuted }}>
                             {selectedCohort
-                                ? "Pre-filled from the selected cohort - change it here without affecting the cohort itself."
+                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
                                 : "Client-side captures via the teacher's browser (no LiveKit egress cost). LiveKit egress records server-side regardless of the teacher's connection."}
                         </p>
                         <SegmentedControl
@@ -397,7 +397,7 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
                         <p className="text-sm font-medium" style={{ color: c.textPrimary }}>Whiteboard Mode</p>
                         <p className="text-xs" style={{ color: c.textMuted }}>
                             {selectedCohort
-                                ? "Pre-filled from the selected cohort - change it here without affecting the cohort itself."
+                                ? "Pre-filled from the selected class - change it here without affecting the class itself."
                                 : "Screenshare: teacher's whiteboard reaches students only via a real screenshare. Whiteboard: today's live-synced Excalidraw board, mirrored on every student's screen."}
                         </p>
                         <SegmentedControl
@@ -544,13 +544,13 @@ export function CreateBatchModal({ opened, onClose, token, onCreated }: CreateBa
 
                     <Divider label="Weekly schedule" />
                     {!selectedCohort ? (
-                        <p className="text-xs" style={{ color: c.textMuted }}>Select a cohort above to load its weekly schedule.</p>
+                        <p className="text-xs" style={{ color: c.textMuted }}>Select a class above to load its weekly schedule.</p>
                     ) : (
                         <>
                             <p className="text-xs -mt-2" style={{ color: c.textMuted }}>
                                 {scheduleSlots.length > 0
-                                    ? "Subjects are prefilled from the cohort's per-subject schedule - adjust day, timing, subject or teacher for any slot, or add more."
-                                    : "This cohort has no per-subject weekly schedule template - add slots below and assign a subject, timing and teacher to each."}
+                                    ? "Subjects are prefilled from the class's per-subject schedule - adjust day, timing, subject or teacher for any slot, or add more."
+                                    : "This class has no per-subject weekly schedule template - add slots below and assign a subject, timing and teacher to each."}
                             </p>
                             <SlotScheduleEditor
                                 slots={scheduleSlots}

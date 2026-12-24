@@ -69,22 +69,26 @@ export const ADMIN_NAV: NavGroup[] = [
         // intent (running classes today vs. planning/assessing them) rather
         // than one long undifferentiated list.
         key: "academics",
-        label: "Classroom & Curriculum",
+        label: "Classes & Teaching",
         icon: CalendarTime,
         subgroups: [
             {
                 label: "Live & Scheduled",
                 items: [
-                    { href: "/batches", label: "Batches & Sections", icon: UserMultiple1, description: "Cohorts, sections, capacity" },
-                    { href: "/cohorts", label: "Cohorts", icon: Layers2, description: "Group multiple batches" },
-                    { href: "/schedule", label: "Schedule", icon: CalendarTime, description: "Weekly class grid" },
+                    { href: "/batches", label: "Batches", icon: UserMultiple1, description: "Teachers, timings, capacity" },
+                    { href: "/cohorts", label: "Classes", icon: Layers2, description: "Class, subjects and fee" },
+                    { href: "/schedule", label: "Timetable", icon: CalendarTime, description: "Weekly class timetable" },
+                    { href: "/timetable-generator", label: "Make a Timetable", icon: CalendarTime, description: "Online, offline and rooms, without clashes" },
+                    { href: "/leaves", label: "Leave & Substitutes", icon: Hat1, description: "Teacher leave, cover, make-up classes" },
                     { href: "/recordings", label: "Recordings", icon: Video, description: "Past session replays" },
                 ],
             },
             {
                 label: "Plans & Progress",
                 items: [
-                    { href: "/course-plans", label: "Course Plans", icon: FileTextMultiple, description: "Topic-by-topic trackers" },
+                    { href: "/sessions", label: "Academic Sessions", icon: ClockThree, description: "Yearly set-up and copy" },
+                    { href: "/course-plans", label: "Syllabus", icon: FileTextMultiple, description: "Topics covered in each batch" },
+                    { href: "/teaching-plans", label: "Teaching Plans", icon: Briefcase4, description: "Teachers' plans and work log" },
                     { href: "/exercises", label: "Test Series", icon: Book4, description: "Exam-service authoring" },
                     { href: "/attendance", label: "Attendance", icon: DoubleCheckMark, description: "Roll-call records" },
                 ],
@@ -94,14 +98,17 @@ export const ADMIN_NAV: NavGroup[] = [
     {
         // Was "People" (flat) - kept flat, 4 items reads fine in one panel.
         key: "people",
-        label: "People & Pipeline",
+        label: "People & Admissions",
         icon: UserMultiple4,
         items: [
             { href: "/students", label: "Students", icon: UserMultiple4, description: "Student directory" },
             { href: "/teachers", label: "Teachers", icon: Hat1, description: "Faculty directory" },
-            { href: "/enrollment", label: "Enrollment", icon: IdCard, description: "Signup & approval funnel" },
+            { href: "/enrollment", label: "Admissions", icon: IdCard, description: "Applications and approval" },
             { href: "/career-applications", label: "Career Applications", icon: Briefcase4, description: "Teacher applicants" },
-            { href: "/referral", label: "Referrals", icon: HandShake, description: "Who referred whom" },
+            { href: "/referral", label: "Referrals", icon: HandShake, description: "Referrals, rewards and bonuses" },
+            { href: "/office-documents", label: "Office Documents", icon: FileTextMultiple, description: "Certificates, letters and gate passes" },
+            { href: "/id-cards", label: "ID Cards", icon: IdCard, description: "Print student and teacher cards" },
+            { href: "/face-attendance", label: "Face Attendance", icon: UserMultiple1, description: "Consent and set-up for face scan" },
         ],
     },
     {
@@ -109,7 +116,8 @@ export const ADMIN_NAV: NavGroup[] = [
         label: "Finance",
         icon: Wallet2,
         items: [
-            { href: "/payments", label: "Fee Ledger", icon: Wallet2, description: "Per-cohort billing" },
+            { href: "/payments", label: "Fee Ledger", icon: Wallet2, description: "Fees by class" },
+            { href: "/receipts", label: "Receipts & Deductions", icon: FileTextMultiple, description: "Print receipts, give concessions" },
             { href: "/fees", label: "Fees & EMI", icon: CreditCard, description: "Installment plans & overrides" },
             { href: "/promo-codes", label: "Promo Codes", icon: LabelPercent1, description: "Discount codes" },
             { href: "/payroll", label: "Payroll", icon: HandTakingCoins, description: "Salary, bonuses, earnings" },
@@ -119,11 +127,12 @@ export const ADMIN_NAV: NavGroup[] = [
         // Was "Content" - renamed to make clear it covers the public site too,
         // not just LMS material.
         key: "content",
-        label: "Content & Brand",
+        label: "Library & Website",
         icon: OpenBook,
         items: [
-            { href: "/courses", label: "Courses", icon: OpenBook, description: "Publish-gate review" },
-            { href: "/library", label: "Library", icon: Book4, description: "Physical book inventory" },
+            { href: "/courses", label: "Subjects", icon: OpenBook, description: "Review recorded lessons" },
+            { href: "/library", label: "Book Library", icon: Book4, description: "Books, issue and return" },
+            { href: "/study-room", label: "Study Room", icon: Layers2, description: "Seats, time slots and fees" },
             { href: "/certificates", label: "Certificates", icon: CertificateBadge1, description: "Rules & manual issue" },
             { href: "/site-content", label: "Website CMS", icon: Globe2, description: "Landing page content" },
         ],
@@ -133,7 +142,7 @@ export const ADMIN_NAV: NavGroup[] = [
         // vs. one-to-many alerts/support, same subgroup-nesting treatment as
         // Classroom & Curriculum above.
         key: "communication",
-        label: "Comms Center",
+        label: "Messages",
         icon: Comment1,
         subgroups: [
             {
@@ -147,6 +156,7 @@ export const ADMIN_NAV: NavGroup[] = [
                 label: "Broadcast",
                 items: [
                     { href: "/notifications", label: "Notifications", icon: Bell1, description: "In-app alert log" },
+                    { href: "/whatsapp", label: "WhatsApp", icon: Comment1, description: "Permissions, settings and message log" },
                     { href: "/broadcasts", label: "Broadcasts", icon: Megaphone1, description: "Mass announcements" },
                 ],
             },

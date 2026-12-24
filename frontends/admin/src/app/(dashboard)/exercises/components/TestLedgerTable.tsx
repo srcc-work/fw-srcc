@@ -69,7 +69,7 @@ export function TestLedgerTable({
         },
         {
             key: "batch",
-            label: "Batch Cohort",
+            label: "Batch",
             render: (e) => <span className="text-sm text-slate-700 dark:text-slate-300">{e.courseTitle}</span>,
         },
         {

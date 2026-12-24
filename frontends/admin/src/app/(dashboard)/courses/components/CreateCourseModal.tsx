@@ -48,7 +48,7 @@ export function CreateCourseModal({
 
     const handleCreate = async () => {
         if (!batchId || !title.trim()) {
-            notifications.show({ title: "Missing info", message: "Pick a batch and give the course a title.", color: "gray" });
+            notifications.show({ title: "Missing info", message: "Pick a batch and give the subject a title.", color: "gray" });
             return;
         }
         setSaving(true);
@@ -57,8 +57,8 @@ export function CreateCourseModal({
                 method: "POST",
                 body: JSON.stringify({ batchId, title: title.trim(), description: description.trim() || undefined }),
             });
-            if (!data.success) throw new Error(data.error || "Failed to create course");
-            notifications.show({ title: "Created", message: "Course created. Add modules and episodes next.", color: "teal" });
+            if (!data.success) throw new Error(data.error || "Failed to create subject");
+            notifications.show({ title: "Created", message: "Subject created. Add modules and episodes next.", color: "teal" });
             onCreated(data.course.id);
             onClose();
         } catch (err: any) {
@@ -69,7 +69,7 @@ export function CreateCourseModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Create a course" size="md" placement="drawer">
+        <Modal opened={opened} onClose={onClose} title="Create a subject" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
                 <Select
                     label="Batch"
@@ -81,10 +81,10 @@ export function CreateCourseModal({
                     disabled={loadingBatches}
                 />
                 <TextInput label="Title" required placeholder="e.g. Accounts Fundamentals" value={title} onChange={setTitle} />
-                <Textarea label="Description (optional)" placeholder="What will students learn in this course?" value={description} onChange={setDescription} minRows={3} />
+                <Textarea label="Description (optional)" placeholder="What will students learn in this subject?" value={description} onChange={setDescription} minRows={3} />
                 <div className="flex items-center justify-end gap-2 mt-1">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={saving}>Cancel</Button>
-                    <Button loading={saving} onClick={handleCreate}>Create course</Button>
+                    <Button loading={saving} onClick={handleCreate}>Create subject</Button>
                 </div>
             </div>
         </Modal>

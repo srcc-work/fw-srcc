@@ -25,6 +25,7 @@ interface CertificateRow {
     id: string;
     studentId: string;
     studentName: string;
+    isTeacher: boolean;
     batchId: string | null;
     batchName: string | null;
     title: string;
@@ -73,6 +74,10 @@ export default function CertificatesPage() {
         () => (formData?.students || []).map((s: any) => ({ value: s.id, label: `${s.fullName} (${s.email})` })),
         [formData],
     );
+    const teacherOptions = useMemo(
+        () => (formData?.teachers || []).map((t: any) => ({ value: t.id, label: `${t.fullName} (${t.email})` })),
+        [formData],
+    );
     const batchOptions = useMemo(
         () => (batchesData?.batches || []).map((b: any) => ({ value: b.id, label: b.name })),
         [batchesData],
@@ -98,11 +103,11 @@ export default function CertificatesPage() {
     const columns: ManagementTableColumn<CertificateRow>[] = [
         {
             key: "student",
-            label: "Student",
+            label: "Given to",
             render: (cert) => (
                 <div>
                     <span className="text-sm font-semibold">{cert.studentName}</span>
-                    <p className="text-xs" style={{ color: c.textMuted }}>{cert.batchName || "No batch"}</p>
+                    <p className="text-xs" style={{ color: c.textMuted }}>{cert.isTeacher ? "Teacher" : cert.batchName || "No batch"}</p>
                 </div>
             ),
         },
@@ -180,7 +185,7 @@ export default function CertificatesPage() {
                                 columns={columns}
                                 getId={(cert) => cert.id}
                                 getSearchText={(cert) => `${cert.studentName} ${cert.title} ${cert.batchName || ""} ${shortId(cert.studentId)}`}
-                                searchPlaceholder="Search by student or certificate title..."
+                                searchPlaceholder="Search by name or certificate title..."
                                 emptyMessage="No certificates issued yet."
                                 toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setIssueOpen(true)}>Issue certificate</Button>}
                             />
@@ -244,6 +249,7 @@ export default function CertificatesPage() {
                 <IssueCertificateModal
                     token={token}
                     students={studentOptions}
+                    teachers={teacherOptions}
                     batches={batchOptions}
                     onClose={() => setIssueOpen(false)}
                     onIssued={() => mutate()}

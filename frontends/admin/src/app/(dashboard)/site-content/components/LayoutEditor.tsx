@@ -13,7 +13,10 @@ import { saveSection, useSiteContentAdmin } from "./useSiteContentAdmin";
 const LAYOUT_BLOCKS: Record<string, { id: string; label: string }[]> = {
     home: [
         { id: "hero", label: "Hero" },
-        { id: "programs", label: "Programs" },
+        { id: "programs", label: "Classes" },
+        { id: "videos", label: "Videos and podcasts" },
+        { id: "ads", label: "Ads" },
+        { id: "links", label: "Useful links" },
         { id: "features", label: "Features" },
         { id: "stats", label: "Stats strip" },
         { id: "testimonials", label: "Testimonials" },

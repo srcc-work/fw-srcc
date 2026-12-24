@@ -1,10 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useAdminData } from "@/hooks/useAdminApi";
+import { isoToday } from "@/lib/format";
 import { apiFetch } from "@/lib/portal";
 import { useNotifications } from "@/lib/toast";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/FormFields";
+import { SegmentedControl, Select } from "@/components/ui/FormFields";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -34,7 +36,13 @@ export function GenerateRunModal({
     onCreated: (runId: string) => void;
 }) {
     const notifications = useNotifications();
-    const options = useMemo(() => periodOptions(currentPeriod, new Set(existingPeriods)), [currentPeriod, existingPeriods]);
+    const [kind, setKind] = useState("month");
+    const { data: sessionData } = useAdminData(opened ? "/admin/academic-sessions" : null);
+    const months = useMemo(() => periodOptions(currentPeriod, new Set(existingPeriods)), [currentPeriod, existingPeriods]);
+    const sessions: { value: string; label: string }[] = ((sessionData?.sessions ?? []) as { id: string; name: string; startDate: string; endDate: string }[])
+        .filter((s) => s.startDate <= isoToday() && !existingPeriods.includes(s.id)).map((s) => ({ value: s.id, label: `${s.name}${s.endDate >= isoToday() ? " (in progress)" : ""}` }));
+    const bySession = kind === "session";
+    const options = bySession ? sessions : months;
     const [period, setPeriod] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const selected = period ?? options[0]?.value ?? null;
@@ -43,7 +51,7 @@ export function GenerateRunModal({
         if (busy || !selected) return;
         setBusy(true);
         try {
-            const res = await apiFetch("/admin/payroll/runs", token, { method: "POST", body: JSON.stringify({ period: selected }) });
+            const res = await apiFetch("/admin/payroll/runs", token, { method: "POST", body: JSON.stringify(bySession ? { sessionId: selected } : { period: selected }) });
             if (!res.success) throw new Error(res.error || "Failed to generate run");
             notifications.show({ color: "teal", message: "Draft payroll run generated." });
             onCreated(res.runId ?? res.run?.id);
@@ -55,14 +63,14 @@ export function GenerateRunModal({
     return (
         <Modal opened={opened} onClose={busy ? () => {} : onClose} title="Generate payroll run" size="sm" placement="drawer">
             <div className="flex flex-col gap-4">
+                <SegmentedControl fullWidth value={kind} onChange={(v) => { setKind(v); setPeriod(null); }} data={[{ value: "month", label: "Month" }, { value: "session", label: "Academic session" }]} />
                 {options.length === 0 ? (
-                    <p className="text-sm text-[var(--text-muted)]">Every recent month already has a run.</p>
+                    <p className="text-sm text-[var(--text-muted)]">{bySession ? "No started session is waiting for a run." : "Every recent month already has a run."}</p>
                 ) : (
                     <>
-                        <Select label="Month" data={options} value={selected} onChange={(v) => setPeriod(v)} disabled={busy} />
+                        <Select label={bySession ? "Session" : "Month"} data={options} value={selected} onChange={(v) => setPeriod(v)} disabled={busy} />
                         <p className="text-sm text-[var(--text-muted)]">
-                            Builds a draft payslip per teacher from completed classes (or their fixed salary). You can add bonuses,
-                            incentives and deductions before finalizing.
+                            {bySession ? "Builds a draft payslip for each teacher paid per session. Unpaid leave in the session is taken off." : "Builds a draft payslip per teacher from completed classes or their monthly salary. Teachers paid per session are left out."} You can add bonuses, incentives and deductions before finalizing.
                         </p>
                         {selected === currentPeriod && (
                             <p className="text-sm text-amber-700">This month isn&apos;t over yet. Earnings only count classes completed so far; use Recompute later in the month to refresh them.</p>

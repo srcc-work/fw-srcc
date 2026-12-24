@@ -288,12 +288,12 @@ export function EditBatchModal({ opened, onClose, token, batch, onSaved }: EditB
                     />
 
                     <div className="grid grid-cols-2 gap-3">
-                        <TextInput label="Cohort" value={cohortLabel} readOnly disabled />
+                        <TextInput label="Class" value={cohortLabel} readOnly disabled />
                         <TextInput label="Section" value={batch.sectionName || "-"} readOnly disabled />
                     </div>
                     <p className="text-xs -mt-2" style={{ color: c.textMuted }}>
-                        Cohort and section can&apos;t be changed after creation - delete and recreate the batch
-                        if it was assigned to the wrong cohort.
+                        Class and section can&apos;t be changed after creation - delete and recreate the batch
+                        if it was assigned to the wrong class.
                     </p>
 
                     <Textarea

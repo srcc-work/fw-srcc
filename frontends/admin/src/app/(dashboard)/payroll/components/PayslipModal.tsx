@@ -35,6 +35,8 @@ function PayoutDetailsCard({ payslipId, token }: { payslipId: string; token: str
                 <>
                     <span className="text-[var(--text-muted)]">Account number</span><span className="font-mono">{d.accountNumber}</span>
                     <span className="text-[var(--text-muted)]">IFSC</span><span className="font-mono">{d.ifsc}</span>
+                    {d.bankName && <><span className="text-[var(--text-muted)]">Bank</span><span>{[d.bankName, d.branchName].filter(Boolean).join(", ")}</span></>}
+                    {d.accountType && <><span className="text-[var(--text-muted)]">Account type</span><span className="capitalize">{d.accountType}</span></>}
                 </>
             ) : (
                 <>
@@ -116,25 +118,25 @@ export function PayslipModal({
                 <section className="flex flex-col gap-2">
                     <p className="text-sm font-semibold">Earnings</p>
                     <div className="rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]">
-                        {payslip.payType === "SALARIED" ? (
+                        {payslip.payType === "SALARIED" || payslip.payType === "SESSION" ? (
                             <div className="px-4 py-3 flex items-center justify-between text-sm">
-                                <span>Fixed monthly salary</span>
+                                <span>{payslip.payType === "SESSION" ? "Fixed amount for the session" : "Fixed monthly salary"}</span>
                                 <span className="font-medium">{formatInr(payslip.baseSalary)}</span>
                             </div>
                         ) : payslip.classBreakdown.length === 0 ? (
-                            <p className="px-4 py-3 text-sm text-[var(--text-muted)]">No completed classes this month.</p>
+                            <p className="px-4 py-3 text-sm text-[var(--text-muted)]">No completed classes in this period.</p>
                         ) : (
                             payslip.classBreakdown.map((b) => (
                                 <div key={b.batchId ?? b.batchName} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                                     <span className="min-w-0 truncate">{b.batchName}</span>
-                                    <span className="text-[var(--text-muted)] shrink-0">{b.classes} × {formatInr(b.rate)}</span>
+                                    <span className="text-[var(--text-muted)] shrink-0">{payslip.payType === "PERCENTAGE" ? `${b.rate}% of fees received` : `${b.classes} × ${formatInr(b.rate)}`}</span>
                                     <span className="font-medium shrink-0 w-24 text-right">{formatInr(b.amount)}</span>
                                 </div>
                             ))
                         )}
                     </div>
-                    {payslip.payType === "SALARIED" && payslip.classesCompleted > 0 && (
-                        <p className="text-xs text-[var(--text-muted)]">{payslip.classesCompleted} completed class{payslip.classesCompleted === 1 ? "" : "es"} this month, included in the salary.</p>
+                    {(payslip.payType === "SALARIED" || payslip.payType === "SESSION") && payslip.classesCompleted > 0 && (
+                        <p className="text-xs text-[var(--text-muted)]">{payslip.classesCompleted} completed class{payslip.classesCompleted === 1 ? "" : "es"} in this period, included in the amount.</p>
                     )}
                 </section>
 
@@ -157,7 +159,8 @@ export function PayslipModal({
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                     <span className={`text-sm font-medium ${l.type === "DEDUCTION" ? "text-red-600" : ""}`}>{l.type === "DEDUCTION" ? "− " : "+ "}{formatInr(l.amount)}</span>
-                                    {editable && (
+                                    {editable && l.sourceKey && <span className="text-xs text-[var(--text-muted)]">Automatic</span>}
+                                    {editable && !l.sourceKey && (
                                         <>
                                             <Button size="xs" variant="outline" color="gray" disabled={locked} onClick={() => { setAddingLine(false); setEditingLine(l); }}>Edit</Button>
                                             <Button size="xs" variant="outline" color="red" loading={busy === `del-${l.id}`} disabled={locked} onClick={() => deleteLine(l)}>Remove</Button>

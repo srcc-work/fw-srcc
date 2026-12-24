@@ -70,7 +70,7 @@ export default function EnrollmentPage() {
             ),
         },
         { key: "grade", label: "Grade", render: (r) => r.grade || "-" },
-        { key: "cohort", label: "Cohort", render: (r) => r.cohortName || "-" },
+        { key: "cohort", label: "Class", render: (r) => r.cohortName || "-" },
         { key: "status", label: "Status", render: (r) => <Chip tone={REGISTRATION_STATUS_TONE[r.status] ?? "neutral"}>{r.status.replace(/_/g, " ")}</Chip> },
         { key: "createdAt", label: "Applied", render: (r) => new Date(r.createdAt).toLocaleDateString() },
         {
@@ -122,7 +122,7 @@ export default function EnrollmentPage() {
                                 columns={columns}
                                 getId={(r) => r.id}
                                 getSearchText={(r) => `${r.fullName} ${r.email} ${r.cohortName || ""}`}
-                                searchPlaceholder="Search by name, email, or cohort..."
+                                searchPlaceholder="Search by name, email, or class..."
                                 emptyMessage="No registrations found."
                                 highlightId={highlightId}
                                 toolbar={<Select value={statusFilter} onChange={(v) => setStatusFilter(v || "all")} data={STATUS_FILTERS} style={{ width: 190 }} />}

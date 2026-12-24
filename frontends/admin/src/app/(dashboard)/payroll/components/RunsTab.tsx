@@ -22,7 +22,7 @@ export function RunsTab({ token, initialRunId }: { token: string; initialRunId?:
     }
 
     const columns: ManagementTableColumn<PayrollRun>[] = [
-        { key: "period", label: "Month", render: (r) => <span className="text-sm font-semibold">{r.periodLabel}</span> },
+        { key: "period", label: "Period", render: (r) => <span className="text-sm font-semibold">{r.periodLabel}</span> },
         { key: "status", label: "Status", render: (r) => <Chip tone={r.status === "FINALIZED" ? "success" : "neutral"}>{r.status}</Chip> },
         { key: "teachers", label: "Teachers", render: (r) => r.teacherCount },
         { key: "net", label: "Total net", render: (r) => formatInr(r.totalNet) },
@@ -36,14 +36,14 @@ export function RunsTab({ token, initialRunId }: { token: string; initialRunId?:
     return (
         <div className="space-y-4">
             <p className="text-sm text-[var(--text-muted)] max-w-2xl">
-                    One run per month. Generate a draft, add bonuses/incentives/deductions, finalize, then record each transfer (with proof) to mark it paid.
+                    One run per month, plus one per academic session for teachers paid by the session. Generate a draft, add bonuses/incentives/deductions, finalize, then record each transfer (with proof) to mark it paid.
                 </p>
             <ManagementTable
                 rows={runs}
                 columns={columns}
                 getId={(r) => r.id}
                 getSearchText={(r) => r.periodLabel}
-                searchPlaceholder="Search months..."
+                searchPlaceholder="Search runs..."
                 emptyMessage="No payroll runs yet. Generate the first one."
                 onRowClick={(r) => setSelectedId(r.id)}
                 isLoading={isLoading}
@@ -53,7 +53,7 @@ export function RunsTab({ token, initialRunId }: { token: string; initialRunId?:
                 <GenerateRunModal
                     opened={generating}
                     currentPeriod={data.currentPeriod}
-                    existingPeriods={runs.map((r) => r.period)}
+                    existingPeriods={runs.map((r) => r.sessionId ?? r.period)}
                     token={token}
                     onClose={() => setGenerating(false)}
                     onCreated={async (id) => { await mutate(); setGenerating(false); setSelectedId(id); }}

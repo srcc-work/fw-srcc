@@ -42,7 +42,7 @@ export default function CoursePlansPage() {
                 <div>
                     <p className="text-sm mb-4" style={{ color: c.textMuted }}>
                         Define the topic/chapter list for a batch&apos;s subject-slot. Teachers mark topics covered
-                        per class taught; students see a read-only progress view in My Courses.
+                        per class taught; students see a read-only progress view in My Subjects.
                     </p>
                     <Select
                         label="Batch (subject-slot)"

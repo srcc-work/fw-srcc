@@ -209,7 +209,7 @@ export default function PromoCodesPage() {
             <div className="flex-1 p-6 w-full max-w-[1100px] mx-auto">
                 <div className="flex items-start justify-between gap-4 mb-6">
                     <p className="text-sm text-slate-500">
-                        Discount codes students can apply at checkout on the course-selection page - percent or flat
+                        Discount codes students can apply when they pay their fees - percent or flat
                         ₹ off the cart, with an optional usage cap and expiry.
                     </p>
                     <Button leftSection={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }} className="shrink-0">

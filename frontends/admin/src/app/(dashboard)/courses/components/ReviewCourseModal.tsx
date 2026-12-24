@@ -33,9 +33,9 @@ export function ReviewCourseModal({
                 method: "PATCH",
                 body: JSON.stringify({ decision, reviewNote: reviewNote.trim() || undefined }),
             });
-            if (!res.success) throw new Error(res.error || "Failed to update course");
+            if (!res.success) throw new Error(res.error || "Failed to update subject");
             notifications.show({
-                title: decision === "PUBLISHED" ? "Course published" : "Course rejected",
+                title: decision === "PUBLISHED" ? "Subject published" : "Subject rejected",
                 message: `"${course.title}" is now ${decision.toLowerCase()}.`,
                 color: decision === "PUBLISHED" ? "teal" : "red",
             });

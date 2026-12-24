@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { User2, Camera1, Locked3 } from "@tailgrids/icons";
 import { mutate } from "swr";
+import { AccountSecurity } from "@/components/AccountSecurity";
 import { Button } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/FormFields";
 import { useAdmin } from "@/modules/admin/AdminContext";
@@ -22,7 +23,6 @@ export default function AdminProfilePage() {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [avatarUploading, setAvatarUploading] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [sendingReset, setSendingReset] = useState(false);
 
     useEffect(() => {
         setFullName(liveFullName || user?.user_metadata?.full_name || "");
@@ -76,22 +76,6 @@ export default function AdminProfilePage() {
             notifications.show({ title: "Error", message: err.message, color: "red" });
         } finally {
             setSaving(false);
-        }
-    };
-
-    const handleSendPasswordReset = async () => {
-        if (!user?.email || !session?.access_token) return;
-        setSendingReset(true);
-        try {
-            await apiFetch("/auth/forgot-password", session.access_token, {
-                method: "POST",
-                body: JSON.stringify({ email: user.email }),
-            });
-            notifications.show({ title: "Sent", message: "Password reset link sent to your email.", color: "teal" });
-        } catch (err: any) {
-            notifications.show({ title: "Error", message: err.message || "Failed to send reset link.", color: "red" });
-        } finally {
-            setSendingReset(false);
         }
     };
 
@@ -162,17 +146,10 @@ export default function AdminProfilePage() {
                 <section className="grid gap-x-10 gap-y-4 py-8 md:grid-cols-[12rem_1fr]">
                     <div>
                         <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: c.textPrimary }}>
-                            <Locked3 size={15} /> Password
+                            <Locked3 size={15} /> Security
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <p className="text-sm" style={{ color: c.textMuted }}>
-                            Send a password reset link to {user?.email || "your email"}.
-                        </p>
-                        <Button variant="outline" onClick={handleSendPasswordReset} loading={sendingReset}>
-                            Send reset link
-                        </Button>
-                    </div>
+                    <AccountSecurity session={session} />
                 </section>
             </div>
         </div>

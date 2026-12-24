@@ -14,7 +14,7 @@ const roboto = Roboto({
 
 export const metadata: Metadata = {
     title: { default: "SRCC | Admin", template: "SRCC | %s" },
-    description: "Admin portal - manage courses, teachers, and students.",
+    description: "Admin portal - manage subjects, teachers, and students.",
     // Auth-gated internal portal - never meant to show up in search results.
     robots: { index: false, follow: false },
 };

@@ -81,7 +81,7 @@ function CohortFormModal({
             isActive: editing?.isActive ?? true,
         },
         validate: {
-            name: (v) => (!v.trim() ? "Cohort name is required" : null),
+            name: (v) => (!v.trim() ? "Class name is required" : null),
             grade: (v) => (!v.trim() ? "Grade is required" : null),
             subjects: (v) => (v.length === 0 ? "Add at least one subject" : null),
             fee: (v) => (v < 0 ? "Fee can't be negative" : null),
@@ -109,7 +109,7 @@ function CohortFormModal({
                     isActive: values.isActive,
                 }),
             });
-            notifications.show({ title: "Saved", message: "Cohort saved.", color: "teal" });
+            notifications.show({ title: "Saved", message: "Class saved.", color: "teal" });
             form.reset();
             setScheduleSlots([]);
             onSaved();
@@ -121,10 +121,10 @@ function CohortFormModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Cohort" : "New Cohort"} size="lg" placement="drawer" noPadding>
+        <Modal opened={opened} onClose={onClose} title={editing ? "Edit Class" : "New Class"} size="lg" placement="drawer" noPadding>
             <form onSubmit={form.onSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
                 <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
-                    <TextInput label="Cohort name" placeholder="e.g. Achiever XI" required {...form.getInputProps("name")} />
+                    <TextInput label="Class name" placeholder="e.g. Achiever XI" required {...form.getInputProps("name")} />
                     <div className="grid grid-cols-2 gap-3.5">
                         <TextInput label="Grade" placeholder="e.g. XI" required {...form.getInputProps("grade")} />
                         <NumberInput label="Monthly fee (₹)" min={0} required {...form.getInputProps("fee")} />
@@ -139,7 +139,7 @@ function CohortFormModal({
                     />
                     <Textarea
                         label="Description"
-                        placeholder="Optional - internal note about this cohort"
+                        placeholder="Optional - internal note about this class"
                         minRows={2}
                         {...form.getInputProps("description")}
                     />
@@ -148,7 +148,7 @@ function CohortFormModal({
                         <>
                             <Divider label="Weekly schedule template (optional)" />
                             <p className="text-xs -mt-2" style={{ color: c.textMuted }}>
-                                A starting point for new sections created under this cohort - teachers are assigned
+                                A starting point for new sections created under this class - teachers are assigned
                                 per section at creation time, not here.
                             </p>
                             <SlotScheduleEditor
@@ -175,12 +175,12 @@ function CohortFormModal({
 
                     <Divider label="Recording" />
                     <p className="text-xs -mt-2" style={{ color: c.textMuted }}>
-                        Controls whether classes in every section created from this cohort get recorded at all.
-                        Applies from a section&apos;s creation onward - editing this cohort later never changes
+                        Controls whether classes in every section created from this class get recorded at all.
+                        Applies from a section&apos;s creation onward - editing this class later never changes
                         sections that already exist.
                     </p>
                     <Switch
-                        label="Record classes for sections created from this cohort"
+                        label="Record classes for sections created from this class"
                         checked={form.values.recordingEnabled}
                         onChange={(v) => form.setFieldValue("recordingEnabled", v)}
                     />
@@ -276,7 +276,7 @@ export default function AdminCohortsPage() {
     const columns: ManagementTableColumn<Cohort>[] = [
         {
             key: "name",
-            label: "Cohort",
+            label: "Class",
             render: (co) => (
                 <div>
                     <p className="text-sm font-semibold" style={{ color: c.textPrimary }}>{co.name}</p>
@@ -298,7 +298,7 @@ export default function AdminCohortsPage() {
         setDeleting(true);
         try {
             await apiFetch(`/admin/cohorts/${id}`, token, { method: "DELETE" });
-            notifications.show({ title: "Deleted", message: "Cohort removed.", color: "gray" });
+            notifications.show({ title: "Deleted", message: "Class removed.", color: "gray" });
             setDeleteTarget(null);
             mutate();
         } catch (err: any) {
@@ -312,7 +312,7 @@ export default function AdminCohortsPage() {
         setSeeding(true);
         try {
             await apiFetch("/admin/cohorts/seed-defaults", token, { method: "POST" });
-            notifications.show({ title: "Seeded", message: "Default cohorts added.", color: "teal" });
+            notifications.show({ title: "Seeded", message: "Default classes added.", color: "teal" });
             mutate();
         } catch (err: any) {
             notifications.show({ title: "Error", message: err.message, color: "red" });
@@ -327,25 +327,25 @@ export default function AdminCohortsPage() {
         <div className="w-full">
             <div className="flex-1 p-6 w-full max-w-[1200px] mx-auto space-y-6">
                 <p className="text-sm max-w-3xl" style={{ color: c.textMuted }}>
-                    Cohorts are the standing programs students enroll into (e.g. Achiever XI, Pace XII) - each has a
-                    fixed subject list, grade, and monthly fee. A batch picks a cohort and gets a section name; several
-                    sections of one cohort can run in parallel.
+                    Classes are the standing programs students enroll into (e.g. Achiever XI, Pace XII) - each has a
+                    fixed subject list, grade, and monthly fee. A batch picks a class and gets a section name; several
+                    sections of one class can run in parallel.
                 </p>
 
                 {!isLoading && cohortList.length > 0 && (
                     <StatStrip>
-                        <StatCard label="Total Cohorts" value={stats.total} hint="Configured programs" icon={<Hat1 size={20} />} delay={0.05} />
+                        <StatCard label="Total Classes" value={stats.total} hint="Configured programs" icon={<Hat1 size={20} />} delay={0.05} />
                         <StatCard label="Active" value={stats.active} hint="Offered for new sections" icon={<UserMultiple4 size={20} />} delay={0.1} />
-                        <StatCard label="Subjects Covered" value={stats.subjects} hint="Distinct subjects across cohorts" icon={<LabelPercent1 size={20} />} delay={0.15} />
+                        <StatCard label="Subjects Covered" value={stats.subjects} hint="Distinct subjects across classes" icon={<LabelPercent1 size={20} />} delay={0.15} />
                     </StatStrip>
                 )}
 
                 {!isLoading && cohortList.length === 0 ? (
                     <div className="rounded-2xl p-10 text-center" style={{ border: `1px solid ${c.border}` }}>
-                        <p className="text-sm mb-4" style={{ color: c.textMuted }}>No cohorts yet.</p>
+                        <p className="text-sm mb-4" style={{ color: c.textMuted }}>No classes yet.</p>
                         <div className="flex items-center justify-center gap-2.5">
-                            <Button variant="outline" loading={seeding} onClick={handleSeed}>Seed default cohorts</Button>
-                            <Button color="primary" onClick={openNew}>Add Cohort</Button>
+                            <Button variant="outline" loading={seeding} onClick={handleSeed}>Add default classes</Button>
+                            <Button color="primary" onClick={openNew}>Add Class</Button>
                         </div>
                     </div>
                 ) : (
@@ -354,8 +354,8 @@ export default function AdminCohortsPage() {
                         columns={columns}
                         getId={(co) => co.id}
                         getSearchText={(co) => `${co.name} ${co.grade} ${co.subjects.join(" ")}`}
-                        searchPlaceholder="Search cohorts..."
-                        emptyMessage="No cohorts match these filters."
+                        searchPlaceholder="Search classes..."
+                        emptyMessage="No classes match these filters."
                         isLoading={isLoading}
                         onRowClick={(co) => { setEditing(co); setModalOpened(true); }}
                         toolbar={
@@ -368,18 +368,18 @@ export default function AdminCohortsPage() {
                                         ...gradeOptions.map((g) => ({ value: g, label: g, count: cohortList.filter((co) => co.grade === g).length })),
                                     ]}
                                 />
-                                <Button leftSection={<Plus size={16} />} onClick={openNew}>Add Cohort</Button>
+                                <Button leftSection={<Plus size={16} />} onClick={openNew}>Add Class</Button>
                             </div>
                         }
                         renderActions={(co) => (
                             <div className="flex items-center gap-1.5">
-                                <Tooltip label="Edit cohort">
-                                    <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(co); setModalOpened(true); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: c.textMuted }} aria-label="Edit cohort">
+                                <Tooltip label="Edit class">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(co); setModalOpened(true); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: c.textMuted }} aria-label="Edit class">
                                         <Pencil1 size={15} />
                                     </button>
                                 </Tooltip>
-                                <Tooltip label="Delete cohort">
-                                    <button type="button" onClick={(e) => { e.stopPropagation(); setDeleteTarget(co); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: colors.danger }} aria-label="Delete cohort">
+                                <Tooltip label="Delete class">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setDeleteTarget(co); }} className="rounded-lg p-1.5 text-white hover:opacity-90" style={{ backgroundColor: colors.danger }} aria-label="Delete class">
                                         <Trash1 size={15} />
                                     </button>
                                 </Tooltip>
@@ -403,7 +403,7 @@ export default function AdminCohortsPage() {
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={() => deleteTarget && handleDelete(deleteTarget.id)}
                 loading={deleting}
-                title="Delete cohort?"
+                title="Delete class?"
                 message={`Delete "${deleteTarget?.name}"? This cannot be undone. If it still has active sections, you'll need to end those first.`}
                 confirmLabel="Delete"
             />

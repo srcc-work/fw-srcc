@@ -4,6 +4,7 @@ export interface Registration {
     email: string;
     phone: string | null;
     grade: string | null;
+    admissionDetails?: Record<string, string | null> | null;
     status: "REGISTERED" | "REG_FEE_PAID" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
     registrationFeeAmount: number;
     regFeePaidAt: string | null;

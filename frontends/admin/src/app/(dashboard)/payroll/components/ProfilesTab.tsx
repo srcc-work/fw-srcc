@@ -47,18 +47,21 @@ function ProfileModal({ profile, token, onClose, onSaved }: { profile: TeacherPa
     const notifications = useNotifications();
     const [payType, setPayType] = useState<PayType>(profile.payType);
     const [salary, setSalary] = useState<number | "">(profile.baseSalary || "");
+    const [share, setShare] = useState<number | "">(profile.sharePercent || "");
     const [error, setError] = useState<string | undefined>();
     const [busy, setBusy] = useState(false);
 
     const save = async () => {
         if (busy) return;
-        if (payType === "SALARIED" && (salary === "" || salary <= 0)) { setError("Enter a monthly salary above ₹0."); return; }
+        const fixed = payType === "SALARIED" || payType === "SESSION";
+        if (fixed && (salary === "" || salary <= 0)) { setError("Enter an amount above ₹0."); return; }
+        if (payType === "PERCENTAGE" && (share === "" || share < 1 || share > 100)) { setError("Enter a share from 1 to 100%."); return; }
         setError(undefined);
         setBusy(true);
         try {
             const res = await apiFetch(`/admin/payroll/profiles/${profile.teacherId}`, token, {
                 method: "PUT",
-                body: JSON.stringify({ payType, baseSalary: payType === "SALARIED" ? Math.round(Number(salary)) : 0 }),
+                body: JSON.stringify({ payType, baseSalary: fixed ? Math.round(Number(salary)) : 0, sharePercent: payType === "PERCENTAGE" ? Number(share) : 0 }),
             });
             if (!res.success) throw new Error(res.error || "Failed to save profile");
             await onSaved();
@@ -75,6 +78,10 @@ function ProfileModal({ profile, token, onClose, onSaved }: { profile: TeacherPa
                 <Select label="Pay model" data={PAY_TYPE_OPTIONS} value={payType} onChange={(v) => setPayType((v as PayType) || "PER_CLASS")} disabled={busy} />
                 {payType === "SALARIED" ? (
                     <NumberInput label="Fixed monthly salary (₹)" min={1} value={salary} onChange={(v) => { setSalary(v); setError(undefined); }} error={error} disabled={busy} />
+                ) : payType === "SESSION" ? (
+                    <NumberInput label="Amount for the whole session (₹)" min={1} value={salary} onChange={(v) => { setSalary(v); setError(undefined); }} error={error} disabled={busy} description="Paid once through a session run. This teacher is left out of monthly runs." />
+                ) : payType === "PERCENTAGE" ? (
+                    <NumberInput label="Share of fees (%)" min={1} max={100} value={share} onChange={(v) => { setShare(v); setError(undefined); }} error={error} disabled={busy} description="Counted on fees actually received in the month from the batches this teacher leads." />
                 ) : (
                     <p className="text-sm text-[var(--text-muted)]">Paid per completed class at each batch&apos;s rate (or the default rate).</p>
                 )}
@@ -103,7 +110,7 @@ export function ProfilesTab({ token }: { token: string }) {
             ),
         },
         { key: "payType", label: "Pay model", render: (t) => PAY_TYPE_LABEL[t.payType] },
-        { key: "salary", label: "Monthly salary", render: (t) => (t.payType === "SALARIED" ? formatInr(t.baseSalary) : "n/a") },
+        { key: "salary", label: "Salary or share", render: (t) => (t.payType === "SALARIED" ? `${formatInr(t.baseSalary)} a month` : t.payType === "SESSION" ? `${formatInr(t.baseSalary)} a session` : t.payType === "PERCENTAGE" ? `${t.sharePercent}%` : "-") },
         {
             key: "payout", label: "Payout details",
             render: (t) => <Chip tone={t.hasPayoutDetails ? "success" : "warning"}>{t.hasPayoutDetails ? "Added" : "Missing"}</Chip>,

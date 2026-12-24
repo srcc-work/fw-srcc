@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Close, ChevronDown, Search1, Check } from "@tailgrids/icons";
 import { colors } from "@/theme/tokens";
+import { VoiceTyping } from "@/components/ui/VoiceTyping";
 import { Input as TgInput } from "@/components/tailgrids/core/input";
 import { TextArea as TgTextArea } from "@/components/tailgrids/core/text-area";
 import { Checkbox as TgCheckbox } from "@/components/tailgrids/core/checkbox";
@@ -140,7 +141,10 @@ export function Textarea({ label, placeholder, minRows = 3, value, onChange, onB
     const id = useId();
     return (
         <div className={className}>
-            <FieldLabel label={label} htmlFor={id} />
+            <div className="flex items-end justify-between gap-2">
+                <FieldLabel label={label} htmlFor={id} />
+                <VoiceTyping value={value} onChange={onChange} />
+            </div>
             <TgTextArea
                 id={id}
                 value={value}
@@ -369,7 +373,7 @@ export interface TabsProps {
  * bespoke, restyled onto the shared border-base token. */
 export function Tabs({ value, onChange, items, className = "" }: TabsProps) {
     return (
-        <div className={`flex items-center gap-1 border-b border-base-200 ${className}`}>
+        <div className={`flex max-w-full items-center gap-1 overflow-x-auto border-b border-base-200 ${className}`}>
             {items.map((item) => {
                 const active = item.value === value;
                 return (
@@ -377,7 +381,7 @@ export function Tabs({ value, onChange, items, className = "" }: TabsProps) {
                         key={item.value}
                         type="button"
                         onClick={() => onChange(item.value)}
-                        className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2.5 -mb-px border-b-2 transition-colors"
+                        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors"
                         style={{
                             borderColor: active ? colors.primary : "transparent",
                             color: active ? colors.primary : undefined,

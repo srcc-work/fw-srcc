@@ -1,5 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
+import { ReferralSettings } from "./components/ReferralSettings";
+import { Button } from "@/components/ui/Button";
+import { inr } from "@/lib/format";
 import useSWR from "swr";
 import { Share1, UserMultiple1, CheckCircle1 } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
@@ -22,6 +25,9 @@ interface ReferralRow {
     referredEmail: string;
     referredPhone: string | null;
     status: "PENDING" | "ENROLLED" | "EXPIRED";
+    referrerRole: "STUDENT" | "TEACHER";
+    rewardAmount: number;
+    rewardStatus: "NONE" | "PENDING" | "EARNED" | "APPLIED";
     createdAt: string;
     enrolledAt: string | null;
 }
@@ -78,11 +84,25 @@ export default function ReferralPage() {
         }
     };
 
+    const release = async (id: string) => {
+        setUpdatingId(id);
+        try {
+            const res = await apiFetch(`/admin/referrals/${id}/release-reward`, token, { method: "POST" });
+            if (!res.success) throw new Error(res.error);
+            notifications.show({ color: "teal", message: "Reward given." });
+            mutate();
+        } catch (err: any) {
+            notifications.show({ color: "red", message: err.message || "Could not give the reward." });
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
     const columns: ManagementTableColumn<ReferralRow>[] = [
         {
             key: "referrer",
             label: "Referred by",
-            render: (r) => <span className="text-sm font-semibold">{r.referrerName}</span>,
+            render: (r) => <div><p className="text-sm font-semibold">{r.referrerName}</p><p className="text-xs" style={{ color: c.textMuted }}>{r.referrerRole === "TEACHER" ? "Teacher" : "Student"}</p></div>,
         },
         {
             key: "referred",
@@ -95,6 +115,16 @@ export default function ReferralPage() {
             ),
         },
         { key: "createdAt", label: "Referred on", render: (r) => new Date(r.createdAt).toLocaleDateString() },
+        {
+            key: "reward",
+            label: "Reward",
+            render: (r) => r.rewardStatus === "NONE" ? "-" : (
+                <div className="flex items-center gap-2">
+                    <div><p className="font-semibold">{inr(r.rewardAmount)}</p><p className="text-xs" style={{ color: c.textMuted }}>{r.rewardStatus === "PENDING" ? "After first fee" : r.referrerRole === "TEACHER" ? (r.rewardStatus === "EARNED" ? "In next payroll" : "In salary") : "Taken off fees"}</p></div>
+                    {r.rewardStatus === "PENDING" && <Button size="xs" variant="outline" disabled={updatingId === r.id} onClick={() => release(r.id)}>Give now</Button>}
+                </div>
+            ),
+        },
         {
             key: "status",
             label: "Status",
@@ -116,9 +146,7 @@ export default function ReferralPage() {
     return (
         <div className="w-full">
             <div className="flex-1 p-6 max-w-[1200px] w-full mx-auto space-y-6">
-                <p className="text-sm" style={{ color: c.textMuted }}>
-                    Tracking only - who referred whom and their enrollment status. No reward or discount is applied automatically.
-                </p>
+                <ReferralSettings />
 
                 <StatStrip>
                     <StatCard label="Total referrals" value={stats.total} icon={<Share1 size={20} />} />

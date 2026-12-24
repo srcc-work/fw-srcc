@@ -8,6 +8,8 @@ import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 import type { Registration } from "./RegistrationRow";
 
+import { AdmissionSummary } from "./AdmissionSummary";
+
 interface BatchOption {
     id: string;
     name: string;
@@ -114,7 +116,7 @@ export function ReviewRegistrationModal({
                         <p className="font-normal">{registration.grade || "-"}</p>
                     </div>
                     <div>
-                        <p className="text-xs text-slate-500">Selected cohort</p>
+                        <p className="text-xs text-slate-500">Selected class</p>
                         <p className="font-normal">{registration.cohortName || "-"}</p>
                     </div>
                     <div>
@@ -127,14 +129,16 @@ export function ReviewRegistrationModal({
                     </div>
                 </div>
 
+                <AdmissionSummary details={registration.admissionDetails} />
+
                 {registration.status === "PENDING_APPROVAL" ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="rounded-lg border p-2.5 flex flex-col gap-2.5" style={{ borderColor: "var(--border)" }}>
                             <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Approve</p>
                             <Select
-                                label="Assign to section"
+                                label="Assign to batch"
                                 required
-                                placeholder={loadingBatches ? "Loading sections..." : "Select a section"}
+                                placeholder={loadingBatches ? "Loading batches..." : "Select a batch"}
                                 value={assignedBatchId}
                                 onChange={setAssignedBatchId}
                                 disabled={loadingBatches}
@@ -144,7 +148,7 @@ export function ReviewRegistrationModal({
                                 }))}
                             />
                             {!loadingBatches && batchOptions.length === 0 && (
-                                <p className="text-xs text-slate-500 -mt-2">No sections exist yet for this cohort - create one on the Batches page first.</p>
+                                <p className="text-xs text-slate-500 -mt-2">No batches exist yet for this class - create one on the Batches page first.</p>
                             )}
                             <div className="flex justify-end">
                                 <Button size="sm" color="primary" loading={busy === "APPROVED"} onClick={() => decide("APPROVED")}>Approve &amp; Create Account</Button>
@@ -180,7 +184,7 @@ export function ReviewRegistrationModal({
                     </div>
                 ) : (
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                        Still in the self-serve funnel - nothing for admin to do until the applicant pays the registration fee and picks a cohort.
+                        Still in the self-serve funnel - nothing for admin to do until the applicant pays the registration fee and picks a class.
                     </p>
                 )}
             </div>

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { CollectPayment } from "./CollectPayment";
+import { ReceiptPrint, type Receipt } from "@/components/ReceiptPrint";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { NumberInput } from "@/components/ui/FormFields";
@@ -47,6 +49,8 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
     const [overrideDays, setOverrideDays] = useState<number | "">(7);
     const [granting, setGranting] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const [receipt, setReceipt] = useState<Receipt | null>(null);
+    const nextDue = plan.installments.filter((i) => i.status !== "PAID").sort((a, b) => a.installmentNumber - b.installmentNumber)[0];
 
     const activeOverride = plan.overrideUntil && new Date(plan.overrideUntil).getTime() > Date.now();
 
@@ -149,6 +153,9 @@ export function FeePlanDetailModal({ opened, onClose, token, plan, onUpdated }: 
                         </div>
                     )}
                 </div>
+
+                {plan.status === "ACTIVE" && nextDue && <CollectPayment key={nextDue.id} installment={nextDue} onCollected={(r) => { setReceipt(r); onUpdated(); }} />}
+                {receipt && <ReceiptPrint receipt={receipt} onDone={() => setReceipt(null)} />}
 
                 {plan.status === "ACTIVE" && (
                     <div className="flex flex-col gap-3 pt-2" style={{ borderTop: `1px solid ${c.border}` }}>

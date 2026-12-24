@@ -67,9 +67,9 @@ export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: stri
     const addable = useMemo(() => {
         const inRun = new Set(payslips.map((p) => p.teacherId));
         return ((profileData?.teachers || []) as TeacherPayProfile[])
-            .filter((t) => !inRun.has(t.teacherId))
+            .filter((t) => !inRun.has(t.teacherId) && (t.payType === "SESSION") === !!run?.sessionId)
             .map((t) => ({ value: t.teacherId, label: t.fullName || t.email }));
-    }, [payslips, profileData]);
+    }, [payslips, profileData, run?.sessionId]);
 
     const columns: ManagementTableColumn<Payslip>[] = [
         {
@@ -140,7 +140,7 @@ export function RunDetail({ runId, token, onBack, onRunsChanged }: { runId: stri
             </div>
 
             {draft && run.isCurrentMonth && (
-                <p className="text-sm text-amber-700">This month is still in progress. Recompute just before finalizing so late classes are counted.</p>
+                <p className="text-sm text-amber-700">This {run.sessionId ? "session" : "month"} is still in progress. Recompute just before finalizing so late classes and leave are counted.</p>
             )}
 
             <StatStrip>

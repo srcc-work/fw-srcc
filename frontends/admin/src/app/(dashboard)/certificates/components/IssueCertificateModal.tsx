@@ -3,7 +3,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Select, TextInput, Textarea } from "@/components/ui/FormFields";
+import { SegmentedControl, Select, TextInput, Textarea } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
 
@@ -17,17 +17,20 @@ interface Option {
 export function IssueCertificateModal({
     token,
     students,
+    teachers,
     batches,
     onClose,
     onIssued,
 }: {
     token: string;
     students: Option[];
+    teachers: Option[];
     batches: Option[];
     onClose: () => void;
     onIssued: () => void;
 }) {
     const notifications = useNotifications();
+    const [type, setType] = useState("student");
     const [studentId, setStudentId] = useState<string | null>(null);
     const [batchId, setBatchId] = useState<string | null>(null);
     const [title, setTitle] = useState("");
@@ -68,13 +71,14 @@ export function IssueCertificateModal({
     return (
         <Modal opened onClose={onClose} title="Issue certificate manually" size="md" placement="drawer">
             <div className="flex flex-col gap-4">
+                <SegmentedControl fullWidth value={type} onChange={(v) => { setType(v); setStudentId(null); }} data={[{ value: "student", label: "For a student" }, { value: "teacher", label: "For a teacher" }]} />
                 <Select
-                    label="Student"
+                    label={type === "student" ? "Student" : "Teacher"}
                     required
-                    placeholder="Select a student"
+                    placeholder={type === "student" ? "Select a student" : "Select a teacher"}
                     value={studentId}
                     onChange={setStudentId}
-                    data={students}
+                    data={type === "student" ? students : teachers}
                 />
                 <Select
                     label="Batch"
@@ -94,7 +98,7 @@ export function IssueCertificateModal({
                 />
                 <Select
                     label="Template"
-                    description="Renders a real certificate image the student can download/share. Leave blank to issue a record with no rendered file."
+                    description="Renders a real certificate image they can download/share. Leave blank to issue a record with no rendered file."
                     placeholder={templateOptions.length ? "Select a template" : "No templates yet - create one first"}
                     value={templateId}
                     onChange={setTemplateId}

@@ -1,4 +1,4 @@
-export type PayType = "SALARIED" | "PER_CLASS";
+export type PayType = "SALARIED" | "PER_CLASS" | "PERCENTAGE" | "SESSION";
 export type LineType = "BONUS" | "INCENTIVE" | "DEDUCTION";
 export type PayslipStatus = "DRAFT" | "FINALIZED" | "PAID";
 
@@ -8,6 +8,8 @@ export interface PayslipLine {
     label: string;
     amount: number;
     reason: string | null;
+    /** Set on lines the system works out itself (leave, referral, substitute). */
+    sourceKey?: string | null;
 }
 
 export interface ClassBreakdownEntry {
@@ -26,6 +28,7 @@ export interface Payslip {
     teacherEmail: string | null;
     payType: PayType;
     baseSalary: number;
+    sharePercent: number;
     classesCompleted: number;
     classBreakdown: ClassBreakdownEntry[];
     earningsAmount: number;
@@ -45,6 +48,7 @@ export interface Payslip {
 export interface PayrollRun {
     id: string;
     period: string;
+    sessionId: string | null;
     periodLabel: string;
     status: "DRAFT" | "FINALIZED";
     finalizedAt: string | null;
@@ -59,6 +63,8 @@ export interface PayrollRunDetail {
     period: string;
     periodLabel: string;
     status: "DRAFT" | "FINALIZED";
+    sessionId: string | null;
+    /** The month or session has not ended yet. */
     isCurrentMonth: boolean;
 }
 
@@ -68,6 +74,7 @@ export interface TeacherPayProfile {
     email: string;
     payType: PayType;
     baseSalary: number;
+    sharePercent: number;
     hasPayoutDetails: boolean;
 }
 
@@ -80,10 +87,14 @@ export interface PayoutDetails {
     vpa: string | null;
     email: string | null;
     contact: string | null;
+    bankName?: string | null;
+    branchName?: string | null;
+    accountType?: string | null;
+    panNumber?: string | null;
 }
 
 export const LINE_TYPE_LABEL: Record<LineType, string> = { BONUS: "Bonus", INCENTIVE: "Incentive", DEDUCTION: "Deduction" };
-export const PAY_TYPE_LABEL: Record<PayType, string> = { SALARIED: "Fixed salary", PER_CLASS: "Per class" };
+export const PAY_TYPE_LABEL: Record<PayType, string> = { SALARIED: "Monthly salary", PER_CLASS: "Per class", PERCENTAGE: "Share of fees", SESSION: "Per session" };
 
 export const formatInr = (amount: number) => `${amount < 0 ? "-" : ""}₹${Math.abs(amount).toLocaleString("en-IN")}`;
 

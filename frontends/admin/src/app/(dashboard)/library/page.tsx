@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { OpenBook, Plus, Pencil1, Trash1, UserMultiple1, RefreshCircle1Clockwise, CheckCircle1, XmarkCircle2x } from "@tailgrids/icons";
 import { useColorScheme as useMantineColorScheme } from "@/theme/ColorSchemeProvider";
@@ -14,6 +14,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useNotifications } from "@/lib/toast";
 import { colors } from "@/theme/tokens";
 import { BookFormModal, type LibraryBook } from "./components/BookFormModal";
+import { BookDesk, BookLabels } from "./components/BookQr";
 import { IssueBookModal } from "./components/IssueBookModal";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -78,6 +79,12 @@ export default function LibraryPage() {
     const [activeTab, setActiveTab] = useState("catalog");
     const [formOpen, setFormOpen] = useState<"new" | LibraryBook | null>(null);
     const [issueOpen, setIssueOpen] = useState(false);
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [printing, setPrinting] = useState(false);
+    // Set by scanning a book's QR label (/library?book=<id>).
+    const [scannedId, setScannedId] = useState<string | null>(null);
+    useEffect(() => setScannedId(new URLSearchParams(window.location.search).get("book")), []);
+    const closeDesk = () => { setScannedId(null); window.history.replaceState(null, "", window.location.pathname); };
     const [deletingBook, setDeletingBook] = useState<LibraryBook | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [returning, setReturning] = useState<string | null>(null);
@@ -291,7 +298,10 @@ export default function LibraryPage() {
                             searchPlaceholder="Search by title, author, or ISBN..."
                             emptyMessage="No books in the catalog yet."
                             isLoading={catalogLoading}
-                            toolbar={<Button leftSection={<Plus size={16} />} onClick={() => setFormOpen("new")}>Add book</Button>}
+                            selectable
+                            selectedIds={selected}
+                            onSelectionChange={setSelected}
+                            toolbar={<div className="flex flex-wrap gap-2"><Button variant="outline" disabled={selected.size === 0} onClick={() => setPrinting(true)}>Print QR labels</Button><Button leftSection={<Plus size={16} />} onClick={() => setFormOpen("new")}>Add book</Button></div>}
                         />
                     </div>
                 )}
@@ -340,6 +350,16 @@ export default function LibraryPage() {
                     book={formOpen === "new" ? null : formOpen}
                     onClose={() => setFormOpen(null)}
                     onSaved={() => mutateCatalog()}
+                />
+            )}
+            {printing && <BookLabels books={books.filter((b) => selected.has(b.id))} onDone={() => setPrinting(false)} />}
+            {scannedId && books.some((b) => b.id === scannedId) && (
+                <BookDesk
+                    book={books.find((b) => b.id === scannedId)!}
+                    issues={issues.filter((i) => i.bookId === scannedId && i.status !== "RETURNED")}
+                    students={studentOptions}
+                    onClose={closeDesk}
+                    onChanged={() => { mutateCirc(); mutateCatalog(); }}
                 />
             )}
             {issueOpen && token && (
