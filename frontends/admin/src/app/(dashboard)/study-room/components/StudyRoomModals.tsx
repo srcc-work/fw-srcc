@@ -2,10 +2,10 @@
 import { useState, type ReactNode } from "react";
 import { PAYMENT_MODE_OPTIONS, type Receipt } from "@/components/ReceiptPrint";
 import { Button } from "@/components/ui/Button";
-import { NumberInput, SegmentedControl, Select, Switch, TextInput } from "@/components/ui/FormFields";
+import { NumberInput, SegmentedControl, Select, Switch, Textarea, TextInput } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminAction, useAdminData } from "@/hooks/useAdminApi";
-import { fmtDate, fmtTime, inr } from "@/lib/format";
+import { dateRangeLabel, fmtDate, fmtTime, inr } from "@/lib/format";
 import type { Booking, Seat, Slot } from "./types";
 
 type Base = { onClose: () => void; onSaved: () => void };
@@ -93,6 +93,34 @@ export function BookingModal({ seats, slots, seatId, slotId, date, onClose, onSa
                 <NumberInput label="Months" min={1} max={24} value={months} onChange={setMonths} />
             </div>
             <NumberInput label="Fee (₹)" min={0} value={amount} onChange={setFee} description={endDate ? `Booked until ${fmtDate(endDate)}.` : undefined} />
+        </Shell>
+    );
+}
+
+/** Answers a student's request: book the seat they asked for, another one, or decline with a reason. */
+export function RequestModal({ request, seats, bookings, onClose, onSaved }: Base & { request: Booking; seats: Seat[]; bookings: Booking[] }) {
+    const { run, busy } = useAdminAction();
+    const [answer, setAnswer] = useState("approve");
+    const [seatId, setSeatId] = useState<string | null>(request.seatId);
+    const [fee, setFee] = useState<number | "">(request.feeAmount);
+    const [reason, setReason] = useState("");
+    const taken = new Set(bookings.filter((b) => b.status === "ACTIVE" && b.startDate <= request.endDate && b.endDate >= request.startDate && b.startTime < request.endTime && b.endTime > request.startTime).map((b) => b.seatId));
+    const free = seats.filter((s) => !taken.has(s.id));
+    const approve = answer === "approve";
+    const wantedGone = !free.some((s) => s.id === request.seatId);
+    const save = async () => {
+        const path = `/admin/study-room/bookings/${request.id}`;
+        if (await (approve ? run("POST", `${path}/approve`, { seatId, feeAmount: fee }, "Seat booked. The student has been told.") : run("POST", `${path}/decline`, { reason }, "Request declined. The student has been told."))) { onSaved(); onClose(); }
+    };
+    return (
+        <Shell title="Study seat request" onClose={onClose} action={<Button color={approve ? undefined : "red"} loading={!!busy} disabled={approve ? !free.some((s) => s.id === seatId) || fee === "" : !reason.trim()} onClick={save}>{approve ? "Book seat" : "Decline request"}</Button>}>
+            <div className="text-sm"><p className="font-semibold">{request.memberName}</p><p>Seat {request.seatNumber}, {request.slotName} ({fmtTime(request.startTime)} to {fmtTime(request.endTime)})</p><p>{dateRangeLabel(request.startDate, request.endDate)}</p></div>
+            <SegmentedControl fullWidth value={answer} onChange={setAnswer} data={[{ value: "approve", label: "Book it" }, { value: "decline", label: "Decline" }]} />
+            {approve ? (<>
+                {wantedGone && <p role="status" className="text-sm font-medium">Seat {request.seatNumber} is no longer free for these dates. {free.length ? "Choose another one." : "No other seat is free either."}</p>}
+                <Select label="Seat" data={free.map((s) => ({ value: s.id, label: s.zone ? `${s.seatNumber} (${s.zone})` : s.seatNumber }))} value={free.some((s) => s.id === seatId) ? seatId : null} onChange={setSeatId} />
+                <NumberInput label="Fee (₹)" min={0} value={fee} onChange={setFee} description="For the whole period. The student is asked to pay at the office." />
+            </>) : <Textarea label="Reason" placeholder="The student will see this" value={reason} onChange={setReason} />}
         </Shell>
     );
 }

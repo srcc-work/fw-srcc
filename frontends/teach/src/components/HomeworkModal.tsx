@@ -1,5 +1,6 @@
 "use client";
 
+import { AlmiraPicker } from "@/components/almira/AlmiraPicker";
 import { Modal } from "@/components/ui/Modal";
 import { TextInput, Textarea, DateTimeInput } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
@@ -42,10 +43,13 @@ export function HomeworkModal({
     const [description, setDescription] = useState("");
     const [dueAt, setDueAt] = useState<Date | null>(null);
     const [pendingFile, setPendingFile] = useState<File | null>(null);
+    // A file from the Almira is already in storage: only its copy is attached.
+    const [stored, setStored] = useState<{ path: string; fileName: string; fileType: string } | null>(null);
+    const [picking, setPicking] = useState(false);
     const [creating, setCreating] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const clearForm = () => { setEditingId(null); setTitle(""); setDescription(""); setDueAt(null); setPendingFile(null); };
-    const startEdit = (hw: Homework) => { setEditingId(hw.id); setTitle(hw.title); setDescription(hw.description ?? ""); setDueAt(new Date(hw.dueAt)); setPendingFile(null); };
+    const clearForm = () => { setEditingId(null); setTitle(""); setDescription(""); setDueAt(null); setPendingFile(null); setStored(null); };
+    const startEdit = (hw: Homework) => { setEditingId(hw.id); setTitle(hw.title); setDescription(hw.description ?? ""); setDueAt(new Date(hw.dueAt)); setPendingFile(null); setStored(null); };
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
@@ -91,7 +95,11 @@ export function HomeworkModal({
             let filePath: string | undefined;
             let fileType: string | undefined;
 
-            if (pendingFile) {
+            if (stored) {
+                fileName = stored.fileName;
+                filePath = stored.path;
+                fileType = stored.fileType;
+            } else if (pendingFile) {
                 const urlData = await apiFetch(`/teacher/classes/${classId}/homework/upload-url`, token, {
                     method: "POST",
                     body: JSON.stringify({ fileName: pendingFile.name }),
@@ -148,12 +156,13 @@ export function HomeworkModal({
                         <Textarea label="Instructions (optional)" placeholder="What should students do?" value={description} onChange={setDescription} minRows={2} />
                         <DateTimeInput label="Due date & time" placeholder="Pick due date and time" value={dueAt} onChange={setDueAt} clearable />
                         {!editingId && <div className="flex items-center justify-between gap-2">
-                            <input ref={fileInputRef} type="file" accept={ACCEPT} style={{ display: "none" }} onChange={(e) => setPendingFile(e.target.files?.[0] || null)} />
+                            <input ref={fileInputRef} type="file" accept={ACCEPT} style={{ display: "none" }} onChange={(e) => { setPendingFile(e.target.files?.[0] || null); setStored(null); }} />
                             <Button size="xs" variant="light" leftSection={<Upload1 size={14} />} onClick={() => fileInputRef.current?.click()}>
-                                {pendingFile ? pendingFile.name : "Attach a file (optional)"}
+                                {pendingFile?.name ?? stored?.fileName ?? "Attach a file (optional)"}
                             </Button>
-                            {pendingFile && (
-                                <button type="button" onClick={() => setPendingFile(null)} aria-label="Remove file" className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            {!pendingFile && !stored && <Button size="xs" variant="light" className="mr-auto" onClick={() => setPicking(true)}>From Almira</Button>}
+                            {(pendingFile || stored) && (
+                                <button type="button" onClick={() => { setPendingFile(null); setStored(null); }} aria-label="Remove file" className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
                                     <Trash1 size={14} />
                                 </button>
                             )}
@@ -199,6 +208,11 @@ export function HomeworkModal({
                     )}
                 </section>
             </div>
+            {picking && <AlmiraPicker title="Attach from your Almira" description="Students get a copy, so changing or deleting your file does not affect the homework." onClose={() => setPicking(false)}
+                onPick={async (f) => {
+                    try { setStored(await apiFetch(`/almira/${f.id}/copy`, token!, { method: "POST", body: JSON.stringify({ for: "HOMEWORK" }) })); setPendingFile(null); setPicking(false); }
+                    catch (err: any) { notifications.show({ message: err.message, color: "red" }); }
+                }} />}
         </Modal>
     );
 }

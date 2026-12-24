@@ -86,7 +86,7 @@ export default function AppsPage() {
                             <span className="depth-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#11224E] text-white dark:bg-[#F87B1B] [&>svg]:size-5"><Globe2 /></span>
                             <div className="min-w-0">
                                 <h3 className="font-bold text-[#11224E] dark:text-white">Browser plugin for teachers</h3>
-                                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Search, Ask AI, doubts, plans and today&apos;s classes in a side panel of Chrome or Edge. Teachers download it from their own portal, under Workspace, Apps and Plugins.</p>
+                                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Classes, attendance, doubts, Ask AI and the Almira in a side panel of Chrome or Edge. It hides itself while a live class is open. Teachers download it from their own portal, under Workspace, Apps and Plugins.</p>
                                 {TEACHER_PORTAL && <a href={`${TEACHER_PORTAL}/apps`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#11224E] underline-offset-4 hover:underline dark:text-white">Open in the teacher portal <ArrowRight size={14} /></a>}
                             </div>
                         </div>

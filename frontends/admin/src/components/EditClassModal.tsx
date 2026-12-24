@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { TextInput, Textarea, Select, DateInput } from "@/components/ui/FormFields";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
+import { fmtDateTime } from "@/lib/format";
 import { shortId } from "@/lib/shortId";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -81,6 +82,8 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
     const [startTime, setStartTime] = useState("");
     const [endTime, setEndTime] = useState("");
     const [teacherId, setTeacherId] = useState<string | null>(null);
+    const [cancelling, setCancelling] = useState(false);
+    const [reason, setReason] = useState("");
 
     const { data: teachersData } = useSWR(
         opened && token ? ["/admin/teachers-directory", token] : null,
@@ -99,6 +102,8 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
             entry.status === "ACTIVE");
 
     useEffect(() => {
+        setCancelling(false);
+        setReason("");
         if (!opened || !entry) return;
         setTitle(entry.title || "");
         setAgenda(entry.agenda || "");
@@ -152,6 +157,41 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
             setSubmitting(false);
         }
     };
+
+    const startsAt = entry?.scheduledDate || entry?.scheduledFor;
+    const canCancel = !locked && !!startsAt && new Date(startsAt) > new Date();
+
+    const handleCancelClass = async () => {
+        if (!entry) return;
+        setSubmitting(true);
+        try {
+            await apiFetch(`/admin/classes/${entry.classId}/cancel`, token, { method: "POST", body: JSON.stringify({ reason }) });
+            notifications.show({ title: "Class cancelled", message: "Students and the teacher have been told.", color: "teal" });
+            onSaved();
+            onClose();
+        } catch (err: any) {
+            notifications.show({ title: "Class not cancelled", message: err.message, color: "red" });
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (cancelling && entry && startsAt) return (
+        <Modal opened={opened} onClose={onClose} title="Cancel class" size="md" placement="drawer">
+            <div className="flex flex-col gap-4">
+                <div className="text-sm">
+                    <p className="font-semibold">{entry.title}</p>
+                    <p>{fmtDateTime(startsAt)}{entry.teacherName ? `, ${entry.teacherName}` : ""}</p>
+                </div>
+                <p className="text-sm">The class is removed from every timetable, and the students and teacher are told. This cannot be undone. If you later change this batch&apos;s weekly timings, its upcoming classes are made again, including this one.</p>
+                <Textarea label="Reason" placeholder="Students and the teacher will see this" minRows={2} value={reason} onChange={setReason} />
+                <div className="screen-actions">
+                    <Button variant="outline" color="gray" onClick={() => setCancelling(false)} disabled={submitting}>Keep class</Button>
+                    <Button color="red" loading={submitting} disabled={!reason.trim()} onClick={handleCancelClass}>Cancel class</Button>
+                </div>
+            </div>
+        </Modal>
+    );
 
     return (
         <Modal opened={opened} onClose={onClose} title="Edit class" size="md" placement="drawer">
@@ -208,8 +248,9 @@ export function EditClassModal({ opened, onClose, token, entry, onSaved }: EditC
 
                 <div className="screen-actions">
                     <Button variant="outline" color="gray" onClick={onClose} disabled={submitting}>
-                        Cancel
+                        Close
                     </Button>
+                    {canCancel && <Button variant="outline" color="red" onClick={() => setCancelling(true)} disabled={submitting}>Cancel class</Button>}
                     <Button loading={submitting} onClick={handleSave}>
                         Save
                     </Button>

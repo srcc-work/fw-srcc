@@ -19,6 +19,7 @@ import {
     Megaphone1,
     Bell1,
     Rocket1,
+    FileTextMultiple,
 } from "@tailgrids/icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
@@ -77,7 +78,7 @@ export const NAV: NavGroup[] = [
                 label: "Content",
                 items: [
                     { href: "/courses", label: "My Subjects", icon: OpenBook, description: "Recorded lessons" },
-                    { href: "/resources", label: "Resources", icon: Folder1, description: "Notes by topic/chapter" },
+                    { href: "/resources", label: "Resources", icon: Folder1, description: "Notes and shared files" },
                     { href: "/library", label: "Library", icon: Book4, description: "Books and study room seat" },
                     { href: "/tools", label: "Class Tools", icon: LabelPercent1, description: "Calculator, journal, GST, interest" },
                 ],
@@ -85,6 +86,8 @@ export const NAV: NavGroup[] = [
             {
                 label: "Progress",
                 items: [
+                    { href: "/study-plan", label: "Study Plan", icon: CalendarTime, description: "Your list, with a study timer" },
+                    { href: "/report-card", label: "Report Card", icon: FileTextMultiple, description: "Attendance, marks and topics" },
                     { href: "/performance", label: "Performance", icon: TrendUp2, description: "Weak-point analysis" },
                     { href: "/certificates", label: "Certificates", icon: CertificateBadge1, description: "Earned certificates" },
                 ],

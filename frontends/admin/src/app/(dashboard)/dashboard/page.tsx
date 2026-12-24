@@ -78,6 +78,7 @@ export default function AdminDashboardPage() {
                                     { label: "Enquiries to call back", count: a.followUps, href: "/enquiries?due=1", icon: <Telephone1 />, urgent: true },
                                     { label: "Teacher applications", count: a.applications, href: "/career-applications", icon: <Briefcase4 /> },
                                     { label: "Book requests", count: a.bookRequests, href: "/library", icon: <Book /> },
+                                    { label: "Study seat requests", count: a.seatRequests, href: "/study-room?tab=requests", icon: <Book /> },
                                     { label: "Books not returned", count: a.overdueBooks, href: "/library", icon: <Book />, urgent: true },
                                 ]} />
                             </Panel>

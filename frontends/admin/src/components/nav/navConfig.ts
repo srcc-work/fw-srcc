@@ -31,6 +31,7 @@ import {
     Telephone1,
     Rocket1,
     type IconComponent,
+    BoxArchive1,
 } from "@/lib/navIcons";
 
 export type NavItem = {
@@ -106,6 +107,7 @@ export const NAV: NavGroup[] = [
         items: [
             { href: "/enquiries", label: "Enquiries", icon: Telephone1, description: "New leads, notes and follow-ups" },
             { href: "/students", label: "Students", icon: UserMultiple4, description: "Student directory" },
+            { href: "/student-care", label: "Student Care", icon: HandShake, description: "Who needs help, and report cards" },
             { href: "/teachers", label: "Teachers", icon: Hat1, description: "Faculty directory" },
             { href: "/enrollment", label: "Admissions", icon: IdCard, description: "Applications and approval" },
             { href: "/staff", label: "Office Staff", icon: Briefcase4, description: "Reception, accounts and support" },
@@ -174,6 +176,8 @@ export const NAV: NavGroup[] = [
         label: "Workspace",
         icon: Rocket1,
         items: [
+            { href: "/almira", label: "Almira", icon: BoxArchive1, description: "Your files, sharing and file requests" },
+            { href: "/visitors", label: "Visitor Book", icon: IdCard, description: "Who came in, and who is still here" },
             { href: "/tasks", label: "Tasks", icon: DoubleCheckMark, description: "Who does what, and by when" },
             { href: "/events", label: "Holidays & Events", icon: CalendarTime, description: "Dates shown on every timetable" },
             { href: "/ideas", label: "Ideas & Roadmap", icon: Rocket1, description: "Ideas, votes, plans and what's new" },

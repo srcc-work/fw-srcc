@@ -1,5 +1,6 @@
 "use client";
 import { useScreen } from "@/hooks/useScreen";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Plus } from "@tailgrids/icons";
 import { ManagementTable } from "@/components/ManagementTable";
@@ -12,7 +13,7 @@ import { Select, Tabs, TextInput } from "@/components/ui/FormFields";
 import { StatCard, StatStrip } from "@/components/ui/StatCard";
 import { useAdminAction, useAdminData } from "@/hooks/useAdminApi";
 import { dateRangeLabel, fmtDate, fmtTime, inr } from "@/lib/format";
-import { AddSeatsModal, BookingModal, EditSeatModal, PayModal, SlotModal } from "./components/StudyRoomModals";
+import { AddSeatsModal, BookingModal, EditSeatModal, PayModal, RequestModal, SlotModal } from "./components/StudyRoomModals";
 import type { Booking, Seat, Slot } from "./components/types";
 
 export default function StudyRoomPage() {
@@ -21,17 +22,19 @@ export default function StudyRoomPage() {
     const seats = useMemo(() => data?.seats ?? [], [data]);
     const slots = useMemo(() => data?.slots ?? [], [data]);
     const bookings = useMemo(() => data?.bookings ?? [], [data]);
-    const [tab, setTab] = useState("seats");
+    const asked = useSearchParams().get("tab"); // a notification links straight to the requests
+    const [tab, setTab] = useState(asked === "requests" ? asked : "seats");
+    const requests = bookings.filter((b) => b.status === "REQUESTED").reverse(); // oldest first
     const [dateChoice, setDate] = useState("");
     const [slotChoice, setSlot] = useState<string | null>(null);
-    type Open = { kind: "seats" } | { kind: "seat"; seat: Seat } | { kind: "slot"; slot: Slot | null } | { kind: "book"; seatId?: string } | { kind: "pay"; booking: Booking };
+    type Open = { kind: "seats" } | { kind: "seat"; seat: Seat } | { kind: "slot"; slot: Slot | null } | { kind: "book"; seatId?: string } | { kind: "pay"; booking: Booking } | { kind: "answer"; booking: Booking };
     const [modal, setScreen] = useScreen<(Open & { id: string }) | null>("room", null, (id) => {
         const [kind, of] = id.split(":");
         const seat = seats.find((s) => s.id === of), slotOf = slots.find((s) => s.id === of), booking = bookings.find((b) => b.id === of);
-        const found: Open | null = kind === "seats" && data ? { kind } : kind === "seat" && seat ? { kind, seat } : kind === "slot" && data && (!of || slotOf) ? { kind, slot: slotOf ?? null } : kind === "book" && data ? { kind, seatId: of } : kind === "pay" && booking ? { kind, booking } : null;
+        const found: Open | null = kind === "seats" && data ? { kind } : kind === "seat" && seat ? { kind, seat } : kind === "slot" && data && (!of || slotOf) ? { kind, slot: slotOf ?? null } : kind === "book" && data ? { kind, seatId: of } : (kind === "pay" || kind === "answer") && booking ? { kind, booking } : null;
         return found && { ...found, id };
     });
-    const setModal = (m: Open) => { const of = m.kind === "seat" ? m.seat.id : m.kind === "slot" ? m.slot?.id : m.kind === "book" ? m.seatId : m.kind === "pay" ? m.booking.id : undefined; setScreen({ ...m, id: of ? `${m.kind}:${of}` : m.kind }); };
+    const setModal = (m: Open) => { const of = m.kind === "seat" ? m.seat.id : m.kind === "slot" ? m.slot?.id : m.kind === "book" ? m.seatId : m.kind === "pay" || m.kind === "answer" ? m.booking.id : undefined; setScreen({ ...m, id: of ? `${m.kind}:${of}` : m.kind }); };
     const [cancelling, setCancelling] = useState<Booking | null>(null);
     const [printing, setPrinting] = useState<Receipt | null>(null);
     const today = data?.today ?? "";
@@ -52,7 +55,7 @@ export default function StudyRoomPage() {
     return (
         <div className="mx-auto w-full max-w-[1280px] space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tabs value={tab} onChange={setTab} items={[{ value: "seats", label: "Seats" }, { value: "bookings", label: "Bookings" }, { value: "slots", label: "Time slots and fees" }]} />
+                <Tabs value={tab} onChange={setTab} items={[{ value: "seats", label: "Seats" }, { value: "requests", label: requests.length ? `Requests (${requests.length})` : "Requests" }, { value: "bookings", label: "Bookings" }, { value: "slots", label: "Time slots and fees" }]} />
                 <div className="flex gap-2">
                     {tab === "seats" && <Button variant="outline" leftSection={<Plus size={16} />} onClick={() => setModal({ kind: "seats" })}>Add seats</Button>}
                     {tab === "slots" ? <Button leftSection={<Plus size={16} />} onClick={() => setModal({ kind: "slot", slot: null })}>Add time slot</Button> : <Button disabled={!usable.length || !slot} onClick={() => setModal({ kind: "book" })}>New booking</Button>}
@@ -95,14 +98,24 @@ export default function StudyRoomPage() {
                     </section>
                 )}
             </>)}
+            {tab === "requests" && (
+                <ManagementTable rows={requests} isLoading={isLoading} getId={(b) => b.id} getSearchText={(b) => `${b.memberName} ${b.memberPhone ?? ""} ${b.seatNumber}`} searchPlaceholder="Search by name, phone or seat..." emptyMessage="No requests waiting. Students ask for a seat from their Library page."
+                    columns={[
+                        { key: "m", label: "Student", render: (b) => <div><p className="font-semibold">{b.memberName}</p>{b.memberPhone && <p className="text-xs text-[var(--text-muted)]">{b.memberPhone}</p>}</div> },
+                        { key: "s", label: "Seat", render: (b) => <div><p>{b.seatNumber}</p><p className="text-xs text-[var(--text-muted)]">{b.slotName}</p></div> },
+                        { key: "d", label: "Dates", render: (b) => dateRangeLabel(b.startDate, b.endDate) },
+                        { key: "f", label: "Fee", render: (b) => inr(b.feeAmount) },
+                        { key: "a", label: "", render: (b) => <div className="flex justify-end"><Button size="sm" onClick={() => setModal({ kind: "answer", booking: b })}>Answer</Button></div> },
+                    ]} />
+            )}
             {tab === "bookings" && (
-                <ManagementTable rows={bookings} isLoading={isLoading} getId={(b) => b.id} getSearchText={(b) => `${b.memberName} ${b.memberPhone ?? ""} ${b.seatNumber}`} searchPlaceholder="Search by name, phone or seat..." emptyMessage="No bookings yet."
+                <ManagementTable rows={bookings.filter((b) => b.status !== "REQUESTED")} isLoading={isLoading} getId={(b) => b.id} getSearchText={(b) => `${b.memberName} ${b.memberPhone ?? ""} ${b.seatNumber}`} searchPlaceholder="Search by name, phone or seat..." emptyMessage="No bookings yet."
                     columns={[
                         { key: "m", label: "Name", render: (b) => <div><p className="font-semibold">{b.memberName}</p><p className="text-xs text-[var(--text-muted)]">{b.memberPhone ?? (b.studentId ? "Student" : "Visitor")}</p></div> },
                         { key: "s", label: "Seat", render: (b) => <div><p>{b.seatNumber}</p><p className="text-xs text-[var(--text-muted)]">{b.slotName}</p></div> },
                         { key: "d", label: "Dates", render: (b) => dateRangeLabel(b.startDate, b.endDate) },
                         { key: "f", label: "Fee", render: (b) => inr(b.feeAmount) },
-                        { key: "t", label: "Status", render: (b) => b.status === "CANCELLED" ? <Chip tone="neutral">Cancelled</Chip> : !b.paidAt ? <Chip tone="warning">Payment due</Chip> : b.endDate < today ? <Chip tone="neutral">Ended</Chip> : <Chip tone="success">Paid</Chip> },
+                        { key: "t", label: "Status", render: (b) => b.status === "CANCELLED" ? <Chip tone="neutral">Cancelled</Chip> : b.status === "DECLINED" ? <Chip tone="neutral">Declined</Chip> : !b.paidAt ? <Chip tone="warning">Payment due</Chip> : b.endDate < today ? <Chip tone="neutral">Ended</Chip> : <Chip tone="success">Paid</Chip> },
                         { key: "a", label: "", render: (b) => (
                             <div className="flex justify-end gap-2">
                                 {b.status === "ACTIVE" && !b.paidAt && <Button size="sm" onClick={() => setModal({ kind: "pay", booking: b })}>Take payment</Button>}
@@ -125,6 +138,7 @@ export default function StudyRoomPage() {
             {modal?.kind === "seat" && <EditSeatModal seat={modal.seat} booking={takenBy.get(modal.seat.id)} onClose={close} onSaved={mutate} />}
             {modal?.kind === "slot" && <SlotModal slot={modal.slot} onClose={close} onSaved={mutate} />}
             {modal?.kind === "book" && <BookingModal seats={usable} slots={slots.filter((s) => s.isActive)} seatId={modal.seatId} slotId={slot?.id} date={date} onClose={close} onSaved={mutate} />}
+            {modal?.kind === "answer" && <RequestModal request={modal.booking} seats={usable} bookings={bookings} onClose={close} onSaved={mutate} />}
             {modal?.kind === "pay" && <PayModal booking={modal.booking} onClose={close} onPaid={(r) => { mutate(); setPrinting(r); }} />}
             <ConfirmModal opened={!!cancelling} danger title="Cancel booking" message={cancelling ? `Cancel ${cancelling.memberName}'s booking for seat ${cancelling.seatNumber}? The seat becomes free. Any refund is handled by you.` : ""} confirmLabel="Cancel booking" cancelLabel="Keep it" loading={!!busy} onClose={() => setCancelling(null)}
                 onConfirm={async () => { if (cancelling && await run("POST", `/admin/study-room/bookings/${cancelling.id}/cancel`, {}, "Booking cancelled.")) { setCancelling(null); mutate(); } }} />

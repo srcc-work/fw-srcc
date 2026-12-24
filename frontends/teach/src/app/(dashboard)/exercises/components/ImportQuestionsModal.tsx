@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { AlmiraPicker } from "@/components/almira/AlmiraPicker";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, NumberInput, SegmentedControl, Textarea } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
@@ -24,6 +25,16 @@ export function ImportQuestionsModal({ onAdd, onClose }: { onAdd: (questions: an
     const [skipped, setSkipped] = useState(0);
     const [off, setOff] = useState<Set<number>>(new Set());
     const [level, setLevel] = useState("ALL");
+    const [fromAlmira, setFromAlmira] = useState(false);
+    const takeAlmiraFile = async (item: { id: string; name: string }) => {
+        setFromAlmira(false); setError(""); setBusy(true);
+        try {
+            const { downloadUrl } = await apiFetch(`/almira/${item.id}/open`, token);
+            const res = await fetch(downloadUrl);
+            if (!res.ok) throw new Error("This file could not be read from your Almira.");
+            setFile(new File([await res.blob()], item.name, { type: "application/pdf" }));
+        } catch (err: any) { setError(err.message || "This file could not be read from your Almira."); } finally { setBusy(false); }
+    };
     const chosen = found.filter((_, i) => !off.has(i));
 
     const read = async () => {
@@ -49,7 +60,7 @@ export function ImportQuestionsModal({ onAdd, onClose }: { onAdd: (questions: an
                     <SegmentedControl fullWidth value={mode} onChange={setMode} data={[{ value: "GENERATE", label: "Write new questions" }, { value: "EXTRACT", label: "Copy questions already in it" }]} />
                     <div>
                         <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="PDF file" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(""); e.target.value = ""; }} />
-                        <div className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={() => fileRef.current?.click()}>{file ? "Choose another PDF" : "Choose a PDF"}</Button><span className="text-sm text-slate-500">{file ? file.name : "Up to 15 MB. Scanned pages work too."}</span></div>
+                        <div className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={() => fileRef.current?.click()}>{file ? "Choose another PDF" : "Choose a PDF"}</Button><Button variant="outline" disabled={busy} onClick={() => setFromAlmira(true)}>From Almira</Button><span className="text-sm text-slate-500">{file ? file.name : "Up to 15 MB. Scanned pages work too."}</span></div>
                     </div>
                     {!file && <Textarea label="Or paste text" minRows={5} value={text} onChange={setText} />}
                     {mode === "GENERATE" && <div className="grid grid-cols-3 gap-3">{(["easy", "medium", "hard"] as const).map((k) => <NumberInput key={k} label={{ easy: "Easy", medium: "Medium", hard: "Hard" }[k]} min={0} max={40} value={count[k]} onChange={(v) => setCount((c) => ({ ...c, [k]: v }))} />)}</div>}
@@ -85,6 +96,7 @@ export function ImportQuestionsModal({ onAdd, onClose }: { onAdd: (questions: an
                     <div className="sticky -bottom-6 -mb-6 flex justify-end gap-2 border-t border-slate-200 bg-white pb-6 pt-3 dark:border-slate-800 dark:bg-slate-900"><Button variant="outline" color="gray" onClick={() => setFound([])}>Start again</Button><Button disabled={chosen.length === 0} onClick={add}>{`Add ${chosen.length} questions`}</Button></div>
                 </div>
             )}
+            {fromAlmira && <AlmiraPicker only="PDF" title="Choose a PDF from your Almira" onPick={takeAlmiraFile} onClose={() => setFromAlmira(false)} />}
         </Modal>
     );
 }

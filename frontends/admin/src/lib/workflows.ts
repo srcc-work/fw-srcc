@@ -17,6 +17,10 @@ export const ACTIONS: QuickAction[] = [
     { label: "Write a letter or certificate", href: "/office-documents?screen=new-document", icon: FileTextMultiple, words: "bonafide leaving document gate pass" },
     { label: "Give a fee deduction", href: "/receipts?screen=new-deduction", icon: Wallet2, words: "concession discount" },
     { label: "Issue a book", href: "/library?screen=issue-book", icon: Layers2, words: "library lend" },
+    { label: "Find a file", href: "/almira", icon: FileTextMultiple, words: "almira document upload storage folder" },
+    { label: "Ask a teacher for a file", href: "/almira?view=REQUESTS&screen=ask-file", icon: FileTextMultiple, words: "almira pan card certificate collect" },
+    { label: "Write down a visitor", href: "/visitors?screen=visitor.new", icon: IdCard, words: "reception guest gate" },
+    { label: "See who needs help", href: "/student-care", icon: UserMultiple4, words: "weak attendance marks report card" },
     { label: "Add office staff", href: "/staff?screen=staff.new", icon: IdCard, words: "employee receptionist" },
 ];
 
@@ -56,6 +60,17 @@ export const FLOWS: Flow[] = [
         { title: "Copy last year", help: "Choose Copy into, then syllabus, plans and timetable.", href: "/sessions" },
         { title: "Add the holidays", help: "They show on every timetable.", href: "/events?screen=date.new" },
         { title: "Make the timetable", help: "Rooms and teachers are matched without clashes.", href: "/timetable-generator" },
+    ] },
+    { key: "papers", title: "Keep the institute's papers safe", purpose: "Licences, agreements and staff documents, with a reminder before they run out.", icon: FileTextMultiple, steps: [
+        { title: "Make the folders", help: "Choose Make the usual folders, or add your own.", href: "/almira" },
+        { title: "Add the files", help: "Drop them in, then set Valid until on anything that runs out.", href: "/almira" },
+        { title: "Collect from teachers", help: "Ask for ID copies or certificates. You see who has sent them.", href: "/almira?view=REQUESTS&screen=ask-file" },
+        { title: "Watch the dates", help: "Everything with an end date, nearest first.", href: "/almira?view=EXPIRING" },
+    ] },
+    { key: "help-students", title: "Help students who fall behind", purpose: "Find them early, talk to them, and follow up.", icon: UserMultiple4, steps: [
+        { title: "See who needs help", help: "Low attendance, low marks, missed homework or overdue fees.", href: "/student-care" },
+        { title: "Print the report card", help: "Open it from the student's row and take it to the meeting.", href: "/student-care" },
+        { title: "Give someone a follow-up", help: "Set a task with a date.", href: "/tasks?screen=task.new" },
     ] },
     { key: "hire", title: "Hire a teacher", purpose: "From application to first salary.", icon: Briefcase4, steps: [
         { title: "Review the application", help: "Open an applicant, then shortlist or approve.", href: "/career-applications" },

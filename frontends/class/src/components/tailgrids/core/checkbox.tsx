@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { type ComponentProps, type SVGProps, useRef } from "react";
 
 const checkboxStyles = cva(
-  "bg-checkbox-background peer-focus:border-primary-300 group-hover:border-checkbox-checked-border peer-checked:bg-checkbox-checked-background peer-checked:border-checkbox-checked-border! peer-focus:ring-checkbox-checked-border/20 grid place-items-center border border-base-200 transition peer-focus:ring-2 peer-disabled:border-base-50 [&>svg]:hidden [&>svg]:text-checkbox-checked-icon-color peer-checked:[&>svg]:block peer-disabled:[&>svg]:text-(--border-color-base-50)",
+  "bg-checkbox-background peer-focus:border-primary-300 group-hover:border-checkbox-checked-border peer-checked:bg-checkbox-checked-background peer-checked:border-checkbox-checked-border! peer-focus:ring-checkbox-checked-border/20 grid place-items-center border border-slate-400 dark:border-slate-500 transition peer-focus:ring-2 peer-disabled:border-base-50 [&>svg]:hidden [&>svg]:text-checkbox-checked-icon-color peer-checked:[&>svg]:block peer-disabled:[&>svg]:text-(--border-color-base-50)",
   {
     variants: {
       size: {

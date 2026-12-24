@@ -41,7 +41,7 @@ export function StatTile({ label, value, hint, icon, trend, title, href, onClick
     return (
         <Tilt className={`raise min-w-0 rounded-2xl ${className}`}>
             {href ? <Link href={href} title={title} className={box}>{body}</Link>
-                : onClick ? <button type="button" onClick={onClick} title={title} className={box}>{body}</button>
+                : onClick ? <button type="button" onClick={onClick} title={title} className={`${box} flex flex-col items-stretch justify-start`}>{body}</button>
                 : <div title={title} className={box}>{body}</div>}
         </Tilt>
     );

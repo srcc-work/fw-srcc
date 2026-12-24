@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { StepForm } from "@/components/ui/StepForm";
 import { Modal } from "@/components/ui/Modal";
 import { ImportQuestionsModal } from "./ImportQuestionsModal";
+import { QuestionBankModal } from "./QuestionBankModal";
 import { Button } from "@/components/ui/Button";
 import { TextInput, Select, SegmentedControl } from "@/components/ui/FormFields";
 import { Plus, Trash1, FileText, Gallery, Close, ChevronDown } from "@tailgrids/icons";
@@ -60,6 +61,11 @@ export function CreateExerciseModal({
     const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const [importing, setImporting] = useScreen("from-pdf", false);
+    const [banking, setBanking] = useScreen("question-bank", false);
+    const addQuestions = (added: any[]) => {
+        const kept = questions.filter((q) => q.text?.trim() || q.imageUrl);
+        setQuestions([...kept, ...added].map((q, i) => ({ ...q, qId: i + 1 })));
+    };
     const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
     const batchOptions = useMemo(
@@ -306,8 +312,9 @@ export function CreateExerciseModal({
                                     Total Points: {totalPoints}
                                 </span>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                             <Button size="sm" variant="outline" leftSection={<FileText size={16} />} onClick={() => setImporting(true)}>From a PDF</Button>
+                            <Button size="sm" variant="outline" onClick={() => setBanking(true)}>Question bank</Button>
                             <Button
                                 size="sm"
                                 variant="light"
@@ -575,11 +582,9 @@ export function CreateExerciseModal({
                 },
             ]} />
             {importing && (
-                <ImportQuestionsModal onClose={() => setImporting(false)} onAdd={(added) => {
-                    const kept = questions.filter((q) => q.text?.trim() || q.imageUrl);
-                    setQuestions([...kept, ...added].map((q, i) => ({ ...q, qId: i + 1 })));
-                }} />
+                <ImportQuestionsModal onClose={() => setImporting(false)} onAdd={addQuestions} />
             )}
+            {banking && <QuestionBankModal already={questions.map((q) => q.text ?? "")} onClose={() => setBanking(false)} onAdd={addQuestions} />}
         </Modal>
     );
 }

@@ -100,7 +100,7 @@ export default function LibraryPage() {
             <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 p-4 sm:p-6">
                 <StatLine items={[{ label: "Books in catalog", value: books.length }, { label: "Currently issued", value: activeIssues.length }, { label: "Overdue", value: issues.filter((i) => i.status === "OVERDUE").length }]} />
 
-                <StudySeat token={token || ""} />
+                <StudySeat />
 
                 {(issuesError || issuesLoading || issues.length > 0) && (
                     <section>

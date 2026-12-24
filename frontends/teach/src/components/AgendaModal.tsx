@@ -1,5 +1,6 @@
 "use client";
 
+import { AlmiraPicker } from "@/components/almira/AlmiraPicker";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea, Select } from "@/components/ui/FormFields";
 import { Button } from "@/components/ui/Button";
@@ -34,6 +35,7 @@ export function AgendaModal({
     const [notes, setNotes] = useState<any[]>([]);
     const [loadingNotes, setLoadingNotes] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [picking, setPicking] = useState(false);
     const [topics, setTopics] = useState<{ id: string; title: string }[]>([]);
     const [uploadTopicId, setUploadTopicId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -118,6 +120,19 @@ export function AgendaModal({
         }
     };
 
+    /** Attaches a copy of a file that is already in the Almira. */
+    const attachFromAlmira = async (file: { id: string }) => {
+        if (!classId || !token) return;
+        try {
+            const copy = await apiFetch(`/almira/${file.id}/copy`, token, { method: "POST", body: JSON.stringify({ for: "CLASS_NOTE" }) });
+            await apiFetch(`/teacher/classes/${classId}/notes`, token, { method: "POST", body: JSON.stringify({ fileName: copy.fileName, fileUrl: copy.path, fileType: copy.fileType, topicId: uploadTopicId || undefined }) });
+            notifications.show({ message: "Note attached and students notified.", color: "teal" });
+            setPicking(false);
+            setUploadTopicId(null);
+            fetchNotes();
+        } catch (err: any) { notifications.show({ title: "Could not attach the file", message: err.message, color: "red" }); }
+    };
+
     const handleDelete = async (noteId: string) => {
         if (!(await confirm({ title: "Delete note", message: "Delete this note? Students will no longer see it.", confirmLabel: "Delete note" }))) return;
         try {
@@ -156,6 +171,7 @@ export function AgendaModal({
                             style={{ display: "none" }}
                             onChange={(e) => handleUpload(e.target.files?.[0])}
                         />
+                        <Button size="xs" variant="light" className="ml-auto" onClick={() => setPicking(true)}>From Almira</Button>
                         <Button size="xs" variant="light" leftSection={<Upload1 size={14} />} loading={uploading} onClick={() => fileInputRef.current?.click()}>
                             Upload
                         </Button>
@@ -209,6 +225,7 @@ export function AgendaModal({
                     <Button onClick={onSave} loading={saving}>Save agenda</Button>
                 </div>
             </div>
+            {picking && <AlmiraPicker title="Attach from your Almira" onPick={attachFromAlmira} onClose={() => setPicking(false)} />}
         </Modal>
     );
 }

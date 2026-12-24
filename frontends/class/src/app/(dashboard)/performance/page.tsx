@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import useSWR from "swr";
-import { TrendUp2 as IconPerformance, Pencil1, CertificateBadge1 as IconAward, Fire as Flame } from "@tailgrids/icons";
+import { TrendUp2 as IconPerformance, Pencil1, CertificateBadge1 as IconAward, ArrowRight } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -113,10 +114,10 @@ export default function PerformancePage() {
                             </ul>
                         </section>
 
-                        <p className="flex items-center gap-2 text-xs text-slate-500">
-                            <Flame size={16} className="shrink-0 text-[#F87B1B]" />
-                            Topic-level weak-point analysis is coming soon - it needs each question tagged with a topic, which isn&apos;t captured yet.
-                        </p>
+                        <Link href="/report-card" className="raise flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-[#11224E] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#F87B1B]">
+                            <span><span className="block font-bold text-[#11224E] dark:text-white">Your weak and strong topics</span><span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">The report card shows them with your attendance and homework, ready to print.</span></span>
+                            <ArrowRight size={18} className="shrink-0 text-[#F87B1B]" />
+                        </Link>
                     </>
                 )}
             </div>

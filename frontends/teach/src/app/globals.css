@@ -518,3 +518,11 @@ body {
 .screen-band h1:focus-visible { outline: none; }
 .dark .screen-card .screen-actions { background: #0f172a; border-color: #1e293b; }
 @media (prefers-reduced-motion: reduce) { .page-body > *, .screen-slot > .screen { animation: none; } }
+
+/* Printing: PrintSheet puts one sheet on the page and hides the rest of the app. */
+.print-sheet { display: none; }
+@media print {
+    body:has(.print-sheet) > *:not(.print-sheet) { display: none !important; }
+    .print-sheet { display: block; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 12mm; }
+}

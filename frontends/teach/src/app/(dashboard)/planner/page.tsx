@@ -1,7 +1,7 @@
 "use client";
 import { useScreen } from "@/hooks/useScreen";
 import { useState } from "react";
-import { CalendarTime, ChevronLeft, ChevronRight, Plus } from "@tailgrids/icons";
+import { CalendarTime, ChevronLeft, ChevronRight, Copy1, Plus } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
@@ -11,7 +11,9 @@ import { Select, Tabs, TextInput, Textarea } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { useTeacherAction, useTeacherData } from "@/hooks/useTeacherApi";
 import { dateRangeLabel, isoToday } from "@/lib/format";
+import { useNotifications } from "@/lib/toast";
 import { periodFor, periodLabel, shiftPeriod, type Scope } from "@/lib/planPeriod";
+import { CopyPlansModal } from "./components/CopyPlansModal";
 
 interface Plan { id: string; batchId: string; batchName: string; scope: Scope; title: string; details: string | null; startDate: string; endDate: string; status: "PLANNED" | "IN_PROGRESS" | "DONE"; completionNote: string | null }
 const SCOPES = [{ value: "DAILY", label: "Day" }, { value: "WEEKLY", label: "Week" }, { value: "MONTHLY", label: "Month" }, { value: "YEARLY", label: "Year" }];
@@ -46,11 +48,17 @@ export default function PlannerPage() {
     const confirm = useConfirm();
     const [editing, setEditing] = useScreen<Plan | "new" | null>("plan", null, (id) => plans.find((x: Plan) => x.id === id));
     const [finishing, setFinishing] = useScreen<Plan | null>("finish-plan", null, (id) => plans.find((x: Plan) => x.id === id));
+    const [copying, setCopying] = useScreen<boolean>("copy-plans", false);
+    const toast = useNotifications();
+    const copied = (n: number, skipped: number) => {
+        toast.show({ color: "teal", message: `${n === 0 ? "Nothing new to copy." : `${n} ${n === 1 ? "plan" : "plans"} copied.`}${skipped ? ` ${skipped} already here.` : ""}` });
+        mutate();
+    };
     const [note, setNote] = useState("");
     const plans = data?.plans ?? [];
     const update = async (plan: Plan, body: object, msg: string) => { const ok = await run("PATCH", `/teacher/plans/${plan.id}`, body, msg); if (ok) mutate(); return ok; };
     return (
-        <PageShell title="Teaching Plan" icon={<CalendarTime size={20} />} actions={<Button leftSection={<Plus size={16} />} onClick={() => setEditing("new")}>Add plan</Button>}>
+        <PageShell title="Teaching Plan" icon={<CalendarTime size={20} />} actions={<div className="flex flex-wrap gap-2"><Button variant="outline" leftSection={<Copy1 size={16} />} onClick={() => setCopying(true)}>Copy plans</Button><Button leftSection={<Plus size={16} />} onClick={() => setEditing("new")}>Add plan</Button></div>}>
             <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Tabs value={scope} onChange={(v) => setScope(v as Scope)} items={SCOPES} />
@@ -90,6 +98,7 @@ export default function PlannerPage() {
                 </>)}
             </div>
             {editing && <PlanModal plan={editing === "new" ? null : editing} scope={scope} day={day} onClose={() => setEditing(null)} onSaved={mutate} />}
+            {copying && <CopyPlansModal scope={scope} day={day} onClose={() => setCopying(false)} onSaved={copied} />}
             {finishing && (
                 <Modal opened onClose={() => setFinishing(null)} title="Mark as done" size="sm">
                     <div className="flex flex-col gap-4">

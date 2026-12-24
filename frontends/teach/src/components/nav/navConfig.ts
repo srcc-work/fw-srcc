@@ -20,6 +20,7 @@ import {
     Megaphone1,
     Plug1,
     type IconComponent,
+    BoxArchive1,
 } from "@/lib/navIcons";
 
 export type NavItem = { href: string; label: string; icon: IconComponent; badgeKey?: "chat"; description?: string };
@@ -76,6 +77,7 @@ export const NAV: NavGroup[] = [
         icon: Book4,
         items: [
             { href: "/exercises", label: "Tests & Assignments", icon: Book4, description: "Author, grade, weak-point view" },
+            { href: "/student-care", label: "Student Care", icon: HandShake, description: "Who needs help, and report cards" },
             { href: "/doubts", label: "Doubt Queue", icon: QuestionMarkCircle, description: "Student questions to resolve" },
         ],
     },
@@ -110,6 +112,7 @@ export const NAV: NavGroup[] = [
         label: "Workspace",
         icon: Rocket1,
         items: [
+            { href: "/almira", label: "Almira", icon: BoxArchive1, description: "Your files, sharing and file requests" },
             { href: "/tasks", label: "Tasks", icon: DoubleCheckMark, description: "From the office, and your own" },
             { href: "/notices", label: "Notices & Dates", icon: Megaphone1, description: "Notice board, holidays and events" },
             { href: "/apps", label: "Apps & Plugins", icon: Plug1, description: "Browser plugin, PDF to test, tools" },

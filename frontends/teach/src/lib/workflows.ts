@@ -14,6 +14,8 @@ export const ACTIONS: QuickAction[] = [
     { label: "See my payslips", href: "/earnings", icon: Wallet2, words: "salary bank" },
     { label: "Create a subject", href: "/courses?screen=new-subject", icon: OpenBook, words: "lessons recorded" },
     { label: "Write down a task", href: "/tasks?screen=task.new", icon: DoubleCheckMark, words: "todo" },
+    { label: "Find a file", href: "/almira", icon: FileTextMultiple, words: "almira document upload storage folder notes" },
+    { label: "See who needs help", href: "/student-care", icon: DoubleCheckMark, words: "weak attendance marks report card" },
     { label: "Refer a student", href: "/referral", icon: HandShake, words: "bonus code" },
     { label: "Share an idea", href: "/ideas?screen=idea.new", icon: Rocket1, words: "suggest feedback" },
 ];
@@ -32,8 +34,14 @@ export const FLOWS: Flow[] = [
     ] },
     { key: "plan", title: "Plan the week", purpose: "Know what to teach each day, and see what the office needs.", icon: FileTextMultiple, steps: [
         { title: "See your classes", help: "Holidays and events are on the timetable too.", href: "/schedule" },
-        { title: "Write the plan", help: "By day, week, month or year. Last year can be copied.", href: "/planner?screen=plan.new" },
+        { title: "Write the plan", help: "By day, week, month or year. Copy plans brings back an older one.", href: "/planner?screen=plan.new" },
         { title: "Check your tasks", help: "What the office asked for, and by when.", href: "/tasks" },
+    ] },
+    { key: "material", title: "Share study material", purpose: "Keep it once in your Almira, use it in every batch.", icon: OpenBook, steps: [
+        { title: "Add the files", help: "One folder for each chapter works well.", href: "/almira" },
+        { title: "Share the folder with a batch", help: "Press the share button on the folder. Students find it under Resources.", href: "/almira" },
+        { title: "Set homework from it", help: "In a class, open Homework and choose From Almira.", href: "/schedule" },
+        { title: "Make a test from a PDF", help: "In the questions step choose From a PDF, then From Almira.", href: "/exercises?screen=new-test" },
     ] },
     { key: "salary", title: "Get paid without delay", purpose: "Keep your bank details right and check each payslip.", icon: Wallet2, steps: [
         { title: "Add your bank details", help: "Name, IFSC, account number and UPI ID.", href: "/earnings" },
