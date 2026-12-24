@@ -33,7 +33,7 @@ export default async function TermsPage() {
                             body: (
                                 <p>
                                     Batch enrolment is confirmed only after admin approval and successful fee
-                                    payment. Fees are billed per cohort (per batch), cover the full subject set for
+                                    payment. Fees are billed per class (per batch), cover the full subject set for
                                     that batch, and are payable through our online gateway or as arranged with our
                                     admissions desk.
                                 </p>

@@ -52,9 +52,9 @@ export default function ProgramsSection() {
         <SectionFrame
             id="programs"
             index="01"
-            label="Cohorts"
+            label="Classes"
             title="Four tracks, one fixed roster each"
-            intro="Every student is enrolled into one cohort by admin - one roster, one fee covering every subject in that track. No pick-and-choose subject billing."
+            intro="Every student is enrolled into one class by admin - one roster, one fee covering every subject in that track. No pick-and-choose subject billing."
             aside={
                 <Button href="/contact" variant="outline" icon={<ArrowRight />}>
                     Compare all batches

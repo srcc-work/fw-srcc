@@ -28,7 +28,7 @@ const DEFAULT_FAQS: FaqRow[] = [
         id: "default-3",
         question: "Can we switch from Pace to Achiever later?",
         answer:
-            "Yes - batch-change requests are reviewed by admin and, once approved, move the student into the new cohort from the next billing cycle.",
+            "Yes - batch-change requests are reviewed by admin and, once approved, move the student into the new class from the next billing cycle.",
         category: null,
         sortOrder: 2,
         isVisible: true,
@@ -37,7 +37,7 @@ const DEFAULT_FAQS: FaqRow[] = [
         id: "default-4",
         question: "How is the fee billed?",
         answer:
-            "Fees are billed per cohort (Achiever or Pace), not per subject - one fee covers every subject in that track. Once enrolled, students get their own login to view and pay fees online at any time.",
+            "Fees are billed per class (Achiever or Pace), not per subject - one fee covers every subject in that track. Once enrolled, students get their own login to view and pay fees online at any time.",
         category: null,
         sortOrder: 3,
         isVisible: true,

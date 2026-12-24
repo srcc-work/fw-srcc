@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Section, Container } from "@/components/ui/Container";
 import { getApiBaseUrl } from "@/lib/siteContent";
 import { StepRegister } from "./steps/StepRegister";
+import { StepAdmission } from "./steps/StepAdmission";
 import { StepCounselling } from "./steps/StepCounselling";
 import { StepFee } from "./steps/StepFee";
 import { StepCohort } from "./steps/StepCohort";
@@ -13,13 +14,16 @@ const STORAGE_KEY = "srcc-registration-id";
 
 const STEP_LABELS: { key: WizardStep; label: string }[] = [
     { key: "register", label: "Details" },
+    { key: "admission", label: "Admission form" },
     { key: "counselling", label: "Counselling" },
     { key: "fee", label: "Fee" },
-    { key: "cohort", label: "Batch" },
+    { key: "cohort", label: "Class" },
     { key: "done", label: "Review" },
 ];
 
-function stepForStatus(status: RegistrationState["status"]): WizardStep {
+function stepFor({ status, hasAdmissionDetails }: RegistrationState): WizardStep {
+    // Older applications may have paid before this form existed; ask them for it too.
+    if (!hasAdmissionDetails && (status === "REGISTERED" || status === "REG_FEE_PAID")) return "admission";
     if (status === "REGISTERED") return "counselling";
     if (status === "REG_FEE_PAID") return "cohort";
     return "done";
@@ -42,7 +46,7 @@ export function RegisterWizard() {
             .then((data) => {
                 if (data.success) {
                     setRegistration(data.registration);
-                    setStep(stepForStatus(data.registration.status));
+                    setStep(stepFor(data.registration));
                 } else {
                     localStorage.removeItem(STORAGE_KEY);
                 }
@@ -54,7 +58,7 @@ export function RegisterWizard() {
     const handleRegistered = (r: RegistrationState) => {
         setRegistration(r);
         localStorage.setItem(STORAGE_KEY, r.id);
-        setStep("counselling");
+        setStep(stepFor(r));
     };
 
     const refetch = async () => {
@@ -97,6 +101,8 @@ export function RegisterWizard() {
                     <StepRegister onRegistered={handleRegistered} />
                 ) : !registration ? (
                     <p className="text-sm text-slate-500 text-center py-10">Something went wrong - refresh and try again.</p>
+                ) : step === "admission" ? (
+                    <StepAdmission registrationId={registration.id} onSaved={(r) => { setRegistration(r); setStep(stepFor(r)); }} />
                 ) : step === "counselling" ? (
                     <StepCounselling registrationId={registration.id} onDone={() => setStep("fee")} />
                 ) : step === "fee" ? (

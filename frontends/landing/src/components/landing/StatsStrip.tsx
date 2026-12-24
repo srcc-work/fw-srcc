@@ -26,7 +26,7 @@ export default function StatsStrip() {
             index="03"
             label="In numbers"
             title="The record so far"
-            intro="Figures from the current academic year, across every Achiever and Pace cohort."
+            intro="Figures from the current academic year, across every Achiever and Pace class."
             tone="navy"
         >
             <StatRows stats={stats} tone="dark" />

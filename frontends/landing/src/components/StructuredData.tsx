@@ -1,7 +1,6 @@
 import Script from "next/script";
+import { SITE_URL } from "@/lib/siteUrl";
 
-// Placeholder - real domain/socials not decided yet, see CLAUDE.md.
-const SITE_URL = "https://www.srcc.example";
 
 // JSON-LD structured data - tells Google what the organization is, its logo,
 // and its real related properties (the portal subdomains). This is the

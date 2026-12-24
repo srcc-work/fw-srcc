@@ -32,7 +32,7 @@ const DEFAULT_TEAM_HERO: TeamHeroContent = {
     statCardTitle: "100% in-house",
     statCardSubtitle: "Zero visiting or freelance faculty",
     statBannerTitle: "96% completion",
-    statBannerSubtitle: "Test-series across all cohorts",
+    statBannerSubtitle: "Test-series across all classes",
     stats: [
         { value: "12", label: "Permanent faculty chairs", caption: "Dedicated, full-time educators" },
         { value: "100%", label: "Named, in-house faculty", caption: "Zero rotating guest lecturers" },

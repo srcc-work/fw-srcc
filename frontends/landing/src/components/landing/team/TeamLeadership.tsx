@@ -39,7 +39,7 @@ const DEFAULT_LEADERS: TeamMemberRow[] = [
         id: "default-kavita",
         name: "Dr. Kavita Rao",
         role: "Dean of Academics & Test-Series Architect",
-        bio: "Designed SRCC's topic-tagged weak-point matrix, tracking error patterns across every test series. Directly supervises test-series calibration for both Achiever and Pace cohorts.",
+        bio: "Designed SRCC's topic-tagged weak-point matrix, tracking error patterns across every test series. Directly supervises test-series calibration for both Achiever and Pace classes.",
         imageUrl: "faculty-female-1",
         sortOrder: 1,
         isVisible: true,

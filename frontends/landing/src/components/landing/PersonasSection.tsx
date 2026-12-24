@@ -54,10 +54,10 @@ const DEFAULT_PERSONAS: Persona[] = [
         iconKey: "Shield1Check",
         tone: "emerald",
         title: "For admins",
-        description: "Total centre visibility - enrollment funnel, fee ledger per cohort, certificates, library and broadcast tools in one place.",
+        description: "Total centre visibility - enrollment funnel, fee ledger per class, certificates, library and broadcast tools in one place.",
         bullets: [
             "Manual-approve enrollment before invite-link issuance",
-            "One fee ledger per cohort, collection status at a glance",
+            "One fee ledger per class, collection status at a glance",
             "Mass multi-channel broadcast centre",
         ],
         link: "Admin portal",

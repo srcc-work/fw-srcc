@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import { StructuredData } from "@/components/StructuredData";
 import { FacebookPixel } from "@/components/FacebookPixel";
+import { SITE_URL } from "@/lib/siteUrl";
 import "./globals.css";
 
 // Brand typography per theme/tokens.ts - Roboto everywhere, no separate
@@ -15,9 +16,7 @@ const roboto = Roboto({
 
 // Placeholder copy - branding/domain not finalized yet, see CLAUDE.md.
 const SITE_DESCRIPTION =
-    "Run your coaching institute's classes, recordings, scheduling, and fees from one place.";
-
-const SITE_URL = "https://www.srcc.example";
+    "Commerce coaching for Classes XI and XII: Accounts, Business Studies, Economics and Applied Maths.";
 
 export const metadata: Metadata = {
     // Required for OG/Twitter image + canonical URLs to resolve to absolute

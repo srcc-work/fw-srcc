@@ -37,7 +37,7 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
 
     const submit = async () => {
         if (!selectedId) {
-            setError("Pick a batch to continue.");
+            setError("Choose a class to continue.");
             return;
         }
         setError(null);
@@ -50,7 +50,7 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
                 body: JSON.stringify({ cohortId: selectedId }),
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error || "Failed to select batch.");
+            if (!data.success) throw new Error(data.error || "Could not save your class.");
             onSelected();
         } catch (err: any) {
             setError(err.message || "Something went wrong.");
@@ -67,9 +67,9 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
             </div>
 
             {loading ? (
-                <p className="text-sm text-slate-500 mb-5">Loading batches...</p>
+                <p className="text-sm text-slate-500 mb-5">Loading classes...</p>
             ) : cohorts.length === 0 ? (
-                <p className="text-sm text-slate-500 mb-5">No batches are open for enrollment right now.</p>
+                <p className="text-sm text-slate-500 mb-5">No classes are open for admission right now.</p>
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                     {cohorts.map((c) => (
@@ -78,7 +78,7 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
                             type="button"
                             onClick={() => setSelectedId(c.id)}
                             className={`text-left rounded-xl border px-4 py-4 transition-colors ${
-                                selectedId === c.id ? "border-[#F87B1B] bg-orange-50/60" : "border-slate-200 hover:border-[#11224E]/30"
+                                selectedId === c.id ? "border-[#11224E] ring-1 ring-[#11224E]" : "border-slate-200 hover:border-[#11224E]/30"
                             }`}
                         >
                             <p className="text-sm font-bold text-[#11224E] inline-flex items-center gap-1.5"><Book4 className="w-4 h-4" /> {c.name}</p>
@@ -93,7 +93,7 @@ export function StepCohort({ registrationId, onSelected }: { registrationId: str
             {error && <p className="text-sm text-red-600 font-medium mb-4">{error}</p>}
 
             <Button size="lg" icon={<ArrowRight />} iconPosition="right" className="w-full" onClick={submit} disabled={submitting || cohorts.length === 0}>
-                {submitting ? "Submitting…" : "Submit for admin review"}
+                {submitting ? "Submitting…" : "Send application"}
             </Button>
         </Card>
     );

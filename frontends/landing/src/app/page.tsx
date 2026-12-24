@@ -9,6 +9,7 @@ import ProgramsSection from "@/components/landing/ProgramsSection";
 import PersonasSection from "@/components/landing/PersonasSection";
 import TestimonialSection from "@/components/landing/TestimonialSection";
 import FAQSection from "@/components/landing/FAQSection";
+import { AdsSection, LinksSection, VideosSection } from "@/components/landing/MediaSections";
 import CTASection from "@/components/landing/CTASection";
 
 export async function generateMetadata() {
@@ -30,6 +31,9 @@ export default async function HomePage() {
                   stats: <StatsStrip />,
                   testimonials: <TestimonialSection />,
                   personas: <PersonasSection />,
+                  videos: <VideosSection />,
+                  ads: <AdsSection />,
+                  links: <LinksSection />,
                   faq: <FAQSection />,
                   cta: <CTASection />,
               }}

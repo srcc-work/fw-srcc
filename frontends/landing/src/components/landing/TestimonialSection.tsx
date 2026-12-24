@@ -28,7 +28,7 @@ const DEFAULT_TESTIMONIALS: TestimonialRow[] = [
     },
     {
         id: "default-meera",
-        quote: "Fee collection used to mean chasing parents on WhatsApp every month. Now it's one ledger per cohort and the dashboard tells us exactly who's paid.",
+        quote: "Fee collection used to mean chasing parents on WhatsApp every month. Now it's one ledger per class and the dashboard tells us exactly who's paid.",
         name: "Meera Krishnan",
         role: "Director, Achiever Commerce Academy",
         rating: 5,

@@ -99,6 +99,10 @@ export interface CatalogueItem {
     featured: boolean;
 }
 
+export interface AdRow { id: string; title: string; description: string | null; imageUrl: string | null; linkUrl: string | null; linkLabel: string | null }
+export interface VideoRow { id: string; title: string; description: string | null; videoUrl: string; category: string | null }
+export interface LinkRow { id: string; label: string; url: string; description: string | null }
+
 export interface SiteSettingsRow {
     id: string;
     missionBadge: string | null;
@@ -122,6 +126,9 @@ export interface SiteContentPayload {
     faqs: FaqRow[];
     results?: ResultRow[];
     gallery?: GalleryRow[];
+    ads?: AdRow[];
+    videos?: VideoRow[];
+    links?: LinkRow[];
     settings: SiteSettingsRow | null;
 }
 

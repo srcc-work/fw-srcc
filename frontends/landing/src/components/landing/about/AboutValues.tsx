@@ -40,7 +40,7 @@ const DEFAULT_VALUES: AboutValueRow[] = [
     {
         id: "default-cohorts",
         icon: "UserMultiple1",
-        title: "Uncompromising small cohorts",
+        title: "Uncompromising small classes",
         description: "A strict 40-student cap per batch. Every faculty chair knows every student's name, test variance and weak topics.",
         sortOrder: 0,
         isVisible: true,

@@ -4,6 +4,9 @@ import { useContext } from "react";
 import { SiteContentContext } from "@/components/landing/SiteContentProvider";
 import type {
     AboutValueRow,
+    AdRow,
+    LinkRow,
+    VideoRow,
     GalleryRow,
     ResultRow,
     FaqRow,
@@ -84,4 +87,10 @@ export function useResults(): ResultRow[] {
 export function useGallery(): GalleryRow[] {
     const { data } = useContext(SiteContentContext);
     return data?.gallery ?? [];
+}
+
+/** Ads, videos and links have no built-in defaults: the sections stay hidden until an admin adds some. */
+export function useMedia(): { ads: AdRow[]; videos: VideoRow[]; links: LinkRow[] } {
+    const { data } = useContext(SiteContentContext);
+    return { ads: data?.ads ?? [], videos: data?.videos ?? [], links: data?.links ?? [] };
 }

@@ -15,7 +15,7 @@ const DEFAULT_MILESTONES: Milestone[] = [
     {
         year: "1998",
         dot: "bg-[#F87B1B]",
-        tag: "The founding cohort",
+        tag: "The founding class",
         title: "SRCC opens with 22 students",
         body: "Prof. Arvind Sinha opens SRCC with a single Accounts batch of 22 students in a rented Delhi classroom - small enough that every student was known by name from day one.",
     },
@@ -30,8 +30,8 @@ const DEFAULT_MILESTONES: Milestone[] = [
         year: "2014",
         dot: "bg-[#F87B1B]",
         tag: "The 40-student cap",
-        title: "Institute-wide cohort ceiling locked in",
-        body: "As competitors scaled to 200-seat auditoriums, SRCC's academic council passed a permanent cap: no cohort would ever exceed 40 enrolled students.",
+        title: "Institute-wide class ceiling locked in",
+        body: "As competitors scaled to 200-seat auditoriums, SRCC's academic council passed a permanent cap: no class would ever exceed 40 enrolled students.",
     },
     {
         year: "2020",

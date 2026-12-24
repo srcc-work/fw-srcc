@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/siteUrl";
 import { fetchBlogPosts } from "@/lib/siteContent";
 
-const SITE_URL = "https://www.srcc.example";
 
 const STATIC_ROUTES: Array<[string, number]> = [
     ["/", 1],

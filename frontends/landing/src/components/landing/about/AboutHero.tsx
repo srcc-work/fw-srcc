@@ -29,9 +29,9 @@ const DEFAULT_ABOUT_HERO: AboutHeroContent = {
     badgeText: "Commerce coaching since 1998",
     headline: "Built for rigour, run for the top 1% of Commerce aspirants.",
     description:
-        "SRCC was founded on one unbending rule: small cohorts, named faculty, and every class recorded and measured - not mass-produced batches with rotating assistants.",
+        "SRCC was founded on one unbending rule: small classes, named faculty, and every class recorded and measured - not mass-produced batches with rotating assistants.",
     pills: [
-        { dot: "bg-emerald-600", label: "Max 40 students per cohort" },
+        { dot: "bg-emerald-600", label: "Max 40 students per class" },
         { dot: "bg-[#F87B1B]", label: "Named Commerce faculty board" },
         { dot: "bg-[#11224E]", label: "96% test-series completion" },
     ],

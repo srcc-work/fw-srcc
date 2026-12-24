@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
     return {
         name: "SRCC | Coaching Institute",
         short_name: "SRCC",
-        description: "Run your coaching institute's classes, recordings, scheduling, and fees from one place.",
+        description: "Commerce coaching for Classes XI and XII: Accounts, Business Studies, Economics and Applied Maths.",
         start_url: "/",
         display: "standalone",
         background_color: "#FFFFFF",

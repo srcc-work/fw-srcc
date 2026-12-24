@@ -173,12 +173,12 @@ export const DEFAULT_APPLY_FORM: ApplyFormConfig = {
 
 export const DEFAULT_REGISTER_FORM: RegisterFormConfig = {
     detailsTitle: "Your details",
-    detailsSubtitle: "Start with the basics - you'll pick a batch in a later step.",
+    detailsSubtitle: "Start with the basics. You will choose your class later.",
     submitLabel: "Continue",
     counsellingTitle: "Career counselling",
     counsellingSubtitle: "Optional - book a session with our academic counsellors, or skip ahead to registration.",
-    cohortTitle: "Choose your batch",
-    cohortSubtitle: "Admin assigns you to a specific section within your chosen batch after review.",
+    cohortTitle: "Choose your class",
+    cohortSubtitle: "Our team places you in a batch of this class after checking your application.",
 };
 
 export const DEFAULT_COUNSELLING_FORM: CounsellingFormConfig = {
@@ -283,7 +283,7 @@ export const DEFAULT_REGISTER_HERO: MastheadConfig = {
 export const DEFAULT_COURSES_HERO: MastheadConfig = {
     path: "Programs / Admissions 2026-27",
     title: "Batches and programs",
-    lede: "Every batch runs as a small live cohort with named faculty, recorded classes and a weekly test. Fees are billed once per batch, not per subject.",
+    lede: "Every batch runs as a small live class with named faculty, recorded classes and a weekly test. Fees are billed once per batch, not per subject.",
 };
 
 export const DEFAULT_RESULTS_HERO: MastheadConfig = {
@@ -309,7 +309,7 @@ export const DEFAULT_NAV: NavConfig = {
     tagline: "Commerce coaching",
     links: [
         { label: "About", href: "/about", visible: true },
-        { label: "Courses", href: "/courses", visible: true },
+        { label: "Classes", href: "/courses", visible: true },
         { label: "Faculty", href: "/team", visible: true },
         { label: "Results", href: "/results", visible: true },
         { label: "Blog", href: "/blog", visible: true },
@@ -322,7 +322,7 @@ export const DEFAULT_NAV: NavConfig = {
 
 export const DEFAULT_FOOTER: FooterConfig = {
     ctaEyebrow: "Admissions 2026–27",
-    ctaTitle: "Small cohorts. Named faculty. Every class recorded.",
+    ctaTitle: "Small classes. Named faculty. Every class recorded.",
     primaryLabel: "Register for a batch",
     primaryHref: "/register",
     secondaryLabel: "Talk to admissions",
@@ -378,7 +378,7 @@ export const DEFAULT_FOOTER: FooterConfig = {
 export const DEFAULT_SEO: Record<string, SeoConfig> = {
     home: {
         title: "SRCC | Coaching Institute",
-        description: "Run your coaching institute's classes, recordings, scheduling, and fees from one place.",
+        description: "Commerce coaching for Classes XI and XII: Accounts, Business Studies, Economics and Applied Maths.",
     },
     about: {
         title: "About us - SRCC",
@@ -422,7 +422,7 @@ export const DEFAULT_SEO: Record<string, SeoConfig> = {
  * admin layout editor reorders/hides. Keep in sync with each `app/**\/page.tsx`
  * and with `LAYOUT_BLOCKS` in admin's site-content page. */
 export const DEFAULT_LAYOUT: Record<string, string[]> = {
-    home: ["hero", "programs", "features", "stats", "testimonials", "personas", "faq", "cta"],
+    home: ["hero", "programs", "features", "stats", "testimonials", "personas", "videos", "ads", "links", "faq", "cta"],
     about: ["hero", "mission-vision", "timeline", "stats", "values", "facilities", "faculty-board", "cta"],
     team: ["hero", "leadership", "faculty-grid", "pedagogy-pillars", "counselling", "recruitment-cta"],
     contact: ["hero", "form", "faq", "campus-life", "final-cta"],

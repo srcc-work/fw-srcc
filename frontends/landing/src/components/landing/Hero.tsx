@@ -25,20 +25,20 @@ const DEFAULT_HERO: HeroContent = {
     headlinePrefix: "Engineered for the top ranks. ",
     headlineHighlight: "Commerce mastery, with rigor.",
     description:
-        "Small-cohort live classes over a shared whiteboard, auto-recorded so no lecture is ever missed, topic-tracked course plans, and weak-point test analysis - everything an Achiever or Pace aspirant needs from admission to result day.",
+        "Live classes in small batches over a shared whiteboard, auto-recorded so no lecture is ever missed, topic-tracked course plans, and weak-point test analysis - everything an Achiever or Pace aspirant needs from admission to result day.",
     primaryCta: "Book free counselling",
     secondaryCta: "Explore Achiever & Pace batches",
     trustBullets: [
-        "Capped 45-student cohorts, not mega-batches",
+        "Capped 45-student classes, not mega-batches",
         "Direct faculty mentorship, every subject",
         "Every live class auto-recorded, zero missed lectures",
     ],
     statBadgeTitle: "96% test-series completion",
-    statBadgeSubtitle: "Across all Achiever cohorts",
+    statBadgeSubtitle: "Across all Achiever classes",
 };
 
 const HOME_INDEX = [
-    { label: "Cohorts", href: "#programs" },
+    { label: "Classes", href: "#programs" },
     { label: "Platform", href: "#features" },
     { label: "In numbers", href: "#numbers" },
     { label: "Results", href: "#testimonials" },

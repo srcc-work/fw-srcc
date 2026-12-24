@@ -10,9 +10,10 @@ export interface RegistrationState {
     regFeePaidAt: string | null;
     selectedCohortId: string | null;
     reviewNote: string | null;
+    hasAdmissionDetails?: boolean;
 }
 
-export type WizardStep = "register" | "counselling" | "fee" | "cohort" | "done";
+export type WizardStep = "register" | "admission" | "counselling" | "fee" | "cohort" | "done";
 
 declare global {
     interface Window {
