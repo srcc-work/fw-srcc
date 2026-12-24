@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppSettings } from "./components/WhatsAppSettings";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -22,6 +23,9 @@ import { PageTransition } from "@/modules/student/components";
 import { apiFetch, supabase } from "@/lib/portal";
 
 import { PageShell } from "@/components/PageShell";
+import { AccountSecurity } from "@/components/AccountSecurity";
+import { EmailChoices } from "@/components/EmailChoices";
+import { AdmissionDetails } from "./AdmissionDetails";
 import { PaymentHistorySection } from "./PaymentHistorySection";
 
 // Indian mobile: optional +91 prefix, then 10 digits starting 6-9, checked
@@ -246,50 +250,24 @@ export default function SettingsView() {
                         </div>
                     </SettingsSection>
 
+                    <SettingsSection id="admission" title="Admission details" description="From your admission form. Only you and the office can see this.">
+                        <AdmissionDetails token={session?.access_token} />
+                    </SettingsSection>
+
                     <SettingsSection id="payments" title="Payment history" description="Every payment recorded against your account.">
                         <PaymentHistorySection token={session?.access_token} />
                     </SettingsSection>
 
+                    <SettingsSection id="whatsapp" title="WhatsApp messages" description="Get SRCC updates on WhatsApp.">
+                        <WhatsAppSettings token={session?.access_token} />
+                    </SettingsSection>
+
                     <SettingsSection id="security" title="Security" description="Password and sign-in protection.">
-                        <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800">
-                            <li className="flex items-center justify-between gap-4 px-4 py-3">
-                                <div>
-                                    <p className="text-sm font-medium text-slate-900 dark:text-white">Two-factor authentication</p>
-                                    <p className="text-xs text-slate-500">Add an extra layer of security.</p>
-                                </div>
-                                <Button variant="outline" size="sm">Enable</Button>
-                            </li>
-                            <li className="flex items-center justify-between gap-4 px-4 py-3">
-                                <div>
-                                    <p className="text-sm font-medium text-slate-900 dark:text-white">Password</p>
-                                    <p className="text-xs text-slate-500">Update your password.</p>
-                                </div>
-                                <Button variant="outline" size="sm">Update</Button>
-                            </li>
-                        </ul>
+                        <AccountSecurity session={session} />
                     </SettingsSection>
 
                     <SettingsSection id="notifications" title="Email notifications" description="Choose what lands in your inbox.">
-                        <ul className="divide-y divide-slate-100 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800">
-                            <li>
-                                <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
-                                    <input type="checkbox" className="mt-1" defaultChecked />
-                                    <span>
-                                        <span className="block text-sm font-medium text-slate-900 dark:text-white">Class reminders</span>
-                                        <span className="block text-xs text-slate-500">An email 30 minutes before a class starts.</span>
-                                    </span>
-                                </label>
-                            </li>
-                            <li>
-                                <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
-                                    <input type="checkbox" className="mt-1" defaultChecked />
-                                    <span>
-                                        <span className="block text-sm font-medium text-slate-900 dark:text-white">Assignment deadlines</span>
-                                        <span className="block text-xs text-slate-500">When a new test or assignment is due.</span>
-                                    </span>
-                                </label>
-                            </li>
-                        </ul>
+                        <EmailChoices token={session?.access_token} />
                     </SettingsSection>
                 </div>
             </PageShell>

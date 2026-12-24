@@ -45,11 +45,11 @@ export default function CoursesPage() {
                 <section>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-sm font-semibold uppercase tracking-wider text-[#11224E] dark:text-white">
-                            Courses <span className="ml-1 font-normal text-slate-400">{courses.length}</span>
+                            Subjects <span className="ml-1 font-normal text-slate-400">{courses.length}</span>
                         </h2>
                         {!error && !isLoading && courses.length > 0 && (
                             <div className="w-full sm:w-72">
-                                <TextInput placeholder="Search courses..." value={query} onChange={setQuery} leftSection={<Search1 size={15} />} />
+                                <TextInput placeholder="Search subjects..." value={query} onChange={setQuery} leftSection={<Search1 size={15} />} />
                             </div>
                         )}
                     </div>
@@ -58,7 +58,7 @@ export default function CoursesPage() {
                     ) : isLoading ? (
                         <div className="flex justify-center py-8"><span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#11224E]" /></div>
                     ) : filtered.length === 0 ? (
-                        <EmptyState icon={<IconCourses size={26} />} title={courses.length === 0 ? "No courses yet" : "No matches"} description={courses.length === 0 ? "Recorded modules and lecture content will appear here once your teachers publish courses for your batch." : "Try a different search term."} />
+                        <EmptyState icon={<IconCourses size={26} />} title={courses.length === 0 ? "No subjects yet" : "No matches"} description={courses.length === 0 ? "Recorded modules and lecture content will appear here once your teachers publish subjects for your batch." : "Try a different search term."} />
                     ) : (
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             {filtered.map((c, i) => <CourseCard key={c.id} course={c} index={i} />)}

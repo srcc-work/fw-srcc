@@ -1,6 +1,6 @@
 "use client";
+import { classPlace } from "@/lib/format";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Select, Tabs } from "@/components/ui/FormFields";
 import { useStudent, ClassItem } from "@/modules/student/StudentContext";
 import { PageTransition, getClassStatus } from "@/modules/student/components";
@@ -8,11 +8,6 @@ import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
 import { useSearchParams } from "next/navigation";
 import { useHighlightFromQuery } from "@/hooks/useHighlightFromQuery";
-import {
-    ChevronLeft,
-    ChevronRight,
-    Pencil1 as IconNotes,
-} from "@tailgrids/icons";
 
 export default function SchedulePage() {
     const searchParams = useSearchParams();
@@ -25,12 +20,13 @@ import { ClassReportModal } from "@/components/ClassReportModal";
 import { NotesModal } from "@/components/NotesModal";
 import { HomeworkModal } from "@/components/HomeworkModal";
 import { ListView } from "./components/ListView";
-import { CalendarView } from "./components/CalendarView";
-import { TodayView } from "./components/TodayView";
+import { ClassDetailsModal } from "./components/ClassDetailsModal";
+import { ClassCalendar, type CalendarEvent, type CalendarTone } from "@/components/ClassCalendar";
+
+const CALENDAR_TONE: Record<string, CalendarTone> = { SCHEDULED: "upcoming", CURRENT: "live", COMPLETED: "done", EXPIRED: "missed" };
 
 function Schedule({ batchId }: { batchId?: string }) {
     const { classes: defaultClasses, onJoin, session } = useStudent();
-    const router = useRouter();
 
     // A batchId in the URL filters the schedule down to just that batch's classes
     // (e.g. deep-linked from a Batches card); omit it to see everything.
@@ -48,11 +44,9 @@ function Schedule({ batchId }: { batchId?: string }) {
 
     const loading = false;
 
-    const [currentDate, setCurrentDate] = useState(new Date());
+    const [openId, setOpenId] = useState<string | null>(null);
     const [now, setNow] = useState(new Date());
-    const [viewMode, setViewMode] = useState<"calendar" | "today" | "list">(
-        "list",
-    );
+    const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
     const [statusFilter, setStatusFilter] = useState<
         "ALL" | "SCHEDULED" | "COMPLETED" | "EXPIRED"
     >("ALL");
@@ -82,127 +76,18 @@ function Schedule({ batchId }: { batchId?: string }) {
         return () => clearInterval(timer);
     }, []);
 
-    const getStartOfWeek = (d: Date) => {
-        const date = new Date(d);
-        const diff = date.getDate() - date.getDay();
-        return new Date(date.setDate(diff));
-    };
-
-    const [startOfWeek, setStartOfWeek] = useState(getStartOfWeek(currentDate));
-    const nextWeek = () => {
-        const next = new Date(startOfWeek);
-        next.setDate(next.getDate() + 7);
-        setStartOfWeek(next);
-    };
-    const prevWeek = () => {
-        const prev = new Date(startOfWeek);
-        prev.setDate(prev.getDate() - 7);
-        setStartOfWeek(prev);
-    };
-    const goToToday = () => setStartOfWeek(getStartOfWeek(new Date()));
-
-    const monthName = startOfWeek.toLocaleString("default", { month: "long" });
-    const year = startOfWeek.getFullYear();
-    const days = Array.from({ length: 7 }).map((_, i) => {
-        const d = new Date(startOfWeek);
-        d.setDate(d.getDate() + i);
-        return d;
-    });
-    const timeSlots = Array.from({ length: 24 }).map((_, i) => i);
-
     const getStatus = (cls: ClassItem) => {
         return getClassStatus(cls, now.getTime());
     };
 
-    const getSlotClasses = (date: Date, hour: number) => {
-        return classes.filter((c) => {
-            const d = new Date(c.scheduledFor);
-            return (
-                d.getFullYear() === date.getFullYear() &&
-                d.getMonth() === date.getMonth() &&
-                d.getDate() === date.getDate() &&
-                d.getHours() === hour
-            );
-        });
-    };
-
-    const todayClasses = classes.filter((c) => {
-        const d = new Date(c.scheduledFor);
-        return (
-            d.getFullYear() === now.getFullYear() &&
-            d.getMonth() === now.getMonth() &&
-            d.getDate() === now.getDate()
-        );
+    const shownInCalendar = classes.filter((c) => {
+        const s = getStatus(c);
+        return statusFilter === "ALL" || s === statusFilter || (statusFilter === "SCHEDULED" && s === "CURRENT");
     });
-
-    const renderCard = (cls: ClassItem) => {
-        const status = getStatus(cls);
-        if (
-            statusFilter !== "ALL" &&
-            status !== statusFilter &&
-            !(statusFilter === "SCHEDULED" && status === "CURRENT")
-        )
-            return null;
-
-        const isCurrent = status === "CURRENT";
-        const isCompleted = status === "COMPLETED";
-        const isExpired = status === "EXPIRED";
-
-        const startTime = new Date(cls.scheduledFor);
-        let statusClasses = "";
-        let onClickFn = undefined;
-
-        if (isCurrent) {
-            statusClasses =
-                "bg-[#F87B1B] border-[#F87B1B] text-white shadow-md cursor-pointer hover:bg-[#E06A0F]";
-            onClickFn = () => onJoin(cls.id);
-        } else if (isCompleted) {
-            statusClasses =
-                "bg-slate-50 border-emerald-600 text-slate-800 dark:bg-slate-800/60 dark:border-emerald-600 dark:text-slate-100 cursor-pointer hover:bg-slate-100";
-            onClickFn = () => router.push(`/recordings/${cls.id}`);
-        } else if (isExpired) {
-            statusClasses =
-                "bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-500 cursor-default opacity-60";
-        } else {
-            statusClasses =
-                "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-default hover:border-slate-200 dark:hover:border-slate-700";
-        }
-
-        return (
-            <div
-                key={cls.id}
-                onClick={onClickFn}
-                className={`w-full p-3 rounded-lg border text-left transition-all relative ${statusClasses}`}
-                role="button"
-            >
-                <div className="absolute top-1 right-1">
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setNotesTarget(cls.id);
-                        }}
-                        className={`shrink-0 rounded-md p-1 hover:opacity-75 ${isCurrent ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
-                    >
-                        <IconNotes size={14} />
-                    </button>
-                </div>
-                <p className="text-xs font-semibold line-clamp-2 mb-1 pr-6">
-                    {cls.title}
-                </p>
-                <p
-                    className={`text-[10px] ${isCurrent ? "text-white" : "text-slate-500 dark:text-slate-400"}`}
-                >
-                    {cls.startTime ||
-                        startTime.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                        })}{" "}
-                    {isCompleted && "(Done)"} {isExpired && "(Expired)"}
-                </p>
-            </div>
-        );
-    };
+    const events: CalendarEvent[] = shownInCalendar.map((c) => ({
+        id: c.id, title: c.title, detail: [classPlace(c) ?? "Online", c.teacherName].filter(Boolean).join(", "), start: new Date(c.scheduledFor), minutes: Number(c.duration) || 60, tone: CALENDAR_TONE[getStatus(c)] ?? "upcoming",
+    }));
+    const opened = openId ? classes.find((c) => c.id === openId) : undefined;
 
     return (
         <PageTransition>
@@ -211,38 +96,15 @@ function Schedule({ batchId }: { batchId?: string }) {
                     tabs={
                         <Tabs
                             value={viewMode}
-                            onChange={(v) => setViewMode(v as "list" | "calendar" | "today")}
+                            onChange={(v) => setViewMode(v as "list" | "calendar")}
                             items={[
-                                { value: "list", label: "Agenda" },
-                                { value: "calendar", label: "Week" },
-                                { value: "today", label: "Today" },
+                                { value: "calendar", label: "Calendar" },
+                                { value: "list", label: "List" },
                             ]}
                         />
                     }
                     actions={
                         <div className="flex items-center gap-2">
-                            {viewMode === "calendar" && (
-                                <div className="hidden sm:flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden shrink-0">
-                                    <button
-                                        onClick={prevWeek}
-                                        className="p-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors border-r border-slate-200 dark:border-slate-800"
-                                    >
-                                        <ChevronLeft size={16} />
-                                    </button>
-                                    <button
-                                        onClick={goToToday}
-                                        className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors border-r border-slate-200 dark:border-slate-800"
-                                    >
-                                        Today
-                                    </button>
-                                    <button
-                                        onClick={nextWeek}
-                                        className="p-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
-                                    >
-                                        <ChevronRight size={16} />
-                                    </button>
-                                </div>
-                            )}
                             <Select
                                 value={statusFilter}
                                 onChange={(v) =>
@@ -255,7 +117,7 @@ function Schedule({ batchId }: { batchId?: string }) {
                                         label: "Upcoming",
                                     },
                                     { value: "COMPLETED", label: "Done" },
-                                    { value: "EXPIRED", label: "Expired" },
+                                    { value: "EXPIRED", label: "Missed" },
                                 ]}
                                 className="shrink-0"
                                 style={{ width: 110 }}
@@ -278,24 +140,18 @@ function Schedule({ batchId }: { batchId?: string }) {
                             onViewNotes={(id) => setNotesTarget(id)}
                             onViewHomework={(id) => setHomeworkTarget(id)}
                         />
-                    ) : viewMode === "calendar" ? (
-                        <CalendarView
-                            days={days}
-                            timeSlots={timeSlots}
-                            now={now}
-                            getSlotClasses={getSlotClasses}
-                            renderCard={renderCard}
-                        />
                     ) : (
-                        <TodayView
-                            todayClasses={todayClasses}
-                            allClasses={classes}
-                            now={now}
-                            statusFilter={statusFilter}
-                            getStatus={getStatus}
-                            onJoin={onJoin}
-                            onViewNotes={(id) => setNotesTarget(id)}
-                            onViewHomework={(id) => setHomeworkTarget(id)}
+                        <div className="p-4 sm:p-6"><ClassCalendar events={events} now={now} onSelect={setOpenId} /></div>
+                    )}
+                    {opened && (
+                        <ClassDetailsModal
+                            cls={opened}
+                            status={getStatus(opened)}
+                            onClose={() => setOpenId(null)}
+                            onJoin={() => { setOpenId(null); onJoin(opened.id); }}
+                            onNotes={() => { setOpenId(null); setNotesTarget(opened.classId || opened.id); }}
+                            onHomework={() => { setOpenId(null); setHomeworkTarget(opened.classId || opened.id); }}
+                            onAttendance={() => { setOpenId(null); setAttendanceTarget(opened); }}
                         />
                     )}
                     <TeacherProfileModal

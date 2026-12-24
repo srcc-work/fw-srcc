@@ -224,7 +224,7 @@ export function MessageThread({
                     </h2>
                     <p className="text-xs text-slate-500">
                         {conversation.type === "COURSE_GROUP"
-                            ? "Course Group"
+                            ? "Subject Group"
                             : "Direct Message"}
                     </p>
                 </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { UserMultiple1 as IconReferral, Copy1 as Copy, Send1 } from "@tailgrids/icons";
+import { UserMultiple1 as IconReferral, Copy1 as Copy, Send1, Whatsapp } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { SubNavbar } from "@/components/SubNavbar";
 import { ApiErrorState } from "@/components/ApiErrorState";
@@ -14,6 +14,7 @@ import { Modal as UiModal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/lib/toast";
 import { apiFetch } from "@/lib/portal";
+import { inr } from "@/lib/format";
 import { useStudent } from "@/modules/student/StudentContext";
 
 const swrFetcher = async ([url, token]: [string, string]) => apiFetch(url, token);
@@ -23,6 +24,8 @@ interface Referral {
     referredName: string;
     referredEmail: string;
     status: "PENDING" | "ENROLLED" | "EXPIRED";
+    rewardAmount: number;
+    rewardStatus: "NONE" | "PENDING" | "EARNED" | "APPLIED";
     createdAt: string;
     enrolledAt: string | null;
 }
@@ -81,12 +84,14 @@ export default function ReferralPage() {
                 <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Your referral code</p>
-                        <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#11224E] dark:text-white">{referralCode || "—"}</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-[#11224E] dark:text-white">{referralCode || "..."}</p>
+                        {!!data?.rewardAmount && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Save {inr(data.rewardAmount)} on your fees for each friend who joins{data.requiresPayment ? " and pays their first fee" : ""}.</p>}
                     </div>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" onClick={copyCode} disabled={!referralCode} leftSection={<Copy size={14} />}>
                             Copy code
                         </Button>
+                        {referralCode && <a href={`https://wa.me/?text=${encodeURIComponent(`Join me at SRCC for commerce classes. Use my referral code ${referralCode} when you register.`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium dark:border-slate-700"><Whatsapp size={14} />Share on WhatsApp</a>}
                         <Button onClick={() => setModalOpen(true)} leftSection={<IconReferral size={14} />}>
                             Refer a friend
                         </Button>
@@ -119,6 +124,7 @@ export default function ReferralPage() {
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.referredName}</p>
                                         <p className="truncate text-xs text-slate-500">{r.referredEmail}</p>
+                                        {r.rewardStatus !== "NONE" && <p className="text-xs text-slate-600 dark:text-slate-300">{r.rewardStatus === "PENDING" ? `${inr(r.rewardAmount)} off after their first fee` : `${inr(r.rewardAmount)} taken off your fees`}</p>}
                                     </div>
                                     <Chip tone={REFERRAL_STATUS_TONE[r.status]}>{r.status}</Chip>
                                     <p className="text-xs tabular-nums text-slate-500 sm:text-right">

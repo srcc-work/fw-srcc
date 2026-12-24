@@ -35,6 +35,8 @@ export type ClassItem = {
     startTime?: string;
     endTime?: string;
     scheduledDate?: string;
+    mode?: "ONLINE" | "OFFLINE";
+    roomName?: string | null;
     subject?: string;
 };
 export type SubmissionItem = {
@@ -105,7 +107,7 @@ const StudentContext = createContext<StudentContextProps | null>(null);
 // call either way) and bounces to login - otherwise the user sits on a dead
 // session until they happen to click something that fails.
 function isAccountRevokedError(message: string) {
-    return /account has been (banned|deleted)|account is suspended/i.test(message);
+    return /account has been (banned|deleted)|account is suspended|two-step code/i.test(message);
 }
 
 const swrFetcher = async ([url, token]: [string, string]) => {
@@ -115,7 +117,7 @@ const swrFetcher = async ([url, token]: [string, string]) => {
         return res;
     } catch (err: any) {
         if (isAccountRevokedError(err?.message || "")) {
-            await supabase.signOut().catch(() => {});
+            await supabase.signOut({ scope: "local" }).catch(() => {});
             window.location.href = getLoginUrl();
         }
         throw err;

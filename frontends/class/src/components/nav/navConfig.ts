@@ -14,6 +14,7 @@ import {
     StarFat,
     TrendUp2,
     Folder1,
+    LabelPercent1,
 } from "@tailgrids/icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
@@ -46,8 +47,8 @@ export const CLASS_NAV: NavGroup[] = [
             {
                 label: "Live & Recorded",
                 items: [
-                    { href: "/schedule", label: "Schedule", icon: CalendarTime, description: "Upcoming & live classes" },
-                    { href: "/batches", label: "My Batches", icon: Book4, description: "Your enrolled cohorts" },
+                    { href: "/schedule", label: "Timetable", icon: CalendarTime, description: "Upcoming & live classes" },
+                    { href: "/batches", label: "My Batches", icon: Book4, description: "Your classes and batches" },
                     { href: "/recordings", label: "Recordings", icon: Video, description: "Replay past sessions" },
                 ],
             },
@@ -71,9 +72,10 @@ export const CLASS_NAV: NavGroup[] = [
             {
                 label: "Content",
                 items: [
-                    { href: "/courses", label: "My Courses", icon: OpenBook, description: "Modules & episodes" },
+                    { href: "/courses", label: "My Subjects", icon: OpenBook, description: "Recorded lessons" },
                     { href: "/resources", label: "Resources", icon: Folder1, description: "Notes by topic/chapter" },
-                    { href: "/library", label: "Library", icon: Book4, description: "Physical book issue/return" },
+                    { href: "/library", label: "Library", icon: Book4, description: "Books and study room seat" },
+                    { href: "/tools", label: "Class Tools", icon: LabelPercent1, description: "Calculator, journal, GST, interest" },
                 ],
             },
             {
@@ -95,7 +97,7 @@ export const CLASS_NAV: NavGroup[] = [
         key: "fees",
         label: "Fees",
         icon: Wallet2,
-        items: [{ href: "/fees", label: "Fees", icon: Wallet2, description: "Dues & payment history" }],
+        items: [{ href: "/fees", label: "Fees", icon: Wallet2, description: "Dues, deductions and receipts" }],
     },
     {
         // Was: Referral/Feedback/Support, thin tail-end items in the old
@@ -104,7 +106,7 @@ export const CLASS_NAV: NavGroup[] = [
         label: "Community",
         icon: UserMultiple1,
         items: [
-            { href: "/referral", label: "Referral", icon: UserMultiple1, description: "Track who you referred" },
+            { href: "/referral", label: "Referral", icon: UserMultiple1, description: "Refer a friend, save on fees" },
             { href: "/feedback", label: "Feedback", icon: StarFat, description: "Rate your classes" },
         ],
     },

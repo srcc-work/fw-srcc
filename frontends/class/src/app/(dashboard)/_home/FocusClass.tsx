@@ -1,4 +1,5 @@
 "use client";
+import { classPlace } from "@/lib/format";
 import { Video } from "@tailgrids/icons";
 import type { ClassItem } from "@/modules/student/StudentContext";
 
@@ -73,7 +74,9 @@ export function FocusClass({ item, isLive, now, onJoin, onOpenTeacher }: FocusCl
                     )}
                 </div>
 
-                {isLive ? (
+                {classPlace(item) ? (
+                    <p className="text-lg font-bold text-[#11224E] dark:text-white">{classPlace(item)}</p>
+                ) : isLive ? (
                     <button
                         type="button"
                         onClick={() => onJoin(item.classId || item.id)}

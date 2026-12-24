@@ -1,4 +1,5 @@
 "use client";
+import { classPlace } from "@/lib/format";
 import Link from "next/link";
 import type { ClassItem } from "@/modules/student/StudentContext";
 
@@ -53,10 +54,10 @@ export function DayAgenda({ items, onJoin, isLive }: DayAgendaProps) {
                                             {item.title}
                                         </p>
                                         <p className="text-xs text-slate-500 mt-0.5 truncate">
-                                            {[item.subject, item.teacherName].filter(Boolean).join(" · ")}
+                                            {[item.subject, classPlace(item), item.teacherName].filter(Boolean).join(" · ")}
                                         </p>
                                     </div>
-                                    {live && (
+                                    {live && !classPlace(item) && (
                                         <button
                                             type="button"
                                             onClick={() => onJoin(item.classId || item.id)}

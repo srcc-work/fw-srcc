@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
+import { StudySeat } from "./components/StudySeat";
 import { OpenBook as IconLibrary, Search1 } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
@@ -90,6 +91,8 @@ export default function LibraryPage() {
         <PageShell>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 sm:p-6">
                 <StatLine items={[{ label: "Books in catalog", value: books.length }, { label: "Currently issued", value: activeIssues.length }, { label: "Overdue", value: issues.filter((i) => i.status === "OVERDUE").length }]} />
+
+                <StudySeat token={token || ""} />
 
                 {(issuesError || issuesLoading || issues.length > 0) && (
                     <section>

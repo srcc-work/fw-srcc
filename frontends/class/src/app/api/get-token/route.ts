@@ -36,6 +36,11 @@ export async function GET(request: NextRequest) {
   if (userError || !userData.user) {
     return NextResponse.json({ error: 'Unauthorized: Invalid session.' }, { status: 401 });
   }
+  // GoTrue gives out a one-step token for the password alone, so check the code was entered too.
+  const aal = JSON.parse(Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString() || '{}').aal;
+  if (userData.user.factors?.some((f) => f.status === 'verified') && aal !== 'aal2') {
+    return NextResponse.json({ error: 'Unauthorized: Two-step code needed.' }, { status: 401 });
+  }
   const user = userData.user;
 
   const isStudent = user.user_metadata?.learn_role === 'STUDENT' || user.user_metadata?.role === 'STUDENT';

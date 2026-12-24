@@ -142,7 +142,7 @@ export function MyBatchesTab() {
         <div className="w-full">
             {!error && !isLoading && (batches?.length || 0) > 0 && (
                 <p className="mb-5 text-sm text-slate-500">
-                    <span className="font-semibold text-[#11224E] dark:text-white">{cohorts.length}</span> cohort{cohorts.length === 1 ? "" : "s"}
+                    <span className="font-semibold text-[#11224E] dark:text-white">{cohorts.length}</span> class{cohorts.length === 1 ? "" : "es"}
                     {" · "}
                     <span className="font-semibold text-[#11224E] dark:text-white">{subjectOptions.length}</span> subject{subjectOptions.length === 1 ? "" : "s"}
                     {" · "}
@@ -226,7 +226,7 @@ export function MyBatchesTab() {
                     <p className="text-xs text-[var(--text-muted)] max-w-md">
                         Module-by-module recorded lectures and downloadable notes for each subject live in{" "}
                         <button onClick={() => router.push("/courses")} className="font-semibold text-[#11224E] dark:text-slate-300 underline">
-                            My Courses
+                            My classes
                         </button>.
                     </p>
                 </div>

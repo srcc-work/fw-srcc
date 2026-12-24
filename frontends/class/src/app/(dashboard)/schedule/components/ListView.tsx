@@ -1,3 +1,4 @@
+import { classPlace } from "@/lib/format";
 import React from "react";
 import Link from "next/link";
 import { ClassItem } from "@/modules/student/StudentContext";
@@ -138,13 +139,13 @@ function AgendaDay({
                                     )}
                                 </p>
                                 <p className="mt-0.5 text-xs text-slate-500 truncate">
-                                    {[`${cls.duration} min`, cls.teacherName, cls.agenda].filter(Boolean).join(" · ")}
+                                    {[`${cls.duration} min`, classPlace(cls), cls.teacherName, cls.agenda].filter(Boolean).join(" · ")}
                                 </p>
                             </div>
                             <div className="flex items-center gap-4 md:justify-end">
                                 <LinkButton onClick={() => onViewNotes?.(cls.classId || cls.id)}>Notes</LinkButton>
                                 <LinkButton onClick={() => onViewHomework?.(cls.classId || cls.id)}>Homework</LinkButton>
-                                {live && (
+                                {live && !classPlace(cls) && (
                                     <button
                                         type="button"
                                         onClick={() => onJoin(cls.id)}

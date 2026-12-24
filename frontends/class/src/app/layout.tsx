@@ -17,7 +17,7 @@ const roboto = Roboto({
 export const metadata: Metadata = {
     title: { default: "SRCC | Student", template: "SRCC | %s" },
     description:
-        "Access your courses, live classes, and exercises on SRCC.",
+        "Access your subjects, live classes, and exercises on SRCC.",
     // Auth-gated internal portal - never meant to show up in search results.
     robots: { index: false, follow: false },
 };

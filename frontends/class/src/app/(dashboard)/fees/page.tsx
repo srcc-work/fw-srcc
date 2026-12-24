@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as globalMutate } from "swr";
 import { Wallet2 as IconFees, InfoCircle } from "@tailgrids/icons";
 import { PageShell } from "@/components/PageShell";
 import { ApiErrorState } from "@/components/ApiErrorState";
@@ -15,6 +15,7 @@ import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
 import { PaymentDetailModal } from "./components/PaymentDetailModal";
 import { FeeSummary } from "./components/FeeSummary";
 import { PlanLedger } from "./components/PlanLedger";
+import { FeeRecords } from "./components/FeeRecords";
 import type { FeePlan } from "./components/feeTypes";
 import { loadRazorpayCheckout } from "@/lib/razorpay";
 
@@ -133,6 +134,7 @@ export default function FeesPage() {
             });
             setSuccessOpen(true);
             mutate();
+            globalMutate(["/student/fee-records", token]);
         } catch (err: any) {
             notifications.show({ title: "Payment failed", message: err.message, color: "red" });
         } finally {
@@ -229,6 +231,7 @@ export default function FeesPage() {
                         )}
                     </>
                 )}
+                <FeeRecords token={token} />
             </div>
             <PaymentSuccessModal opened={successOpen} onClose={() => setSuccessOpen(false)} message="Your fee payment was received." />
             {detailModal && (

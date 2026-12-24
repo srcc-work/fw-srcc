@@ -62,7 +62,7 @@ export function PaymentHistorySection({ token }: { token?: string }) {
 
             {!isLoading && payments.length === 0 && (
                 <p className="text-sm text-slate-500 text-center py-10">
-                    No payments yet - enroll in a course from Course Selection to see it here.
+                    No payments yet. Fees you pay will appear here.
                 </p>
             )}
 
@@ -84,7 +84,7 @@ export function PaymentHistorySection({ token }: { token?: string }) {
                     <table className="w-full min-w-[560px] text-sm">
                         <thead>
                             <tr className="border-b border-slate-200 dark:border-slate-800">
-                                <th className="text-left font-semibold text-xs uppercase text-slate-500 py-2 px-2">Course</th>
+                                <th className="text-left font-semibold text-xs uppercase text-slate-500 py-2 px-2">Subject</th>
                                 <th className="text-left font-semibold text-xs uppercase text-slate-500 py-2 px-2">Amount</th>
                                 <th className="text-left font-semibold text-xs uppercase text-slate-500 py-2 px-2">Status</th>
                                 <th className="text-left font-semibold text-xs uppercase text-slate-500 py-2 px-2">Date</th>
