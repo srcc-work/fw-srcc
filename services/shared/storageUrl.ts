@@ -17,8 +17,14 @@ const storage = storageConfigured
   ? createClient(supabaseUrl!, supabaseServiceRoleKey!, { auth: { persistSession: false } }).storage.from(STORAGE_BUCKET)
   : null;
 
+// Files in somebody's private Almira. Several older endpoints sign a path the browser
+// sent them, so the general helpers refuse these: only the functions at the bottom of
+// this file, called after Almira's own access check, can open one.
+const PRIVATE_FOLDER = 'almira/';
+const isPrivate = (path: string) => decodeURIComponent(path.replace(/%(?![0-9a-f]{2})/gi, '%25')).replace(/^[./]+/, '').toLowerCase().startsWith(PRIVATE_FOLDER) || path.includes('..');
+
 export async function signRecordingUrl(path: string | null | undefined): Promise<string | null> {
-  if (!path) return null;
+  if (!path || isPrivate(path)) return null;
   if (!storage) return path;
   const { data, error } = await storage.createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
   if (error || !data) return null;
@@ -47,7 +53,7 @@ export async function signAvatarUrls<T extends { avatarUrl?: string | null }>(ro
 // the counterpart to signRecordingUrl's read side. No-op when Storage isn't
 // configured.
 export async function deleteS3Object(path: string | null | undefined): Promise<void> {
-  if (!path || !storage) return;
+  if (!path || !storage || isPrivate(path)) return;
   await storage.remove([path]);
 }
 
@@ -72,7 +78,7 @@ export async function uploadGeneratedFile(buffer: Buffer, folder: string, fileNa
 // document-template render pipeline loading a background image to compose
 // into a new generated file.
 export async function downloadStorageObject(path: string): Promise<Buffer | null> {
-  if (!storage) return null;
+  if (!storage || isPrivate(path)) return null;
   const { data, error } = await storage.download(path);
   if (error || !data) {
     console.error('Error downloading Supabase Storage object', error);
@@ -97,4 +103,36 @@ export async function generateUploadUrl(fileName: string, folder: string = 'clas
     return null;
   }
   return { signedUrl: data.signedUrl, path, publicUrl: path };
+}
+
+// --- Almira only. Call these after checking that the person may see the item. ---
+/** `download`: the name to save it under. Without it the browser shows the file. */
+export async function signAlmiraFile(path: string, download?: string): Promise<string | null> {
+  if (!storage) return null;
+  const { data, error } = await storage.createSignedUrl(path, SIGNED_URL_TTL_SECONDS, download ? { download } : undefined);
+  return error || !data ? null : data.signedUrl;
+}
+
+/** What storage says about an uploaded file, or null when nothing arrived. */
+export async function storedFile(path: string): Promise<{ size: number; mime: string | null } | null> {
+  if (!storage) return null;
+  const { data, error } = await storage.info(path);
+  if (error || !data) return null;
+  return { size: Number(data.size ?? 0), mime: data.contentType ?? null };
+}
+
+/** Copies a file, so homework keeps its attachment when the original is deleted. */
+export async function copyAlmiraFile(from: string, to: string): Promise<boolean> {
+  if (!storage) return false;
+  const { error } = await storage.copy(from, to);
+  if (error) console.error('[Almira] Copy failed:', error.message);
+  return !error;
+}
+
+export async function removeAlmiraFiles(paths: string[]): Promise<void> {
+  if (!storage) return;
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await storage.remove(paths.slice(i, i + 100));
+    if (error) console.error('[Almira] Files left in storage:', error.message);
+  }
 }

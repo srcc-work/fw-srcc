@@ -9,13 +9,13 @@ export type LiveChange = { type: 'changed'; area: string; roles: Role[]; actorId
 
 // Writes that change nothing another screen shows, or that have their own live channel.
 const IGNORED = /upload|\/preview$|\/cheat-log$|\/progress$|\/order$|^\/student\/.*\/join$|\/test$|^\/(webhooks|classroom|whiteboard|inbox|notifications|chat|api|polls)\b|^\/auth\/(session|logout|activate|forgot|reset|resend)|\/ai\//;
-const STAFF_AREAS = new Set(['leaves', 'plans', 'payroll', 'pay-profiles', 'teacher-payments', 'payout-details', 'tasks']);
-const ADMIN_AREAS = new Set(['registrations', 'teacher-applications', 'audit-logs', 'whatsapp', 'email', 'auth-users', 'face-profiles', 'counselling-bookings', 'contact', 'leads', 'staff', 'expenses']);
+const STAFF_AREAS = new Set(['leaves', 'plans', 'payroll', 'pay-profiles', 'teacher-payments', 'payout-details', 'tasks', 'almira', 'student-care']);
+const ADMIN_AREAS = new Set(['registrations', 'teacher-applications', 'audit-logs', 'whatsapp', 'email', 'auth-users', 'face-profiles', 'counselling-bookings', 'contact', 'leads', 'staff', 'expenses', 'visitors']);
 const TIMETABLE_AREAS = new Set(['batches', 'classes', 'cohorts', 'schedules', 'schedule', 'timetable-generator', 'leaves', 'students', 'teachers', 'users', 'academic-sessions', 'batch-change-requests', 'attendance']);
 
 /** Which area a write touched, and which portals should hear about it. Null = nobody. */
 export function describeChange(pathname: string): { area: string; roles: Role[] } | null {
-  if (IGNORED.test(pathname)) return null;
+  if (IGNORED.test(pathname) || pathname.startsWith('/student/study-tasks')) return null; // a student's own list
   const [first, second] = pathname.split('/').filter(Boolean);
   if (!first) return null;
   const scoped = ['admin', 'teacher', 'student', 'public', 'auth', 'site-content'].includes(first);

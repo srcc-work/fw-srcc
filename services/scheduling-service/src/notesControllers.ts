@@ -1,8 +1,9 @@
 import { db } from '../../shared/db';
-import { classNotes, classes, classEnrollments, batchStudents, timetables, topics } from '../../shared/schema';
+import { batches, classNotes, classes, classEnrollments, batchStudents, timetables, topics } from '../../shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 import { verifyToken } from '../../shared/authMiddleware';
 import { generateUploadUrl, signRecordingUrl, signRecordingUrls } from '../../shared/storageUrl';
+import { filesForBatch } from './almiraControllers';
 import { createBulkNotifications } from '../../shared/notificationHelper';
 
 export const generateNoteUploadUrl = async ({ headers, params, body, set }: any) => {
@@ -236,5 +237,10 @@ export const getBatchResources = async ({ headers, params, set }: any) => {
     groups.push({ topicId: null as any, title: 'Uncategorized', notes: uncategorized });
   }
 
+  // Other teachers can open this page's list too, but not files shared with a batch that is not theirs.
+  const mayOpen = user.roles.includes('STUDENT') || user.roles.includes('ADMIN')
+    || (await db.select({ id: batches.id }).from(batches).where(and(eq(batches.id, batchId), eq(batches.teacherId, user.id)))).length > 0;
+  const shared = mayOpen ? await filesForBatch(batchId) : [];
+  if (shared.length > 0) groups.unshift({ topicId: 'shared' as any, title: 'Shared files', notes: shared as any });
   return { success: true, groups };
 };

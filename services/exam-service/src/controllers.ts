@@ -1296,7 +1296,7 @@ export async function getStudentProgress({ headers}: any) {
 
     const completedClasses = 0; // We don't have course completion status readily available yet
     const averageScore = deduplicatedExamRows.length
-      ? Math.round(deduplicatedExamRows.reduce((sum, row) => sum + (row.submission.score || 0), 0) / deduplicatedExamRows.length)
+      ? Math.round(deduplicatedExamRows.reduce((sum, row) => sum + (row.exam.maxScore ? ((row.submission.score || 0) * 100) / row.exam.maxScore : 0), 0) / deduplicatedExamRows.length)
       : 0;
 
     const resultPayload = {

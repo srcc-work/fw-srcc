@@ -1,7 +1,7 @@
 import { db } from '../../shared/db';
-import { admins, batches, batchStudents, classAdjustments, classes, teacherLeaves, teachers, timetables, users } from '../../shared/schema';
+import { admins, attendanceRecords, batches, batchStudents, classAdjustments, classes, classNotes, classTopicsCovered, homeworkAssignments, polls, teacherLeaves, teachers, timetables, users } from '../../shared/schema';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
-import { createBulkNotifications, createNotification } from '../../shared/notificationHelper';
+import { createAuditLog, createBulkNotifications, createNotification } from '../../shared/notificationHelper';
 import { invalidateCachePattern } from '../../shared/redis';
 import { addDays, dateRange, hhmm, HttpError, isoDate, istDate, istInstant, oneOf, requiredText, route, text, todayIST } from './http';
 
@@ -145,6 +145,30 @@ export const adjustClassAdmin = route(['ADMIN'], async ({ user, params, body }) 
   const roster = cls.batchId ? await db.select({ id: batchStudents.studentId }).from(batchStudents).where(eq(batchStudents.batchId, cls.batchId)) : [];
   await createBulkNotifications([...roster.map((r) => r.id), cls.teacherId, teacherId], { category: 'CLASS', type: 'CLASS_UPDATED', title: 'Class changed', message, metadata: { classId: cls.id, batchId: cls.batchId }, email: true });
   return { message };
+});
+
+/** Cancels one upcoming class. The row is removed, so it leaves every timetable, payroll and
+ * attendance count; the audit log keeps the record. Deleting would also delete work attached
+ * to the class, so a class that has any must be moved instead. */
+export const cancelClassAdmin = route(['ADMIN'], async ({ user, params, body }) => {
+  const reason = requiredText(body.reason, 'Reason', 300);
+  const cls = await db.transaction(async (tx) => {
+    const [c] = await tx.select().from(classes).where(eq(classes.id, params.classId)).for('update');
+    if (!c) throw new HttpError(404, 'This class no longer exists.');
+    if ((c.status !== 'APPROVED' && c.status !== 'PENDING') || c.scheduledFor <= new Date()) throw new HttpError(409, 'Only a class that has not started can be cancelled.');
+    for (const [table, what] of [[homeworkAssignments, 'homework'], [classNotes, 'notes'], [attendanceRecords, 'attendance'], [classTopicsCovered, 'syllabus topics'], [polls, 'polls']] as const) {
+      const [used] = await tx.select({ id: table.classId }).from(table).where(eq(table.classId, c.id)).limit(1);
+      if (used) throw new HttpError(409, `This class already has ${what}, which would be lost. Move it to another date instead.`);
+    }
+    await tx.delete(timetables).where(eq(timetables.classId, c.id));
+    await tx.delete(classes).where(eq(classes.id, c.id));
+    return c;
+  });
+  await invalidateCachePattern('schedule:*');
+  await createAuditLog('SYSTEM_EVENT', `Cancelled the class "${cls.title}" on ${when(cls.scheduledFor)}. Reason: ${reason}`, user.id, { event: 'CLASS_CANCELLED', classId: cls.id, batchId: cls.batchId, teacherId: cls.teacherId, scheduledFor: cls.scheduledFor });
+  const roster = cls.batchId ? await db.select({ id: batchStudents.studentId }).from(batchStudents).where(eq(batchStudents.batchId, cls.batchId)) : [];
+  await createBulkNotifications([...roster.map((r) => r.id), cls.teacherId], { category: 'CLASS', type: 'CLASS_CANCELLED', title: 'Class cancelled', message: `"${cls.title}" on ${when(cls.scheduledFor)} is cancelled. ${reason}`, metadata: { url: '/schedule' }, email: true });
+  return {};
 });
 
 export const listClassAdjustments = route(['ADMIN'], async () => {

@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzl
 import { db } from '../../shared/db';
 import {
   attendanceRecords, batchChangeRequests, batches, bookIssues, bookRequests, classes, doubts, feeInstallments, feePlans,
-  homeworkAssignments, homeworkSubmissions, receipts, studentRegistrations, students, teacherApplications, teacherLeaves, teachers, teachingPlans, users,
+  homeworkAssignments, homeworkSubmissions, receipts, studentRegistrations, students, studyBookings, teacherApplications, teacherLeaves, teachers, teachingPlans, users,
 } from '../../shared/schema';
 import { istDate, istInstant, route, todayIST } from './http';
 import { leadCounts } from './leadControllers';
@@ -25,7 +25,7 @@ export const getAdminDashboardStats = route(['ADMIN'], async () => {
 
   const [
     studentCount, teacherCount, batchRows, classRows, paidInstallments, roomReceipts, dueRows, latestFees, latestRoom,
-    newDoubts, pendingLeaves, registrations, applications, bookReqs, lateBooks, moves, newEnquiries,
+    newDoubts, pendingLeaves, registrations, applications, bookReqs, seatReqs, lateBooks, moves, newEnquiries,
   ] = await Promise.all([
     db.select({ n: count() }).from(students).innerJoin(users, eq(users.id, students.id)).where(isNull(users.deletedAt)),
     db.select({ n: count() }).from(teachers).innerJoin(users, eq(users.id, teachers.id)).where(isNull(users.deletedAt)),
@@ -45,6 +45,7 @@ export const getAdminDashboardStats = route(['ADMIN'], async () => {
     db.select({ n: count() }).from(studentRegistrations).where(eq(studentRegistrations.status, 'PENDING_APPROVAL')),
     db.select({ n: count() }).from(teacherApplications).where(eq(teacherApplications.status, 'PENDING')),
     db.select({ n: count() }).from(bookRequests).where(eq(bookRequests.status, 'PENDING')),
+    db.select({ n: count() }).from(studyBookings).where(eq(studyBookings.status, 'REQUESTED')),
     db.select({ n: count() }).from(bookIssues).where(and(isNull(bookIssues.returnedAt), lt(bookIssues.dueAt, now))),
     db.select({ n: count() }).from(batchChangeRequests).where(eq(batchChangeRequests.status, 'PENDING')),
     leadCounts(),
@@ -80,7 +81,7 @@ export const getAdminDashboardStats = route(['ADMIN'], async () => {
     },
     attention: {
       registrations: n(registrations), overdueFees: overdue.length, doubts: n(newDoubts), leaves: n(pendingLeaves),
-      applications: n(applications), bookRequests: n(bookReqs), overdueBooks: n(lateBooks), batchChanges: n(moves), enquiries: newEnquiries.newLeads, followUps: newEnquiries.followUpsDue,
+      applications: n(applications), bookRequests: n(bookReqs), seatRequests: n(seatReqs), overdueBooks: n(lateBooks), batchChanges: n(moves), enquiries: newEnquiries.newLeads, followUps: newEnquiries.followUpsDue,
     },
     classesTrend, revenueTrend,
     batchesBySubject: [...bySubject].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, value]) => ({ name, value })),

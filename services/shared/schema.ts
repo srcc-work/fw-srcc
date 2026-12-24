@@ -1945,7 +1945,7 @@ export const studyBookings = pgTable('study_bookings', {
   startDate: date('start_date').notNull(),
   endDate: date('end_date').notNull(),
   feeAmount: integer('fee_amount').notNull(), // snapshot
-  status: text('status').default('ACTIVE').notNull(), // 'ACTIVE' | 'CANCELLED'
+  status: text('status').default('ACTIVE').notNull(), // 'ACTIVE' | 'CANCELLED' | 'REQUESTED' (asked by a student, holds no seat) | 'DECLINED'
   paidAt: timestamp('paid_at'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -2148,3 +2148,73 @@ export const ideaVotes = pgTable('idea_votes', {
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({ pk: primaryKey({ columns: [table.ideaId, table.userId] }) }));
+
+// --- Almira: each staff member's private file cupboard -------------------------------------
+export const almiraItems = pgTable('almira_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  parentId: uuid('parent_id').references((): AnyPgColumn => almiraItems.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(), // 'FOLDER' | 'FILE' | 'LINK'
+  name: text('name').notNull(),
+  path: text('path').unique(), // storage path, files only. Never returned to a browser.
+  mime: text('mime'),
+  size: integer('size').default(0).notNull(), // bytes, read from storage and never taken from the browser
+  url: text('url'), // links only
+  note: text('note'),
+  starred: boolean('starred').default(false).notNull(),
+  expiresOn: date('expires_on'),
+  remindedFor: text('reminded_for'), // '<expiry date>:<days before>', so each reminder goes out once
+  // Set only on the item that was put in the bin. What is inside it is hidden through its parent.
+  trashedAt: timestamp('trashed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({ ownerIdx: index('almira_items_owner_idx').on(table.ownerId, table.parentId), parentIdx: index('almira_items_parent_idx').on(table.parentId) }));
+
+// Sharing a folder shares everything inside it, now and later.
+export const almiraShares = pgTable('almira_shares', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  itemId: uuid('item_id').references(() => almiraItems.id, { onDelete: 'cascade' }).notNull(),
+  target: text('target').notNull(), // 'PERSON' | 'BATCH' | 'TEACHERS' | 'OFFICE'
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  batchId: uuid('batch_id').references(() => batches.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ itemIdx: index('almira_shares_item_idx').on(table.itemId), userIdx: index('almira_shares_user_idx').on(table.userId), batchIdx: index('almira_shares_batch_idx').on(table.batchId) }));
+
+// "Please send me your PAN card": the office asks, the teacher answers with a file from their Almira.
+export const almiraRequests = pgTable('almira_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  askedBy: uuid('asked_by').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  personId: uuid('person_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  title: text('title').notNull(),
+  note: text('note'),
+  dueOn: date('due_on'),
+  itemId: uuid('item_id').references(() => almiraItems.id, { onDelete: 'set null' }),
+  status: text('status').default('OPEN').notNull(), // 'OPEN' | 'SENT' | 'DONE'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ personIdx: index('almira_requests_person_idx').on(table.personId, table.status) }));
+
+// A student's own study list, with the minutes spent on each entry.
+export const studyTasks = pgTable('study_tasks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  title: text('title').notNull(),
+  subject: text('subject'),
+  studyOn: date('study_on').notNull(),
+  targetMinutes: integer('target_minutes').notNull(),
+  spentMinutes: integer('spent_minutes').default(0).notNull(),
+  doneAt: timestamp('done_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({ studentIdx: index('study_tasks_student_idx').on(table.studentId, table.studyOn) }));
+
+// Reception's visitor book.
+export const visitors = pgTable('visitors', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fullName: text('full_name').notNull(),
+  phone: text('phone'),
+  purpose: text('purpose').notNull(), // VISIT_PURPOSES in visitorControllers.ts
+  toMeet: text('to_meet'),
+  note: text('note'),
+  arrivedAt: timestamp('arrived_at').defaultNow().notNull(),
+  leftAt: timestamp('left_at'),
+  recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+}, (table) => ({ arrivedIdx: index('visitors_arrived_idx').on(table.arrivedAt) }));

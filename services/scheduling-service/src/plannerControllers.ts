@@ -46,6 +46,35 @@ export const createPlan = route(['TEACHER'], async ({ user, body }) => {
   return { plan };
 });
 
+/** Copies some of a teacher's own plans from one period into another. A plan keeps its
+ * place in the period, and one that filled the old period fills the new one. */
+export const copyPlans = route(['TEACHER'], async ({ user, body }) => {
+  const planIds = Array.isArray(body.planIds) ? [...new Set(body.planIds.map(String))] as string[] : [];
+  if (!planIds.length) throw new HttpError(400, 'Choose at least one plan to copy.');
+  if (planIds.length > 200) throw new HttpError(400, 'Copy up to 200 plans at a time.');
+  const from = dateRange(body.from ?? {}), to = dateRange(body.to ?? {});
+  if (from.startDate === to.startDate) throw new HttpError(400, 'Choose a different period to copy from.');
+  const into = text(body.batchId, 'Batch');
+  const plans = await db.select().from(teachingPlans).where(and(inArray(teachingPlans.id, planIds), eq(teachingPlans.teacherId, user.id)));
+  if (plans.length !== planIds.length) throw new HttpError(404, 'Some of these plans no longer exist. Close this and try again.');
+  for (const batchId of new Set(plans.map((p) => into ?? p.batchId))) {
+    try { await assertTeaches(user.id, batchId); }
+    catch (err) { throw err instanceof HttpError && !into ? new HttpError(403, 'You no longer teach one of these batches. Choose the batch to copy into.') : err; }
+  }
+  const place = (day: string) => { const d = addDays(to.startDate, daysBetween(from.startDate, day)); return d < to.startDate ? to.startDate : d > to.endDate ? to.endDate : d; };
+  const wanted = plans.map((p) => ({ teacherId: user.id, batchId: into ?? p.batchId, scope: p.scope, title: p.title, details: p.details, startDate: place(p.startDate), endDate: p.endDate >= from.endDate ? to.endDate : place(p.endDate) }));
+  const key = (p: { batchId: string; scope: string; title: string; startDate: string }) => `${p.batchId}|${p.scope}|${p.startDate}|${p.title}`;
+  const copied = await db.transaction(async (tx) => {
+    // One copy at a time per teacher, so a double tap cannot copy twice.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`copy-plans:${user.id}`}))`);
+    const have = new Set((await tx.select().from(teachingPlans).where(and(eq(teachingPlans.teacherId, user.id), gte(teachingPlans.startDate, to.startDate), lte(teachingPlans.startDate, to.endDate)))).map(key));
+    const fresh = wanted.filter((p) => !have.has(key(p)) && have.add(key(p)));
+    if (fresh.length) await tx.insert(teachingPlans).values(fresh);
+    return fresh.length;
+  });
+  return { copied, skipped: wanted.length - copied };
+});
+
 export const updatePlan = route(['TEACHER'], async ({ user, params, body }) => {
   const [current] = await db.select().from(teachingPlans).where(and(eq(teachingPlans.id, params.id), eq(teachingPlans.teacherId, user.id))).limit(1);
   if (!current) throw new HttpError(404, 'Plan not found.');

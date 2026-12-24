@@ -18,6 +18,7 @@ import {
   logCheatAttempt,
   saveExamProgress
 } from './controllers';
+import { questionBank } from './question-bank';
 import { generateQuestions } from './question-generator';
 import { getStudentPollInsights } from './poll-insights-controllers';
 import { workerData } from 'worker_threads';
@@ -82,6 +83,7 @@ const app = new Elysia()
       questions: t.Array(questionSchema)
     })
   })
+  .get('/teacher/exams/question-bank', questionBank)
   .post('/teacher/exams/generate-questions', generateQuestions, { body: t.Object({ file: t.Optional(t.File({ maxSize: '15m' })), text: t.Optional(t.String()), mode: t.Optional(t.String()), easy: t.Optional(t.Numeric()), medium: t.Optional(t.Numeric()), hard: t.Optional(t.Numeric()) }) })
   .put('/teacher/exams/:id', updateExam, {
     body: t.Object({

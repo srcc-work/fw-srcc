@@ -19,9 +19,9 @@ import { listLeads, createLead, updateLead, moveLead, deleteLead, listLeadNotes,
 import { listExpenses, createExpense, updateExpense, deleteExpense, getIncomeStatement, listStaff, createStaff, updateStaff, deleteStaff } from './financeControllers';
 import { listNotices, createNotice, updateNotice, deleteNotice, listCalendarEvents, createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, listTasks, createTask, updateTask, setTaskStatus, deleteTask } from './workspaceControllers';
 import { listIdeas, createIdea, updateIdea, deleteIdea, voteIdea, getIntegrations, getGettingStarted } from './productControllers';
-import { getMyLeaves, requestLeave, cancelMyLeave, listLeavesAdmin, reviewLeaveAdmin, getSubstituteOptions, adjustClassAdmin, listClassAdjustments } from './leaveControllers';
-import { getMyPlans, createPlan, updatePlan, deletePlan, listPlansAdmin, getSessionsPublic, listSessionsAdmin, saveSessionAdmin, deleteSessionAdmin, assignBatchesToSession, copySessionAdmin } from './plannerControllers';
-import { getStudyRoomAdmin, createSeats, updateSeat, deleteSeat, saveSlot, deleteSlot, createBooking, payBooking, cancelBooking, getMyStudyBookings } from './studyRoomControllers';
+import { getMyLeaves, requestLeave, cancelMyLeave, listLeavesAdmin, reviewLeaveAdmin, getSubstituteOptions, adjustClassAdmin, cancelClassAdmin, listClassAdjustments } from './leaveControllers';
+import { getMyPlans, createPlan, copyPlans, updatePlan, deletePlan, listPlansAdmin, getSessionsPublic, listSessionsAdmin, saveSessionAdmin, deleteSessionAdmin, assignBatchesToSession, copySessionAdmin } from './plannerControllers';
+import { getStudyRoomAdmin, createSeats, updateSeat, deleteSeat, saveSlot, deleteSlot, createBooking, payBooking, cancelBooking, getMyStudyBookings, getStudySeatOptions, requestStudySeat, withdrawStudyRequest, approveStudyRequest, declineStudyRequest } from './studyRoomControllers';
 import { getMyCertificates, getAdminCertificates, issueCertificateAdmin, createCertificateRuleAdmin, deleteCertificateRuleAdmin, verifyCertificatePublic } from './certificateControllers';
 import { getDocumentTemplatesAdmin, generateTemplateBackgroundUploadUrl, createDocumentTemplateAdmin, updateDocumentTemplateAdmin, deleteDocumentTemplateAdmin } from './documentTemplateControllers';
 import { getLibraryCatalog, getStudentBookIssues, generateLibraryCoverUploadUrl, createLibraryBookAdmin, updateLibraryBookAdmin, deleteLibraryBookAdmin, getAdminCirculation, issueBookAdmin, returnBookAdmin, requestBookIssue, getStudentBookRequests, getAdminBookRequests, approveBookRequestAdmin, rejectBookRequestAdmin } from './libraryControllers';
@@ -67,6 +67,11 @@ import { startFeeInstallmentJob } from './cron/feeInstallmentJob';
 import { startCertificateAutoIssueJob } from './cron/certificateAutoIssueJob';
 import { startWhatsAppJob } from './cron/whatsappJob';
 import { startClassReminderJob } from './cron/classReminderJob';
+import { startAlmiraJob } from './cron/almiraJob';
+import { addFile, addLink, addShelves, almiraOptions, almiraUploadUrl, answerFileRequest, askForFile, binAlmiraItems, closeFileRequest, copyOutOfAlmira, createFolder, deleteAlmiraItems, deleteFileRequest, getAlmiraShares, listAlmira, listFileRequests, moveAlmiraItems, openAlmiraItem, restoreAlmiraItems, setAlmiraShares, updateAlmiraItem } from './almiraControllers';
+import { getReportCard, listStudentCare, messageStudent } from './studentCareControllers';
+import { createStudyTask, deleteStudyTask, listStudyTasks, logStudyTime, markStudyTask, updateStudyTask } from './studyPlanControllers';
+import { createVisitor, deleteVisitor, listVisitors, updateVisitor, visitorLeft } from './visitorControllers';
 import { getMyEmailPreferences, saveMyEmailPreference } from './emailPreferenceControllers';
 import { listOfficeDocuments, previewOfficeDocument, issueOfficeDocument, cancelOfficeDocument } from './officeDocumentControllers';
 import { getMyWhatsApp, saveMyWhatsApp, getWhatsAppAdmin, saveWhatsAppSettings, saveContactAdmin, retryMessageAdmin, sendTestMessageAdmin } from './whatsappControllers';
@@ -98,6 +103,7 @@ const app = new Elysia()
     startCertificateAutoIssueJob();
     startWhatsAppJob();
     startClassReminderJob();
+    startAlmiraJob();
   })
   .onBeforeHandle(({ request }: any) => {
     const url = new URL(request.url);
@@ -268,6 +274,42 @@ const app = new Elysia()
   .put('/tasks/:id', updateTask)
   .patch('/tasks/:id/status', setTaskStatus)
   .delete('/tasks/:id', deleteTask)
+  .get('/almira', listAlmira)
+  .get('/almira/options', almiraOptions)
+  .post('/almira/folders', createFolder)
+  .post('/almira/shelves', addShelves)
+  .post('/almira/links', addLink)
+  .post('/almira/upload-url', almiraUploadUrl)
+  .post('/almira/files', addFile)
+  .post('/almira/move', moveAlmiraItems)
+  .post('/almira/bin', binAlmiraItems)
+  .post('/almira/restore', restoreAlmiraItems)
+  .post('/almira/delete', deleteAlmiraItems)
+  .get('/almira/requests', listFileRequests)
+  .post('/almira/requests', askForFile)
+  .post('/almira/requests/:id/send', answerFileRequest)
+  .post('/almira/requests/:id/close', closeFileRequest)
+  .delete('/almira/requests/:id', deleteFileRequest)
+  .get('/almira/:id/open', openAlmiraItem)
+  .get('/almira/:id/shares', getAlmiraShares)
+  .put('/almira/:id/shares', setAlmiraShares)
+  .post('/almira/:id/copy', copyOutOfAlmira)
+  .patch('/almira/:id', updateAlmiraItem)
+  .get('/student-care', listStudentCare)
+  .post('/student-care/:studentId/message', messageStudent)
+  .get('/student/report-card', getReportCard)
+  .get('/report-cards/:studentId', getReportCard)
+  .get('/student/study-tasks', listStudyTasks)
+  .post('/student/study-tasks', createStudyTask)
+  .put('/student/study-tasks/:id', updateStudyTask)
+  .post('/student/study-tasks/:id/time', logStudyTime)
+  .patch('/student/study-tasks/:id/done', markStudyTask)
+  .delete('/student/study-tasks/:id', deleteStudyTask)
+  .get('/admin/visitors', listVisitors)
+  .post('/admin/visitors', createVisitor)
+  .put('/admin/visitors/:id', updateVisitor)
+  .post('/admin/visitors/:id/left', visitorLeft)
+  .delete('/admin/visitors/:id', deleteVisitor)
   .get('/ideas', listIdeas)
   .post('/ideas', createIdea)
   .put('/ideas/:id', updateIdea)
@@ -279,8 +321,10 @@ const app = new Elysia()
   .get('/admin/class-adjustments', listClassAdjustments)
   .get('/admin/classes/:classId/substitutes', getSubstituteOptions)
   .post('/admin/classes/:classId/adjust', adjustClassAdmin)
+  .post('/admin/classes/:classId/cancel', cancelClassAdmin)
   .get('/teacher/plans', getMyPlans)
   .post('/teacher/plans', createPlan)
+  .post('/teacher/plans/copy', copyPlans)
   .patch('/teacher/plans/:id', updatePlan)
   .delete('/teacher/plans/:id', deletePlan)
   .get('/admin/plans', listPlansAdmin)
@@ -301,7 +345,12 @@ const app = new Elysia()
   .post('/admin/study-room/bookings', createBooking)
   .post('/admin/study-room/bookings/:id/pay', payBooking)
   .post('/admin/study-room/bookings/:id/cancel', cancelBooking)
+  .post('/admin/study-room/bookings/:id/approve', approveStudyRequest)
+  .post('/admin/study-room/bookings/:id/decline', declineStudyRequest)
   .get('/student/study-bookings', getMyStudyBookings)
+  .post('/student/study-bookings', requestStudySeat)
+  .delete('/student/study-bookings/:id', withdrawStudyRequest)
+  .get('/student/study-room/options', getStudySeatOptions)
   .get('/admin/referrals', getAdminReferrals)
   .patch('/admin/referrals/:referralId', updateReferralStatusAdmin)
   .get('/student/certificates', getMyCertificates)
