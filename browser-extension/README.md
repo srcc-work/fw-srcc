@@ -2,14 +2,24 @@
 
 For Chrome, Edge and other Chromium browsers. Opens a side panel on any page:
 
-- **Today**: classes, attendance, and links to the rest of the portal
-- **Search**: web search, with NCERT, CBSE, ICAI, YouTube and PDF filters
-- **Ask AI**: about a question, the selected text or the open page
-- **Questions**: turn text into easy, medium and hard questions and save a draft test
+- **Today**: next class with a countdown, attendance, doubts waiting, tasks
+- **Ask AI**: about a question, the selected text or the open page, with follow-up questions
+- **Almira**: find and open files, add files, save the open page or selected text
 - **Doubts**: answer students, with an optional AI draft
-- **Plan**: save to the teaching plan
+- **More**: web search, questions from text to a draft test, teaching plan, tasks, settings, portal links
 
-Right-click selected text for the same actions.
+Right-click text, a link or a page for the same actions. A notification comes 10 minutes before a class, and the
+icon shows how many doubts are waiting. Both can be switched off in Settings.
+
+## Hidden while teaching
+
+`live.js` decides whether a class is open: any tab, in any window, on `/classroom/` of the teacher portal. While
+one is, `background.js` disables the panel (which closes it), hides the menu items, clears the number and sends no
+notifications. `panel.js` checks again before it draws anything.
+
+- Google Meet and Zoom in the browser count too, once the teacher allows it in Settings.
+- **Hide**, or Alt+Shift+H, hides it by hand until the icon is clicked.
+- An extension cannot see other recording programs (OBS, QuickTime, the Zoom app). Hide it by hand for those.
 
 ## Build and install
 

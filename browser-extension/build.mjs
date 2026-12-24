@@ -21,15 +21,21 @@ writeFileSync(join(out, "config.js"), `export const PORTAL = ${JSON.stringify(PO
 writeFileSync(join(out, "manifest.json"), JSON.stringify({
   manifest_version: 3,
   name: "SRCC Teacher",
-  version: "1.0.0",
-  description: "Search, ask AI, answer doubts, plan lessons and take attendance from any web page.",
+  version: "2.0.0",
+  description: "Classes, attendance, doubts, AI and your Almira beside any web page. Hides itself while you teach.",
   minimum_chrome_version: "116",
   icons: { 16: "icons/16.png", 48: "icons/48.png", 128: "icons/128.png" },
   action: { default_title: "Open SRCC Teacher" },
-  background: { service_worker: "background.js" },
+  background: { service_worker: "background.js", type: "module" },
+  commands: {
+    _execute_action: { suggested_key: { default: "Alt+Shift+S" } },
+    "hide-now": { suggested_key: { default: "Alt+Shift+H" }, description: "Hide the panel now" },
+  },
   side_panel: { default_path: "panel.html" },
   // activeTab: a page can be read only after the teacher clicks the icon or menu on it.
-  permissions: ["activeTab", "contextMenus", "cookies", "scripting", "search", "sidePanel", "storage"],
+  permissions: ["activeTab", "alarms", "contextMenus", "cookies", "notifications", "scripting", "search", "sidePanel", "storage"],
   host_permissions: [...new Set([pattern(PORTAL), pattern(API)])],
+  // Asked for only when the teacher switches on hiding during Google Meet and Zoom.
+  optional_host_permissions: ["https://meet.google.com/*", "https://*.zoom.us/*"],
 }, null, 2));
 console.log(`Built ${out}\nPortal ${PORTAL}\nAPI ${API}`);
